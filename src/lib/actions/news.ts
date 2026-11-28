@@ -63,6 +63,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Book opfølgningsmøde",
+    body: "Tager en kunde længere tid at lukke, kan du nu booke et opfølgningsmøde på dealen. Knappen \"Book opfølgningsmøde\" kommer frem ved siden af Book møde, når dagen for det første møde er ovre.\n\nDu vælger tid, varighed, online eller ej og kollegaer, og kunden får en kalenderinvitation fra din kalender. Opfølgningsmødet tæller ikke med i møder booket, kalenderens mødetal eller dit månedsmål - det er jo samme kunde. Det står i Kalender som \"Opfølgning\" og i Min dag, og det kan aflyses fra dealen.",
+    screenshotUrl: "/news/opfoelgningsmoede.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Filmere: tilgængelighed, opgaver og udbetaling",
     body: "Har du rollen Filmer, finder du nu tre ting under Filmninger:\n\nMin tilgængelighed: sæt de dage, du kan filme de næste 3 måneder - hele dagen, formiddag, eftermiddag eller dine egne tider. Tryk på \"Tir\" for at vælge alle tirsdage på én gang.\n\nMine opgaver: hvornår og hvor du skal filme, kontaktperson med telefon og e-mail, skolens hjemmeside, hvem der har solgt opgaven, og hvad der er aftalt med kunden.\n\nUnder Mig ser du dine timer og en estimeret udbetaling for denne og sidste måned.\n\nNår en filmning bookes, viser dialogen ved hvert navn, om personen er ledig den dag eller allerede skal filme. Admin har desuden Planlægning med alle filmere for de næste to uger.",
     screenshotUrl: "/news/filmer-ledig.png",
