@@ -8,7 +8,7 @@ import { useToast } from "@/components/toast";
 const when = (iso: string) => new Intl.DateTimeFormat("da-DK", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(new Date(iso));
 
 /**
- * "Book opfølgningsmøde": a meeting no. 2 (or 3 …) once the first meeting's day is over - with the same panel as
+ * "Book nyt møde": the customer's next meeting (no. 2, 3 …) once the first meeting's day is over - with the same panel as
  * "Book møde". It counts as a booked meeting - meeting no. 2, 3 … with the customer. The coming ones are listed under
  * the button, each cancellable.
  */
@@ -30,7 +30,7 @@ export function FollowUpMeetingButton({ dealId, colleagues, upcoming, held }: { 
     startTransition(async () => {
       const r = await bookFollowUpMeeting(dealId, { startLocal: dateInput, durationMinutes: duration, online, colleagueIds: picked, sendInvite });
       if (!r.ok) return showToast(r.error);
-      showToast(r.invite ? (r.invite.synced ? "Opfølgningsmøde booket og kalenderinvitation sendt." : `Opfølgningsmøde booket. ${r.invite.reason ?? "Invitationen kunne ikke sendes."}`) : "Opfølgningsmøde booket.");
+      showToast(r.invite ? (r.invite.synced ? "Møde booket og kalenderinvitation sendt." : `Møde booket. ${r.invite.reason ?? "Invitationen kunne ikke sendes."}`) : "Møde booket.");
       setOpen(false);
       setDateInput("");
       router.refresh();
@@ -44,11 +44,11 @@ export function FollowUpMeetingButton({ dealId, colleagues, upcoming, held }: { 
         onClick={() => setOpen((o) => !o)}
         className="rounded-lg border border-indigo-300 bg-white px-4 py-2 text-[13px] font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-50"
       >
-        🔁 Book opfølgningsmøde{upcoming.length ? ` (${upcoming.length})` : ""}
+        📅 Book nyt møde{upcoming.length ? ` (${upcoming.length})` : ""}
       </button>
       {open && (
         <div className="absolute left-0 top-full z-20 mt-2 w-80 rounded-lg border border-indigo-200 bg-white p-4 shadow-lg">
-          <p className="text-xs text-slate-500">Til kunder, der tager længere tid at lukke. Tæller med i møder booket som {firstNumber}. møde.</p>
+          <p className="text-xs text-slate-500">Bliver {firstNumber}. møde med kunden. Det første møde bliver stående.</p>
           {upcoming.length > 0 && (
             <ul className="mt-3 space-y-1.5 border-b border-slate-100 pb-3">
               {upcoming.map((m) => (
@@ -110,7 +110,7 @@ export function FollowUpMeetingButton({ dealId, colleagues, upcoming, held }: { 
           )}
           <div className="mt-3 flex gap-2">
             <button type="button" disabled={pending} onClick={book} className="flex-1 rounded-md bg-indigo-600 px-3 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
-              {pending ? "Booker …" : "Book opfølgningsmøde"}
+              {pending ? "Booker …" : "Book mødet"}
             </button>
             <button type="button" onClick={() => setOpen(false)} className="rounded-md border border-slate-300 px-3 py-2.5 text-sm text-slate-700">
               Annullér

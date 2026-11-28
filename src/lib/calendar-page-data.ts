@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { FOLLOW_UP_TITLE } from "@/lib/calendar-service";
 import { getCalendarEventState, listCalendarEvents, type GoogleCalendarEvent } from "@/lib/google-calendar";
 import { dealName } from "@/lib/labels";
 
@@ -95,9 +94,6 @@ export type CalendarMeeting = {
    * shown on the grid but excluded from the meeting stats like isInternal.
    * Always false for a CRM-sourced meeting. */
   isFilming: boolean;
-  /** A follow-up meeting (FollowUpMeeting, or a Google event titled "Opfølgende møde") - meeting no. 2, 3 … with the
-   * same customer. Counted like any meeting; shown as "2. møde: …". */
-  isFollowUp?: boolean;
   /** Other sellers invited to this meeting (excluding the organizer shown as
    * ownerName) - shown as a hover tooltip rather than a separate card, since
    * Google gives every attendee's calendar its own copy of the same event. */
@@ -233,27 +229,24 @@ async function fetchMergedMeetings(rangeStart: Date, rangeEnd: Date): Promise<Ca
     source: "crm",
   }));
 
-  // Follow-up meetings: on the grid as "2. møde", "3. møde" … and counted like any meeting.
+  // A customer's later meetings (booked with "Book nyt møde"): on the grid and counted like any meeting.
   const followUps = await prisma.followUpMeeting.findMany({
     where: { at: { gte: rangeStart, lt: rangeEnd }, cancelledAt: null },
     select: { id: true, at: true, durationMinutes: true, googleEventId: true, createdById: true, deal: { select: { id: true, companyName: true, displayName: true, ownerId: true, owner: { select: { name: true, lastName: true } } } } },
   });
-  // Each one's number with its customer: the first meeting is no. 1, then the follow-ups in order.
-  const numberOf = await followUpNumbers(followUps.map((f) => f.id));
   crmMeetings.push(
     ...followUps.map((f) => ({
       id: `followup-${f.id}`,
       dayKey: dayKeyOf(f.at.getUTCFullYear(), f.at.getUTCMonth(), f.at.getUTCDate()),
       hour: f.at.getUTCHours(),
       minute: f.at.getUTCMinutes(),
-      label: `${numberOf.get(f.id) ?? 2}. møde: ${dealName(f.deal)}`,
+      label: dealName(f.deal),
       href: `/arpo/deals/${f.deal.id}`,
       ownerName: [f.deal.owner.name, f.deal.owner.lastName].filter(Boolean).join(" "),
       ownerUserId: f.deal.ownerId,
       durationMinutes: f.durationMinutes,
       isInternal: false,
       isFilming: false,
-      isFollowUp: true,
       source: "crm" as const,
     }))
   );
@@ -301,7 +294,6 @@ async function fetchMergedMeetings(rangeStart: Date, rangeEnd: Date): Promise<Ca
 
         const isInternal = isMarkedInternal(event.summary);
         const isFilming = !isInternal && isMarkedFilming(event.summary);
-        const isFollowUp = (event.summary ?? "").trim().toLowerCase().startsWith(FOLLOW_UP_TITLE.toLowerCase());
 
         const base = {
           id: `google-${event.id}`,
@@ -312,7 +304,6 @@ async function fetchMergedMeetings(rangeStart: Date, rangeEnd: Date): Promise<Ca
           durationMinutes,
           isInternal,
           isFilming,
-          isFollowUp,
           source: "google" as const,
           ...(invitedNames.length > 0 ? { invitedNames: [...new Set(invitedNames)] } : {}),
           guestEmails: [...new Set(event.attendeeEmails.map((e) => e.toLowerCase()).filter((e) => !userByEmail.has(e)))],
@@ -502,21 +493,6 @@ export async function getMeetingStats(currentWeek?: CalendarWeek): Promise<{
     .sort((a, b) => b.thisMonth - a.thisMonth);
 
   return { thisWeekTotal, thisMonthTotal, hoursThisWeek, hoursThisMonth, workHoursThisWeek, workHoursThisMonthPerPerson, bySeller };
-}
-
-/** The meeting number of follow-up meetings with their customer: 2 for the first follow-up, 3 for the next … */
-export async function followUpNumbers(ids: string[]): Promise<Map<string, number>> {
-  if (!ids.length) return new Map();
-  const own = await prisma.followUpMeeting.findMany({ where: { id: { in: ids } }, select: { dealId: true } });
-  const all = await prisma.followUpMeeting.findMany({ where: { dealId: { in: [...new Set(own.map((o) => o.dealId))] }, cancelledAt: null }, orderBy: { at: "asc" }, select: { id: true, dealId: true } });
-  const seen = new Map<string, number>();
-  const out = new Map<string, number>();
-  for (const f of all) {
-    const n = (seen.get(f.dealId) ?? 1) + 1;
-    seen.set(f.dealId, n);
-    out.set(f.id, n);
-  }
-  return out;
 }
 
 /**

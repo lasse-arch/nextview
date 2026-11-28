@@ -57,11 +57,8 @@ function meetingDescription(organizer: { name: string; lastName: string | null; 
   ].join("\n");
 }
 
-/** The title every follow-up meeting's calendar event starts with - how the calendar knows not to count it. */
-export const FOLLOW_UP_TITLE = "Opfølgende møde";
-
 /**
- * The calendar invitation for a follow-up meeting: its own event (the first meeting's stays as it was), from the
+ * The calendar invitation for a customer's next meeting ("Book nyt møde"): its own event (the first meeting's stays as it was), from the
  * calendar of whoever books it, to them, the customer and any colleagues. Never throws.
  */
 export async function sendFollowUpInvite(followUpId: string, organizerUserId: string, extraAttendeeEmails: string[] = [], customBody?: string): Promise<CalendarSyncResult> {
@@ -74,7 +71,7 @@ export async function sendFollowUpInvite(followUpId: string, organizerUserId: st
   try {
     const eventId = await upsertCalendarEvent(account, {
       eventId: f.organizerId === organizer.id ? f.googleEventId : null,
-      summary: `${FOLLOW_UP_TITLE}: ${dealName(f.deal)} x Nextview360`,
+      summary: `${dealName(f.deal)} x Nextview360`,
       description: meetingDescription(organizer, f.online, customBody),
       startIso: toWallClockDateTime(f.at),
       endIso: toWallClockDateTime(end),

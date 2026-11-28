@@ -1,5 +1,4 @@
 import "server-only";
-import { followUpNumbers } from "@/lib/calendar-page-data";
 import { prisma } from "@/lib/db";
 import { dealName } from "@/lib/labels";
 import { forecastHistory, loadPlan, mergedAssumptions } from "@/lib/forecast-data";
@@ -55,13 +54,12 @@ export async function myDay(user: { id: string; name: string; role: string }, no
   const monday = new Date(dayStart.getTime() - ((dayStart.getUTCDay() + 6) % 7) * DAY);
   const mondayKey = monday.toISOString().slice(0, 10);
 
-  // Today's follow-up meetings (on the user's own deals, or booked by them) - "2. møde" etc. in the day's list.
+  // Today's later meetings with customers ("Book nyt møde", on the user's own deals or booked by them) - like any meeting.
   const followUps = await prisma.followUpMeeting.findMany({
     where: { at: { gte: dayStart, lt: dayEnd }, cancelledAt: null, OR: [{ createdById: user.id }, { deal: { ownerId: user.id } }] },
     orderBy: { at: "asc" },
     select: { id: true, at: true, durationMinutes: true, online: true, deal: { select: { id: true, companyName: true, displayName: true, address: true, contactName: true } } },
   });
-  const numbers = await followUpNumbers(followUps.map((f) => f.id));
   const [meetings, filmings, tasks, contracts, open, booked, soldWeek, leadsWaiting, goals, noBrief] = await Promise.all([
     prisma.deal.findMany({
       where: { ownerId: user.id, meetingDate: { gte: dayStart, lt: dayEnd } },
@@ -151,7 +149,7 @@ export async function myDay(user: { id: string; name: string; role: string }, no
       ...followUps.map((f) => ({
         id: `followup-${f.id}`,
         dealId: f.deal.id,
-        title: `${dealName(f.deal)} (${numbers.get(f.id) ?? 2}. møde)`,
+        title: dealName(f.deal),
         time: hhmm(f.at),
         sub: [f.online ? "Online" : f.deal.address, f.deal.contactName, `${f.durationMinutes} min.`].filter(Boolean).join(", "),
       })),
