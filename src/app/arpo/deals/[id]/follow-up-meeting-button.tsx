@@ -9,9 +9,12 @@ const when = (iso: string) => new Intl.DateTimeFormat("da-DK", { weekday: "short
 
 /**
  * "Book opfølgningsmøde": a meeting no. 2 (or 3 …) once the first meeting's day is over - with the same panel as
- * "Book møde", but it never counts as a booked meeting. The coming ones are listed under the button, each cancellable.
+ * "Book møde". It counts as a booked meeting - meeting no. 2, 3 … with the customer. The coming ones are listed under
+ * the button, each cancellable.
  */
-export function FollowUpMeetingButton({ dealId, colleagues, upcoming }: { dealId: string; colleagues: { id: string; name: string }[]; upcoming: { id: string; atIso: string; online: boolean }[] }) {
+export function FollowUpMeetingButton({ dealId, colleagues, upcoming, held }: { dealId: string; colleagues: { id: string; name: string }[]; upcoming: { id: string; atIso: string; online: boolean }[]; /** Follow-ups already held - the next one's number follows them. */ held: number }) {
+  // The first meeting is no. 1; the follow-ups go on from there.
+  const firstNumber = 2 + held + upcoming.length;
   const [open, setOpen] = useState(false);
   const [dateInput, setDateInput] = useState("");
   const [duration, setDuration] = useState(30);
@@ -45,13 +48,13 @@ export function FollowUpMeetingButton({ dealId, colleagues, upcoming }: { dealId
       </button>
       {open && (
         <div className="absolute left-0 top-full z-20 mt-2 w-80 rounded-lg border border-indigo-200 bg-white p-4 shadow-lg">
-          <p className="text-xs text-slate-500">Til kunder, der tager længere tid at lukke. Tæller ikke med i møder booket.</p>
+          <p className="text-xs text-slate-500">Til kunder, der tager længere tid at lukke. Tæller med i møder booket som {firstNumber}. møde.</p>
           {upcoming.length > 0 && (
             <ul className="mt-3 space-y-1.5 border-b border-slate-100 pb-3">
               {upcoming.map((m) => (
                 <li key={m.id} className="flex items-center justify-between gap-2 text-sm text-slate-700">
-                  <span className="first-letter:uppercase">
-                    {when(m.atIso)}
+                  <span>
+                    <b className="font-semibold">{2 + held + upcoming.indexOf(m)}. møde:</b> {when(m.atIso)}
                     {m.online ? " (online)" : ""}
                   </span>
                   <button

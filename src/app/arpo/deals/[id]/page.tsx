@@ -158,6 +158,7 @@ export default async function DealDetailPage({
 
   // Follow-up meetings still to come (cancelled and past ones left out).
   const followUps = await prisma.followUpMeeting.findMany({ where: { dealId: id, cancelledAt: null, at: { gte: new Date(`${todayDk()}T00:00:00Z`) } }, orderBy: { at: "asc" } });
+  const followUpsHeld = await prisma.followUpMeeting.count({ where: { dealId: id, cancelledAt: null, at: { lt: new Date(`${todayDk()}T00:00:00Z`) } } });
   const currentUserGoogleAccount = currentUser
     ? await prisma.emailAccount.findFirst({ where: { userId: currentUser.id, provider: "GOOGLE" } })
     : null;
@@ -221,6 +222,7 @@ export default async function DealDetailPage({
               dealId={deal.id}
               colleagues={users.filter((u) => u.id !== currentUser?.id).map((u) => ({ id: u.id, name: u.name }))}
               upcoming={followUps.map((f) => ({ id: f.id, atIso: f.at.toISOString(), online: f.online }))}
+              held={followUpsHeld}
             />
           )}
           <BookFilmingButton

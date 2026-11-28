@@ -1,4 +1,4 @@
-import { getCalendarWeek, getMeetingStats, getMeetingsPerMonth } from "@/lib/calendar-page-data";
+import { getCalendarWeek, getMeetingStats, getMeetingsPerClose, getMeetingsPerMonth } from "@/lib/calendar-page-data";
 import { StatTile } from "../stat-tile";
 import { WeekCalendarSection } from "./week-calendar-section";
 
@@ -9,9 +9,10 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   const weekOffset = Number.isFinite(Number(params.week)) ? Math.trunc(Number(params.week)) : 0;
 
   const week = await getCalendarWeek(weekOffset);
-  const [stats, monthlyMeetings] = await Promise.all([
+  const [stats, monthlyMeetings, perClose] = await Promise.all([
     getMeetingStats(weekOffset === 0 ? week : undefined),
     getMeetingsPerMonth(),
+    getMeetingsPerClose(),
   ]);
   const monthlyMax = Math.max(1, ...monthlyMeetings.map((m) => m.value));
 
@@ -29,6 +30,11 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
         <StatTile label="Møder denne måned" value={String(stats.thisMonthTotal)} />
         <StatTile label="Timer i møder denne uge" value={stats.hoursThisWeek.toLocaleString("da-DK")} />
         <StatTile label="Timer i møder denne måned" value={stats.hoursThisMonth.toLocaleString("da-DK")} />
+        <StatTile
+          label="Møder pr. lukket aftale"
+          value={perClose ? perClose.average.toLocaleString("da-DK") : "-"}
+          sub={perClose ? `Gennemsnit for ${perClose.deals} ${perClose.deals === 1 ? "aftale" : "aftaler"} underskrevet det seneste år - første møde og opfølgninger` : "Ingen underskrevne aftaler med møder endnu"}
+        />
         <StatTile
           label="Arbejdstimer denne uge"
           value={String(stats.workHoursThisWeek)}

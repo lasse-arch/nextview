@@ -1,4 +1,5 @@
 import "server-only";
+import { followUpNumbers } from "@/lib/calendar-page-data";
 import { prisma } from "@/lib/db";
 import { dealName } from "@/lib/labels";
 import { forecastHistory, loadPlan, mergedAssumptions } from "@/lib/forecast-data";
@@ -54,12 +55,13 @@ export async function myDay(user: { id: string; name: string; role: string }, no
   const monday = new Date(dayStart.getTime() - ((dayStart.getUTCDay() + 6) % 7) * DAY);
   const mondayKey = monday.toISOString().slice(0, 10);
 
-  // Today's follow-up meetings (on the user's own deals, or booked by them) - in the day's list, never in the counts.
+  // Today's follow-up meetings (on the user's own deals, or booked by them) - "2. møde" etc. in the day's list.
   const followUps = await prisma.followUpMeeting.findMany({
     where: { at: { gte: dayStart, lt: dayEnd }, cancelledAt: null, OR: [{ createdById: user.id }, { deal: { ownerId: user.id } }] },
     orderBy: { at: "asc" },
     select: { id: true, at: true, durationMinutes: true, online: true, deal: { select: { id: true, companyName: true, displayName: true, address: true, contactName: true } } },
   });
+  const numbers = await followUpNumbers(followUps.map((f) => f.id));
   const [meetings, filmings, tasks, contracts, open, booked, soldWeek, leadsWaiting, goals, noBrief] = await Promise.all([
     prisma.deal.findMany({
       where: { ownerId: user.id, meetingDate: { gte: dayStart, lt: dayEnd } },
@@ -93,7 +95,7 @@ export async function myDay(user: { id: string; name: string; role: string }, no
       take: 12,
       select: { id: true, companyName: true, displayName: true, stage: true, meetingDate: true, updatedAt: true },
     }),
-    prisma.activityEvent.findMany({ where: { type: "DEAL_STAGE_MEETING_BOOKED", actorId: user.id, createdAt: { gte: new Date(monday.getTime() - DAY) } }, select: { createdAt: true } }),
+    prisma.activityEvent.findMany({ where: { type: { in: ["DEAL_STAGE_MEETING_BOOKED", "DEAL_FOLLOW_UP_MEETING_BOOKED"] }, actorId: user.id, createdAt: { gte: new Date(monday.getTime() - DAY) } }, select: { createdAt: true } }),
     prisma.deal.count({ where: { ownerId: user.id, soldAt: { gte: new Date(monday.getTime() - 2 * 3600_000) } } }),
     prisma.deal.count({ where: { ownerId: user.id, inLeadInbox: true, stage: { in: ["LEAD", "CONTACTED"] } } }),
     prisma.goal.findMany({ where: { userId: user.id, metric: "MEETINGS_BOOKED" } }),
@@ -109,7 +111,9 @@ export async function myDay(user: { id: string; name: string; role: string }, no
   const goal = goals.find((g) => now >= g.month && now <= goalPeriodEnd(g.period, g.month));
   if (goal) {
     const end = goalPeriodEnd(goal.period, goal.month);
-    const done = await prisma.deal.count({ where: { ownerId: user.id, meetingDate: { gte: goal.month, lte: end } } });
+    const done =
+      (await prisma.deal.count({ where: { ownerId: user.id, meetingDate: { gte: goal.month, lte: end } } })) +
+      (await prisma.followUpMeeting.count({ where: { cancelledAt: null, at: { gte: goal.month, lte: end }, deal: { ownerId: user.id } } }));
     const left = Math.max(0, goal.targetValue - done);
     const days = Math.max(1, workdaysBetween(today, dkDay(end)));
     target = { perDay: left / days, perWeek: Math.min(left, (left / days) * 5), source: `Dit mål: ${goal.targetValue} møder, ${left} tilbage` };
@@ -147,7 +151,7 @@ export async function myDay(user: { id: string; name: string; role: string }, no
       ...followUps.map((f) => ({
         id: `followup-${f.id}`,
         dealId: f.deal.id,
-        title: `${dealName(f.deal)} (opfølgning)`,
+        title: `${dealName(f.deal)} (${numbers.get(f.id) ?? 2}. møde)`,
         time: hhmm(f.at),
         sub: [f.online ? "Online" : f.deal.address, f.deal.contactName, `${f.durationMinutes} min.`].filter(Boolean).join(", "),
       })),

@@ -10,8 +10,8 @@ import { todayDk } from "@/lib/hr";
 
 /*
  * "Book opfølgningsmøde": a meeting no. 2 (or 3 …) with a customer who takes longer to close. Its own record
- * (FollowUpMeeting), so it is never counted as a booked meeting, and the first meeting stays as it was. Bookable once
- * the first meeting's day is over.
+ * (FollowUpMeeting) - counted as a booked meeting like any other, and the first meeting stays as it was. Bookable once
+ * the first meeting's day is over. "Møder pr. lukket aftale" counts them per signed deal.
  */
 
 const wallClock = (raw: string) => new Date(/(Z|[+-]\d\d:?\d\d)$/.test(raw.trim()) ? raw.trim() : `${raw.trim()}Z`);
@@ -34,7 +34,7 @@ export async function bookFollowUpMeeting(
 
   const when = new Intl.DateTimeFormat("da-DK", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(at);
   await prisma.note.create({ data: { dealId: deal.id, authorId: user.id, kind: "MANUAL", body: `Opfølgningsmøde booket ${when}${input.online ? " (online)" : ""}.` } });
-  // Its own activity type - "møder booket" counts only DEAL_STAGE_MEETING_BOOKED.
+  // Its own activity type - counted in "møder booket" with DEAL_STAGE_MEETING_BOOKED.
   await logActivity({ type: "DEAL_FOLLOW_UP_MEETING_BOOKED", message: `${user.name} bookede opfølgningsmøde med ${dealName(deal)}`, actorId: user.id, dealId: deal.id });
 
   let invite: CalendarSyncResult | null = null;

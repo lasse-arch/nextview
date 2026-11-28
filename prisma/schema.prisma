@@ -2295,9 +2295,9 @@ model Absence {
 }
 
 /// Who opened someone's pay, and when (GDPR: the access to pay can be traced).
-/// A follow-up meeting ("opfølgningsmøde") with a customer after the first meeting - for deals that take longer to
-/// close. Its own record, so it never counts as a booked meeting (møder booket, the calendar's stats, the month's goal),
-/// and the first meeting (Deal.meetingDate) stays as it was. `at` is wall-clock-as-UTC like meetingDate.
+/// A follow-up meeting ("opfølgningsmøde", meeting no. 2, 3 …) with a customer after the first meeting - for deals that
+/// take longer to close. Counted as a booked meeting; "Møder pr. lukket aftale" counts them per signed deal. The first
+/// meeting (Deal.meetingDate) stays as it was. `at` is wall-clock-as-UTC like meetingDate.
 model FollowUpMeeting {
   id              String    @id @default(cuid())
   dealId          String

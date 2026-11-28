@@ -94,11 +94,17 @@ export async function getGoalsForDashboard(viewer: { id: string; role: string })
     },
   });
 
+  const followUps = await prisma.followUpMeeting.findMany({ where: { cancelledAt: null }, select: { at: true, deal: { select: { ownerId: true } } } });
+
   function computeValue(metric: GoalMetric, ownerId: string | null, start: Date, end: Date): number {
     const scoped = ownerId ? deals.filter((d) => d.ownerId === ownerId) : deals;
     switch (metric) {
       case "MEETINGS_BOOKED":
-        return scoped.filter((d) => d.meetingDate && isWithinInterval(d.meetingDate, { start, end })).length;
+        // The first meetings and the follow-up meetings (2. møde …) in the period.
+        return (
+          scoped.filter((d) => d.meetingDate && isWithinInterval(d.meetingDate, { start, end })).length +
+          followUps.filter((f) => (!ownerId || f.deal.ownerId === ownerId) && isWithinInterval(f.at, { start, end })).length
+        );
       case "DEALS_SOLD":
         return scoped.filter((d) => d.soldAt && isWithinInterval(d.soldAt, { start, end })).length;
       case "MRR_SOLD":

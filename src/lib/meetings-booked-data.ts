@@ -32,7 +32,8 @@ export async function getMeetingsBookedThisWeek(now = new Date()): Promise<Meeti
   const since = new Date(monday.getTime() - 24 * 60 * 60 * 1000);
 
   const events = await prisma.activityEvent.findMany({
-    where: { type: "DEAL_STAGE_MEETING_BOOKED", createdAt: { gte: since } },
+    // A follow-up meeting is a booked meeting too.
+    where: { type: { in: ["DEAL_STAGE_MEETING_BOOKED", "DEAL_FOLLOW_UP_MEETING_BOOKED"] }, createdAt: { gte: since } },
     select: { createdAt: true, actor: { select: { name: true } } },
   });
 

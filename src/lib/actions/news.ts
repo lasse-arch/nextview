@@ -64,7 +64,7 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
   {
     minutesAgo: 0,
     title: "Book opfølgningsmøde",
-    body: "Tager en kunde længere tid at lukke, kan du nu booke et opfølgningsmøde på dealen. Knappen \"Book opfølgningsmøde\" kommer frem ved siden af Book møde, når dagen for det første møde er ovre.\n\nDu vælger tid, varighed, online eller ej og kollegaer, og kunden får en kalenderinvitation fra din kalender. Opfølgningsmødet tæller ikke med i møder booket, kalenderens mødetal eller dit månedsmål - det er jo samme kunde. Det står i Kalender som \"Opfølgning\" og i Min dag, og det kan aflyses fra dealen.",
+    body: "Tager en kunde længere tid at lukke, kan du nu booke et opfølgningsmøde på dealen. Knappen \"Book opfølgningsmøde\" kommer frem ved siden af Book møde, når dagen for det første møde er ovre.\n\nDu vælger tid, varighed, online eller ej og kollegaer, og kunden får en kalenderinvitation fra din kalender. Opfølgningsmødet tæller med i møder booket som 2. møde, 3. møde osv. Under Kalender kan I se, hvor mange møder det i gennemsnit tager at lukke en aftale. Mødet står i Kalender og Min dag, og det kan aflyses fra dealen.",
     screenshotUrl: "/news/opfoelgningsmoede.png",
   },
   {
