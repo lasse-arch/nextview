@@ -52,7 +52,7 @@ export async function cancelFollowUpMeeting(id: string): Promise<{ ok: true } | 
   const user = await requireUser();
   const f = await prisma.followUpMeeting.findUnique({ where: { id: String(id) } });
   if (!f || f.cancelledAt) return { ok: false, error: "Mødet findes ikke." };
-  await prisma.followUpMeeting.update({ where: { id: f.id }, data: { cancelledAt: new Date() } });
+  await prisma.followUpMeeting.update({ where: { id: f.id }, data: { cancelledAt: new Date(), cancelledVia: "arpo" } });
   const when = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", timeZone: "UTC" }).format(f.at);
   await prisma.note.create({ data: { dealId: f.dealId, authorId: user.id, kind: "MANUAL", body: `Mødet ${when} aflyst af ${user.name}.` } });
   revalidatePath(`/arpo/deals/${f.dealId}`);

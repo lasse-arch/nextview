@@ -173,7 +173,9 @@ async function syncWithGoogle<D extends SyncDeal>(deals: D[], accounts: GoogleAc
       await prisma
         .$transaction([
           prisma.deal.update({ where: { id: d.id }, data: { meetingDate: null, googleCalendarEventId: null } }),
-          prisma.note.create({ data: { dealId: d.id, authorId: d.ownerId, body: `Mødet ${when} blev slettet i Google Kalender og er derfor fjernet fra Arpo.` } }),
+          // Kept in the deal's meeting history as cancelled - the deal itself has no meeting date any more.
+          prisma.followUpMeeting.create({ data: { dealId: d.id, at: d.meetingDate!, durationMinutes: d.meetingDurationMinutes, googleEventId: d.googleCalendarEventId, createdById: d.ownerId, cancelledAt: new Date(), cancelledVia: "google", wasFirst: true } }),
+          prisma.note.create({ data: { dealId: d.id, authorId: d.ownerId, body: `Mødet ${when} blev slettet i Google Kalender og står nu som aflyst.` } }),
         ])
         .catch((err) => console.error("Kunne ikke fjerne aflyst møde", d.id, err));
     } else if (moved.has(d.id)) {
@@ -182,6 +184,73 @@ async function syncWithGoogle<D extends SyncDeal>(deals: D[], accounts: GoogleAc
     }
   }
   return deals.filter((d) => !gone.has(d.id)).map((d) => (moved.has(d.id) ? { ...d, meetingDate: moved.get(d.id)!.at, meetingDurationMinutes: moved.get(d.id)!.minutes } : d));
+}
+
+type SyncFollowUp = { id: string; dealId: string; at: Date; durationMinutes: number; googleEventId: string | null; organizerId: string | null; createdById: string };
+
+/**
+ * A customer's later meetings ("Book nyt møde") checked against Google Calendar like the first one: deleted there →
+ * cancelled in Arpo ("Aflyst i Google Kalender"), moved there → the new time. Only when Google says so for certain.
+ * Returns the ones still standing, as they are now.
+ */
+async function syncFollowUpsWithGoogle<F extends SyncFollowUp>(rows: F[], accounts: GoogleAccount[]): Promise<F[]> {
+  if (!accounts.length) return rows;
+  const soon = Date.now() - 864e5;
+  const toCheck = rows.filter((f) => f.googleEventId && f.at.getTime() >= soon && Date.now() - (checkedAt.get(f.googleEventId) ?? 0) > RECHECK_MS).slice(0, 40);
+  const gone = new Set<string>();
+  const moved = new Map<string, { at: Date; minutes: number }>();
+  await Promise.all(
+    toCheck.map(async (f) => {
+      const id = f.googleEventId!;
+      const order = [...accounts.filter((a) => a.userId === f.organizerId), ...accounts.filter((a) => a.userId !== f.organizerId)];
+      let cancelled = false;
+      let failed = false;
+      for (const account of order) {
+        try {
+          const st = await getCalendarEventState(account, id);
+          if (st.state === "alive") {
+            if (!st.isAllDay) {
+              const at = wallClock(new Date(st.startIso));
+              const minutes = Math.max(5, Math.round((new Date(st.endIso).getTime() - new Date(st.startIso).getTime()) / 60_000));
+              if (Math.abs(at.getTime() - f.at.getTime()) > 60_000 || minutes !== f.durationMinutes) moved.set(f.id, { at, minutes });
+            }
+            checkedAt.set(id, Date.now());
+            return;
+          }
+          if (st.state === "cancelled") cancelled = true;
+        } catch {
+          failed = true;
+        }
+      }
+      if (cancelled && !failed) gone.add(f.id);
+      if (!failed) checkedAt.set(id, Date.now());
+    })
+  );
+  for (const f of rows) {
+    if (gone.has(f.id)) {
+      const when = `${f.at.getUTCDate()}/${f.at.getUTCMonth() + 1} kl. ${String(f.at.getUTCHours()).padStart(2, "0")}:${String(f.at.getUTCMinutes()).padStart(2, "0")}`;
+      await prisma
+        .$transaction([
+          prisma.followUpMeeting.update({ where: { id: f.id }, data: { cancelledAt: new Date(), cancelledVia: "google" } }),
+          prisma.note.create({ data: { dealId: f.dealId, authorId: f.organizerId ?? f.createdById, body: `Mødet ${when} blev slettet i Google Kalender og står nu som aflyst.` } }),
+        ])
+        .catch((err) => console.error("Kunne ikke aflyse møde", f.id, err));
+    } else if (moved.has(f.id)) {
+      const m = moved.get(f.id)!;
+      await prisma.followUpMeeting.update({ where: { id: f.id }, data: { at: m.at, durationMinutes: m.minutes } }).catch((err) => console.error("Kunne ikke flytte møde", f.id, err));
+    }
+  }
+  return rows.filter((f) => !gone.has(f.id)).map((f) => (moved.has(f.id) ? { ...f, at: moved.get(f.id)!.at, durationMinutes: moved.get(f.id)!.minutes } : f));
+}
+
+/** One deal's meetings checked against Google Calendar now (for the deal page) - the first one and the later ones. */
+export async function syncDealMeetings(dealId: string): Promise<void> {
+  const accounts = await prisma.emailAccount.findMany({ where: { provider: "GOOGLE" } });
+  if (!accounts.length) return;
+  const deal = await prisma.deal.findUnique({ where: { id: dealId }, select: { id: true, meetingDate: true, meetingDurationMinutes: true, googleCalendarEventId: true, ownerId: true } });
+  if (deal?.meetingDate) await syncWithGoogle([deal], accounts);
+  const rows = await prisma.followUpMeeting.findMany({ where: { dealId, cancelledAt: null, at: { gte: new Date(Date.now() - 864e5) } } });
+  await syncFollowUpsWithGoogle(rows, accounts);
 }
 
 /**
@@ -230,10 +299,15 @@ async function fetchMergedMeetings(rangeStart: Date, rangeEnd: Date): Promise<Ca
   }));
 
   // A customer's later meetings (booked with "Book nyt møde"): on the grid and counted like any meeting.
-  const followUps = await prisma.followUpMeeting.findMany({
-    where: { at: { gte: rangeStart, lt: rangeEnd }, cancelledAt: null },
-    select: { id: true, at: true, durationMinutes: true, googleEventId: true, createdById: true, deal: { select: { id: true, companyName: true, displayName: true, ownerId: true, owner: { select: { name: true, lastName: true } } } } },
-  });
+  const followUps = (
+    await syncFollowUpsWithGoogle(
+      await prisma.followUpMeeting.findMany({
+        where: { at: { gte: rangeStart, lt: rangeEnd }, cancelledAt: null },
+        select: { id: true, dealId: true, at: true, durationMinutes: true, googleEventId: true, organizerId: true, createdById: true, deal: { select: { id: true, companyName: true, displayName: true, ownerId: true, owner: { select: { name: true, lastName: true } } } } },
+      }),
+      accounts
+    )
+  ).filter((f) => f.at >= rangeStart && f.at < rangeEnd);
   crmMeetings.push(
     ...followUps.map((f) => ({
       id: `followup-${f.id}`,

@@ -2311,6 +2311,11 @@ model FollowUpMeeting {
   createdById     String
   createdAt       DateTime  @default(now())
   cancelledAt     DateTime?
+  /// How it was cancelled: "arpo" (Aflys on the deal) or "google" (deleted in Google Calendar).
+  cancelledVia    String?
+  /// The deal's first meeting, kept here when it was cancelled (the deal's meetingDate is cleared then) - so the
+  /// meeting history still shows it.
+  wasFirst        Boolean   @default(false)
 
   @@index([dealId])
   @@index([at])

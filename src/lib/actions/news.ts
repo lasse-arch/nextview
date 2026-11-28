@@ -63,8 +63,8 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
-    title: "Book nyt møde med samme kunde",
-    body: "Tager en kunde længere tid at lukke, kan du nu booke et nyt møde på dealen. Knappen \"Book nyt møde\" kommer frem ved siden af Book møde, når dagen for det første møde er ovre.\n\nDu vælger tid, varighed, online eller ej og kollegaer, og kunden får en kalenderinvitation fra din kalender. Mødet tæller med i møder booket ligesom alle andre, og under Kalender kan I se, hvor mange møder det i gennemsnit tager at lukke en aftale. Det står i Kalender og Min dag, og det kan aflyses fra dealen.",
+    title: "Alle møder med kunden under Book møde",
+    body: "Under Book møde på dealen kan du nu se alle møder med kunden og deres status: Kommende, Afholdt (datoen er ovre) eller Aflyst - også når mødet er slettet i Google Kalender. Flyttes et møde i Google Kalender, får det den nye tid i Arpo.\n\nNår dagen for det første møde er ovre, booker Book møde kundens næste møde (2. møde, 3. møde …), og det første møde bliver stående. Alle møder tæller med i møder booket, og under Kalender kan I se, hvor mange møder det i gennemsnit tager at lukke en aftale.",
     screenshotUrl: "/news/opfoelgningsmoede.png",
   },
   {

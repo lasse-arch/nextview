@@ -3,6 +3,21 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setMeetingDateAndStage, sendCalendarInvite } from "@/lib/actions/deals";
+import { bookFollowUpMeeting, cancelFollowUpMeeting } from "@/lib/actions/follow-ups";
+
+/** One meeting with the customer, as the panel lists it. */
+export type MeetingRow = { key: string; n: number; atIso: string; status: "kommende" | "afholdt" | "aflyst"; via?: "google" | "arpo" | null; cancelId?: string };
+/** "ons. 25. nov. 14.00" - the year only when it isn't this year. */
+const when = (iso: string) => {
+  const d = new Date(iso);
+  const thisYear = d.getUTCFullYear() === new Date().getUTCFullYear();
+  return new Intl.DateTimeFormat("da-DK", { weekday: "short", day: "numeric", month: "short", ...(thisYear ? {} : { year: "numeric" }), hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(d).replace(",", "");
+};
+const STATUS: Record<MeetingRow["status"], { label: string; cls: string }> = {
+  kommende: { label: "Kommende", cls: "bg-indigo-50 text-indigo-700" },
+  afholdt: { label: "Afholdt", cls: "bg-emerald-50 text-emerald-700" },
+  aflyst: { label: "Aflyst", cls: "bg-rose-50 text-rose-700" },
+};
 import { useToast } from "@/components/toast";
 
 /**
@@ -24,13 +39,21 @@ export function BookMeetingButton({
   dealId,
   currentMeetingDateIso,
   colleagues,
+  history = [],
+  nextIsNew = false,
+  nextNumber = 1,
 }: {
   dealId: string;
   currentMeetingDateIso: string | null;
   colleagues: { id: string; name: string }[];
+  /** Every meeting with the customer and its status (kommende, afholdt, aflyst). */
+  history?: MeetingRow[];
+  /** The first meeting's day is over: booking now makes the customer's next meeting (no. 2, 3 …), the first one stays. */
+  nextIsNew?: boolean;
+  nextNumber?: number;
 }) {
   const [open, setOpen] = useState(false);
-  const [dateInput, setDateInput] = useState(currentMeetingDateIso ? currentMeetingDateIso.slice(0, 16) : "");
+  const [dateInput, setDateInput] = useState(currentMeetingDateIso && !nextIsNew ? currentMeetingDateIso.slice(0, 16) : "");
   const [duration, setDuration] = useState(30);
   const [sendInvite, setSendInvite] = useState(true);
   const [online, setOnline] = useState(false);
@@ -51,6 +74,15 @@ export function BookMeetingButton({
     startTransition(async () => {
       try {
         const iso = dateInput;
+        if (nextIsNew) {
+          // A new meeting with the same customer: its own record and invitation - the first meeting stays as it was.
+          const r = await bookFollowUpMeeting(dealId, { startLocal: iso, durationMinutes: duration, online, colleagueIds: selectedColleagues, sendInvite });
+          if (!r.ok) return showToast(r.error);
+          showToast(r.invite ? (r.invite.synced ? "Møde booket og kalenderinvitation sendt." : `Møde booket. ${r.invite.reason ?? "Kalenderinvitation kunne ikke sendes."}`) : "Møde booket");
+          setOpen(false);
+          setDateInput("");
+          return router.refresh();
+        }
         await setMeetingDateAndStage(dealId, iso);
 
         if (sendInvite) {
@@ -77,7 +109,41 @@ export function BookMeetingButton({
         📅 Book møde
       </button>
       {open && (
-        <div className="absolute left-0 top-full z-20 mt-2 w-72 rounded-lg border border-indigo-200 bg-white p-4 shadow-lg">
+        <div className="absolute left-0 top-full z-20 mt-2 w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-indigo-200 bg-white p-4 shadow-lg">
+          {history.length > 0 && (
+            <div className="mb-3 border-b border-slate-100 pb-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Møder med kunden</p>
+              <ul className="mt-1.5 space-y-1.5">
+                {history.map((m) => (
+                  <li key={m.key} className="flex items-center gap-2 text-sm text-slate-700">
+                    <span className="w-14 shrink-0 font-semibold">{m.n ? `${m.n}. møde` : "Møde"}</span>
+                    <span className={`min-w-0 flex-1 truncate ${m.status === "aflyst" ? "text-slate-400 line-through" : ""}`}>{when(m.atIso)}</span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS[m.status].cls}`} title={m.via === "google" ? "Slettet i Google Kalender" : undefined}>
+                      {STATUS[m.status].label}
+                      {m.via === "google" ? " i Google" : ""}
+                    </span>
+                    {m.cancelId && (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        className="shrink-0 text-xs font-medium text-rose-700 hover:underline"
+                        onClick={() =>
+                          startTransition(async () => {
+                            const r = await cancelFollowUpMeeting(m.cancelId!);
+                            showToast(r.ok ? "Mødet er aflyst i Arpo - husk at aflyse det i Google Kalender." : r.error);
+                            router.refresh();
+                          })
+                        }
+                      >
+                        Aflys
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {nextIsNew && <p className="mb-2 text-sm font-semibold text-slate-900">Book {nextNumber}. møde</p>}
           <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Mødetidspunkt
           </label>
@@ -142,7 +208,7 @@ export function BookMeetingButton({
               disabled={pending}
               className="flex-1 rounded-md bg-indigo-600 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {pending ? "Booker…" : "Book møde"}
+              {pending ? "Booker…" : nextIsNew ? `Book ${nextNumber}. møde` : "Book møde"}
             </button>
             <button
               type="button"

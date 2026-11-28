@@ -40,10 +40,17 @@ import { ArchiveToDriveButton } from "./archive-to-drive-button";
 import { StageFields } from "./stage-fields";
 import { InactiveToggleButton } from "./inactive-toggle-button";
 import { PaymentMethodControl } from "./payment-method-control";
-import { BookMeetingButton } from "./book-meeting-button";
+import { BookMeetingButton, type MeetingRow } from "./book-meeting-button";
+import { syncDealMeetings } from "@/lib/calendar-page-data";
 import { BookFilmingButton } from "./book-filming-button";
-import { FollowUpMeetingButton } from "./follow-up-meeting-button";
 import { todayDk } from "@/lib/hr";
+
+/** Now as Danish wall-clock digits stored as UTC - how meeting times are kept. */
+function danishNow(): Date {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return new Date(Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute")));
+}
 import { FilmingBrief } from "./filming-brief";
 import { RefilmingCard } from "./refilming-card";
 import { annualRefilming } from "@/lib/refilming";
@@ -156,9 +163,27 @@ export default async function DealDetailPage({
     prisma.bsSettings.findUnique({ where: { id: "default" }, select: { pbsNumber: true, debtorGroupNumber: true } }),
   ]);
 
-  // Follow-up meetings still to come (cancelled and past ones left out).
-  const followUps = await prisma.followUpMeeting.findMany({ where: { dealId: id, cancelledAt: null, at: { gte: new Date(`${todayDk()}T00:00:00Z`) } }, orderBy: { at: "asc" } });
-  const followUpsHeld = await prisma.followUpMeeting.count({ where: { dealId: id, cancelledAt: null, at: { lt: new Date(`${todayDk()}T00:00:00Z`) } } });
+  // Every meeting with the customer and its status - checked against Google Calendar first (deleted there = aflyst,
+  // moved there = the new time). The first meeting comes from the deal; a cancelled first one is kept in the history.
+  await syncDealMeetings(id).catch((err) => console.error("Kunne ikke tjekke møderne mod Google", err));
+  const [meetingDeal, meetingRows] = await Promise.all([
+    prisma.deal.findUnique({ where: { id }, select: { meetingDate: true, meetingDurationMinutes: true } }),
+    prisma.followUpMeeting.findMany({ where: { dealId: id }, orderBy: { at: "asc" } }),
+  ]);
+  const wallNow = danishNow();
+  const statusOf = (at: Date, minutes: number, cancelled: boolean): MeetingRow["status"] => (cancelled ? "aflyst" : at.getTime() + minutes * 60_000 <= wallNow.getTime() ? "afholdt" : "kommende");
+  const meetingHistory: MeetingRow[] = (() => {
+    const all = [
+      ...(meetingDeal?.meetingDate ? [{ key: "first", atIso: meetingDeal.meetingDate.toISOString(), status: statusOf(meetingDeal.meetingDate, meetingDeal.meetingDurationMinutes, false), via: null, cancelId: undefined }] : []),
+      ...meetingRows.map((f) => {
+        const status = statusOf(f.at, f.durationMinutes, Boolean(f.cancelledAt));
+        return { key: f.id, atIso: f.at.toISOString(), status, via: (f.cancelledVia as "google" | "arpo" | null) ?? null, cancelId: !f.wasFirst && status === "kommende" ? f.id : undefined };
+      }),
+    ].sort((x, y) => x.atIso.localeCompare(y.atIso));
+    // Numbered in order - a cancelled meeting gets no number.
+    let n = 0;
+    return all.map((m) => ({ ...m, n: m.status === "aflyst" ? 0 : ++n }));
+  })();
   const currentUserGoogleAccount = currentUser
     ? await prisma.emailAccount.findFirst({ where: { userId: currentUser.id, provider: "GOOGLE" } })
     : null;
@@ -216,15 +241,10 @@ export default async function DealDetailPage({
             dealId={deal.id}
             currentMeetingDateIso={deal.meetingDate ? deal.meetingDate.toISOString() : null}
             colleagues={users.filter((u) => u.id !== deal.ownerId).map((u) => ({ id: u.id, name: u.name }))}
+            history={meetingHistory}
+            nextIsNew={Boolean(deal.meetingDate && deal.meetingDate.toISOString().slice(0, 10) < todayDk())}
+            nextNumber={meetingHistory.filter((m) => m.status !== "aflyst").length + 1}
           />
-          {deal.meetingDate && deal.meetingDate.toISOString().slice(0, 10) < todayDk() && (
-            <FollowUpMeetingButton
-              dealId={deal.id}
-              colleagues={users.filter((u) => u.id !== currentUser?.id).map((u) => ({ id: u.id, name: u.name }))}
-              upcoming={followUps.map((f) => ({ id: f.id, atIso: f.at.toISOString(), online: f.online }))}
-              held={followUpsHeld}
-            />
-          )}
           <BookFilmingButton
             dealId={deal.id}
             currentFilmingAtIso={deal.filmingAt ? deal.filmingAt.toISOString() : null}
