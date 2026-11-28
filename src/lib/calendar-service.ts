@@ -36,6 +36,61 @@ export function toWallClockDateTime(date: Date): string {
  * `customBody`, if given, is inserted as an extra paragraph into the
  * standard invite text, for anything specific to this particular meeting.
  */
+/** The invitation's words for a meeting (the first one and a follow-up alike). */
+function meetingDescription(organizer: { name: string; lastName: string | null; email: string; phone: string | null }, isOnline: boolean, customBody?: string): string {
+  const sellerFullName = [organizer.name, organizer.lastName].filter(Boolean).join(" ");
+  return [
+    "Hej,",
+    "",
+    "Tak for at du har sat tid af til at mødes med os.",
+    "",
+    "Vi glæder os til at snakke med dig og fortælle mere om, hvad vi kan hjælpe med.",
+    ...(isOnline ? ["", "Mødet foregår online - linket til Google Meet står i invitationen."] : []),
+    ...(customBody?.trim() ? ["", customBody.trim()] : []),
+    "",
+    "Har du lyst til at kigge lidt nærmere på os inden mødet, er du velkommen til at besøge www.nextview360.dk",
+    "",
+    "Med venlig hilsen",
+    sellerFullName,
+    organizer.email,
+    organizer.phone ?? "",
+  ].join("\n");
+}
+
+/** The title every follow-up meeting's calendar event starts with - how the calendar knows not to count it. */
+export const FOLLOW_UP_TITLE = "Opfølgende møde";
+
+/**
+ * The calendar invitation for a follow-up meeting: its own event (the first meeting's stays as it was), from the
+ * calendar of whoever books it, to them, the customer and any colleagues. Never throws.
+ */
+export async function sendFollowUpInvite(followUpId: string, organizerUserId: string, extraAttendeeEmails: string[] = [], customBody?: string): Promise<CalendarSyncResult> {
+  const f = await prisma.followUpMeeting.findUnique({ where: { id: followUpId }, include: { deal: true } });
+  if (!f) return { synced: false, reason: "Mødet findes ikke." };
+  const organizer = await prisma.user.findUniqueOrThrow({ where: { id: organizerUserId } });
+  const account = await prisma.emailAccount.findUnique({ where: { userId_provider: { userId: organizer.id, provider: "GOOGLE" } } });
+  if (!account) return { synced: false, reason: "Du har ikke forbundet din Google-konto under Indstillinger → E-mail - så kan invitationen ikke sendes fra dig. Mødet er booket." };
+  const end = new Date(f.at.getTime() + f.durationMinutes * 60_000);
+  try {
+    const eventId = await upsertCalendarEvent(account, {
+      eventId: f.organizerId === organizer.id ? f.googleEventId : null,
+      summary: `${FOLLOW_UP_TITLE}: ${dealName(f.deal)} x Nextview360`,
+      description: meetingDescription(organizer, f.online, customBody),
+      startIso: toWallClockDateTime(f.at),
+      endIso: toWallClockDateTime(end),
+      timeZone: MEETING_TIME_ZONE,
+      attendeeEmails: [organizer.email, f.deal.contactEmail, ...extraAttendeeEmails],
+      acceptedEmails: [organizer.email],
+      online: f.online,
+    });
+    await prisma.followUpMeeting.update({ where: { id: f.id }, data: { googleEventId: eventId, organizerId: organizer.id } });
+    return { synced: true };
+  } catch (err) {
+    console.error("Follow-up invite failed", err);
+    return { synced: false, reason: err instanceof Error ? err.message : "Ukendt fejl" };
+  }
+}
+
 export async function syncDealMeetingToCalendar(
   dealId: string,
   extraAttendeeEmails: string[] = [],
@@ -74,23 +129,7 @@ export async function syncDealMeetingToCalendar(
   const start = deal.meetingDate;
   const end = new Date(start.getTime() + (durationMinutes ?? deal.meetingDurationMinutes) * 60_000);
 
-  const sellerFullName = [organizer.name, organizer.lastName].filter(Boolean).join(" ");
-  const description = [
-    "Hej,",
-    "",
-    "Tak for at du har sat tid af til at mødes med os.",
-    "",
-    "Vi glæder os til at snakke med dig og fortælle mere om, hvad vi kan hjælpe med.",
-    ...(isOnline ? ["", "Mødet foregår online - linket til Google Meet står i invitationen."] : []),
-    ...(customBody?.trim() ? ["", customBody.trim()] : []),
-    "",
-    "Har du lyst til at kigge lidt nærmere på os inden mødet, er du velkommen til at besøge www.nextview360.dk",
-    "",
-    "Med venlig hilsen",
-    sellerFullName,
-    organizer.email,
-    organizer.phone ?? "",
-  ].join("\n");
+  const description = meetingDescription(organizer, isOnline, customBody);
 
   try {
     const eventId = await upsertCalendarEvent(account, {

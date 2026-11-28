@@ -714,6 +714,7 @@ model Deal {
   @@index([tourAssigneeId])
   @@index([pNumber])
   siteLogo                SiteLogo?
+  followUpMeetings FollowUpMeeting[]
 }
 
 /// How many "mandetimer" (man-hours) the team has spent on a customer, one
@@ -2294,6 +2295,27 @@ model Absence {
 }
 
 /// Who opened someone's pay, and when (GDPR: the access to pay can be traced).
+/// A follow-up meeting ("opfølgningsmøde") with a customer after the first meeting - for deals that take longer to
+/// close. Its own record, so it never counts as a booked meeting (møder booket, the calendar's stats, the month's goal),
+/// and the first meeting (Deal.meetingDate) stays as it was. `at` is wall-clock-as-UTC like meetingDate.
+model FollowUpMeeting {
+  id              String    @id @default(cuid())
+  dealId          String
+  deal            Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  at              DateTime
+  durationMinutes Int       @default(30)
+  online          Boolean   @default(false)
+  /// The Google Calendar event and whose calendar it lives in (the one who sent the invitation).
+  googleEventId   String?
+  organizerId     String?
+  createdById     String
+  createdAt       DateTime  @default(now())
+  cancelledAt     DateTime?
+
+  @@index([dealId])
+  @@index([at])
+}
+
 /// When a filmer can work (Planday-style "tilgængelighed"): one span per day, set by the filmer for the next ~3 months.
 /// The booking dialog and the planning overview show it, so a filming goes to someone who is free.
 model FilmerAvailability {

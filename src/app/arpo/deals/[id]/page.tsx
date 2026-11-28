@@ -42,6 +42,8 @@ import { InactiveToggleButton } from "./inactive-toggle-button";
 import { PaymentMethodControl } from "./payment-method-control";
 import { BookMeetingButton } from "./book-meeting-button";
 import { BookFilmingButton } from "./book-filming-button";
+import { FollowUpMeetingButton } from "./follow-up-meeting-button";
+import { todayDk } from "@/lib/hr";
 import { FilmingBrief } from "./filming-brief";
 import { RefilmingCard } from "./refilming-card";
 import { annualRefilming } from "@/lib/refilming";
@@ -154,6 +156,8 @@ export default async function DealDetailPage({
     prisma.bsSettings.findUnique({ where: { id: "default" }, select: { pbsNumber: true, debtorGroupNumber: true } }),
   ]);
 
+  // Follow-up meetings still to come (cancelled and past ones left out).
+  const followUps = await prisma.followUpMeeting.findMany({ where: { dealId: id, cancelledAt: null, at: { gte: new Date(`${todayDk()}T00:00:00Z`) } }, orderBy: { at: "asc" } });
   const currentUserGoogleAccount = currentUser
     ? await prisma.emailAccount.findFirst({ where: { userId: currentUser.id, provider: "GOOGLE" } })
     : null;
@@ -212,6 +216,13 @@ export default async function DealDetailPage({
             currentMeetingDateIso={deal.meetingDate ? deal.meetingDate.toISOString() : null}
             colleagues={users.filter((u) => u.id !== deal.ownerId).map((u) => ({ id: u.id, name: u.name }))}
           />
+          {deal.meetingDate && deal.meetingDate.toISOString().slice(0, 10) < todayDk() && (
+            <FollowUpMeetingButton
+              dealId={deal.id}
+              colleagues={users.filter((u) => u.id !== currentUser?.id).map((u) => ({ id: u.id, name: u.name }))}
+              upcoming={followUps.map((f) => ({ id: f.id, atIso: f.at.toISOString(), online: f.online }))}
+            />
+          )}
           <BookFilmingButton
             dealId={deal.id}
             currentFilmingAtIso={deal.filmingAt ? deal.filmingAt.toISOString() : null}

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { FOLLOW_UP_TITLE } from "@/lib/calendar-service";
 import { getCalendarEventState, listCalendarEvents, type GoogleCalendarEvent } from "@/lib/google-calendar";
 import { dealName } from "@/lib/labels";
 
@@ -94,6 +95,9 @@ export type CalendarMeeting = {
    * shown on the grid but excluded from the meeting stats like isInternal.
    * Always false for a CRM-sourced meeting. */
   isFilming: boolean;
+  /** A follow-up meeting (FollowUpMeeting, or a Google event titled "Opfølgende møde") - on the grid, never in the
+   * meeting stats: it's a later meeting with a customer already counted once. */
+  isFollowUp?: boolean;
   /** Other sellers invited to this meeting (excluding the organizer shown as
    * ownerName) - shown as a hover tooltip rather than a separate card, since
    * Google gives every attendee's calendar its own copy of the same event. */
@@ -104,7 +108,7 @@ export type CalendarMeeting = {
 
 /** Internal team things and filming jobs show on the grid but aren't meetings. */
 function countsAsMeeting(m: CalendarMeeting): boolean {
-  return !m.isInternal && !m.isFilming;
+  return !m.isInternal && !m.isFilming && !m.isFollowUp;
 }
 
 function ownerNameOf(account: { user: { name: string; lastName: string | null } }): string {
@@ -229,7 +233,30 @@ async function fetchMergedMeetings(rangeStart: Date, rangeEnd: Date): Promise<Ca
     source: "crm",
   }));
 
-  const knownGoogleEventIds = new Set(deals.map((d) => d.googleCalendarEventId).filter((id): id is string => Boolean(id)));
+  // Follow-up meetings: on the grid, marked, and never counted.
+  const followUps = await prisma.followUpMeeting.findMany({
+    where: { at: { gte: rangeStart, lt: rangeEnd }, cancelledAt: null },
+    select: { id: true, at: true, durationMinutes: true, googleEventId: true, createdById: true, deal: { select: { id: true, companyName: true, displayName: true, ownerId: true, owner: { select: { name: true, lastName: true } } } } },
+  });
+  crmMeetings.push(
+    ...followUps.map((f) => ({
+      id: `followup-${f.id}`,
+      dayKey: dayKeyOf(f.at.getUTCFullYear(), f.at.getUTCMonth(), f.at.getUTCDate()),
+      hour: f.at.getUTCHours(),
+      minute: f.at.getUTCMinutes(),
+      label: `Opfølgning: ${dealName(f.deal)}`,
+      href: `/arpo/deals/${f.deal.id}`,
+      ownerName: [f.deal.owner.name, f.deal.owner.lastName].filter(Boolean).join(" "),
+      ownerUserId: f.deal.ownerId,
+      durationMinutes: f.durationMinutes,
+      isInternal: false,
+      isFilming: false,
+      isFollowUp: true,
+      source: "crm" as const,
+    }))
+  );
+
+  const knownGoogleEventIds = new Set([...deals.map((d) => d.googleCalendarEventId), ...followUps.map((f) => f.googleEventId)].filter((id): id is string => Boolean(id)));
 
   // Resolve organizer/attendee emails back to a seller's display name -
   // needed because Google gives every attendee's own calendar an identical
@@ -272,6 +299,7 @@ async function fetchMergedMeetings(rangeStart: Date, rangeEnd: Date): Promise<Ca
 
         const isInternal = isMarkedInternal(event.summary);
         const isFilming = !isInternal && isMarkedFilming(event.summary);
+        const isFollowUp = (event.summary ?? "").trim().toLowerCase().startsWith(FOLLOW_UP_TITLE.toLowerCase());
 
         const base = {
           id: `google-${event.id}`,
@@ -282,6 +310,7 @@ async function fetchMergedMeetings(rangeStart: Date, rangeEnd: Date): Promise<Ca
           durationMinutes,
           isInternal,
           isFilming,
+          isFollowUp,
           source: "google" as const,
           ...(invitedNames.length > 0 ? { invitedNames: [...new Set(invitedNames)] } : {}),
           guestEmails: [...new Set(event.attendeeEmails.map((e) => e.toLowerCase()).filter((e) => !userByEmail.has(e)))],

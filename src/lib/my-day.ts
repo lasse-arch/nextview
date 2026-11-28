@@ -54,6 +54,12 @@ export async function myDay(user: { id: string; name: string; role: string }, no
   const monday = new Date(dayStart.getTime() - ((dayStart.getUTCDay() + 6) % 7) * DAY);
   const mondayKey = monday.toISOString().slice(0, 10);
 
+  // Today's follow-up meetings (on the user's own deals, or booked by them) - in the day's list, never in the counts.
+  const followUps = await prisma.followUpMeeting.findMany({
+    where: { at: { gte: dayStart, lt: dayEnd }, cancelledAt: null, OR: [{ createdById: user.id }, { deal: { ownerId: user.id } }] },
+    orderBy: { at: "asc" },
+    select: { id: true, at: true, durationMinutes: true, online: true, deal: { select: { id: true, companyName: true, displayName: true, address: true, contactName: true } } },
+  });
   const [meetings, filmings, tasks, contracts, open, booked, soldWeek, leadsWaiting, goals, noBrief] = await Promise.all([
     prisma.deal.findMany({
       where: { ownerId: user.id, meetingDate: { gte: dayStart, lt: dayEnd } },
@@ -130,13 +136,22 @@ export async function myDay(user: { id: string; name: string; role: string }, no
     bookedToday: bookedDays.filter((d) => d === today).length,
     bookedWeek: bookedDays.filter((d) => d >= mondayKey).length,
     soldWeek,
-    meetings: meetings.map((m) => ({
-      id: m.id,
-      dealId: m.id,
-      title: dealName(m),
-      time: hhmm(m.meetingDate!),
-      sub: [m.meetingOnline ? "Online" : m.address, m.contactName, `${m.meetingDurationMinutes} min.`].filter(Boolean).join(", "),
-    })),
+    meetings: [
+      ...meetings.map((m) => ({
+        id: m.id,
+        dealId: m.id,
+        title: dealName(m),
+        time: hhmm(m.meetingDate!),
+        sub: [m.meetingOnline ? "Online" : m.address, m.contactName, `${m.meetingDurationMinutes} min.`].filter(Boolean).join(", "),
+      })),
+      ...followUps.map((f) => ({
+        id: `followup-${f.id}`,
+        dealId: f.deal.id,
+        title: `${dealName(f.deal)} (opfølgning)`,
+        time: hhmm(f.at),
+        sub: [f.online ? "Online" : f.deal.address, f.deal.contactName, `${f.durationMinutes} min.`].filter(Boolean).join(", "),
+      })),
+    ].sort((a, b) => a.time.localeCompare(b.time)),
     filmings: filmings.map((f) => ({ id: f.id, dealId: f.id, title: dealName(f), time: hhmm(f.filmingAt!), sub: [f.address, f.filmingDurationMinutes ? `${Math.round(f.filmingDurationMinutes / 60)} timer` : null].filter(Boolean).join(", ") })),
     tasks: tasks.map((t) => {
       const late = Boolean(t.dueDate && dkDay(t.dueDate) < today);
