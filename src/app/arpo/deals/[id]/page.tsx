@@ -460,6 +460,7 @@ export default async function DealDetailPage({
                 <StageFields
                   initialStage={deal.stage}
                   meetingDateIso={deal.meetingDate ? deal.meetingDate.toISOString() : null}
+                  latestMeetingIso={(meetingHistory.find((m) => m.status === "kommende") ?? [...meetingHistory].reverse().find((m) => m.status === "afholdt"))?.atIso ?? null}
                 />
                 {deal.meetingDate && (
                   <div>

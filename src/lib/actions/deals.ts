@@ -157,7 +157,8 @@ async function updateDealInner(
   if (eanNumber && !cvrNumber) throw new Error("Udfyld CVR-nummer - Dinero kræver kundens CVR for at sende EAN-fakturaer.");
   const ownerId = String(formData.get("ownerId") || "");
   let stage = String(formData.get("stage") || "LEAD") as DealStage;
-  const meetingDateRaw = String(formData.get("meetingDate") || "");
+  // Meetings are booked and moved only with "Book møde" at the top of the deal - the form's date is never saved here.
+  const meetingDateRaw = "";
 
   const existing = await prisma.deal.findUniqueOrThrow({ where: { id: dealId } });
 
@@ -176,7 +177,7 @@ async function updateDealInner(
   // (e.g. one imported without a meeting date ever set) must still be
   // saveable for unrelated edits, not crash on every single save forever.
   if (stage === "MEETING_BOOKED" && existing.stage !== "MEETING_BOOKED" && !meetingDate) {
-    throw new Error("Angiv en mødedato når stadiet er 'Møde booket'.");
+    throw new Error("Book mødet med Book møde øverst på dealen - så kommer dealen selv i Møde booket.");
   }
   if (stage === "LIVE" && existing.stage !== "LIVE" && (await filmingTime(existing)).minutes == null) {
     throw new Error(FILMING_TIME_REQUIRED);
