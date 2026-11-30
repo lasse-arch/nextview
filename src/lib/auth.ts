@@ -154,8 +154,8 @@ export async function getTeamUser(): Promise<User | null> {
   // Only looking: a page or a link opened in the browser shows their view; anything else (an action, a fetch) gets
   // no user - nothing can be changed in their name.
   const h = await headers();
-  const dest = h.get("sec-fetch-dest");
-  const viewing = !h.get("next-action") && (dest === "document" || dest === "iframe" || h.get("rsc") === "1");
+  // Marked by proxy.ts for a GET only (and never taken from the browser): a page, or a click inside Arpo.
+  const viewing = !h.get("next-action") && h.get("x-arpo-view-get") === "1";
   // Never null here: that would send the admin to "log in again" and end their own session.
   if (!viewing) throw new Error("Du ser Arpo som en anden - kun visning. Tryk Stop i den gule bjælke først.");
   return target;

@@ -7,6 +7,7 @@ import { arpoPathAllowed, homeOf } from "@/lib/team-roles";
 const SESSION_COOKIE = "nv360_session";
 /** "Se som" (lib/auth.ts): while an admin views Arpo as someone else, nothing can be changed. */
 const VIEW_AS_COOKIE = "nv360_view_as";
+const VIEW_AS_GET_HEADER = "x-arpo-view-get";
 // "/t" = published tours, shown in an iframe on customers' sites (and their pictures, /t/<slug>/historie); "/r" = a customer's report on their tour.
 // "/tours" and "/tour-engine": the tours' own files (pictures, sound) and the engine for tours published as files - public like the tours.
 // "/web": the new site's pictures and videos; its pages check for a team login themselves (lib/beta-site.ts).
@@ -148,7 +149,13 @@ export async function proxy(request: NextRequest) {
     if (home) return NextResponse.redirect(new URL(home, request.url));
   }
 
-  return NextResponse.next();
+  // "Se som": the pages may show the other person's view only to a GET that came through here (a page, or a click
+  // inside Arpo - Next.js hides its own RSC header from the page, so it can't tell those apart by itself). Never taken
+  // from the browser: removed first, and only set here (lib/auth.ts getTeamUser reads it).
+  const fwd = new Headers(request.headers);
+  fwd.delete(VIEW_AS_GET_HEADER);
+  if (request.cookies.has(VIEW_AS_COOKIE) && (request.method === "GET" || request.method === "HEAD")) fwd.set(VIEW_AS_GET_HEADER, "1");
+  return NextResponse.next({ request: { headers: fwd } });
 }
 
 /**
