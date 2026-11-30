@@ -222,7 +222,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
     <div class="party-col">
       <p class="party-name">${esc(name)}</p>
       <p class="party-role">Medarbejder (herefter "Medarbejderen")</p>
-      ${field("Adresse", e.homeAddress ?? "")}
+      ${field("Adresse", e.homeAddress ?? "", (e.homeAddress ?? "").length <= 40)}
       ${e.user.email ? field("E-mail", e.user.email) : ""}
       ${e.user.phone ? field("Mobil", e.user.phone) : ""}
     </div>

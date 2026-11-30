@@ -641,7 +641,7 @@ export function buildContractHtml(data: ContractHtmlData, language: ContractLang
       <p class="party-name">${esc(data.client.company)}</p>
       <p class="party-role">${esc(t.customer)}</p>
       ${fieldRow(t.cvr, data.client.cvr)}
-      ${fieldRow(t.address, `${data.client.address}, ${data.client.zipCity}`)}
+      ${fieldRow(t.address, `${data.client.address}, ${data.client.zipCity}`, `${data.client.address}, ${data.client.zipCity}`.length <= 40)}
       ${fieldRow(t.contact, data.client.name)}
       ${fieldRow(t.email, data.client.email)}
       ${fieldRow(t.phone, data.client.phone)}
