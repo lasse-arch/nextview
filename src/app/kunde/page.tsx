@@ -106,6 +106,8 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
       contractSignedAt: true,
       docusealSubmissionId: true,
       contractProducts: true,
+      // Tillægskontrakter (one more product on the same agreement), once signed.
+      addOns: { where: { contractStatus: "SIGNED", signedAt: { not: null } }, orderBy: { signedAt: "asc" }, select: { id: true, soldProduct: true, signedAt: true } },
       reportInterval: true,
       nextReportDueAt: true,
       invoiceEmail: true,
@@ -700,6 +702,17 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                           ) : (
                             <span className="max-w-sm text-[13px] text-[#6e6e73]">{t.oldContract}</span>
                           )}
+                          {(d.addOns ?? []).map((a) => (
+                            <span key={a.id} className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-black/[.04] pt-3">
+                              <span className="min-w-0">
+                                <span className="block text-[15px] font-semibold">{a.soldProduct}</span>
+                                <span className="block text-[13px] text-[#6e6e73]">{t.signed(fmtDate(a.signedAt!, lang))}</span>
+                              </span>
+                              <a href={`/kunde/kontrakt/${d.id}?tillaeg=${a.id}`} className="rounded-full bg-[#1d1d1f] px-4 py-2 text-[14px] font-semibold text-white">
+                                {t.download}
+                              </a>
+                            </span>
+                          ))}
                         </li>
                       ))}
                   </ul>

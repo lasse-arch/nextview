@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { addOnBillingAt, addOnContractedValue, addOnPending, addOnStop, signedAddOnsForRevenue } from "@/lib/add-on-revenue";
 import {
   startOfMonth,
   subMonths,
@@ -48,7 +49,7 @@ function invoiceNote(inv: { dineroInvoiceNumber: string | null; dueDate: Date | 
 }
 
 export async function getGrowthDashboardData() {
-  const [deals, items, invoices] = await Promise.all([
+  const [deals, items, invoices, addOns] = await Promise.all([
     prisma.deal.findMany(),
     prisma.dealItem.findMany({ include: { deal: { select: { stage: true, churnedAt: true } } } }),
     prisma.invoice.findMany({
@@ -66,6 +67,7 @@ export async function getGrowthDashboardData() {
         creditedAmount: true,
       },
     }),
+    signedAddOnsForRevenue(),
   ]);
 
   const now = new Date();
@@ -95,8 +97,11 @@ export async function getGrowthDashboardData() {
   const soldStages = ["LIVE", ...PIPELINE_STAGES] as readonly string[];
   const soldDeals = deals.filter((d) => soldStages.includes(d.stage));
 
-  const activeMRR = activeDeals.reduce((sum, d) => sum + monthlyRate(d), 0);
-  const pipelineMRR = pipelineDeals.reduce((sum, d) => sum + monthlyRate(d), 0);
+  // Tillægskontrakter: billed ones count in MRR, signed-not-live ones in the pipeline (add-on-revenue.ts).
+  const billingAddOns = addOns.filter((a) => addOnBillingAt(a, now));
+  const pendingAddOns = addOns.filter((a) => addOnPending(a, now));
+  const activeMRR = activeDeals.reduce((sum, d) => sum + monthlyRate(d), 0) + billingAddOns.reduce((sum, a) => sum + a.saleAmount, 0);
+  const pipelineMRR = pipelineDeals.reduce((sum, d) => sum + monthlyRate(d), 0) + pendingAddOns.reduce((sum, a) => sum + a.saleAmount, 0);
   const totalMRR = activeMRR + pipelineMRR;
   const arr = activeMRR * 12;
   const quarterlyBilling = activeMRR * 3;
@@ -108,28 +113,40 @@ export async function getGrowthDashboardData() {
       const daysUntil = differenceInCalendarDays(d.contractEndDate, now);
       return daysUntil >= 0 && daysUntil <= days;
     });
+    const addOnsAtRisk = billingAddOns.filter((a) => {
+      const stop = addOnStop(a);
+      if (!stop) return false;
+      const daysUntil = differenceInCalendarDays(stop, now);
+      return daysUntil >= 0 && daysUntil <= days;
+    });
     return {
       days,
       count: atRisk.length,
-      mrr: atRisk.reduce((sum, d) => sum + monthlyRate(d), 0),
+      mrr: atRisk.reduce((sum, d) => sum + monthlyRate(d), 0) + addOnsAtRisk.reduce((sum, a) => sum + a.saleAmount, 0),
     };
   });
 
-  const activeContractValue = activeDeals.reduce((sum, d) => sum + totalContractValue(d), 0);
-  const realizedToDate = activeDeals.reduce((sum, d) => {
-    if (!d.billingStartDate || !d.bindingMonths || !d.saleAmount) return sum;
-    const elapsedMonths = Math.max(0, differenceInCalendarMonths(now, d.billingStartDate));
-    return sum + d.saleAmount * Math.min(elapsedMonths, d.bindingMonths);
-  }, 0);
+  const activeContractValue =
+    activeDeals.reduce((sum, d) => sum + totalContractValue(d), 0) + billingAddOns.reduce((sum, a) => sum + a.saleAmount * a.bindingMonths, 0);
+  const realizedToDate =
+    activeDeals.reduce((sum, d) => {
+      if (!d.billingStartDate || !d.bindingMonths || !d.saleAmount) return sum;
+      const elapsedMonths = Math.max(0, differenceInCalendarMonths(now, d.billingStartDate));
+      return sum + d.saleAmount * Math.min(elapsedMonths, d.bindingMonths);
+    }, 0) +
+    billingAddOns.reduce((sum, a) => sum + a.saleAmount * Math.min(Math.max(0, differenceInCalendarMonths(now, a.liveAt!)), a.bindingMonths), 0);
   const remainingContractValue = activeContractValue - realizedToDate;
-  const pipelineContractValue = pipelineDeals.reduce((sum, d) => sum + totalContractValue(d), 0);
-  const establishmentTotal = soldDeals.reduce((sum, d) => sum + (d.establishmentFee ?? 0), 0);
+  const pipelineContractValue =
+    pipelineDeals.reduce((sum, d) => sum + totalContractValue(d), 0) + pendingAddOns.reduce((sum, a) => sum + a.saleAmount * a.bindingMonths, 0);
+  // Every signed add-on is sold, like a signed deal - its setup fee and its contracted value.
+  const establishmentTotal = soldDeals.reduce((sum, d) => sum + (d.establishmentFee ?? 0), 0) + addOns.reduce((sum, a) => sum + a.establishmentFee, 0);
   // Total contracted value across every sold deal (active, pipeline, or
   // churned) - see contractedContractValue in labels.ts. This is what
   // "Samlet booket værdi" is built from below, and must match the main
   // dashboard's soldValue (src/lib/dashboard-data.ts) exactly so the two
   // totals always agree.
-  const contractedContractTotal = soldDeals.reduce((sum, d) => sum + contractedContractValue(d, now), 0);
+  const contractedContractTotal =
+    soldDeals.reduce((sum, d) => sum + contractedContractValue(d, now), 0) + addOns.reduce((sum, a) => sum + addOnContractedValue(a, now) - a.establishmentFee, 0);
   const totalBookedValue = establishmentTotal + contractedContractTotal;
 
   const billableCustomers = [...activeDeals, ...pipelineDeals];
@@ -156,7 +173,7 @@ export async function getGrowthDashboardData() {
    * delivered (liveAt). Both are tracked in parallel so the page can offer a
    * toggle rather than picking one.
    */
-  function monthlySeries(pickDate: (d: (typeof deals)[number]) => Date | null) {
+  function monthlySeries(pickDate: (d: (typeof deals)[number]) => Date | null, pickAddOnDate: (a: (typeof addOns)[number]) => Date | null) {
     const thisMonthStart = startOfMonth(now);
     const series = [];
     for (let i = 11; i >= 0; i--) {
@@ -169,13 +186,15 @@ export async function getGrowthDashboardData() {
       series.push({
         label: format(m, "MMM yyyy", { locale: da }),
         count: newDeals.length,
-        newMRR: newDeals.reduce((sum, d) => sum + monthlyRate(d), 0),
+        newMRR:
+          newDeals.reduce((sum, d) => sum + monthlyRate(d), 0) +
+          addOns.filter((a) => { const date = pickAddOnDate(a); return date && isWithinInterval(date, { start: m, end: mEnd }); }).reduce((sum, a) => sum + a.saleAmount, 0),
       });
     }
     return series;
   }
-  const monthlyNewBySignedDate = monthlySeries((d) => d.soldAt);
-  const monthlyNewByLiveDate = monthlySeries((d) => d.liveAt);
+  const monthlyNewBySignedDate = monthlySeries((d) => d.soldAt, (a) => a.signedAt);
+  const monthlyNewByLiveDate = monthlySeries((d) => d.liveAt, (a) => a.liveAt);
 
   const nonChurnedItems = items.filter((i) => !i.deal.churnedAt && !i.isFree && i.amount);
   const serviceMap = new Map<string, { count: number; total: number }>();

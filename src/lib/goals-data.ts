@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { addOnContractedValue, signedAddOnsForRevenue } from "@/lib/add-on-revenue";
 import { startOfMonth, startOfQuarter, startOfYear, startOfDay, endOfMonth, endOfQuarter, endOfYear, isWithinInterval } from "date-fns";
 import type { GoalMetric, GoalPeriod } from "@prisma/client";
 import type { GoalWithProgress } from "@/lib/goals-labels";
@@ -94,7 +95,12 @@ export async function getGoalsForDashboard(viewer: { id: string; role: string })
     },
   });
 
+  // Tillægskontrakter: a sale for the one who sent it (signedAt), and in the customer's sold value for its owner.
+  const addOns = await signedAddOnsForRevenue();
   const followUps = await prisma.followUpMeeting.findMany({ where: { cancelledAt: null }, select: { at: true, deal: { select: { ownerId: true } } } });
+
+  const addOnsSoldIn = (ownerId: string | null, start: Date, end: Date) =>
+    addOns.filter((a) => (!ownerId || a.sentById === ownerId) && a.signedAt && isWithinInterval(a.signedAt, { start, end }));
 
   function computeValue(metric: GoalMetric, ownerId: string | null, start: Date, end: Date): number {
     const scoped = ownerId ? deals.filter((d) => d.ownerId === ownerId) : deals;
@@ -108,16 +114,21 @@ export async function getGoalsForDashboard(viewer: { id: string; role: string })
       case "DEALS_SOLD":
         return scoped.filter((d) => d.soldAt && isWithinInterval(d.soldAt, { start, end })).length;
       case "MRR_SOLD":
-        return scoped
-          .filter((d) => d.soldAt && isWithinInterval(d.soldAt, { start, end }))
-          .reduce((sum, d) => sum + (d.saleAmount ?? 0), 0);
+        return (
+          scoped.filter((d) => d.soldAt && isWithinInterval(d.soldAt, { start, end })).reduce((sum, d) => sum + (d.saleAmount ?? 0), 0) +
+          addOnsSoldIn(ownerId, start, end).reduce((sum, a) => sum + a.saleAmount, 0)
+        );
       case "ESTABLISHMENT_FEE":
-        return scoped
-          .filter((d) => d.soldAt && isWithinInterval(d.soldAt, { start, end }))
-          .reduce((sum, d) => sum + (d.establishmentFee ?? 0), 0);
+        return (
+          scoped.filter((d) => d.soldAt && isWithinInterval(d.soldAt, { start, end })).reduce((sum, d) => sum + (d.establishmentFee ?? 0), 0) +
+          addOnsSoldIn(ownerId, start, end).reduce((sum, a) => sum + a.establishmentFee, 0)
+        );
       case "TOTAL_SOLD": {
         const snapshot = ownerId ? soldSnapshotDeals.filter((d) => d.ownerId === ownerId) : soldSnapshotDeals;
-        return snapshot.reduce((sum, d) => sum + (d.establishmentFee ?? 0) + contractedContractValue(d, now), 0);
+        return (
+          snapshot.reduce((sum, d) => sum + (d.establishmentFee ?? 0) + contractedContractValue(d, now), 0) +
+          addOns.filter((a) => (!ownerId || a.deal.ownerId === ownerId) && SOLD_STAGES.includes(a.deal.stage as (typeof SOLD_STAGES)[number])).reduce((sum, a) => sum + addOnContractedValue(a, now), 0)
+        );
       }
     }
   }

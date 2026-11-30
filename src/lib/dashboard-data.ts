@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { addOnContractedValue, addOnSoldValue, addOnStop, signedAddOnsForRevenue } from "@/lib/add-on-revenue";
 import { startOfMonth, subMonths, isWithinInterval, endOfMonth, format } from "date-fns";
 import { da } from "date-fns/locale";
 import { totalContractValue, contractedContractValue } from "@/lib/labels";
@@ -44,11 +45,16 @@ export type InvoiceStatusRow = { status: string; count: number };
 /** Pass an ownerId to scope the whole dashboard to one seller's own deals/commission (used for non-admins). */
 /** `period`: the months "Solgt denne måned" / "Etablering solgt denne måned" cover (left out: this month) - e.g. chosen on Vækst. */
 export async function getDashboardData(ownerId?: string, period?: { from: Date; to: Date }) {
-  const [deals, commissions, invoices] = await Promise.all([
+  const [deals, commissions, invoices, addOns] = await Promise.all([
     prisma.deal.findMany({ where: ownerId ? { ownerId } : {}, include: { owner: true } }),
     prisma.commission.findMany({ where: ownerId ? { sellerId: ownerId } : {}, include: { seller: true } }),
     prisma.invoice.findMany({ where: ownerId ? { deal: { ownerId } } : {} }),
+    signedAddOnsForRevenue(),
   ]);
+  // Tillægskontrakter: the customer's portfolio counts them on the deal's owner; a sale in a month, on its seller.
+  const portfolioAddOns = addOns.filter((a) => !ownerId || a.deal.ownerId === ownerId);
+  const soldAddOns = addOns.filter((a) => !ownerId || a.sentById === ownerId);
+  const addOnName = (a: (typeof addOns)[number]) => `${a.deal.displayName || a.deal.companyName} (tillæg: ${a.soldProduct})`;
 
   const now = new Date();
   const monthStart = startOfMonth(period?.from ?? now);
@@ -74,8 +80,9 @@ export async function getDashboardData(ownerId?: string, period?: { from: Date; 
   // fee.
   const soldContribution = (d: Parameters<typeof contractedContractValue>[0] & { establishmentFee: number | null }) =>
     (d.establishmentFee ?? 0) + contractedContractValue(d, now);
-  const soldValue = soldDeals.reduce((sum, d) => sum + soldContribution(d), 0);
-  const soldBreakdown = soldDeals
+  const soldValue = soldDeals.reduce((sum, d) => sum + soldContribution(d), 0) + portfolioAddOns.reduce((sum, a) => sum + addOnContractedValue(a, now), 0);
+  const soldBreakdown = [
+    ...soldDeals
     .map((d) => ({
       id: d.id,
       name: d.displayName || d.companyName,
@@ -86,16 +93,30 @@ export async function getDashboardData(ownerId?: string, period?: { from: Date; 
       contractValue: contractedContractValue(d, now),
       establishmentFee: d.establishmentFee ?? 0,
       contribution: soldContribution(d),
-    }))
+    })),
+    ...portfolioAddOns.map((a) => ({
+      id: a.dealId,
+      name: addOnName(a),
+      stage: a.deal.stage,
+      churned: Boolean(addOnStop(a) && addOnStop(a)! < now),
+      mrr: a.saleAmount,
+      bindingMonths: a.bindingMonths,
+      contractValue: addOnContractedValue(a, now) - a.establishmentFee,
+      establishmentFee: a.establishmentFee,
+      contribution: addOnContractedValue(a, now),
+    })),
+  ]
     .sort((a, b) => b.contribution - a.contribution);
 
   const soldThisMonth = deals.filter(
     (d) => d.soldAt && isWithinInterval(d.soldAt, { start: monthStart, end: monthEnd })
   );
-  const soldThisMonthValue = soldThisMonth.reduce((sum, d) => sum + soldTotalValue(d), 0);
-  const soldThisMonthDeals = soldThisMonth
-    .map((d) => ({ id: d.id, name: d.displayName || d.companyName, value: soldTotalValue(d) }))
-    .sort((a, b) => b.value - a.value);
+  const addOnsThisMonth = soldAddOns.filter((a) => a.signedAt && isWithinInterval(a.signedAt, { start: monthStart, end: monthEnd }));
+  const soldThisMonthValue = soldThisMonth.reduce((sum, d) => sum + soldTotalValue(d), 0) + addOnsThisMonth.reduce((sum, a) => sum + addOnSoldValue(a), 0);
+  const soldThisMonthDeals = [
+    ...soldThisMonth.map((d) => ({ id: d.id, name: d.displayName || d.companyName, value: soldTotalValue(d) })),
+    ...addOnsThisMonth.map((a) => ({ id: a.dealId, name: addOnName(a), value: addOnSoldValue(a) })),
+  ].sort((a, b) => b.value - a.value);
 
   const commissionOwed = commissions
     .filter((c) => c.status === "PENDING" || c.status === "DUE")
@@ -107,10 +128,12 @@ export async function getDashboardData(ownerId?: string, period?: { from: Date; 
   // excluding ones with no establishment fee at all - a deal with a 0 kr. fee
   // isn't part of "who was sold an etableringspris this month".
   const soldWithEstablishmentFee = soldThisMonth.filter((d) => (d.establishmentFee ?? 0) > 0);
-  const establishmentFeeTotal = soldWithEstablishmentFee.reduce((sum, d) => sum + (d.establishmentFee ?? 0), 0);
-  const establishmentFeeDeals = soldWithEstablishmentFee
-    .map((d) => ({ id: d.id, name: d.displayName || d.companyName, value: d.establishmentFee ?? 0 }))
-    .sort((a, b) => b.value - a.value);
+  const addOnsWithFee = addOnsThisMonth.filter((a) => a.establishmentFee > 0);
+  const establishmentFeeTotal = soldWithEstablishmentFee.reduce((sum, d) => sum + (d.establishmentFee ?? 0), 0) + addOnsWithFee.reduce((sum, a) => sum + a.establishmentFee, 0);
+  const establishmentFeeDeals = [
+    ...soldWithEstablishmentFee.map((d) => ({ id: d.id, name: d.displayName || d.companyName, value: d.establishmentFee ?? 0 })),
+    ...addOnsWithFee.map((a) => ({ id: a.dealId, name: addOnName(a), value: a.establishmentFee })),
+  ].sort((a, b) => b.value - a.value);
 
   const lostDeals = deals.filter((d) => d.stage === "LOST");
   const lostValue = lostDeals.reduce((sum, d) => sum + soldTotalValue(d), 0);
@@ -180,7 +203,7 @@ export async function getDashboardData(ownerId?: string, period?: { from: Date; 
     soldThisMonthDeals,
     commissionOwed,
     establishmentFeeTotal,
-    establishmentFeeCount: soldWithEstablishmentFee.length,
+    establishmentFeeCount: soldWithEstablishmentFee.length + addOnsWithFee.length,
     establishmentFeeDeals,
     failedInvoices,
     lostValue,

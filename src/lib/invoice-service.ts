@@ -13,6 +13,7 @@ import {
 import type { BsMandateStatus, DealStage, PaymentMethod } from "@prisma/client";
 import { collectionDateForPeriod, deliveryDeadline, earliestCollectionDate, utcDay } from "@/lib/betalingsservice/banking-days";
 import { ensureBsCustomerNumber, resolveBsPayer } from "@/lib/betalingsservice/service";
+import { addOnEnd } from "@/lib/add-on-revenue";
 
 const ACTIVE_CUSTOMER_STAGES: DealStage[] = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"];
 const HANDLED_STATUSES = ["DRAFT_CREATED", "IMPORTED", "SENT_MANUALLY"];
@@ -671,16 +672,6 @@ function signedAddOns(dealId: string): Promise<AddOnForBilling[]> {
   });
 }
 
-/** When an add-on's billing ends: its own end date; else when it isn't renewed, its binding's end; else - if the
- * customer has given notice - that end, but never before the add-on's own binding is over; else it rolls on. */
-function addOnEnd(addOn: AddOnForBilling, deal: { contractEndDate: Date | null }): Date | null {
-  if (addOn.endDate) return addOn.endDate;
-  const bindingEnd = addOn.liveAt ? addMonths(addOn.liveAt, addOn.bindingMonths) : null;
-  if (!addOn.autoRenew) return bindingEnd;
-  if (deal.contractEndDate) return bindingEnd ? maxDate([deal.contractEndDate, bindingEnd]) : deal.contractEndDate;
-  return null;
-}
-
 function addOnDueLines(
   addOn: AddOnForBilling,
   deal: { contractEndDate: Date | null; paymentMethod: PaymentMethod; eanNumber: string | null },
@@ -1183,14 +1174,21 @@ export async function runAutoChurn(): Promise<{ churned: number }> {
   const today = startOfDay(new Date());
   const dueDeals = await prisma.deal.findMany({
     where: { churnedAt: null, contractEndDate: { lt: today } },
-    select: { id: true, contractEndDate: true },
+    select: { id: true, contractEndDate: true, addOns: { where: { contractStatus: "SIGNED" }, select: { endDate: true, liveAt: true, bindingMonths: true, autoRenew: true } } },
   });
 
+  let churned = 0;
   for (const deal of dueDeals) {
-    await prisma.deal.update({ where: { id: deal.id }, data: { churnedAt: deal.contractEndDate } });
+    // A tillægskontrakt with a longer binding keeps the customer (and its billing) going until it ends too - the
+    // deal's own billing already stopped at contractEndDate. Stopped when the last of them ends.
+    const ends = deal.addOns.map((a) => addOnEnd(a, deal));
+    if (ends.some((e) => !e || e >= today)) continue;
+    const last = [deal.contractEndDate!, ...(ends as Date[])].reduce((x, y) => (y > x ? y : x));
+    await prisma.deal.update({ where: { id: deal.id }, data: { churnedAt: last } });
+    churned++;
   }
 
-  return { churned: dueDeals.length };
+  return { churned };
 }
 
 /**

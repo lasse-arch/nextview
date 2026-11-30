@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { addOnBillingAt, addOnPending, addOnSoldValue, addOnStop, signedAddOnsForRevenue } from "@/lib/add-on-revenue";
 import { getSettingValue } from "@/lib/integration-settings";
 import {
   ASSUMPTION_KEYS,
@@ -88,7 +89,7 @@ export const HISTORY_WINDOWS = [2, 3, 6, 12] as const;
  * months (default: a year, or all there is when it's less than half a year).
  */
 export async function forecastHistory(now = new Date(), windowMonths?: number): Promise<ForecastHistory> {
-  const [deals, invoices, time] = await Promise.all([
+  const [deals, invoices, time, addOns] = await Promise.all([
     prisma.deal.findMany({
       select: {
         id: true,
@@ -115,6 +116,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
       select: { scheduledDate: true, amount: true, creditedAmount: true, creditedFull: true },
     }),
     prisma.timeEntry.groupBy({ by: ["dealId"], where: { source: "MANUAL", deal: { liveAt: { gte: new Date(now.getTime() - 365 * DAY) } } }, _sum: { minutes: true } }),
+    signedAddOnsForRevenue(),
   ]);
 
   // How long Arpo has had real data: from the first meeting or sale.
@@ -239,6 +241,18 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
       return { monthly: d.saleAmount!, liveFrom: liveFrom.toISOString(), endsAt: d.contractEndDate ? d.contractEndDate.toISOString() : null, boundUntil: boundUntil ? boundUntil.toISOString() : null };
     });
 
+  // Tillægskontrakter: billed from their own live date, for their own binding, until they stop.
+  for (const a of addOns) {
+    if (!addOnBillingAt(a, now) && !addOnPending(a, now)) continue;
+    let liveFrom = a.liveAt;
+    if (!liveFrom || liveFrom > now) {
+      const expected = new Date((a.signedAt ?? now).getTime() + assumptions.daysToLive * DAY);
+      liveFrom = a.liveAt ?? (expected < now ? new Date(now.getTime() + 14 * DAY) : expected);
+    }
+    const stop = addOnStop(a);
+    start.push({ monthly: a.saleAmount, liveFrom: liveFrom.toISOString(), endsAt: stop ? stop.toISOString() : null, boundUntil: new Date(liveFrom.getFullYear(), liveFrom.getMonth() + a.bindingMonths, liveFrom.getDate()).toISOString() });
+  }
+
   // Open deals still in play: a meeting held, a follow-up, a contract out - recent ones only.
   const fresh = new Date(now.getTime() - 120 * DAY);
   const open: OpenDeal[] = deals
@@ -261,15 +275,17 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
       const from = d.billingStartDate ?? d.liveAt;
       return from && from < mEnd && (!d.churnedAt || d.churnedAt >= mEnd) && (d.saleAmount ?? 0) > 0 && (d.stage === "LIVE" || d.churnedAt);
     });
+    const addOnsSold = addOns.filter((a) => inMonth(a.signedAt));
+    const addOnsBilling = addOns.filter((a) => a.liveAt && a.liveAt < mEnd && addOnBillingAt(a, new Date(Math.min(mEnd.getTime() - 1, now.getTime()))));
     actual.push({
       ym: ymKey(mStart),
       meetings: deals.filter((d) => inMonth(d.meetingDate)).length,
       newCustomers: sold.length,
-      newMonthly: sold.reduce((s, d) => s + (d.saleAmount ?? 0), 0),
-      establishment: sold.reduce((s, d) => s + (d.establishmentFee ?? 0), 0),
-      soldValue: sold.reduce((s, d) => s + (d.establishmentFee ?? 0) + (d.saleAmount ?? 0) * Math.max(1, d.bindingMonths ?? 1), 0),
+      newMonthly: sold.reduce((s, d) => s + (d.saleAmount ?? 0), 0) + addOnsSold.reduce((s, a) => s + a.saleAmount, 0),
+      establishment: sold.reduce((s, d) => s + (d.establishmentFee ?? 0), 0) + addOnsSold.reduce((s, a) => s + a.establishmentFee, 0),
+      soldValue: sold.reduce((s, d) => s + (d.establishmentFee ?? 0) + (d.saleAmount ?? 0) * Math.max(1, d.bindingMonths ?? 1), 0) + addOnsSold.reduce((s, a) => s + addOnSoldValue(a), 0),
       customers: billing.length,
-      mrr: billing.reduce((s, d) => s + (d.saleAmount ?? 0), 0),
+      mrr: billing.reduce((s, d) => s + (d.saleAmount ?? 0), 0) + addOnsBilling.reduce((s, a) => s + a.saleAmount, 0),
       invoiced: invoices
         .filter((v) => v.scheduledDate >= mStart && v.scheduledDate < mEnd)
         .reduce((s, v) => s + (v.creditedFull ? 0 : v.amount - (v.creditedAmount ?? 0)), 0),
@@ -290,8 +306,8 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
     monthsOfData,
     today: {
       customers: liveNow.length,
-      mrr: liveNow.reduce((s, d) => s + (d.saleAmount ?? 0), 0),
-      pipeline: start.length - liveNow.length,
+      mrr: liveNow.reduce((s, d) => s + (d.saleAmount ?? 0), 0) + addOns.filter((a) => addOnBillingAt(a, now)).reduce((s, a) => s + a.saleAmount, 0),
+      pipeline: start.length - liveNow.length - addOns.filter((a) => addOnBillingAt(a, now) || addOnPending(a, now)).length,
       open: open.length,
     },
   };

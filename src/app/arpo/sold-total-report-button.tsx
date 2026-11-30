@@ -87,7 +87,7 @@ export function SoldTotalReportButton({ total, breakdown }: { total: number; bre
                 </thead>
                 <tbody>
                   {breakdown.map((row) => (
-                    <tr key={row.id} className="border-b border-slate-100">
+                    <tr key={`${row.id}-${row.name}`} className="border-b border-slate-100">
                       <td className="py-1.5">
                         <Link href={`/arpo/deals/${row.id}`} className="text-blue-700 hover:underline">
                           {row.name}
