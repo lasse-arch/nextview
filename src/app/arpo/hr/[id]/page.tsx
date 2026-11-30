@@ -65,10 +65,10 @@ export default async function EmployeePage({ params, searchParams }: { params: P
         </p>
       </div>
       <Saved msg={sp.saved} />
-      {(e.user.disabledAt || (e.kind === "SALARIED" && !e.contractSignedAt)) && !e.endDate && (() => {
+      {(e.user.disabledAt || ((e.kind === "SALARIED" || e.kind === "HOURLY") && !e.contractSignedAt)) && !e.endDate && (() => {
         const steps: { label: string; done: boolean; now?: boolean }[] = [
           { label: "Oprettet i HR", done: true },
-          ...(e.kind === "SALARIED"
+          ...((e.kind === "SALARIED" || e.kind === "HOURLY")
             ? [
                 { label: e.contractSentAt ? `Kontrakt sendt ${fmtDate(e.contractSentAt)}` : "Send kontrakten (nedenfor)", done: Boolean(e.contractSentAt), now: !e.contractSentAt },
                 { label: e.contractSignedAt ? `Underskrevet ${fmtDate(e.contractSignedAt)}` : "Underskrives af medarbejderen og Nextview360", done: Boolean(e.contractSignedAt), now: Boolean(e.contractSentAt && !e.contractSignedAt) },
@@ -100,7 +100,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                   </label>
                 )}
                 <p className="w-full text-xs text-slate-500">
-                  {e.kind === "SALARIED" && !e.contractSignedAt ? "Normalt først når kontrakten er underskrevet. " : ""}
+                  {(e.kind === "SALARIED" || e.kind === "HOURLY") && !e.contractSignedAt ? "Normalt først når kontrakten er underskrevet. " : ""}
                   {googleReady ? "Uden fluebenet skal Google-kontoen findes i forvejen. " : "Opret Google-kontoen først. "}De logger ind med Google på den adresse. Deres egen e-mail ({e.privateEmail ?? e.user.email}) bliver stående på kortet.
                 </p>
               </form>
@@ -327,7 +327,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             ))}
           </ul>
         )}
-        {e.kind === "SALARIED" && !e.contractSignedAt && (() => {
+        {(e.kind === "SALARIED" || e.kind === "HOURLY") && !e.contractSignedAt && (() => {
             const problem = contractProblem(e, e.pay[0]);
             if (problem) return <p className="text-sm text-amber-800">{problem}</p>;
             return (

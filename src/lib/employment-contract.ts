@@ -37,7 +37,7 @@ const kr = (ore: number) => (ore / 100).toLocaleString("da-DK", { minimumFractio
 
 /** What's missing before the contract can be made - in words, for the admin. */
 export function contractProblem(e: Pick<Employee, "kind" | "homeAddress" | "duties">, pay: PayTerms | undefined): string | null {
-  if (e.kind !== "SALARIED") return "Kontrakten er til funktionærer (fast løn). Andre ansættelser har deres egen kontrakt.";
+  if (e.kind !== "SALARIED" && e.kind !== "HOURLY") return "Kontrakten er til funktionærer og timelønnede. Andre ansættelser har deres egen kontrakt.";
   if (!e.homeAddress) return "Skriv medarbejderens adresse (under Kørsel eller Ansættelse).";
   if (!e.duties) return "Skriv kort, hvad opgaverne er (Ansættelse → Opgaver).";
   if (pay?.model === "HOURLY" ? !pay.hourlyOre : !pay?.monthlyOre && pay?.model !== "COMMISSION_ONLY") return pay?.model === "HOURLY" ? "Sæt timelønnen under Løn." : "Sæt en månedsløn under Løn.";
@@ -63,6 +63,8 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   const commissionOnly = pay.model === "COMMISSION_ONLY";
   const commission = pay.model === "MONTHLY_COMMISSION" || commissionOnly || (pay.commissionPct ?? 0) > 0;
   const fixed = !hourly && !commissionOnly;
+  // Hourly paid: funktionærloven only applies at more than 8 hours a week on average - the contract says what applies otherwise.
+  const hourlyKind = e.kind === "HOURLY";
   const manager = e.manager ? `${e.manager.name}${e.manager.lastName ? ` ${e.manager.lastName}` : ""}` : null;
   const h = (title: string) => `<p class="section-title">${title}</p>`;
   const P = (...lines: string[]) => lines.filter(Boolean).map((l) => (l.startsWith("<u>") ? `<p class="sub-h">${l.slice(3, -4)}</p>` : `<p>${l}</p>`)).join("");
@@ -120,9 +122,12 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
     P(
       `Ved sygdom eller andet fravær giver Medarbejderen besked til ${esc(sickTo)} telefonisk så tidligt som muligt og senest ved arbejdstidens begyndelse på første fraværsdag, og registrerer fraværet i ${arpo()}.`,
       `Nextview360 kan bede om dokumentation for sygdom (en tro og love-erklæring eller en lægeerklæring på Nextview360's regning).`,
-      `Medarbejderen får løn under sygdom efter funktionærloven og deltager i kommunens opfølgning ved længerevarende sygdom.`
+      hourlyKind
+        ? `Er ansættelsen omfattet af funktionærloven (Medarbejderen arbejder i gennemsnit mere end 8 timer om ugen), får Medarbejderen løn under sygdom efter funktionærloven. Ellers betaler Nextview360 sygedagpenge efter sygedagpengeloven. Medarbejderen deltager i kommunens opfølgning ved længerevarende sygdom.`
+        : `Medarbejderen får løn under sygdom efter funktionærloven og deltager i kommunens opfølgning ved længerevarende sygdom.`
     ),
     h("Opsigelse"),
+    hourlyKind ? P(`Er ansættelsen omfattet af funktionærloven (Medarbejderen arbejder i gennemsnit mere end 8 timer om ugen), gælder varslerne nedenfor. Ellers kan begge parter efter prøvetiden opsige ansættelsen med 14 dages varsel til fratræden en hvilken som helst dag.`) : "",
     P(
       `Efter prøvetiden kan Medarbejderen opsige ansættelsen med 1 måneds varsel til fratræden ved udgangen af en kalendermåned.`,
       `Nextview360 kan efter prøvetiden opsige ansættelsen til fratræden ved udgangen af en kalendermåned med et varsel på:`
@@ -146,7 +151,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
     h("Uddannelse"),
     P(`Nextview360 tilbyder den oplæring, stillingen kræver. Uddannelse, som Nextview360 pålægger Medarbejderen, betales af Nextview360 og regnes som arbejdstid.`),
     h("Overenskomst og relevante love"),
-    P(`Der er ingen overenskomst, der dækker ansættelsen. Ansættelsen er bl.a. omfattet af funktionærloven, ferieloven, ansættelsesbevisloven og arbejdstidsloven. Nextview360 indbetaler ATP og de øvrige bidrag, loven kræver, gennem lønsystemet.`),
+    P(`Der er ingen overenskomst, der dækker ansættelsen. Ansættelsen er bl.a. omfattet af ${hourlyKind ? "ferieloven, ansættelsesbevisloven og arbejdstidsloven - og af funktionærloven, når Medarbejderen i gennemsnit arbejder mere end 8 timer om ugen" : "funktionærloven, ferieloven, ansættelsesbevisloven og arbejdstidsloven"}. Nextview360 indbetaler ATP og de øvrige bidrag, loven kræver, gennem lønsystemet.`),
     h("Øvrige væsentlige vilkår"),
     P(
       `<u>Ophavsret, knowhow og opfindelser</u>`,

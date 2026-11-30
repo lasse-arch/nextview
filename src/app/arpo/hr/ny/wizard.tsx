@@ -280,7 +280,7 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
           <legend className="px-1 text-sm font-semibold text-slate-900">Kontrakten</legend>
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input type="radio" name="contractMode" value="later" checked={!signed} onChange={() => setSigned(false)} />
-            {v.kind === "SALARIED" ? "Send den til underskrift bagefter (fra kortet)" : "Ingen kontrakt at lægge ind nu"}
+            {v.kind === "SALARIED" || v.kind === "HOURLY" ? "Send den til underskrift bagefter (fra kortet)" : "Ingen kontrakt at lægge ind nu"}
           </label>
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input type="radio" name="contractMode" value="signed" checked={signed} onChange={() => setSigned(true)} />
@@ -301,7 +301,7 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
           )}
         </fieldset>
         <p className="text-sm text-slate-600">
-          Efter oprettelsen viser kortet de næste skridt: {v.kind === "SALARIED" && !signed ? "send kontrakten, vent på underskrift, og " : ""}
+          Efter oprettelsen viser kortet de næste skridt: {(v.kind === "SALARIED" || v.kind === "HOURLY") && !signed ? "send kontrakten, vent på underskrift, og " : ""}
           {v.userId ? "personen har allerede adgang til Arpo." : "giv adgang til Arpo med deres arbejds-mail."}
         </p>
       </section>
