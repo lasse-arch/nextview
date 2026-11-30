@@ -10,7 +10,7 @@ import { dealName } from "@/lib/labels";
  * Betalingspåmindelser - the fixed procedure when an invoice isn't paid, run automatically every day after the
  * payments have been checked (cron/dinero-invoices):
  *
- *   1. 7 days after the due date: a friendly, personal reminder - from the seller's own Gmail (else the contract signer's).
+ *   1. 7 days after the due date: a friendly, personal reminder - from Lasse's own Gmail (CONTRACT_SIGNER).
  *   2. 7 days later: Dinero's reminder no. 1 (rykker, with Dinero's reminder fee).
  *   3. 10 days later (Dinero's and renteloven's minimum): Dinero's reminder no. 2.
  *   4. 7 days later: the last personal reminder - pay within 10 days, or the product is closed and it goes to debt
@@ -199,7 +199,7 @@ export async function runDunning(now = new Date()): Promise<{ personal: number; 
       continue;
     }
 
-    // A personal mail: from the deal's seller's own Gmail, else the contract signer's.
+    // A personal mail, always from Lasse's own Gmail (CONTRACT_SIGNER) - with a tracking id, so the deal shows if it's opened.
     const en = parseContractProducts(deal.contractProducts)?.language === "en";
     const firstName = (deal.contactName ?? "").trim().split(/\s+/)[0] || (en ? "there" : "");
     const list: Overdue[] = group.map((g) => ({ number: g.dineroInvoiceNumber, amountInclVat: Math.round(g.amount * 1.25 * 100) / 100, dueDate: g.dueDate! }));
@@ -207,18 +207,21 @@ export async function runDunning(now = new Date()): Promise<{ personal: number; 
       step === 0
         ? firstReminderMail({ firstName, company: deal.displayName || deal.companyName, invoices: list, en })
         : lastReminderMail({ firstName, products: productsText(deal.contractProducts, deal.addOns.map((a) => a.products), en), invoices: list, deadline: addDays(now, 10), en });
-    const candidates = await prisma.user.findMany({
-      where: { disabledAt: null, OR: [{ id: deal.ownerId }, { email: CONTRACT_SIGNER.email }], emailAccounts: { some: { provider: "GOOGLE" } } },
+    const sender = await prisma.user.findFirst({
+      where: { disabledAt: null, email: CONTRACT_SIGNER.email, emailAccounts: { some: { provider: "GOOGLE" } } },
       select: { id: true, name: true, lastName: true, phone: true, email: true },
     });
-    const sender = candidates.find((u) => u.id === deal.ownerId) ?? candidates[0];
     const to = deal.invoiceEmail || deal.contactEmail;
+    const trackingId = crypto.randomUUID();
     const sent =
       sender && to
-        ? await sendDealEmail(sender, deal.id, mail.subject, mail.body, [], [], undefined, to, [], undefined, { followUpTask: false, lang: en ? "en" : "da" }).catch((err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : String(err) }))
-        : { ok: false as const, error: !to ? "Kunden har ingen e-mail." : "Hverken sælgeren eller Lasse har forbundet Gmail i Arpo." };
+        ? await sendDealEmail(sender, deal.id, mail.subject, mail.body, [], [], undefined, to, [], trackingId, { followUpTask: false, lang: en ? "en" : "da" }).catch((err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : String(err) }))
+        : { ok: false as const, error: !to ? "Kunden har ingen e-mail." : `${CONTRACT_SIGNER.name} har ikke forbundet sin Gmail i Arpo (Indstillinger → E-mail).` };
     if (sent.ok) {
-      await prisma.invoice.updateMany({ where: { id: { in: ids } }, data: { dunningStep: step + 1, dunningAt: now, dunningError: null } });
+      await prisma.invoice.updateMany({
+        where: { id: { in: ids } },
+        data: { dunningStep: step + 1, dunningAt: now, dunningError: null, ...(step === 0 ? { dunningFirstMailId: trackingId } : { dunningLastMailId: trackingId }) },
+      });
       done.personal++;
     } else {
       await prisma.invoice.updateMany({ where: { id: { in: ids } }, data: { dunningError: `${step === 0 ? "Første" : "Sidste"} påmindelse kunne ikke sendes: ${sent.error}`.slice(0, 500) } });

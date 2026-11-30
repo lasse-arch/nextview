@@ -284,6 +284,9 @@ model Invoice {
   dunningStep  Int       @default(0)
   dunningAt    DateTime?
   dunningError String?
+  /// The tracking ids of the two personal reminders (DealEmail.trackingId) - so the deal shows whether they were opened.
+  dunningFirstMailId String?
+  dunningLastMailId  String?
 
   @@unique([dealId, termNumber, quarterIndex, addOnKey])
 }

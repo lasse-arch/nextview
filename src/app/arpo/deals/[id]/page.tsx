@@ -887,6 +887,22 @@ export default async function DealDetailPage({
                           {dunningLabel(inv.dunningStep)}
                         </span>
                       )}
+                      {[
+                        { id: inv.dunningFirstMailId, name: "Påmindelse" },
+                        { id: inv.dunningLastMailId, name: "Sidste påmindelse" },
+                      ].map((m) => {
+                        const mail = m.id ? deal.emails.find((e) => e.trackingId === m.id) : undefined;
+                        if (!mail) return null;
+                        return (
+                          <span
+                            key={m.name}
+                            className={`shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${mail.openedAt ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
+                            title={`Sendt ${formatDate(mail.sentAt)}${mail.openTimestamps.length ? ` - åbnet ${mail.openTimestamps.map((t) => formatDate(t)).join(", ")}` : ""}`}
+                          >
+                            {m.name}: {mail.openedAt ? `åbnet ${formatDate(mail.openedAt)}${mail.openCount > 1 ? ` (${mail.openCount} gange)` : ""}` : "ikke åbnet"}
+                          </span>
+                        );
+                      })}
                       {inv.finalSettlement && (
                         <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">Slutfaktura</span>
                       )}
