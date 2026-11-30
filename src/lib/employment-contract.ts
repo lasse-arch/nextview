@@ -1,7 +1,6 @@
 import "server-only";
 import type { ContractTerm, Employee, PayTerms } from "@prisma/client";
 import { CONTRACT_SIGNER } from "@/lib/contract-template-data";
-import { prisma } from "@/lib/db";
 import { logoDataUri } from "@/lib/contract-html-template";
 import { PRIVACY_NOTICE, PRIVACY_NOTICE_TITLE } from "@/lib/privacy-notice";
 
@@ -20,13 +19,12 @@ import { PRIVACY_NOTICE, PRIVACY_NOTICE_TITLE } from "@/lib/privacy-notice";
 export const CONTRACT_TEXT_APPROVED = true;
 
 /** The second one signing employment contracts for Nextview360 (with CONTRACT_SIGNER) - Lasse's choice, 30 Nov 2026. */
-export const EMPLOYMENT_CO_SIGNER_EMAIL = "victor@nextview360.dk";
+export const EMPLOYMENT_CO_SIGNER = { name: "Victor Emil Rasmussen", email: "victor@nextview360.dk" };
+export const EMPLOYMENT_CO_SIGNER_EMAIL = EMPLOYMENT_CO_SIGNER.email;
 
-/** Who signs for Nextview360: Lasse and Victor (Victor's name from his user in Arpo). Null when Victor isn't found. */
+/** Who signs for Nextview360 on an employment contract: Lasse and Victor. */
 export async function employmentSigners(): Promise<{ name: string; email: string }[] | null> {
-  const v = await prisma.user.findFirst({ where: { email: EMPLOYMENT_CO_SIGNER_EMAIL, disabledAt: null }, select: { name: true, lastName: true } });
-  if (!v) return null;
-  return [CONTRACT_SIGNER, { name: `${v.name}${v.lastName ? ` ${v.lastName}` : ""}`, email: EMPLOYMENT_CO_SIGNER_EMAIL }];
+  return [CONTRACT_SIGNER, EMPLOYMENT_CO_SIGNER];
 }
 
 /** Does sending wait for the text to be approved? */

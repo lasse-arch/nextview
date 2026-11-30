@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getViewAs, requireUser } from "@/lib/auth";
 import { LeadFilterSection } from "./lead-filter-section";
 import { UrlScanSection } from "./url-scan-section";
 import { LeadCandidateSection, type KnownLeadStatus } from "./lead-candidate-section";
@@ -137,7 +137,8 @@ async function leadgenVisitBaseline(user: { id: string; leadgenSeenAt: Date | nu
   const now = new Date();
   const newVisit = !user.leadgenSeenAt || now.getTime() - user.leadgenSeenAt.getTime() > VISIT_GAP_MS;
   const baseline = newVisit ? user.leadgenSeenAt : user.leadgenBaselineAt;
-  await prisma.user.update({ where: { id: user.id }, data: { leadgenSeenAt: now, leadgenBaselineAt: baseline } });
+  // Not while an admin only views Arpo as them ("Se som").
+  if (!(await getViewAs())) await prisma.user.update({ where: { id: user.id }, data: { leadgenSeenAt: now, leadgenBaselineAt: baseline } });
   return baseline;
 }
 

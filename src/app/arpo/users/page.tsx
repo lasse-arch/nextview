@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { createUser, endUserSessions, setUserActive, signOutGoogle, updateUser } from "@/lib/actions/users";
 import { ResetGooglePasswordButton } from "./reset-google-password-button";
+import { ViewAsButton } from "./view-as-button";
 import { onOurDomain, workspaceReady, workspaceState } from "@/lib/google-workspace";
 import { commissionFrequencyLabels } from "@/lib/labels";
 import { AvatarUploader } from "../avatar-uploader";
@@ -205,6 +206,9 @@ export default async function UsersPage() {
               {u.id !== currentUser.id && (
                 <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
                   {u.disabledAt && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Deaktiveret {formatDate(u.disabledAt)}</span>}
+                  {!u.disabledAt && u.role !== "ADMIN" && (
+                    <ViewAsButton userId={u.id} name={u.name} />
+                  )}
                   <form action={endUserSessions.bind(null, u.id)}>
                     <button type="submit" className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
                       Log ud overalt

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { requireUser } from "@/lib/auth";
+import { getViewAs, requireUser } from "@/lib/auth";
 
 /** Posting a feature announcement is admin-only - everyone else just reads. */
 export async function createNewsPost(input: {
@@ -42,6 +42,8 @@ export async function deleteNewsPost(postId: string): Promise<void> {
  * routes, via the cookie-reading requireUser/getCurrentUser call). */
 export async function markNewsRead(): Promise<void> {
   const user = await requireUser();
+  // Not while an admin only views Arpo as them ("Se som").
+  if (await getViewAs()) return;
   await prisma.user.update({ where: { id: user.id }, data: { newsReadAt: new Date() } });
 }
 

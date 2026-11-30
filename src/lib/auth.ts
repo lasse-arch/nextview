@@ -1,6 +1,6 @@
 import "server-only";
 import { teamCan, type TeamPerm } from "@/lib/team-roles";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { after } from "next/server";
 import { SignJWT, jwtVerify } from "jose";
 import { prisma } from "@/lib/db";
@@ -108,8 +108,61 @@ export async function getCurrentUser(): Promise<User | null> {
   return user && teamCan(user, "sales") ? user : null;
 }
 
+/*
+ * "Se som" (admins only): Arpo shown as another team member sees it - to check what they can see and how they're set
+ * up. Only looking: pages and links opened in the browser show their view; anything that would change something
+ * (a server action, an API call) gets no user at all, and the proxy refuses every non-GET request while it's on. It
+ * ends after an hour, with "Stop", or at logout. Never as another admin or a closed user. Starting it is logged.
+ */
+export const VIEW_AS_COOKIE = "nv360_view_as";
+export const VIEW_AS_SECONDS = 60 * 60;
+
+/** The view-as cookie, checked: who started it and whom it shows. */
+export async function readViewAs(): Promise<{ adminId: string; userId: string } | null> {
+  const token = (await cookies()).get(VIEW_AS_COOKIE)?.value;
+  if (!token) return null;
+  try {
+    const { payload } = await jwtVerify(token, getSecret(), { audience: "view-as" });
+    return typeof payload.adminId === "string" && typeof payload.userId === "string" ? { adminId: payload.adminId, userId: payload.userId } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function signViewAs(adminId: string, userId: string): Promise<string> {
+  return new SignJWT({ adminId, userId }).setProtectedHeader({ alg: "HS256" }).setAudience("view-as").setIssuedAt().setExpirationTime(`${VIEW_AS_SECONDS}s`).sign(getSecret());
+}
+
+/** The admin behind a "Se som" - for the banner and to stop it. Null when nobody is being viewed as. */
+export async function getViewAs(): Promise<{ admin: User; target: User } | null> {
+  const admin = await getRealTeamUser();
+  const v = admin?.role === "ADMIN" ? await readViewAs() : null;
+  if (!admin || !v || v.adminId !== admin.id) return null;
+  const target = await prisma.user.findUnique({ where: { id: v.userId } });
+  if (!target || target.disabledAt || target.role === "ADMIN") return null;
+  return { admin, target };
+}
+
 /** Any logged-in team member, whatever their role - only for what is meant for them all (check teamCan before showing anything). */
 export async function getTeamUser(): Promise<User | null> {
+  const real = await getRealTeamUser();
+  if (!real || real.role !== "ADMIN") return real;
+  const v = await readViewAs();
+  if (!v || v.adminId !== real.id) return real;
+  const target = await prisma.user.findUnique({ where: { id: v.userId } });
+  if (!target || target.disabledAt || target.role === "ADMIN") return real;
+  // Only looking: a page or a link opened in the browser shows their view; anything else (an action, a fetch) gets
+  // no user - nothing can be changed in their name.
+  const h = await headers();
+  const dest = h.get("sec-fetch-dest");
+  const viewing = !h.get("next-action") && (dest === "document" || dest === "iframe" || h.get("rsc") === "1");
+  // Never null here: that would send the admin to "log in again" and end their own session.
+  if (!viewing) throw new Error("Du ser Arpo som en anden - kun visning. Tryk Stop i den gule bjælke først.");
+  return target;
+}
+
+/** The one who is actually logged in - never the one an admin views as. */
+async function getRealTeamUser(): Promise<User | null> {
   const session = await getSessionFromCookie();
   if (session?.kind !== "staff") return null;
   // With "Kræv Google-login" on, a password session (even one started

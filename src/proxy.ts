@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { arpoPathAllowed, homeOf } from "@/lib/team-roles";
 
 const SESSION_COOKIE = "nv360_session";
+/** "Se som" (lib/auth.ts): while an admin views Arpo as someone else, nothing can be changed. */
+const VIEW_AS_COOKIE = "nv360_view_as";
 // "/t" = published tours, shown in an iframe on customers' sites (and their pictures, /t/<slug>/historie); "/r" = a customer's report on their tour.
 // "/tours" and "/tour-engine": the tours' own files (pictures, sound) and the engine for tours published as files - public like the tours.
 // "/web": the new site's pictures and videos; its pages check for a team login themselves (lib/beta-site.ts).
@@ -107,6 +109,11 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  // "Se som" is only looking: every request that could change something (a form, a server action) is refused.
+  if (request.cookies.has(VIEW_AS_COOKIE) && request.method !== "GET" && request.method !== "HEAD") {
+    return new NextResponse("Du ser Arpo som en anden - kun visning. Tryk Stop i den gule bjælke først.", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
+
   const isPublic = PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const hasSession = request.cookies.has(SESSION_COOKIE);
 
@@ -136,7 +143,7 @@ export async function proxy(request: NextRequest) {
 
   // Arpo by role: a filmer or developer only gets their own part - checked here for every request, page or in-app navigation.
   if (hasSession && (pathname === "/arpo" || pathname.startsWith("/arpo/"))) {
-    const home = await arpoGate(request.cookies.get(SESSION_COOKIE)!.value, pathname);
+    const home = await arpoGate(request.cookies.get(SESSION_COOKIE)!.value, pathname, request.cookies.get(VIEW_AS_COOKIE)?.value);
     if (home) return NextResponse.redirect(new URL(home, request.url));
   }
 
@@ -149,7 +156,7 @@ export async function proxy(request: NextRequest) {
  * sessions on). The role is read from the database on every request, so a
  * changed role counts at once.
  */
-async function arpoGate(token: string, pathname: string): Promise<string | null> {
+async function arpoGate(token: string, pathname: string, viewAsToken?: string): Promise<string | null> {
   const secret = process.env.AUTH_SECRET;
   if (!secret) return null;
   let userId: string | null = null;
@@ -162,9 +169,21 @@ async function arpoGate(token: string, pathname: string): Promise<string | null>
     return null;
   }
   if (!userId) return null;
-  const user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, extraRoles: true, disabledAt: true, sessionVersion: true } });
+  let user = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, extraRoles: true, disabledAt: true, sessionVersion: true } });
   // A deactivated user or an ended session: the page itself sends them to log in again (session-ended clears the cookie).
   if (!user || user.disabledAt || user.sessionVersion !== sv) return null;
+  // "Se som": an admin viewing as someone gets that person's parts of Arpo - exactly what they can open.
+  if (viewAsToken && user.role === "ADMIN") {
+    try {
+      const { payload } = await jwtVerify(viewAsToken, new TextEncoder().encode(secret), { audience: "view-as" });
+      if (payload.adminId === userId && typeof payload.userId === "string") {
+        const target = await prisma.user.findUnique({ where: { id: payload.userId }, select: { role: true, extraRoles: true, disabledAt: true, sessionVersion: true } });
+        if (target && !target.disabledAt && target.role !== "ADMIN") user = target;
+      }
+    } catch {
+      // Expired or not ours: as the admin.
+    }
+  }
   if (arpoPathAllowed(user, pathname)) return null;
   const home = homeOf(user);
   // Never a loop: if their home isn't open to them either, the page that says so.

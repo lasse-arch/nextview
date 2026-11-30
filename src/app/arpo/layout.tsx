@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentCustomer, getTeamUser } from "@/lib/auth";
+import { getCurrentCustomer, getTeamUser, getViewAs } from "@/lib/auth";
 import { homeOf, teamCan } from "@/lib/team-roles";
 import { prisma } from "@/lib/db";
 import { logout } from "@/lib/actions/auth";
@@ -26,7 +26,7 @@ import { sendFilmingAsksIfDue } from "@/lib/filming-ask-mail";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Every team member gets the frame; what's in the menu follows their role (src/lib/team-roles.ts), and each page checks again.
-  const [user, presenting] = await Promise.all([getTeamUser(), isPresentationMode()]);
+  const [user, presenting, viewAs] = await Promise.all([getTeamUser(), isPresentationMode(), getViewAs()]);
   if (!user) redirect((await getCurrentCustomer()) ? "/kunde" : "/api/auth/session-ended?next=/arpo");
   // The network the team is on: tour visits from it are ours, not the customers' guests (lib/team-network.ts).
   // From a computer only - a phone on the mobile network shares its address with many others (real guests among them).
@@ -199,6 +199,16 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </>
             )}
           </div>
+          {viewAs && (
+            <div className="sticky top-0 z-40 flex flex-wrap items-center gap-3 bg-amber-300 px-4 py-2 text-sm text-amber-950 sm:px-6 md:px-10">
+              <span>
+                Du ser Arpo som <b>{viewAs.target.name}{viewAs.target.lastName ? ` ${viewAs.target.lastName}` : ""}</b> - kun visning, intet kan gemmes eller sendes.
+              </span>
+              <a href="/api/auth/view-as/stop" className="ml-auto rounded-lg bg-amber-950 px-3 py-1 text-xs font-semibold text-white">
+                Stop
+              </a>
+            </div>
+          )}
           <main className="arpo-main flex-1 px-4 pb-10 pt-4 sm:px-6 md:px-10">{children}</main>
         </div>
       </div>
