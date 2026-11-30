@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { saveMyAvailability } from "@/lib/actions/availability";
+import { parseAvailability } from "@/lib/availability-parse";
 
 type Span = { fromMin: number; toMin: number; note: string | null };
 const DAYS = ["Man", "Tir", "Ons", "Tor", "Fre", "Lør", "Søn"];
@@ -20,8 +21,10 @@ function weekNo(s: string) {
 }
 
 /**
- * The filmer's 14 weeks: tap days (or a weekday's heading for all of them), then say when you can - all day, morning,
- * afternoon, your own hours, or not. Days you're booked show the filming.
+ * The filmer's 14 weeks: tap days, drag over them with the mouse, pick a week (its number), a weekday's heading or
+ * "Alle / Hverdage / Weekender" - then say when you can: all day, morning, afternoon, your own hours, or not. Or write
+ * it in one line ("uge 44 kun 11-20, ikke lørdag og søndag") and it's worked out (lib/availability-parse.ts). Days
+ * you're booked show the filming.
  */
 export function AvailabilityCalendar({ start, today, last, saved: initial, booked }: { start: string; today: string; last: string; saved: Record<string, Span>; booked: Record<string, string[]> }) {
   const [saved, setSaved] = useState(initial);
@@ -41,11 +44,35 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
     const all = weeks.map((w) => w[i]).filter(open);
     setPicked((p) => (all.every((d) => p.includes(d)) ? p.filter((d) => !all.includes(d)) : [...new Set([...p, ...all])]));
   };
+  const pickWeek = (w: string[]) => {
+    const days = w.filter(open);
+    setPicked((p) => (days.every((d) => p.includes(d)) ? p.filter((d) => !days.includes(d)) : [...new Set([...p, ...days])]));
+  };
+  const allOpen = useMemo(() => weeks.flat().filter(open), [weeks, today, last]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pickWhere = (keep: (weekday: number) => boolean) => setPicked(allOpen.filter((d) => keep((new Date(`${d}T00:00:00Z`).getUTCDay() + 6) % 7)));
   const freeDays = Object.keys(saved).filter((d) => d >= today).length;
 
-  function apply(span: { fromMin: number; toMin: number } | null) {
-    if (!picked.length) return setNote({ text: "Tryk først på de dage, det gælder.", error: true });
-    const dates = picked;
+  // Dragging with the mouse: the first day says whether it adds or takes away, every day passed over follows.
+  const drag = useRef<"add" | "remove" | null>(null);
+  const pressed = useRef<string | null>(null); // the day a mouse press already toggled - its click is skipped
+  useEffect(() => {
+    const stop = () => (drag.current = null);
+    window.addEventListener("pointerup", stop);
+    return () => window.removeEventListener("pointerup", stop);
+  }, []);
+  const dragTo = (d: string) => {
+    if (!drag.current || !open(d)) return;
+    const mode = drag.current;
+    setPicked((p) => (mode === "add" ? (p.includes(d) ? p : [...p, d]) : p.filter((x) => x !== d)));
+  };
+
+  // "Skriv det": one line, worked out here - shown first, saved on "Gem".
+  const [line, setLine] = useState("");
+  const parsed = useMemo(() => (line.trim().length > 2 ? parseAvailability(line, { today, last }) : null), [line, today, last]);
+
+  function apply(span: { fromMin: number; toMin: number } | null, only?: string[]) {
+    const dates = only ?? picked;
+    if (!dates.length) return setNote({ text: "Vælg først de dage, det gælder.", error: true });
     startTransition(async () => {
       const r = await saveMyAvailability({ dates, fromMin: span?.fromMin ?? null, toMin: span?.toMin ?? null });
       if (!r.ok) return setNote({ text: r.error, error: true });
@@ -58,6 +85,7 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
         return n;
       });
       setPicked([]);
+      if (only) setLine("");
       setNote({ text: span ? `${r.saved} ${r.saved === 1 ? "dag" : "dage"} sat som ledig ${clock(span.fromMin)}-${clock(span.toMin)}.` : `${r.saved} ${r.saved === 1 ? "dag" : "dage"} sat som ikke ledig.` });
     });
   }
@@ -70,7 +98,32 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
       </p>
 
       <div className="sticky top-2 z-10 mb-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/[.06]">
-        <div className="mb-2 text-[13px] text-[#6e6e73]">{picked.length ? `${picked.length} ${picked.length === 1 ? "dag valgt" : "dage valgt"} - hvornår kan du?` : "Tryk på dagene (eller på Man, Tir … for alle de dage)."}</div>
+        <form
+          className="mb-3 flex flex-wrap items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (parsed && !("error" in parsed)) apply(parsed.span, parsed.dates);
+          }}
+        >
+          <input
+            value={line}
+            onChange={(e) => setLine(e.target.value)}
+            placeholder='Skriv det, fx "uge 44 kun 11-20, ikke lørdag og søndag"'
+            className="min-w-0 flex-1 rounded-full bg-[#f2f2f7] px-4 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#0071e3]/40"
+            aria-label="Skriv hvornår du er ledig"
+          />
+          <button type="submit" disabled={pending || !parsed || "error" in parsed} className={`${btn} bg-[#0071e3] text-white`}>
+            Gem
+          </button>
+          {parsed && <p className={`w-full px-2 text-[13px] ${"error" in parsed ? "text-[#ff3b30]" : "text-[#1d1d1f]"}`}>{"error" in parsed ? parsed.error : parsed.summary}</p>}
+        </form>
+        <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[13px] text-[#6e6e73]">
+          <span className="mr-1">{picked.length ? `${picked.length} ${picked.length === 1 ? "dag valgt" : "dage valgt"} - hvornår kan du?` : "Eller vælg dage: tryk, træk med musen, eller"}</span>
+          <button type="button" onClick={() => pickWhere(() => true)} className="rounded-full bg-[#f2f2f7] px-2.5 py-1 font-medium text-[#1d1d1f] hover:bg-[#e5e5ea]">Alle</button>
+          <button type="button" onClick={() => pickWhere((k) => k < 5)} className="rounded-full bg-[#f2f2f7] px-2.5 py-1 font-medium text-[#1d1d1f] hover:bg-[#e5e5ea]">Hverdage</button>
+          <button type="button" onClick={() => pickWhere((k) => k >= 5)} className="rounded-full bg-[#f2f2f7] px-2.5 py-1 font-medium text-[#1d1d1f] hover:bg-[#e5e5ea]">Weekender</button>
+          <span className="ml-1">- eller en uge eller en ugedag i kalenderen.</span>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" disabled={pending} onClick={() => apply({ fromMin: 480, toMin: 1020 })} className={`${btn} bg-[#34c759] text-white`}>
             Hele dagen (8-17)
@@ -112,7 +165,9 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
         </div>
         {weeks.map((w) => (
           <div key={w[0]} className="grid grid-cols-[52px_repeat(7,1fr)] border-b border-black/[.04] last:border-0">
-            <span className="flex items-center justify-center text-[11px] text-[#8e8e93]">uge {weekNo(w[0])}</span>
+            <button type="button" onClick={() => pickWeek(w)} className="flex items-center justify-center text-[11px] text-[#8e8e93] hover:text-[#0071e3]" title={`Vælg uge ${weekNo(w[0])}`}>
+              uge {weekNo(w[0])}
+            </button>
             {w.map((d) => {
               const s = saved[d];
               const b = booked[d];
@@ -123,8 +178,22 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
                   key={d}
                   type="button"
                   disabled={!open(d)}
-                  onClick={() => toggle(d)}
-                  className={`relative m-0.5 flex min-h-[64px] flex-col items-start rounded-lg p-1.5 text-left transition ${!open(d) ? "opacity-35" : "hover:ring-1 hover:ring-[#0071e3]/40"} ${s ? "bg-[#e8f8ec]" : "bg-transparent"} ${sel ? "ring-2 ring-[#0071e3]" : ""}`}
+                  // Mouse: press and drag over days. Touch keeps the tap (dragging there scrolls the page).
+                  onPointerDown={(e) => {
+                    if (e.pointerType !== "mouse" || e.button !== 0 || !open(d)) return;
+                    e.preventDefault();
+                    drag.current = picked.includes(d) ? "remove" : "add";
+                    pressed.current = d;
+                    dragTo(d);
+                  }}
+                  onPointerEnter={() => dragTo(d)}
+                  onClick={() => {
+                    // A mouse press already did it (pointerdown); a tap or the keyboard toggles here.
+                    if (pressed.current === d) return void (pressed.current = null);
+                    pressed.current = null;
+                    toggle(d);
+                  }}
+                  className={`relative m-0.5 flex min-h-[64px] select-none flex-col items-start rounded-lg p-1.5 text-left transition ${!open(d) ? "opacity-35" : "hover:ring-1 hover:ring-[#0071e3]/40"} ${s ? "bg-[#e8f8ec]" : "bg-transparent"} ${sel ? "ring-2 ring-[#0071e3]" : ""}`}
                 >
                   <span className={`text-[12px] font-semibold ${d === today ? "text-[#0071e3]" : "text-[#1d1d1f]"}`}>
                     {n}

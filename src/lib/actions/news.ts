@@ -65,6 +65,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Sæt din tilgængelighed hurtigere - eller skriv den",
+    body: "Under Filmninger → Min tilgængelighed kan du nu skrive, hvornår du kan, i én linje - fx \"uge 44, kun fra 11-20 hver dag, dog ikke lørdag og søndag\", \"hverdage i december 8-16\" eller \"næste uge ikke ledig\". Arpo regner selv dagene og tiderne ud og viser dem, før du trykker Gem.\n\nDu kan også vælge dage med Alle, Hverdage eller Weekender, trykke på en uge for hele ugen, trække med musen hen over dagene på computeren - og stadig trykke på dagene én ad gangen.",
+    screenshotUrl: "/news/ledig-skriv-det.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Automatiske betalingspåmindelser",
     body: "Betaler en kunde ikke, sørger Arpo nu selv for opfølgningen. 7 dage efter forfald får kunden en venlig, personlig påmindelse fra Lasse. Derefter sender Dinero to rykkere med 10 dages mellemrum, og til sidst kommer en sidste personlig påmindelse med 10 dages frist, før produktet lukkes og sagen går til inkasso. Overskrides fristen, får Lasse en opgave om at sende kunden til inkasso.\n\nArpo tjekker hver dag i Dinero, om fakturaen er betalt, før noget sendes. Ved hver faktura på dealen kan I se, hvor langt den er, og om påmindelserne er åbnet. Har I aftalt en afdragsordning, kan påmindelserne slås fra på dealen.\n\nFlowet gælder fakturaer sendt fra 30. november 2026.",
     screenshotUrl: "/news/betalingspaamindelser.png",
