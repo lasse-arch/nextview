@@ -440,8 +440,8 @@ function esc(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-function fieldRow(label: string, value: string): string {
-  return `<div class="field-row"><span class="field-label">${esc(label)}</span><span class="field-value">${esc(value)}</span></div>`;
+function fieldRow(label: string, value: string, oneLine = false): string {
+  return `<div class="field-row"><span class="field-label">${esc(label)}</span><span class="field-value${oneLine ? " one-line" : ""}">${esc(value)}</span></div>`;
 }
 
 function subSpan(sub: string): string {
@@ -580,6 +580,7 @@ export function buildContractHtml(data: ContractHtmlData, language: ContractLang
   .field-row{ display:flex; justify-content:space-between; gap:12px; padding:3px 0; font-size:13.5px; }
   .field-label{ color:var(--ink); }
   .field-value{ background:var(--fill); border:1px solid var(--fill-border); border-radius:6px; padding:2px 8px; font-weight:500; color:var(--ink); }
+  .field-value.one-line{ white-space:nowrap; font-size:12px; padding:2px 6px; }
   .section{ margin:20px 0; }
   .section-title{ font-size:17px; font-weight:700; margin:0 0 8px; color:var(--ink); }
   .section p{ margin:0 0 8px; }
@@ -631,7 +632,7 @@ export function buildContractHtml(data: ContractHtmlData, language: ContractLang
       <p class="party-name">${esc(COMPANY.name)}</p>
       <p class="party-role">${esc(t.supplier)}</p>
       ${fieldRow(t.cvr, COMPANY.cvr)}
-      ${fieldRow(t.address, COMPANY.address)}
+      ${fieldRow(t.address, COMPANY.address, true)}
       ${fieldRow(t.contact, data.seller.name)}
       ${fieldRow(t.email, data.seller.email)}
       ${fieldRow(t.phone, data.seller.phone)}

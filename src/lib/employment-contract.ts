@@ -71,7 +71,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   // The first time Arpo is named, it says what it is.
   let arpoNamed = false;
   const arpo = () => (arpoNamed ? "Arpo" : ((arpoNamed = true), "Arpo (Nextview360's CRM-system)"));
-  const field = (label: string, value: string) => `<div class="field-row"><span class="field-label">${esc(label)}</span><span class="field-value">${esc(value)}</span></div>`;
+  const field = (label: string, value: string, oneLine = false) => `<div class="field-row"><span class="field-label">${esc(label)}</span><span class="field-value${oneLine ? " one-line" : ""}">${esc(value)}</span></div>`;
   const probation = e.probationEnd ? `Prøvetiden løber til og med den ${date(e.probationEnd)}` : "De første 3 måneder af ansættelsen er gensidig prøvetid";
 
   const pay7 = hourly
@@ -193,6 +193,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   .party-name{font-weight:700;font-size:15px;margin:0 0 2px}.party-role{font-size:12px;margin:0 0 10px}
   .field-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:13px}
   .field-value{background:var(--fill);border:1px solid var(--fill-border);border-radius:6px;padding:2px 8px;font-weight:500;text-align:right}
+  .field-value.one-line{white-space:nowrap}
   .overview{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:14px 0 6px}
   .overview .field-row{font-size:13.5px;padding:4px 0}.overview .field-row:not(:last-child){border-bottom:1px solid #ECEFF3}.overview .field-label{font-weight:600}
   .section-title{font-size:16px;font-weight:700;margin:22px 0 6px}
@@ -215,7 +216,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
       <p class="party-name">Nextview360 ApS</p>
       <p class="party-role">Arbejdsgiver (herefter "Nextview360")</p>
       ${field("CVR", "46452445")}
-      ${field("Adresse", "Danmarksgade 23, st., 9000 Aalborg")}
+      ${field("Adresse", "Danmarksgade 23, st., 9000 Aalborg", true)}
       ${field("Underskriver", CONTRACT_SIGNER.name)}
     </div>
     <div class="party-col">
