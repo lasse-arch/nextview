@@ -63,6 +63,9 @@ type Labels = {
   monthsSuffix: string;
   section4Title: string;
   section4Body: string[];
+  /** Section 2: how the filming works and that it counts (approved text, 2026-11-30) - only when the contract has a filming. */
+  filmingTitle: string;
+  filmingBody: string[];
   /** Section 4: a filming cancelled late (approved text, 2026-11-30) - only when the contract has a filming. */
   cancellationTitle: string;
   cancellationBody: string;
@@ -186,6 +189,11 @@ const LABELS: Record<ContractLanguage, Labels> = {
       "Betales en faktura ikke senest 14 dage efter forfald, og er der sendt en skriftlig rykker, kan leverandøren lukke for de løbende ydelser – fx touren eller hjemmesiden – indtil der er betalt.",
       "Leverandøren kan ophæve aftalen med øjeblikkelig virkning, hvis a) en faktura fortsat er ubetalt 30 dage efter forfald, efter at kunden har fået en skriftlig rykker, eller b) kunden inden for 12 måneder har betalt to eller flere fakturaer mere end 14 dage for sent.",
       "Ophæves aftalen på grund af manglende betaling, forfalder straks til betaling: alle ubetalte fakturaer, en eventuel ikke-faktureret etableringspris samt månedsprisen for den resterende del af bindingsperioden. Rykkergebyr, renter og inkassoomkostninger opkræves efter gældende regler.",
+    ],
+    filmingTitle: "Optagelse",
+    filmingBody: [
+      "Både den første optagelse og den årlige genoptagelse sker på det tidspunkt, parterne har aftalt. Leverandøren sender i god tid en kalenderinvitation med påmindelse og en huskeliste over, hvordan stedet gøres klar. Det er kundens ansvar, at stedet er klar til optagelse på det aftalte tidspunkt – ryddet, rengjort og tilgængeligt.",
+      "Optagelsen gennemføres, som stedet fremstår ved ankomst, og tæller som den aftalte optagelse, også selvom stedet ikke var gjort klar. Den første optagelse er grundlaget for den virtuelle tour, der leveres, og bindingsperioden starter ved levering som aftalt – uanset hvordan stedet fremstod. Ønsker kunden efterfølgende en ny optagelse, aftales og faktureres den som en ekstra optagelse, eller den årlige genoptagelse benyttes.",
     ],
     cancellationTitle: "Aflysning af optagelse:",
     cancellationBody:
@@ -353,6 +361,11 @@ const LABELS: Record<ContractLanguage, Labels> = {
       "If an invoice is not paid within 14 days after the due date and a written reminder has been sent, the supplier may suspend the ongoing services – e.g. the tour or the website – until payment has been made.",
       "The supplier may terminate the agreement with immediate effect if a) an invoice remains unpaid 30 days after the due date after the customer has received a written reminder, or b) the customer has paid two or more invoices more than 14 days late within a 12-month period.",
       "If the agreement is terminated due to non-payment, the following fall due immediately: all unpaid invoices, any establishment fee not yet invoiced, and the monthly fee for the remainder of the binding period. Reminder fees, interest and debt collection costs are charged in accordance with applicable law.",
+    ],
+    filmingTitle: "Filming",
+    filmingBody: [
+      "Both the initial filming and the annual re-filming take place at the time agreed by the parties. In good time beforehand, the supplier sends a calendar invitation with a reminder and a checklist for preparing the premises. The customer is responsible for the premises being ready for filming at the agreed time – tidied, cleaned and accessible.",
+      "The filming is carried out as the premises appear on arrival and counts as the agreed filming, even if the premises were not prepared. The initial filming is the basis for the virtual tour delivered, and the binding period starts on delivery as agreed – regardless of how the premises appeared. If the customer subsequently wants a new filming, it is agreed and invoiced as an additional filming, or the annual re-filming is used.",
     ],
     cancellationTitle: "Cancellation of filming:",
     cancellationBody:
@@ -642,6 +655,12 @@ export function buildContractHtml(data: ContractHtmlData, language: ContractLang
   <div class="section">
     <p class="section-title">${esc(t.section2Title)}</p>
     ${productCards.join("\n")}
+    ${
+      data.includesFilming
+        ? `<p class="section-title" style="font-size:14.5px;margin-top:20px;">${esc(t.filmingTitle)}</p>
+    ${t.filmingBody.map((p) => `<p>${esc(p)}</p>`).join("\n    ")}`
+        : ""
+    }
 
     <div class="overview">
       ${fieldRow(t.overviewSetup, data.setupPriceTotal)}
