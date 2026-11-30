@@ -15,6 +15,7 @@ import { CONTRACT_SIGNER } from "@/lib/contract-template-data";
 import { workspaceReady } from "@/lib/google-workspace";
 import { isIntegrationEnabled } from "@/lib/integration-settings";
 import { ActivateAccessForm } from "./activate-access-form";
+import { PRIVACY_TASK_LABEL } from "@/lib/privacy-notice";
 
 const CATEGORY_NAMES: Record<string, string> = { FILMING: "Filmning", TOUR_EDITING: "Tour-opbygning", REFILMING: "Genoptagelse", CORRECTIONS: "Rettelser", WEBSITE: "Hjemmeside" };
 
@@ -295,6 +296,20 @@ export default async function EmployeePage({ params, searchParams }: { params: P
                 : "Den godkendte kontrakt, udfyldt fra kortet. Ansættelsesbevisloven: senest 7 dage efter første arbejdsdag."
         }
       >
+        {(() => {
+          // The privacy notice: given with the contract (its appendix), or opened under Mig.
+          const task = e.tasks.find((t) => t.label === PRIVACY_TASK_LABEL);
+          return (
+            <p className="mb-3 text-sm text-slate-600">
+              Privatlivsmeddelelse:{" "}
+              {task?.doneAt ? <span className="font-medium text-emerald-700">givet {fmtDate(task.doneAt)}</span> : <span className="font-medium text-amber-700">ikke givet endnu - den følger med kontrakten som bilag</span>}
+              {" "}
+              <a href="/arpo/mig/privatliv" target="_blank" rel="noopener" className="text-[#0071e3] hover:underline">
+                Se teksten
+              </a>
+            </p>
+          );
+        })()}
         {e.documents.length > 0 && (
           <ul className="mb-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
             {e.documents.map((d) => (

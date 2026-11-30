@@ -18,7 +18,10 @@ export default async function MigPage({ searchParams }: { searchParams: Promise<
   const user = await getTeamUser();
   if (!user || !teamCan(user, "self")) redirect("/api/auth/session-ended?next=/arpo/mig");
   const sp = await searchParams;
-  const e = await prisma.employee.findUnique({ where: { userId: user.id }, include: { manager: { select: { name: true } }, pay: { orderBy: { effectiveFrom: "desc" }, take: 1 } } });
+  const e = await prisma.employee.findUnique({
+    where: { userId: user.id },
+    include: { manager: { select: { name: true } }, pay: { orderBy: { effectiveFrom: "desc" }, take: 1 }, documents: { select: { id: true, name: true, signedAt: true, createdAt: true }, orderBy: { createdAt: "desc" } } },
+  });
   const first = user.name.split(" ")[0];
 
   if (!e)
@@ -84,9 +87,32 @@ export default async function MigPage({ searchParams }: { searchParams: Promise<
         </div>
       )}
       <Warnings list={warnings} />
-      <p className="text-sm text-slate-500">
-        <a href="/arpo/mig/privatliv" className="font-medium text-[#0071e3] hover:underline">Sådan behandler vi dine personoplysninger</a>
-      </p>
+      <Card title="Mine papirer" sub="Kun du og en administrator kan se dem.">
+        <ul className="divide-y divide-slate-100 text-sm">
+          {e.documents.map((d) => (
+            <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0 truncate text-slate-900">{d.name}</span>
+              <span className="flex items-center gap-3">
+                {d.signedAt && <span className="text-xs text-slate-500">Underskrevet {d.signedAt.toLocaleDateString("da-DK", { timeZone: "UTC" })}</span>}
+                <a href={`/api/hr/dokument?id=${d.id}`} target="_blank" rel="noopener" className="font-medium text-[#0071e3] hover:underline">
+                  Åbn
+                </a>
+              </span>
+            </li>
+          ))}
+          {!e.documents.length && (
+            <li className="py-2 text-slate-500">
+              {e.contractSentAt && !e.contractSignedAt ? `Din ansættelseskontrakt er sendt til underskrift ${e.contractSentAt.toLocaleDateString("da-DK", { timeZone: "UTC" })} - tjek din mail.` : "Din underskrevne ansættelseskontrakt kommer her."}
+            </li>
+          )}
+          <li className="flex items-center justify-between gap-2 py-2">
+            <span className="text-slate-900">Sådan behandler vi dine personoplysninger</span>
+            <a href="/arpo/mig/privatliv" className="font-medium text-[#0071e3] hover:underline">
+              Læs
+            </a>
+          </li>
+        </ul>
+      </Card>
       {week && <WeekForm employee={e} monday={monday} rows={week.rows} week={week.week} approverName={week.approverName} basePath="/arpo/mig" canEdit={!week.week?.approvedAt} canApprove={false} />}
       {payNow && (
         <Card title="Timer og udbetaling" sub="Et skøn ud fra dine registrerede timer og din løn - før skat. Lønsystemet regner den endelige løn.">

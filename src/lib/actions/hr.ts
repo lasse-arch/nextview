@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { PRIVACY_TASK_LABEL } from "@/lib/privacy-notice";
 import { redirect } from "next/navigation";
 import { randomBytes } from "node:crypto";
 import type { AbsenceKind, EmploymentKind, PayModel, Role } from "@prisma/client";
@@ -622,7 +623,7 @@ export async function saveCarDetails(employeeId: string, back_: string, f: FormD
  * Nextview360's signer and the employee. Once both have signed, the card and the start checklist show it.
  */
 export async function sendEmploymentContract(employeeId: string, f: FormData) {
-  await requireHrAdmin();
+  const admin = await requireHrAdmin();
   const e = await prisma.employee.findUnique({ where: { id: String(employeeId) }, include: { user: { select: { name: true, lastName: true, email: true, phone: true } }, manager: { select: { name: true, lastName: true } }, pay: { orderBy: { effectiveFrom: "desc" }, take: 1 }, terms: { orderBy: { from: "asc" } } } });
   if (!e) throw new Error("Medarbejderen findes ikke.");
   const { contractProblem, employmentContractHtml, usesUnapprovedText } = await import("@/lib/employment-contract");
@@ -647,5 +648,7 @@ export async function sendEmploymentContract(employeeId: string, f: FormData) {
     metadata: { employeeId: e.id },
   });
   await prisma.employee.update({ where: { id: e.id }, data: { contractSubmissionId: String(submission.id), contractSentAt: new Date(), contractViewedAt: null, contractSignedAt: null } });
+  // The privacy notice is the contract's appendix - so it has been given with it.
+  await prisma.hrTask.updateMany({ where: { employeeId: e.id, label: PRIVACY_TASK_LABEL, doneAt: null }, data: { doneAt: new Date(), doneById: admin.id } });
   back(`/arpo/hr/${e.id}`, "Kontrakten er sendt til underskrift");
 }

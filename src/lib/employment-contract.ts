@@ -2,6 +2,7 @@ import "server-only";
 import type { ContractTerm, Employee, PayTerms } from "@prisma/client";
 import { CONTRACT_SIGNER } from "@/lib/contract-template-data";
 import { logoDataUri } from "@/lib/contract-html-template";
+import { PRIVACY_NOTICE, PRIVACY_NOTICE_TITLE } from "@/lib/privacy-notice";
 
 /*
  * The employment contract for a funktionær - designed like our customer contract (logo, the parties side by side,
@@ -197,6 +198,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   p{margin:0 0 8px}ul{margin:0 0 8px;padding-left:20px}li{margin-bottom:4px}
   .terms{border:1px solid var(--line);border-radius:12px;padding:6px 18px 8px;margin-top:4px}
   .sig-title{font-size:19px;font-weight:800;margin:28px 0 16px}
+  .appendix{margin-top:48px;padding-top:28px;border-top:2px solid var(--line)}
   .sig-grid{display:flex;flex-wrap:wrap;gap:40px;page-break-inside:avoid;break-inside:avoid}.sig-grid>div{flex:1 1 0;min-width:220px}
   .sig-party{font-size:13px;font-weight:700;margin-bottom:12px}.sig-box{border-bottom:1px solid var(--ink);height:56px;margin-bottom:10px}
   .sig-meta{font-size:12.5px;line-height:1.6}.sig-meta b{font-weight:600}
@@ -235,6 +237,11 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   <div class="sig-grid">
     <div><p class="sig-party">For Nextview360 ApS</p><div class="sig-box">{{Sign;type=signature;role=Company}}</div><p class="sig-meta"><b>${esc(CONTRACT_SIGNER.name)}</b><br>{{Date;type=date;role=Company;format=DD/MM/YYYY}}</p></div>
     <div><p class="sig-party">Som Medarbejder</p><div class="sig-box">{{Sign;type=signature;role=Employee}}</div><p class="sig-meta"><b>${esc(name)}</b><br>{{Date;type=date;role=Employee;format=DD/MM/YYYY}}</p></div>
+  </div>
+  <div class="appendix">
+    <p class="doc-subtitle" style="margin:0 0 4px">Bilag</p>
+    <p class="doc-title" style="font-size:20px">${esc(PRIVACY_NOTICE_TITLE)}</p>
+    ${PRIVACY_NOTICE.map((s) => `${h(esc(s.title))}${(s.paragraphs ?? []).map((p) => `<p>${esc(p)}</p>`).join("")}${s.bullets ? `<ul>${s.bullets.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : ""}`).join("")}
   </div>
 </div></body></html>`;
 }
