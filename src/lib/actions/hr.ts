@@ -620,13 +620,14 @@ export async function saveCarDetails(employeeId: string, back_: string, f: FormD
 
 /**
  * The employment contract (the approved text, lib/employment-contract.ts) sent for signing through DocuSeal: to
- * Nextview360's signer and the employee. Once both have signed, the card and the start checklist show it.
+ * Nextview360's two signers (Lasse and Victor) and the employee, all at once. Once all three have signed, the card and
+ * the start checklist show it.
  */
 export async function sendEmploymentContract(employeeId: string, f: FormData) {
   const admin = await requireHrAdmin();
   const e = await prisma.employee.findUnique({ where: { id: String(employeeId) }, include: { user: { select: { name: true, lastName: true, email: true, phone: true } }, manager: { select: { name: true, lastName: true } }, pay: { orderBy: { effectiveFrom: "desc" }, take: 1 }, terms: { orderBy: { from: "asc" } } } });
   if (!e) throw new Error("Medarbejderen findes ikke.");
-  const { contractProblem, employmentContractHtml, usesUnapprovedText } = await import("@/lib/employment-contract");
+  const { contractProblem, employmentContractHtml, employmentSigners, usesUnapprovedText, EMPLOYMENT_CO_SIGNER_EMAIL } = await import("@/lib/employment-contract");
   const problem = contractProblem(e, e.pay[0]);
   if (problem) throw new Error(problem);
   if (usesUnapprovedText()) throw new Error("Den nye kontrakttekst venter på godkendelse - læs den som PDF først.");
@@ -635,14 +636,17 @@ export async function sendEmploymentContract(employeeId: string, f: FormData) {
   const { renderContractPdf } = await import("@/lib/contract-pdf-renderer");
   const { CONTRACT_SIGNER } = await import("@/lib/contract-template-data");
   const sickTo = str(f, "sickTo", 80) || CONTRACT_SIGNER.name;
-  const pdf = await renderContractPdf(employmentContractHtml(e, e.pay[0], sickTo, e.terms));
+  const signers = await employmentSigners();
+  if (!signers) throw new Error(`Victor (${EMPLOYMENT_CO_SIGNER_EMAIL}) skal være aktiv bruger i Arpo for at skrive under.`);
+  const pdf = await renderContractPdf(employmentContractHtml(e, e.pay[0], sickTo, e.terms, signers[1].name));
   const name = `${e.user.name}${e.user.lastName ? ` ${e.user.lastName}` : ""}`;
   const submission = await createAndSendSubmission({
     fileName: `Ansættelseskontrakt ${name}.pdf`,
     fileBuffer: pdf,
     documentName: `Ansættelseskontrakt - ${name}`,
     submitters: [
-      { role: "Company", name: CONTRACT_SIGNER.name, email: CONTRACT_SIGNER.email, externalId: "director" },
+      { role: "Company", name: signers[0].name, email: signers[0].email, externalId: "director" },
+      { role: "CoSigner", name: signers[1].name, email: signers[1].email, externalId: "cosigner" },
       { role: "Employee", name, email: e.user.email, externalId: "employee" },
     ],
     metadata: { employeeId: e.id },

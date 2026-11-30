@@ -1,6 +1,7 @@
 import "server-only";
 import type { ContractTerm, Employee, PayTerms } from "@prisma/client";
 import { CONTRACT_SIGNER } from "@/lib/contract-template-data";
+import { prisma } from "@/lib/db";
 import { logoDataUri } from "@/lib/contract-html-template";
 import { PRIVACY_NOTICE, PRIVACY_NOTICE_TITLE } from "@/lib/privacy-notice";
 
@@ -17,6 +18,16 @@ import { PRIVACY_NOTICE, PRIVACY_NOTICE_TITLE } from "@/lib/privacy-notice";
  * The text was approved by Lasse on 30 Nov 2026 - changes to it need his approval again.
  */
 export const CONTRACT_TEXT_APPROVED = true;
+
+/** The second one signing employment contracts for Nextview360 (with CONTRACT_SIGNER) - Lasse's choice, 30 Nov 2026. */
+export const EMPLOYMENT_CO_SIGNER_EMAIL = "victor@nextview360.dk";
+
+/** Who signs for Nextview360: Lasse and Victor (Victor's name from his user in Arpo). Null when Victor isn't found. */
+export async function employmentSigners(): Promise<{ name: string; email: string }[] | null> {
+  const v = await prisma.user.findFirst({ where: { email: EMPLOYMENT_CO_SIGNER_EMAIL, disabledAt: null }, select: { name: true, lastName: true } });
+  if (!v) return null;
+  return [CONTRACT_SIGNER, { name: `${v.name}${v.lastName ? ` ${v.lastName}` : ""}`, email: EMPLOYMENT_CO_SIGNER_EMAIL }];
+}
 
 /** Does sending wait for the text to be approved? */
 export const usesUnapprovedText = () => !CONTRACT_TEXT_APPROVED;
@@ -58,7 +69,7 @@ export function termText(t: Term): string {
 
 type ContractEmployee = Employee & { user: { name: string; lastName: string | null; email?: string; phone?: string | null }; manager?: { name: string; lastName?: string | null } | null };
 
-export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickTo: string, terms: Term[] = []): string {
+export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickTo: string, terms: Term[] = [], coSignerName: string | null = null): string {
   const name = `${e.user.name}${e.user.lastName ? ` ${e.user.lastName}` : ""}`;
   const weekly = e.weeklyMinutes / 60;
   const hourly = pay.model === "HOURLY";
@@ -199,7 +210,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   .terms{border:1px solid var(--line);border-radius:12px;padding:6px 18px 8px;margin-top:4px}
   .sig-title{font-size:19px;font-weight:800;margin:28px 0 16px}
   .appendix{margin-top:48px;padding-top:28px;border-top:2px solid var(--line)}
-  .sig-grid{display:flex;flex-wrap:wrap;gap:40px;page-break-inside:avoid;break-inside:avoid}.sig-grid>div{flex:1 1 0;min-width:220px}
+  .sig-grid{display:flex;flex-wrap:wrap;gap:28px 40px;page-break-inside:avoid;break-inside:avoid}.sig-grid>div{flex:0 0 calc(50% - 20px);min-width:260px}
   .sig-party{font-size:13px;font-weight:700;margin-bottom:12px}.sig-box{border-bottom:1px solid var(--ink);height:56px;margin-bottom:10px}
   .sig-meta{font-size:12.5px;line-height:1.6}.sig-meta b{font-weight:600}
 </style></head><body><div class="page">
@@ -215,7 +226,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
       <p class="party-role">Arbejdsgiver (herefter "Nextview360")</p>
       ${field("CVR", "46452445")}
       ${field("Adresse", "Danmarksgade 23, st., 9000 Aalborg", true)}
-      ${field("Underskriver", CONTRACT_SIGNER.name)}
+      ${coSignerName ? field("Underskrivere", `${CONTRACT_SIGNER.name} og ${coSignerName}`) : field("Underskriver", CONTRACT_SIGNER.name)}
     </div>
     <div class="party-col">
       <p class="party-name">${esc(name)}</p>
@@ -236,6 +247,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   <p>Ansættelseskontrakten underskrives digitalt, og begge parter får en kopi.</p>
   <div class="sig-grid">
     <div><p class="sig-party">For Nextview360 ApS</p><div class="sig-box">{{Sign;type=signature;role=Company}}</div><p class="sig-meta"><b>${esc(CONTRACT_SIGNER.name)}</b><br>{{Date;type=date;role=Company;format=DD/MM/YYYY}}</p></div>
+    ${coSignerName ? `<div><p class="sig-party">For Nextview360 ApS</p><div class="sig-box">{{Sign;type=signature;role=CoSigner}}</div><p class="sig-meta"><b>${esc(coSignerName)}</b><br>{{Date;type=date;role=CoSigner;format=DD/MM/YYYY}}</p></div>` : ""}
     <div><p class="sig-party">Som Medarbejder</p><div class="sig-box">{{Sign;type=signature;role=Employee}}</div><p class="sig-meta"><b>${esc(name)}</b><br>{{Date;type=date;role=Employee;format=DD/MM/YYYY}}</p></div>
   </div>
   <div class="appendix">
