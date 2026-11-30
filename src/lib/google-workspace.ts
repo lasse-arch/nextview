@@ -139,6 +139,9 @@ async function managed(email: string): Promise<GUser | null> {
   if (!onOurDomain(email)) throw new Error(`Kun @${WORKSPACE_DOMAIN}-konti styres fra Arpo.`);
   const u = await call<GUser>("GET", `/${encodeURIComponent(email)}`);
   if (u.status === 404) return null;
+  // 403: Google won't even let Arpo's role look at the account - it is an admin in Google, or outside the units the
+  // role "Arpo brugeradmin" is given for.
+  if (u.status === 403) throw new Error(`Google lader ikke Arpo se ${email} - den er administrator i Google, eller ligger uden for de organisationsenheder, rollen Arpo brugeradmin gælder for. Styr den i Google Admin, eller flyt den ind under rollen.`);
   if (!u.data || u.status !== 200) throw new Error(`Google: kunne ikke slå ${email} op (${u.status}).`);
   const unit = workspaceUnit();
   if (u.data.isAdmin || u.data.isDelegatedAdmin) throw new Error(`${email} er administrator i Google - den styres ikke fra Arpo.`);
