@@ -12,8 +12,8 @@ import { parseContractProducts } from "@/lib/contract-template-data";
 
 export const CANCELLATION_FEE = 2800;
 export const FEE_KEY_PREFIX = "fee:";
-/** The fee's own invoice words - customer-facing, so off until the text is approved. */
-export const CANCELLATION_FEE_TEXT_APPROVED = false;
+/** The fee's own invoice words (customer-facing) - approved 2026-11-30. */
+export const CANCELLATION_FEE_TEXT_APPROVED = true;
 /** When the clause went into the contracts - a contract sent before it doesn't have it. */
 export const CANCELLATION_CLAUSE_FROM = new Date("2026-11-30T16:30:00Z");
 
