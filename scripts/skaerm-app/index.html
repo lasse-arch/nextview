@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="da">
+<head><meta charset="utf-8"><title>Nextview360</title>
+<style>html,body{margin:0;height:100%;background:#0b1220;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center}</style>
+</head>
+<body>
+<p id="m">Starter …</p>
+<script>
+  // The window screen's own little app (Samsung URL Launcher): it opens the showroom page - and tries again every
+  // 15 seconds until the network is there (the screen often starts before the router).
+  var URL_ = "https://nextview360.dk/skaerm";
+  function go() {
+    if (navigator.onLine === false) {
+      document.getElementById("m").textContent = "Venter på internet …";
+      return void setTimeout(go, 15000);
+    }
+    location.replace(URL_);
+  }
+  window.addEventListener("online", go);
+  go();
+</script>
+</body>
+</html>
