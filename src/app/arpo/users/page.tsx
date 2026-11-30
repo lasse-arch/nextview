@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { createUser, endUserSessions, setUserActive, signOutGoogle, updateUser } from "@/lib/actions/users";
-import { ResetGooglePasswordButton } from "./reset-google-password-button";
+import { ResetGooglePasswordButton, CreateGoogleAccountButton } from "./reset-google-password-button";
 import { ViewAsButton } from "./view-as-button";
 import { onOurDomain, workspaceReady, workspaceState } from "@/lib/google-workspace";
 import { commissionFrequencyLabels } from "@/lib/labels";
@@ -129,7 +129,8 @@ export default async function UsersPage() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="col-span-2">
                     <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Navn</label>
-                    <input name="name" defaultValue={u.name} className="mt-1 w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+                    {/* Their own name, as on their profile - they change it there, not here. */}
+                    <p className="mt-1 rounded-md bg-slate-50 px-2 py-1.5 text-sm text-slate-900">{[u.name, u.lastName].filter(Boolean).join(" ")}</p>
                     <p className="mt-1 text-xs text-slate-400">{u.email}</p>
                   </div>
                   <div>
@@ -218,7 +219,13 @@ export default async function UsersPage() {
                     const g = google?.get(u.id);
                     if (!g) return null;
                     if (g.state === "outside") return <span className="w-full text-[11px] text-slate-500">Google: {g.why}</span>;
-                    if (g.state === "missing") return <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Ingen Google-konto</span>;
+                    if (g.state === "missing")
+                      return (
+                        <>
+                          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Ingen Google-konto</span>
+                          {!u.disabledAt && <CreateGoogleAccountButton userId={u.id} email={u.email} />}
+                        </>
+                      );
                     return (
                       <>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${g.state === "active" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{g.state === "active" ? "Google-konto åben" : "Google-konto lukket"}</span>

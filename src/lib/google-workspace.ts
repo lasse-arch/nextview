@@ -139,9 +139,17 @@ async function managed(email: string): Promise<GUser | null> {
   if (!onOurDomain(email)) throw new Error(`Kun @${WORKSPACE_DOMAIN}-konti styres fra Arpo.`);
   const u = await call<GUser>("GET", `/${encodeURIComponent(email)}`);
   if (u.status === 404) return null;
-  // 403: Google won't even let Arpo's role look at the account - it is an admin in Google, or outside the units the
-  // role "Arpo brugeradmin" is given for.
-  if (u.status === 403) throw new Error(`Google lader ikke Arpo se ${email}. Oftest har Arpos servicekonto ikke rollen Arpo brugeradmin (med Læs, Opret og Opdater under Brugere) i Google Admin - ellers er kontoen administrator i Google eller ligger uden for rollens organisationsenheder.`);
+  // 403: a role like "Arpo brugeradmin" gets 403, not 404, for an account that doesn't exist (or that it may not see).
+  // Ask the list instead - it holds every account the role may see: not in it = missing for Arpo (creating one that
+  // does exist somewhere else then gets Google's own "already exists").
+  if (u.status === 403) {
+    const list = await call<{ users?: GUser[] }>("GET", `?domain=${WORKSPACE_DOMAIN}&query=${encodeURIComponent(`email:${email}`)}&maxResults=1`);
+    if (list.status === 403) throw new Error(`Google lader ikke Arpo se brugerne - giv Arpos servicekonto rollen Arpo brugeradmin (Læs, Opret og Opdater under Brugere) i Google Admin.`);
+    const found = list.data?.users?.find((x) => x.primaryEmail?.toLowerCase() === email.toLowerCase());
+    if (!found) return null;
+    u.status = 200;
+    u.data = found;
+  }
   if (!u.data || u.status !== 200) throw new Error(`Google: kunne ikke slå ${email} op (${u.status}).`);
   const unit = workspaceUnit();
   if (u.data.isAdmin || u.data.isDelegatedAdmin) throw new Error(`${email} er administrator i Google - den styres ikke fra Arpo.`);

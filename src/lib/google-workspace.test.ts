@@ -31,10 +31,16 @@ globalThis.fetch = (async (input: string | URL, init?: RequestInit) => {
     return ok && scope.length === 1 && scope[0] === "https://www.googleapis.com/auth/admin.directory.user" ? json(200, { accessToken: "sa" }) : json(403, { error: { status: "PERMISSION_DENIED" } });
   }
   if ((init?.headers as Record<string, string>).Authorization !== "Bearer sa") return json(401, {});
+  // The list (?domain=…&query=email:…): every account the role may see.
+  if (method === "GET" && url.includes("/users?")) {
+    const q = decodeURIComponent(new URL(url).searchParams.get("query") ?? "").replace(/^email:/, "");
+    return json(200, users[q] ? { users: [{ primaryEmail: q, ...users[q] }] } : {});
+  }
   const m = url.match(/\/users\/([^/]+)(\/signOut)?$/);
   const email = m ? decodeURIComponent(m[1]) : "";
   if (method === "POST" && !m) return users[(body as { primaryEmail: string }).primaryEmail] ? json(409, {}) : json(200, {});
-  if (!users[email]) return json(404, {});
+  // Like a custom admin role: 403, not 404, on a direct look-up of an account that doesn't exist.
+  if (!users[email]) return json(email.startsWith("rolle-") || email === "mangler@nextview360.dk" ? 403 : 404, {});
   if (method === "GET") return json(200, { primaryEmail: email, ...users[email] });
   if (method === "PUT") return Object.assign(users[email], body as object), json(200, {});
   return new Response(null, { status: 204 });
@@ -88,4 +94,8 @@ test("resets, signs out, closes and opens an employee's account", async () => {
   assert.deepEqual(await gw.workspaceState("sofie@nextview360.dk"), { state: "suspended" });
   await gw.setWorkspaceSuspended("sofie@nextview360.dk", false);
   assert.equal(users["sofie@nextview360.dk"].suspended, false);
+});
+
+test("a 403 on the look-up is checked against the list: not there = no account yet", async () => {
+  assert.deepEqual(await gw.workspaceState("mangler@nextview360.dk"), { state: "missing" });
 });

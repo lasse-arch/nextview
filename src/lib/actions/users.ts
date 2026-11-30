@@ -9,7 +9,7 @@ import { recalcCommission } from "@/lib/commission-service";
 import type { CommissionFrequency, Role } from "@prisma/client";
 import { randomBytes } from "node:crypto";
 import { TEAM_ROLES } from "@/lib/team-roles";
-import { onOurDomain, resetWorkspacePassword, setWorkspaceSuspended, signOutWorkspaceUser, workspaceReady, workspaceState } from "@/lib/google-workspace";
+import { createWorkspaceUser, onOurDomain, resetWorkspacePassword, setWorkspaceSuspended, signOutWorkspaceUser, workspaceReady, workspaceState } from "@/lib/google-workspace";
 
 /** The roles from the form, checked - never trust the posted value. */
 function rolesFrom(formData: FormData): { role: Role; extraRoles: Role[] } {
@@ -55,7 +55,7 @@ export async function createUser(formData: FormData) {
 export async function updateUser(userId: string, formData: FormData) {
   const me = await requireAdmin();
 
-  const name = String(formData.get("name") || "").trim();
+  // The name isn't changed here: it's theirs, set on their own profile.
   const { role, extraRoles } = rolesFrom(formData);
   // An admin can't take their own admin away (nobody would be left to give it back).
   if (userId === me.id && role !== "ADMIN") throw new Error("Du kan ikke fjerne din egen admin-rolle");
@@ -66,7 +66,7 @@ export async function updateUser(userId: string, formData: FormData) {
   const newPassword = String(formData.get("newPassword") || "");
   const recalcExisting = formData.get("recalcExisting") === "on";
 
-  const data: Record<string, unknown> = { name, role, extraRoles, isCommissionBased, canAccessBilling, commissionRate, payoutFrequency };
+  const data: Record<string, unknown> = { role, extraRoles, isCommissionBased, canAccessBilling, commissionRate, payoutFrequency };
   if (newPassword) {
     data.passwordHash = await hashPassword(newPassword);
     // A new password ends every session made with the old one.
@@ -136,6 +136,30 @@ export async function resetGooglePassword(userId: string): Promise<{ ok: true; e
     return { ok: true, email: u.email, password };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Adgangskoden kunne ikke nulstilles." };
+  }
+}
+
+/**
+ * "Opret Google-konto" (admins): a team member in Arpo who has no Google account yet gets one on their Arpo e-mail
+ * (@nextview360.dk). The first password is shown on the screen once - never mailed, saved or logged - and Google
+ * makes them choose their own at the first login.
+ */
+export async function createGoogleAccount(userId: string): Promise<{ ok: true; email: string; password: string } | { ok: false; error: string }> {
+  try {
+    const me = await requireAdmin();
+    if (!workspaceReady()) return { ok: false, error: "Google Workspace er ikke sat op i Arpo endnu." };
+    const u = await prisma.user.findUnique({ where: { id: String(userId) }, select: { email: true, name: true, lastName: true, disabledAt: true, role: true } });
+    if (!u) return { ok: false, error: "Brugeren findes ikke." };
+    if (u.disabledAt) return { ok: false, error: "Brugeren er deaktiveret." };
+    if (!onOurDomain(u.email)) return { ok: false, error: "Kun @nextview360.dk-adresser kan få en Google-konto herfra." };
+    const state = await workspaceState(u.email);
+    if (state.state !== "missing") return { ok: false, error: state.state === "outside" ? state.why : "Kontoen findes allerede i Google." };
+    const { password } = await createWorkspaceUser({ email: u.email, givenName: u.name, familyName: u.lastName ?? "" });
+    console.info(`[users] ${me.email} oprettede Google-kontoen ${u.email}`);
+    revalidatePath("/arpo/users");
+    return { ok: true, email: u.email, password };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Google-kontoen kunne ikke oprettes." };
   }
 }
 
