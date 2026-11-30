@@ -30,8 +30,10 @@ export default async function ProfilePage() {
                 name="name"
                 required
                 defaultValue={user.name}
+                readOnly={user.role !== "ADMIN"}
+                title={user.role !== "ADMIN" ? "Navnet rettes af en admin" : undefined}
                 placeholder="Lasse"
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm read-only:bg-slate-50 read-only:text-slate-600"
               />
             </div>
             <div className="flex-1">
@@ -39,8 +41,10 @@ export default async function ProfilePage() {
               <input
                 name="lastName"
                 defaultValue={user.lastName ?? ""}
+                readOnly={user.role !== "ADMIN"}
+                title={user.role !== "ADMIN" ? "Navnet rettes af en admin" : undefined}
                 placeholder="Larsen"
-                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+                className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm read-only:bg-slate-50 read-only:text-slate-600"
               />
             </div>
           </div>

@@ -41,11 +41,16 @@ export async function removeOwnAvatar(targetUserId?: string) {
 
 export async function updateOwnContactInfo(formData: FormData) {
   const user = await requireUser();
-  const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").trim() || null;
-  const lastName = String(formData.get("lastName") || "").trim() || null;
-  if (!name) throw new Error("Fornavn kan ikke være tomt.");
-  await prisma.user.update({ where: { id: user.id }, data: { name, phone, lastName } });
+  // The name is given by an admin (Brugere) - only an admin may change their own here too.
+  if (user.role !== "ADMIN") {
+    await prisma.user.update({ where: { id: user.id }, data: { phone } });
+  } else {
+    const name = String(formData.get("name") || "").trim();
+    const lastName = String(formData.get("lastName") || "").trim() || null;
+    if (!name) throw new Error("Fornavn kan ikke være tomt.");
+    await prisma.user.update({ where: { id: user.id }, data: { name, phone, lastName } });
+  }
   revalidatePath("/arpo/profile");
   revalidatePath("/", "layout");
   revalidatePath("/arpo/users");

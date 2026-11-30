@@ -55,7 +55,10 @@ export async function createUser(formData: FormData) {
 export async function updateUser(userId: string, formData: FormData) {
   const me = await requireAdmin();
 
-  // The name isn't changed here: it's theirs, set on their own profile.
+  // The name is given here (the person can't change it on their profile).
+  const name = String(formData.get("name") || "").trim().slice(0, 80);
+  const lastName = String(formData.get("lastName") || "").trim().slice(0, 80) || null;
+  if (!name) throw new Error("Fornavn kan ikke være tomt.");
   const { role, extraRoles } = rolesFrom(formData);
   // An admin can't take their own admin away (nobody would be left to give it back).
   if (userId === me.id && role !== "ADMIN") throw new Error("Du kan ikke fjerne din egen admin-rolle");
@@ -66,7 +69,7 @@ export async function updateUser(userId: string, formData: FormData) {
   const newPassword = String(formData.get("newPassword") || "");
   const recalcExisting = formData.get("recalcExisting") === "on";
 
-  const data: Record<string, unknown> = { role, extraRoles, isCommissionBased, canAccessBilling, commissionRate, payoutFrequency };
+  const data: Record<string, unknown> = { name, lastName, role, extraRoles, isCommissionBased, canAccessBilling, commissionRate, payoutFrequency };
   if (newPassword) {
     data.passwordHash = await hashPassword(newPassword);
     // A new password ends every session made with the old one.

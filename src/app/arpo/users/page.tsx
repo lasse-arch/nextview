@@ -129,8 +129,11 @@ export default async function UsersPage() {
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <div className="col-span-2">
                     <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Navn</label>
-                    {/* Their own name, as on their profile - they change it there, not here. */}
-                    <p className="mt-1 rounded-md bg-slate-50 px-2 py-1.5 text-sm text-slate-900">{[u.name, u.lastName].filter(Boolean).join(" ")}</p>
+                    {/* The name is given here, by an admin - the person can't change it on their profile. */}
+                    <div className="mt-1 flex gap-2">
+                      <input name="name" required defaultValue={u.name} placeholder="Fornavn" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+                      <input name="lastName" defaultValue={u.lastName ?? ""} placeholder="Efternavn" className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm" />
+                    </div>
                     <p className="mt-1 text-xs text-slate-400">{u.email}</p>
                   </div>
                   <div>
