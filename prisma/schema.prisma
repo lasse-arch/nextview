@@ -715,6 +715,9 @@ model Deal {
   @@index([pNumber])
   siteLogo                SiteLogo?
   followUpMeetings FollowUpMeeting[]
+  /// Why the customer stopped, when reported with "Meld kunden stoppet" (Konkurs, Lukket/ophørt, Andet) - churnedAt is
+  /// the day it stopped. Cleared when the customer is reactivated.
+  stopReason       String?
 }
 
 /// How many "mandetimer" (man-hours) the team has spent on a customer, one

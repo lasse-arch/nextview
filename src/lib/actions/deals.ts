@@ -470,13 +470,21 @@ export async function setMeetingDateAndStage(
   if (isNaN(meetingDate.getTime())) throw new Error("Ugyldig mødedato.");
 
   const existing = await prisma.deal.findUniqueOrThrow({ where: { id: dealId } });
-  const wasAlreadyBooked = existing.stage === "MEETING_BOOKED";
+  // A first meeting that was held (its day is over) and is now replaced by a new one - a new round, more than 2 months
+  // later: the old one is kept in the meeting history as held, and the new booking counts as a booked meeting.
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Copenhagen" }).format(new Date());
+  const replacesHeld = Boolean(existing.meetingDate && existing.meetingDate.toISOString().slice(0, 10) < today && existing.meetingDate.getTime() !== meetingDate.getTime());
+  if (replacesHeld) {
+    await prisma.followUpMeeting.create({ data: { dealId, at: existing.meetingDate!, durationMinutes: existing.meetingDurationMinutes, googleEventId: existing.googleCalendarEventId, organizerId: existing.meetingInviterId, createdById: user.id, wasFirst: true } });
+  }
+  const wasAlreadyBooked = existing.stage === "MEETING_BOOKED" && !replacesHeld;
 
   // Only a lead that is on a ringeliste - the deal page and the board keep the owner as it is.
   const takeOver = fromCallList === true && Boolean(existing.callListId) && existing.ownerId !== user.id;
   const deal = await prisma.deal.update({
     where: { id: dealId },
-    data: { stage: "MEETING_BOOKED", meetingDate, inLeadInbox: false, ...(takeOver ? { ownerId: user.id } : {}) },
+    // A new round: the held meeting's calendar event stays where it was - the next invitation makes a new one.
+    data: { stage: "MEETING_BOOKED", meetingDate, inLeadInbox: false, ...(replacesHeld ? { googleCalendarEventId: null, meetingInviterId: null } : {}), ...(takeOver ? { ownerId: user.id } : {}) },
   });
   if (takeOver) await noteNewOwner(dealId, existing.ownerId, user, "bookede mødet fra ringelisten");
 
@@ -821,6 +829,35 @@ export async function markDealInactive(dealId: string) {
   revalidatePath("/arpo/deals");
 }
 
+const STOP_REASONS = ["Konkurs", "Lukket/ophørt", "Andet"] as const;
+
+/**
+ * "Meld kunden stoppet" (konkurs, lukket …): the customer stops on a day - from then no invoices, no Betalingsservice,
+ * no reports, the tour off, and the sale counted only until that day (contract value, MRR, forecast - all read
+ * churnedAt). Admin only. Invoices already sent are handled by hand (e.g. a claim in the bankruptcy estate).
+ */
+export async function reportCustomerStopped(dealId: string, f: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") return { ok: false, error: "Kun en administrator kan melde en kunde stoppet." };
+  const reason = String(f.get("reason") ?? "");
+  if (!(STOP_REASONS as readonly string[]).includes(reason)) return { ok: false, error: "Vælg hvorfor kunden er stoppet." };
+  const day = String(f.get("stoppedOn") ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, error: "Vælg den dag, kunden stoppede." };
+  const stoppedOn = new Date(`${day}T00:00:00Z`);
+  const note = String(f.get("note") ?? "").trim().slice(0, 1000);
+  const deal = await prisma.deal.findUnique({ where: { id: String(dealId) } });
+  if (!deal) return { ok: false, error: "Kunden findes ikke." };
+  if (deal.churnedAt) return { ok: false, error: "Kunden er allerede stoppet." };
+  await prisma.$transaction([
+    prisma.deal.update({ where: { id: deal.id }, data: { churnedAt: stoppedOn, stopReason: reason } }),
+    prisma.note.create({ data: { dealId: deal.id, authorId: user.id, kind: "MANUAL", body: `Kunden er meldt stoppet (${reason.toLowerCase()}) pr. ${stoppedOn.toLocaleDateString("da-DK", { timeZone: "UTC" })} af ${user.name}.${note ? ` ${note}` : ""}` } }),
+  ]);
+  await logActivity({ type: "DEAL_STOPPED", message: `${user.name} meldte ${dealName(deal)} stoppet (${reason.toLowerCase()})`, actorId: user.id, dealId: deal.id });
+  revalidatePath(`/arpo/deals/${deal.id}`);
+  revalidatePath("/arpo/deals");
+  return { ok: true };
+}
+
 export async function reactivateDeal(dealId: string): Promise<{ error: string } | void> {
   const user = await requireUser();
   // Clear any past termination too - otherwise a deal auto-churned by an
@@ -831,7 +868,7 @@ export async function reactivateDeal(dealId: string): Promise<{ error: string } 
   if (deal.terminationNoticeAt && user.role !== "ADMIN") return { error: "Kunden er opsagt - kun en administrator kan trække opsigelsen tilbage." };
   await prisma.deal.update({
     where: { id: dealId },
-    data: { churnedAt: null, terminationNoticeAt: null, contractEndDate: null },
+    data: { churnedAt: null, terminationNoticeAt: null, contractEndDate: null, stopReason: null },
   });
   revalidatePath(`/arpo/deals/${dealId}`);
   revalidatePath("/arpo/deals");

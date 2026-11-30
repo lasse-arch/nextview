@@ -41,6 +41,7 @@ import { StageFields } from "./stage-fields";
 import { InactiveToggleButton } from "./inactive-toggle-button";
 import { PaymentMethodControl } from "./payment-method-control";
 import { BookMeetingButton, type MeetingRow } from "./book-meeting-button";
+import { StopCustomerButton } from "./stop-customer-button";
 import { syncDealMeetings } from "@/lib/calendar-page-data";
 import { BookFilmingButton } from "./book-filming-button";
 import { todayDk } from "@/lib/hr";
@@ -184,6 +185,12 @@ export default async function DealDetailPage({
     let n = 0;
     return all.map((m) => ({ ...m, n: m.status === "aflyst" ? 0 : ++n }));
   })();
+  // A new meeting is a follow-up (the first one stays) when the first meeting's day is over and the customer's latest
+  // meeting was within the last 2 months; longer ago, it starts over as a new first meeting.
+  const lastHeld = [...meetingHistory].reverse().find((m) => m.status !== "aflyst" && m.atIso.slice(0, 10) < todayDk());
+  const twoMonthsAgo = new Date(`${todayDk()}T00:00:00Z`);
+  twoMonthsAgo.setUTCMonth(twoMonthsAgo.getUTCMonth() - 2);
+  const nextIsFollowUp = Boolean(meetingDeal?.meetingDate && meetingDeal.meetingDate.toISOString().slice(0, 10) < todayDk() && lastHeld && new Date(lastHeld.atIso) >= twoMonthsAgo);
   const currentUserGoogleAccount = currentUser
     ? await prisma.emailAccount.findFirst({ where: { userId: currentUser.id, provider: "GOOGLE" } })
     : null;
@@ -226,6 +233,11 @@ export default async function DealDetailPage({
               </span>
             )}
           </div>
+          {deal.churnedAt && (
+            <p className="mt-2 inline-flex rounded-full bg-rose-50 px-3 py-1 text-[13px] font-semibold text-rose-700">
+              {deal.stopReason ?? "Stoppet"} pr. {formatDate(deal.churnedAt)} - salget tæller kun til den dag
+            </p>
+          )}
           <p className="mt-1 text-sm text-slate-500">
             {deal.displayName && <span>CVR-navn: {deal.companyName} · </span>}
             Oprettet {formatDate(deal.createdAt)}
@@ -242,7 +254,7 @@ export default async function DealDetailPage({
             currentMeetingDateIso={deal.meetingDate ? deal.meetingDate.toISOString() : null}
             colleagues={users.filter((u) => u.id !== deal.ownerId).map((u) => ({ id: u.id, name: u.name }))}
             history={meetingHistory}
-            nextIsNew={Boolean(deal.meetingDate && deal.meetingDate.toISOString().slice(0, 10) < todayDk())}
+            nextIsNew={nextIsFollowUp}
             nextNumber={meetingHistory.filter((m) => m.status !== "aflyst").length + 1}
           />
           <BookFilmingButton
@@ -264,6 +276,7 @@ export default async function DealDetailPage({
           )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
+          {currentUser?.role === "ADMIN" && !deal.churnedAt && (["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"].includes(deal.stage) || deal.soldAt) && <StopCustomerButton dealId={deal.id} today={todayDk()} />}
           <InactiveToggleButton dealId={deal.id} isChurned={Boolean(deal.churnedAt)} />
           <DealDangerActions
             dealName={dealName(deal)}
