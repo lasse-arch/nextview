@@ -19,7 +19,7 @@ type V = Record<string, string>;
  */
 export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: string; l: string }[]; existing: { id: string; name: string }[]; leaders: { id: string; name: string }[] }) {
   const [step, setStep] = useState(0);
-  const [v, setV] = useState<V>({ kind: "SALARIED", role: "EMPLOYEE", weeklyHours: "37", payModel: "MONTHLY", userId: "" });
+  const [v, setV] = useState<V>({ kind: "SALARIED", role: "EMPLOYEE", weeklyHours: "37", payModel: "MONTHLY", userId: "", workTime: "fixed", flexMinHours: "0", flexMinPer: "week" });
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [rule120, setRule120] = useState(true);
   // "Vi har allerede en underskrevet kontrakt" (e.g. someone already working here): the PDF is kept with them.
@@ -27,6 +27,8 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
   const [error, setError] = useState<string | null>(null);
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setV((o) => ({ ...o, [k]: e.target.value }));
   const freelance = v.kind === "FREELANCE";
+  // Hourly paid can work "efter behov": a minimum a week or a month, on any day of the week.
+  const flex = v.kind === "HOURLY" && v.workTime === "flex";
   const model = freelance ? "INVOICE" : v.payModel;
 
   const problem = (s: number): string | null => {
@@ -39,7 +41,8 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
     if (s === 1 && !v.title?.trim()) return "Skriv stillingen.";
     if (s === 2) {
       if (!v.startDate) return "Vælg den første arbejdsdag.";
-      if (!freelance && !days.length) return "Vælg mindst én arbejdsdag.";
+      if (!freelance && !flex && !days.length) return "Vælg mindst én arbejdsdag.";
+      if (flex && !(Number((v.flexMinHours ?? "").replace(",", ".")) >= 0)) return "Skriv minimum af timer (0, hvis der ikke er noget minimum).";
     }
     if (s === 3 && (model === "MONTHLY" || model === "MONTHLY_COMMISSION") && !v.monthly) return "Skriv månedslønnen.";
     if (s === 3 && model === "HOURLY" && !v.hourly) return "Skriv timelønnen.";
@@ -64,7 +67,11 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
     ["Stilling", v.title ?? ""],
     ["Ansat som", KIND_NAMES[v.kind as keyof typeof KIND_NAMES]],
     ["Første dag", v.startDate ?? ""],
-    ...(freelance ? [] : ([["Arbejdstid", `${v.weeklyHours} timer om ugen, ${days.map((d) => DAYS[d - 1]).join(", ")}`]] as [string, string][])),
+    ...(freelance
+      ? []
+      : flex
+        ? ([["Arbejdstid", `Efter behov, mindst ${v.flexMinHours || "0"} timer om ${v.flexMinPer === "month" ? "måneden" : "ugen"}, alle ugens dage`]] as [string, string][])
+        : ([["Arbejdstid", `${v.weeklyHours} timer om ugen, ${days.map((d) => DAYS[d - 1]).join(", ")}`]] as [string, string][])),
     ["Løn", `${PAY_NAMES[model as keyof typeof PAY_NAMES]}${v.monthly ? `, ${kr(v.monthly)} om måneden` : ""}${v.hourly ? `, ${kr(v.hourly)} i timen` : ""}${v.commissionPct ? `, ${v.commissionPct} % provision` : ""}${v.guarantee?.trim() && !freelance ? `, garantiløn ${v.guarantee} kr. om måneden fra ${v.guaranteeFrom || v.startDate || "første dag"}` : ""}`],
   ];
 
@@ -162,9 +169,47 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
           {field("startDate", "Første arbejdsdag", { name: "startDate", type: "date" })}
           {field("probationEnd", "Prøvetid til (valgfri)", { name: "probationEnd", type: "date" })}
           {field("endDate", "Sidste dag (kun tidsbegrænset)", { name: "endDate", type: "date" })}
-          {!freelance && field("weeklyHours", "Timer om ugen", { name: "weeklyHours", inputMode: "decimal" })}
         </div>
-        {!freelance && (
+        {v.kind === "HOURLY" && (
+          <div>
+            <span className={label}>Arbejdstid</span>
+            <input type="hidden" name="workTime" value={v.workTime} />
+            <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+              {[
+                { k: "fixed", t: "Faste timer", d: "Et fast antal timer om ugen på faste dage." },
+                { k: "flex", t: "Efter behov", d: "Et minimum af timer, og arbejdet kan ligge på alle ugens dage - også aften og weekend." },
+              ].map((o) => (
+                <button
+                  key={o.k}
+                  type="button"
+                  onClick={() => setV((x) => ({ ...x, workTime: o.k }))}
+                  className={`rounded-xl border p-3 text-left ${v.workTime === o.k ? "border-slate-900 bg-slate-50 ring-1 ring-slate-900" : "border-slate-300 bg-white"}`}
+                >
+                  <span className="block text-sm font-semibold text-slate-900">{o.t}</span>
+                  <span className="mt-0.5 block text-xs text-slate-500">{o.d}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {flex ? (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {field("flexMinHours", "Minimum timer", { name: "flexMinHours", inputMode: "decimal", placeholder: "Fx 10" })}
+            <label>
+              <span className={label}>Pr.</span>
+              <select name="flexMinPer" value={v.flexMinPer} onChange={set("flexMinPer")} className={input}>
+                <option value="week">Uge</option>
+                <option value="month">Måned</option>
+              </select>
+            </label>
+            <p className="col-span-2 text-xs text-slate-500 sm:col-span-3">
+              Medarbejderen er sikret mindst det antal timer (betalt med timelønnen) og kan blive sat på arbejde alle ugens dage efter behov. Skriv 0, hvis der ikke er noget minimum. Timerne over minimum betales også med timelønnen.
+            </p>
+          </div>
+        ) : (
+          !freelance && <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{field("weeklyHours", "Timer om ugen", { name: "weeklyHours", inputMode: "decimal" })}</div>
+        )}
+        {!freelance && !flex && (
           <div>
             <span className={label}>Arbejdsdage</span>
             <div className="mt-1.5 flex flex-wrap gap-2">

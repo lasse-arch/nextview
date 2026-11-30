@@ -59,6 +59,24 @@ export function EmploymentFields({ e, leaders, phone }: { e?: Employee; leaders:
         <span className={label}>Timer om ugen</span>
         <input name="weeklyHours" inputMode="decimal" defaultValue={e ? String(e.weeklyMinutes / 60).replace(".", ",") : "37"} className={input} />
       </label>
+      <label>
+        <span className={label}>Arbejdstid (timelønnet)</span>
+        <select name="workTime" defaultValue={e?.flexHours ? "flex" : "fixed"} className={input}>
+          <option value="fixed">Faste timer og dage</option>
+          <option value="flex">Efter behov, alle dage</option>
+        </select>
+      </label>
+      <label>
+        <span className={label}>Minimum timer (efter behov)</span>
+        <span className="mt-1 flex gap-2">
+          <input name="flexMinHours" inputMode="decimal" defaultValue={e?.flexMinMinutes != null ? String(e.flexMinMinutes / 60).replace(".", ",") : "0"} className={input + " mt-0"} />
+          <select name="flexMinPer" defaultValue={e?.flexMinPer ?? "week"} className={input + " mt-0"}>
+            <option value="week">pr. uge</option>
+            <option value="month">pr. måned</option>
+          </select>
+        </span>
+      </label>
+      <p className="col-span-2 -mt-1 text-xs text-slate-500 sm:col-span-4">&quot;Efter behov&quot; gælder kun timelønnede: minimum af timer, og arbejdet kan ligge alle ugens dage. Så bruges timer om ugen og arbejdsdage ikke.</p>
       <div className="col-span-2">
         <span className={label}>Arbejdsdage</span>
         <div className="mt-1.5 flex flex-wrap gap-3">

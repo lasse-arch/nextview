@@ -95,7 +95,16 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
       `Lønnen tages op til forhandling én gang om året. Der er ikke en pensionsordning knyttet til ansættelsen.`
     ),
     h("Arbejdstid"),
-    P(
+    // "Efter behov" (hourly paid, no fixed hours): the minimum, any day of the week, and how work is given out
+    // (ansættelsesbevisloven § 4, stk. 2, nr. 16 - unpredictable work patterns).
+    e.flexHours
+      ? P(
+          `Arbejdstiden er ikke fast, men tilrettelægges efter behov. Medarbejderen er sikret betaling for mindst <b>${num((e.flexMinMinutes ?? 0) / 60)} timer om ${e.flexMinPer === "month" ? "måneden" : "ugen"}</b>${(e.flexMinMinutes ?? 0) === 0 ? " - der er altså ikke et garanteret antal timer" : ""}.`,
+          `Arbejdet kan ligge på alle ugens dage, også i weekender og på helligdage, mellem kl. 7 og kl. 22. Medarbejderen får besked om en arbejdsopgave senest 24 timer før, medmindre andet aftales i det enkelte tilfælde. Aflyser Nextview360 en aftalt arbejdsopgave mindre end 24 timer før, betales de planlagte timer.`,
+          `Medarbejderen registrerer sin daglige arbejdstid i ${arpo()}, som arbejdstidsloven kræver.`
+        ) + P(`Nextview360 sørger for, at den gennemsnitlige ugentlige arbejdstid ikke overstiger 48 timer, og at Medarbejderen får de hviletider og fridøgn, som loven kræver. Medarbejderen aftaler ferie og andet fravær med ${manager ? esc(manager) : "nærmeste leder"}.`)
+      : "",
+    e.flexHours ? "" : P(
       `Den normale arbejdstid er <b>${num(weekly)} timer om ugen</b>, fordelt på ${esc(workDaysText(e.workDays))}. Medarbejderen registrerer sin daglige arbejdstid i ${arpo()}, som arbejdstidsloven kræver.`,
       fixed ? `Medarbejderen er ansat på funktionsløn. Lønnen dækker derfor også arbejde ud over den normale arbejdstid, som stillingen naturligt kræver.` : hourly ? `Arbejde ud over den aftalte tid betales med timelønnen, når det er aftalt med nærmeste leder.` : "",
       `Nextview360 sørger for, at den gennemsnitlige ugentlige arbejdstid ikke overstiger 48 timer. Medarbejderen aftaler tilrettelæggelsen af arbejdet, ferie og andet fravær med ${manager ? esc(manager) : "nærmeste leder"}.`

@@ -58,8 +58,36 @@ function termsFrom(f: FormData) {
   if (endDate && endDate < startDate) throw new Error("Sidste arbejdsdag ligger før den første.");
   if (probationEnd && probationEnd < startDate) throw new Error("Prøvetiden slutter før ansættelsen begynder.");
   if (!Number.isFinite(hours) || hours < 0 || hours > 48) throw new Error("Timer om ugen skal være mellem 0 og 48.");
-  if (kind !== "FREELANCE" && !workDays.length) throw new Error("Vælg mindst én arbejdsdag.");
+  // "Efter behov" (hourly paid only): a minimum a week or a month, any day of the week.
+  const flexHours = kind === "HOURLY" && str(f, "workTime") === "flex";
+  const flexMin = Number(str(f, "flexMinHours").replace(",", ".") || "0");
+  const flexMinPer = str(f, "flexMinPer") === "month" ? "month" : "week";
+  if (flexHours && (!Number.isFinite(flexMin) || flexMin < 0 || flexMin > (flexMinPer === "month" ? 208 : 48))) throw new Error("Skriv et gyldigt minimum af timer.");
+  if (kind !== "FREELANCE" && !flexHours && !workDays.length) throw new Error("Vælg mindst én arbejdsdag.");
+  if (flexHours) {
+    const minutes = Math.round(flexMin * 60);
+    return {
+      kind,
+      title,
+      startDate: asDate(startDate),
+      endDate: endDate ? asDate(endDate) : null,
+      probationEnd: probationEnd ? asDate(probationEnd) : null,
+      // The minimum as a week's share (a month's minimum spread over its weeks), on every day of the week.
+      weeklyMinutes: flexMinPer === "month" ? Math.round((minutes * 12) / 52) : minutes,
+      workDays: [1, 2, 3, 4, 5, 6, 7],
+      flexHours: true,
+      flexMinMinutes: minutes,
+      flexMinPer,
+      payrollNumber: str(f, "payrollNumber", 40) || null,
+      note: str(f, "note", 2000) || null,
+      rule120: false,
+      duties: str(f, "duties", 300) || null,
+    };
+  }
   return {
+    flexHours: false,
+    flexMinMinutes: null,
+    flexMinPer: null,
     kind,
     title,
     startDate: asDate(startDate),

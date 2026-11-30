@@ -2208,6 +2208,11 @@ model Employee {
   weeklyMinutes Int            @default(2220)
   /// The days they work (1 = Monday … 7 = Sunday) - the week's hours are spread evenly on them.
   workDays      Int[]          @default([1, 2, 3, 4, 5])
+  /// "Efter behov" (hourly paid, no fixed hours): at least `flexMinMinutes` per `flexMinPer` ("week" or "month"), and
+  /// work can fall on any day of the week. weeklyMinutes is then that minimum as a week's share, workDays every day.
+  flexHours      Boolean        @default(false)
+  flexMinMinutes Int?
+  flexMinPer     String?
   /// Their number in the payroll system.
   payrollNumber String?
   /// Holiday days carried over into the holiday year that began `vacationCarryFrom` (set by an admin).
