@@ -212,6 +212,14 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
             noteHeader="Status"
             money
           />
+          <CustomerStatTile
+            label="Misligholdt / inkasso"
+            value={formatDKK(d.paymentStatus.defaulted.owedTotal)}
+            sub={`${d.paymentStatus.defaulted.count} kunde${d.paymentStatus.defaulted.count === 1 ? "" : "r"}, solgt for ${formatDKK(d.paymentStatus.defaulted.soldTotal)}, betalt ${formatDKK(d.paymentStatus.defaulted.paidTotal)}`}
+            customers={d.paymentStatus.defaulted.rows}
+            noteHeader="Solgt og betalt"
+            money
+          />
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-1">
             <h3 className="text-sm font-semibold text-slate-900">Solgt, men ikke gået live</h3>

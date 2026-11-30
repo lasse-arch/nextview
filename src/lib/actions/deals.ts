@@ -15,13 +15,14 @@ import { syncFixedTermEnd } from "@/lib/fixed-term";
 import { normalizeEanNumber } from "@/lib/ean";
 import { requireUser } from "@/lib/auth";
 import { recalcCommission } from "@/lib/commission-service";
+import { FINAL_INVOICE_TEXT_APPROVED, NEW_PAYMENT_TERMS_FROM, finalInvoiceContent, finalSettlementParts, markUnpaidForDebtCollection, sendFinalInvoice } from "@/lib/final-settlement";
 import { buildDealEmailAddress } from "@/lib/email-address";
 import { findDuplicateDeals, findPossibleDuplicates } from "@/lib/duplicates";
 import { syncDealMeetingToCalendar, type CalendarSyncResult } from "@/lib/calendar-service";
 import { resolveCustomerMentions } from "@/lib/customer-mentions";
 import { sendContractSignedNotification } from "@/lib/notification-service";
 import { logActivity } from "@/lib/activity";
-import { dealName } from "@/lib/labels";
+import { dealName, formatDKK } from "@/lib/labels";
 import { isPocketShareUrl, fetchPocketTranscript } from "@/lib/pocket-transcript";
 import { filmingTime } from "@/lib/filming-time";
 import type { DealStage, CommissionFrequency, CommissionStatus } from "@prisma/client";
@@ -829,14 +830,15 @@ export async function markDealInactive(dealId: string) {
   revalidatePath("/arpo/deals");
 }
 
-const STOP_REASONS = ["Konkurs", "Lukket/ophørt", "Andet"] as const;
+const STOP_REASONS = ["Konkurs", "Lukket/ophørt", "Misligholdt / inkasso", "Andet"] as const;
+const NON_PAYMENT = "Misligholdt / inkasso";
 
 /**
  * "Meld kunden stoppet" (konkurs, lukket …): the customer stops on a day - from then no invoices, no Betalingsservice,
  * no reports, the tour off, and the sale counted only until that day (contract value, MRR, forecast - all read
  * churnedAt). Admin only. Invoices already sent are handled by hand (e.g. a claim in the bankruptcy estate).
  */
-export async function reportCustomerStopped(dealId: string, f: FormData): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function reportCustomerStopped(dealId: string, f: FormData): Promise<{ ok: true; message?: string } | { ok: false; error: string }> {
   const user = await requireUser();
   if (user.role !== "ADMIN") return { ok: false, error: "Kun en administrator kan melde en kunde stoppet." };
   const reason = String(f.get("reason") ?? "");
@@ -847,6 +849,9 @@ export async function reportCustomerStopped(dealId: string, f: FormData): Promis
   const note = String(f.get("note") ?? "").trim().slice(0, 1000);
   const deal = await prisma.deal.findUnique({ where: { id: String(dealId) } });
   if (!deal) return { ok: false, error: "Kunden findes ikke." };
+  // Misligholdt: the final invoice and debt collection can be done (or done again, after a Dinero error) on a customer
+  // already stopped for that reason.
+  if (reason === NON_PAYMENT && (!deal.churnedAt || deal.stopReason === NON_PAYMENT)) return settleNonPayment(deal, user, stoppedOn, note, f);
   if (deal.churnedAt) return { ok: false, error: "Kunden er allerede stoppet." };
   await prisma.$transaction([
     prisma.deal.update({ where: { id: deal.id }, data: { churnedAt: stoppedOn, stopReason: reason } }),
@@ -856,6 +861,65 @@ export async function reportCustomerStopped(dealId: string, f: FormData): Promis
   revalidatePath(`/arpo/deals/${deal.id}`);
   revalidatePath("/arpo/deals");
   return { ok: true };
+}
+
+/**
+ * "Misligholdt / inkasso": the customer stops (as any stop), and - each if ticked - one final invoice with the rest of
+ * the binding (contract section 4) is sent through Dinero, and every unpaid invoice is marked as handed to debt
+ * collection. Not exported: called from reportCustomerStopped, which checks the admin.
+ */
+async function settleNonPayment(
+  deal: { id: string; companyName: string; displayName: string | null; churnedAt: Date | null },
+  user: { id: string; name: string },
+  stoppedOn: Date,
+  note: string,
+  f: FormData
+): Promise<{ ok: true; message?: string } | { ok: false; error: string }> {
+  const wantsInvoice = f.get("finalInvoice") === "on";
+  const wantsDebt = f.get("debtCollection") === "on";
+  const did: string[] = [];
+  if (!deal.churnedAt) {
+    await prisma.deal.update({ where: { id: deal.id }, data: { churnedAt: stoppedOn, stopReason: NON_PAYMENT } });
+    did.push(`meldt stoppet (misligholdt) pr. ${stoppedOn.toLocaleDateString("da-DK", { timeZone: "UTC" })}`);
+    await logActivity({ type: "DEAL_STOPPED", message: `${user.name} meldte ${dealName(deal)} stoppet (misligholdt / inkasso)`, actorId: user.id, dealId: deal.id });
+  }
+  let error: string | null = null;
+  if (wantsInvoice) {
+    const r = await sendFinalInvoice(deal.id, deal.churnedAt ?? stoppedOn);
+    if (r.ok) did.push(`slutfaktura${r.number ? ` nr. ${r.number}` : ""} på ${formatDKK(r.amount)} sendt`);
+    else error = r.error;
+  }
+  if (wantsDebt) {
+    const n = await markUnpaidForDebtCollection(deal.id);
+    did.push(`${n} ubetalt${n === 1 ? "" : "e"} faktura${n === 1 ? "" : "er"} markeret som sendt til inkasso`);
+  }
+  if (did.length)
+    await prisma.note.create({ data: { dealId: deal.id, authorId: user.id, kind: "MANUAL", body: `Misligholdt: ${did.join(", ")} af ${user.name}.${note ? ` ${note}` : ""}` } });
+  revalidatePath(`/arpo/deals/${deal.id}`);
+  revalidatePath("/arpo/deals");
+  if (error) return { ok: false, error: did.length ? `Kunden er stoppet, men: ${error}` : error };
+  return { ok: true, message: did.length ? `Gjort: ${did.join(", ")}.` : "Intet nyt at gøre." };
+}
+
+/** What the final invoice would hold (admin) - shown in the form before it's sent. */
+export async function previewFinalSettlement(dealId: string, day: string): Promise<{ ok: true; lines: { description: string; amount: number }[]; total: number; oldTerms: boolean; approved: boolean; unpaid: number } | { ok: false; error: string }> {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") return { ok: false, error: "Kun en administrator." };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return { ok: false, error: "Vælg en dag." };
+  const deal = await prisma.deal.findUnique({ where: { id: String(dealId) }, select: { id: true, churnedAt: true, contractSignedAt: true } });
+  if (!deal) return { ok: false, error: "Kunden findes ikke." };
+  const on = deal.churnedAt ?? new Date(`${day}T00:00:00Z`);
+  const parts = await finalSettlementParts(deal.id, on);
+  const { lines } = finalInvoiceContent(parts, on, "da");
+  const unpaid = await prisma.invoice.count({ where: { dealId: deal.id, paidAt: null, creditedFull: false, debtCollectionAt: null, status: { in: ["DRAFT_CREATED", "SENT_MANUALLY"] } } });
+  return {
+    ok: true,
+    lines,
+    total: parts.reduce((s, p) => s + p.amount, 0),
+    oldTerms: Boolean(deal.contractSignedAt && deal.contractSignedAt < NEW_PAYMENT_TERMS_FROM),
+    approved: FINAL_INVOICE_TEXT_APPROVED,
+    unpaid,
+  };
 }
 
 export async function reactivateDeal(dealId: string): Promise<{ error: string } | void> {

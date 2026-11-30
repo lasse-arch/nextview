@@ -320,6 +320,8 @@ export type ContractHtmlData = {
   noticeMonths: number;
   /** How many of the 4 products are selected - drives singular/plural wording ("the service" vs "the services"). */
   selectedCount: number;
+  /** There's a filming in it (the tour or a drone shoot) - then the late-cancellation fee is in section 4. */
+  includesFilming: boolean;
 };
 
 /**
@@ -390,5 +392,6 @@ export function buildContractHtmlData(deal: DealForContract, products: ContractP
     bindingMonths: products.bindingMonths,
     noticeMonths: products.noticeMonths,
     selectedCount,
+    includesFilming: Boolean(products.nextviewTour.selected || products.droneOptagelse.selected),
   };
 }

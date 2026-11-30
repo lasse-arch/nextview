@@ -284,7 +284,28 @@ export async function getGrowthDashboardData() {
       };
     });
 
+  // Misligholdt / inkasso: customers stopped for non-payment, for themselves - what they were sold for, what they
+  // actually paid, and what's still owed (handed to debt collection).
+  const defaultedDeals = deals.filter((d) => d.stopReason === "Misligholdt / inkasso");
+  const defaultedRows: PaymentReportRow[] = defaultedDeals.map((d) => {
+    const own = invoices.filter((inv) => inv.dealId === d.id && (inv.status === "DRAFT_CREATED" || inv.status === "SENT_MANUALLY"));
+    const paid = own.filter((inv) => inv.paidAt).reduce((sum, inv) => sum + inv.amount - (inv.creditedAmount ?? 0), 0);
+    const owed = own.filter((inv) => !inv.paidAt && !inv.creditedFull).reduce((sum, inv) => sum + inv.amount - (inv.creditedAmount ?? 0), 0);
+    const sold = (d.establishmentFee ?? 0) + totalContractValue(d);
+    return { key: d.id, id: d.id, name: dealName(d), stage: d.stage, note: `Solgt for ${Math.round(sold).toLocaleString("da-DK")} kr., betalt ${Math.round(paid).toLocaleString("da-DK")} kr.`, amount: owed };
+  });
+  const defaulted = {
+    rows: defaultedRows.sort((a, b) => b.amount - a.amount),
+    count: defaultedDeals.length,
+    owedTotal: defaultedRows.reduce((sum, r) => sum + r.amount, 0),
+    soldTotal: defaultedDeals.reduce((sum, d) => sum + (d.establishmentFee ?? 0) + totalContractValue(d), 0),
+    paidTotal: invoices
+      .filter((inv) => inv.paidAt && defaultedDeals.some((d) => d.id === inv.dealId))
+      .reduce((sum, inv) => sum + inv.amount - (inv.creditedAmount ?? 0), 0),
+  };
+
   const paymentStatus = {
+    defaulted,
     notLiveYet,
     liveWithoutInvoice,
     outstanding,

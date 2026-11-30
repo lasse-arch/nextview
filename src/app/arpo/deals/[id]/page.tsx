@@ -283,6 +283,7 @@ export default async function DealDetailPage({
           </div>
           <div className="flex flex-wrap items-center gap-2">
           {currentUser?.role === "ADMIN" && !deal.churnedAt && (["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"].includes(deal.stage) || deal.soldAt) && <StopCustomerButton dealId={deal.id} today={todayDk()} />}
+          {currentUser?.role === "ADMIN" && deal.churnedAt && deal.stopReason === "Misligholdt / inkasso" && <StopCustomerButton dealId={deal.id} today={todayDk()} settleOnly />}
           <InactiveToggleButton dealId={deal.id} isChurned={Boolean(deal.churnedAt)} />
           <DealDangerActions
             dealName={dealName(deal)}
@@ -856,6 +857,14 @@ export default async function DealDetailPage({
                         <span className="shrink-0 whitespace-nowrap rounded-full bg-violet-50 px-2 py-0.5 text-xs font-medium text-violet-700" title={inv.creditReason ?? undefined}>
                           {inv.creditedFull ? "Krediteret" : `Krediteret ${formatDKK(inv.creditedAmount ?? 0)}`}
                           {inv.creditNoteNumber ? ` · kreditnota ${inv.creditNoteNumber}` : ""}
+                        </span>
+                      )}
+                      {inv.finalSettlement && (
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">Slutfaktura</span>
+                      )}
+                      {inv.debtCollectionAt && !inv.paidAt && (
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-100 px-2 py-0.5 text-xs font-medium text-rose-800" title={`Sendt til inkasso ${formatDate(inv.debtCollectionAt)}`}>
+                          Inkasso
                         </span>
                       )}
                       {inv.paidAt && (

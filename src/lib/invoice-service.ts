@@ -16,7 +16,7 @@ import { ensureBsCustomerNumber, resolveBsPayer } from "@/lib/betalingsservice/s
 import { addOnEnd } from "@/lib/add-on-revenue";
 
 const ACTIVE_CUSTOMER_STAGES: DealStage[] = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"];
-const HANDLED_STATUSES = ["DRAFT_CREATED", "IMPORTED", "SENT_MANUALLY"];
+export const HANDLED_STATUSES = ["DRAFT_CREATED", "IMPORTED", "SENT_MANUALLY"];
 /** How far past "now" to keep generating rolling periods for, so upcoming
  * quarters are always ready to draft ahead of their trigger date. */
 const ROLLING_HORIZON_MONTHS = 4;
@@ -29,7 +29,7 @@ const ROLLING_HORIZON_MONTHS = 4;
  * faktura-kladde" would draft Q3 right after, since nothing had marked it
  * handled and it hadn't technically finished yet. Periods before this floor
  * are skipped entirely, the same as already-elapsed ones. */
-const INVOICING_FLOOR = new Date(2026, 9, 1);
+export const INVOICING_FLOOR = new Date(2026, 9, 1);
 
 export type InvoiceRunSummary = {
   configured: boolean;

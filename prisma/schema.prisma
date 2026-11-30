@@ -274,6 +274,12 @@ model Invoice {
   addOnId  String?
   addOnKey String         @default("")
 
+  /// "Hæv aftalen og fakturér resten": part of the final invoice when an agreement is terminated for non-payment -
+  /// the rest of the binding (and a setup fee not yet invoiced), one Dinero invoice for all of it.
+  finalSettlement  Boolean   @default(false)
+  /// Handed to debt collection (inkasso) - set on every unpaid invoice of the customer when it's terminated.
+  debtCollectionAt DateTime?
+
   @@unique([dealId, termNumber, quarterIndex, addOnKey])
 }
 

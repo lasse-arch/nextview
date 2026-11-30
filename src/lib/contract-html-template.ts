@@ -63,6 +63,9 @@ type Labels = {
   monthsSuffix: string;
   section4Title: string;
   section4Body: string[];
+  /** Section 4: a filming cancelled late (approved text, 2026-11-30) - only when the contract has a filming. */
+  cancellationTitle: string;
+  cancellationBody: string;
   section5Title: string;
   section5Body: string;
   section6Title: string;
@@ -179,8 +182,14 @@ const LABELS: Record<ContractLanguage, Labels> = {
     section4Body: [
       "Fakturering sker kvartalsvist forud (netto 8 dage), medmindre andet er angivet under Yderligere betingelser.",
       "Betaling sker via faktura eller efter aftale om automatisk betaling. Forsinket betaling påløber rente efter renteloven.",
-      "Betales en faktura ikke senest 14 dage efter forfald, og er der sendt en skriftlig rykker, kan leverandøren lukke for de løbende ydelser – fx touren eller hjemmesiden – indtil der er betalt. Ved væsentlig misligholdelse, herunder gentagen manglende betaling, kan leverandøren hæve aftalen, og det resterende beløb for den løbende periode forfalder da straks til betaling. Rykkergebyr og inkassoomkostninger opkræves efter gældende regler.",
+      // Manglende betaling: approved text, 2026-11-30.
+      "Betales en faktura ikke senest 14 dage efter forfald, og er der sendt en skriftlig rykker, kan leverandøren lukke for de løbende ydelser – fx touren eller hjemmesiden – indtil der er betalt.",
+      "Leverandøren kan ophæve aftalen med øjeblikkelig virkning, hvis a) en faktura fortsat er ubetalt 30 dage efter forfald, efter at kunden har fået en skriftlig rykker, eller b) kunden inden for 12 måneder har betalt to eller flere fakturaer mere end 14 dage for sent.",
+      "Ophæves aftalen på grund af manglende betaling, forfalder straks til betaling: alle ubetalte fakturaer, en eventuel ikke-faktureret etableringspris samt månedsprisen for den resterende del af bindingsperioden. Rykkergebyr, renter og inkassoomkostninger opkræves efter gældende regler.",
     ],
+    cancellationTitle: "Aflysning af optagelse:",
+    cancellationBody:
+      "Aflyser eller flytter kunden en booket optagelse mindre end 12 timer før det aftalte tidspunkt, forbeholder leverandøren sig retten til at opkræve et gebyr svarende til én fuld arbejdsdag (8 timer à 350 kr. ekskl. moms), i alt 2.800 kr. ekskl. moms. Det gælder også genoptagelser.",
     section5Title: "5) Fortrolighed",
     section5Body:
       "Begge parter forpligter sig til at behandle fortrolige oplysninger om modparten som fortrolige. Oplysninger må ikke videregives til tredjepart uden forudgående skriftligt samtykke.",
@@ -340,8 +349,14 @@ const LABELS: Record<ContractLanguage, Labels> = {
     section4Body: [
       "Invoicing is quarterly in advance (net 8 days), unless otherwise stated under Additional Terms.",
       "Payment is made by invoice or by agreement on automatic payment. Late payment accrues interest under the Danish Interest Act.",
-      "If an invoice is not paid within 14 days after the due date and a written reminder has been sent, the Supplier may suspend the ongoing services – e.g. the tour or the website – until payment has been made. In case of material breach, including repeated non-payment, the Supplier may terminate the agreement, and the remaining amount for the current period then falls due immediately. Reminder fees and collection costs are charged in accordance with applicable rules.",
+      // Non-payment: approved text, 2026-11-30.
+      "If an invoice is not paid within 14 days after the due date and a written reminder has been sent, the supplier may suspend the ongoing services – e.g. the tour or the website – until payment has been made.",
+      "The supplier may terminate the agreement with immediate effect if a) an invoice remains unpaid 30 days after the due date after the customer has received a written reminder, or b) the customer has paid two or more invoices more than 14 days late within a 12-month period.",
+      "If the agreement is terminated due to non-payment, the following fall due immediately: all unpaid invoices, any establishment fee not yet invoiced, and the monthly fee for the remainder of the binding period. Reminder fees, interest and debt collection costs are charged in accordance with applicable law.",
     ],
+    cancellationTitle: "Cancellation of filming:",
+    cancellationBody:
+      "If the customer cancels or reschedules a booked filming less than 12 hours before the agreed time, the supplier reserves the right to charge a fee equal to one full working day (8 hours at DKK 350 excl. VAT), a total of DKK 2,800 excl. VAT. This also applies to re-filmings.",
     section5Title: "5) Confidentiality",
     section5Body:
       "Both parties undertake to treat confidential information about the other party as confidential. Information may not be disclosed to third parties without prior written consent.",
@@ -652,6 +667,7 @@ export function buildContractHtml(data: ContractHtmlData, language: ContractLang
   <div class="section">
     <p class="section-title">${esc(t.section4Title)}</p>
     ${t.section4Body.map((p) => `<p>${esc(p)}</p>`).join("\n    ")}
+    ${data.includesFilming ? `<p><strong>${esc(t.cancellationTitle)}</strong> ${esc(t.cancellationBody)}</p>` : ""}
   </div>
 
   <div class="section">
