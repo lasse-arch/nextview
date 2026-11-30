@@ -63,6 +63,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Tilføj et produkt til en kunde med en ny kontrakt",
+    body: "Har en kunde allerede skrevet under, og køber de mere - fx en hjemmeside oven i touren - trykker du \"Tilføj produkt (ny kontrakt)\" under Kontrakt på dealen. Du vælger kun det nye produkt, pris og binding, og kunden får en ny kontrakt til underskrift. Der oprettes ikke en ny deal.\n\nNår den er underskrevet, sætter du produktet live, når det er leveret. Månedsprisen faktureres fra live-datoen og for sin egen binding, og etableringen som aftalt i kontrakten. Forfalder det samtidig med kundens andre produkter, kommer det på samme faktura.\n\nSælgeren, der sender tillægskontrakten, får provision af den som et nyt salg, og den tæller med i salget for måneden.",
+    screenshotUrl: "/news/tillaegskontrakt.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Alle møder med kunden under Book møde",
     body: "Under Book møde på dealen kan du nu se alle møder med kunden og deres status: Kommende, Afholdt (datoen er ovre) eller Aflyst - også når mødet er slettet i Google Kalender. Flyttes et møde i Google Kalender, får det den nye tid i Arpo.\n\nNår dagen for det første møde er ovre, booker Book møde kundens næste møde (2. møde, 3. møde …), og det første møde bliver stående. Alle møder tæller med i møder booket, og under Kalender kan I se, hvor mange møder det i gennemsnit tager at lukke en aftale.",
     screenshotUrl: "/news/opfoelgningsmoede.png",

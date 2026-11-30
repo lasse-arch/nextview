@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { buildAndSendContract } from "@/lib/actions/docuseal";
+import { buildAndSendAddOn } from "@/lib/actions/add-ons";
 import { formatDKK } from "@/lib/labels";
 import { computeSetupTotal, computeMonthlyTotal, type ContractProducts } from "@/lib/contract-template-data";
 import { TourPriceFields } from "./tour-price-fields";
@@ -88,9 +89,12 @@ function ProductCard({
 export function ContractBuilderForm({
   dealId,
   initialProducts,
+  addOn = false,
 }: {
   dealId: string;
   initialProducts: ContractProducts;
+  /** A tillægskontrakt: one more product on a customer whose contract is signed (actions/add-ons.ts). */
+  addOn?: boolean;
 }) {
   const router = useRouter();
   const [products, setProducts] = useState<ContractProducts>(initialProducts);
@@ -104,12 +108,12 @@ export function ContractBuilderForm({
     setError(null);
     startTransition(async () => {
       try {
-        const result = await buildAndSendContract(dealId, products);
+        const result = addOn ? await buildAndSendAddOn(dealId, products) : await buildAndSendContract(dealId, products);
         if (!result.ok) {
           setError(result.error);
           return;
         }
-        if (result.warning) alert(result.warning);
+        if ("warning" in result && result.warning) alert(result.warning);
         router.push(`/arpo/deals/${dealId}`);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Der opstod en fejl.");
@@ -214,9 +218,11 @@ export function ContractBuilderForm({
           <span>
             <span className="font-medium text-slate-800">Etablering faktureres ved underskrift</span>
             <span className="block text-xs text-slate-500">
-              Slå fra, hvis kunden er lovet, at etableringen først faktureres, når produktet er leveret, og de er
+              {addOn
+                ? "Slå fra, hvis kunden er lovet, at etableringen først faktureres, når produktet er leveret - så står det i kontrakten, og Arpo venter med at fakturere den, til produktet sættes live på dealen."
+                : <>Slå fra, hvis kunden er lovet, at etableringen først faktureres, når produktet er leveret, og de er
               tilfredse - så står det i kontrakten, og Arpo venter med at fakturere den, til I trykker &quot;Kunden er
-              tilfreds&quot; på dealen.
+              tilfreds&quot; på dealen.</>}
             </span>
           </span>
         </label>
@@ -230,12 +236,15 @@ export function ContractBuilderForm({
           <span>
             <span className="font-medium text-slate-800">Forlænges automatisk</span>
             <span className="block text-xs text-slate-500">
-              Aftalen fortsætter med en ny periode, til den bliver opsagt. Slå fra, hvis aftalen skal ophøre, når
+              {addOn
+                ? "Aftalen fortsætter med en ny periode, til den bliver opsagt. Slå fra, hvis den skal ophøre, når bindingsperioden er slut - så står det i kontrakten (uden opsigelsesvarsel), og Arpo stopper faktureringen af produktet ved udløb."
+                : <>Aftalen fortsætter med en ny periode, til den bliver opsagt. Slå fra, hvis aftalen skal ophøre, når
               bindingsperioden er slut - så står det i kontrakten (uden opsigelsesvarsel), Arpo stopper faktureringen ved
-              udløb, og sælgeren får en opgave 3 måneder før om at tale med kunden om at forlænge.
+              udløb, og sælgeren får en opgave 3 måneder før om at tale med kunden om at forlænge.</>}
             </span>
           </span>
         </label>
+        {!addOn && (
         <div className="col-span-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
           <label className="flex items-start gap-2">
             <input
@@ -270,6 +279,7 @@ export function ContractBuilderForm({
             </div>
           )}
         </div>
+        )}
         <label className="col-span-2 flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
           <input
             type="checkbox"
@@ -333,7 +343,7 @@ export function ContractBuilderForm({
           onClick={handleSubmit}
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {pending ? "Sender…" : "Send kontrakt til underskrift"}
+          {pending ? "Sender…" : addOn ? "Send tillægskontrakt til underskrift" : "Send kontrakt til underskrift"}
         </button>
       </div>
     </div>

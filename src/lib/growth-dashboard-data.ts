@@ -59,6 +59,7 @@ export async function getGrowthDashboardData() {
         status: true,
         paidAt: true,
         quarterIndex: true,
+        addOnId: true,
         dineroInvoiceNumber: true,
         dueDate: true,
         creditedFull: true,
@@ -228,7 +229,7 @@ export async function getGrowthDashboardData() {
   // establishment fee is the very first thing that's supposed to be billed.
   const establishmentInvoiceByDeal = new Map<string, (typeof invoices)[number]>();
   for (const inv of invoices) {
-    if (inv.quarterIndex === 0) establishmentInvoiceByDeal.set(inv.dealId, inv);
+    if (inv.quarterIndex === 0 && !inv.addOnId) establishmentInvoiceByDeal.set(inv.dealId, inv);
   }
   let missingEstablishmentTotal = 0;
   let missingEstablishmentCount = 0;

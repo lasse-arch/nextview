@@ -267,7 +267,14 @@ model Invoice {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([dealId, termNumber, quarterIndex])
+  /// A tillægskontrakt's own invoice rows (its setup fee = quarterIndex 0, its periods 1+) - billed on the same
+  /// customer, together with the deal's own when they're due at once. addOnKey is its id ("" for the deal's own rows),
+  /// so the unique key below holds for both.
+  addOn    ContractAddOn? @relation(fields: [addOnId], references: [id], onDelete: NoAction)
+  addOnId  String?
+  addOnKey String         @default("")
+
+  @@unique([dealId, termNumber, quarterIndex, addOnKey])
 }
 
 model User {
@@ -330,6 +337,7 @@ model User {
   notes               Note[]
   importBatches       ImportBatch[]
   commissions         Commission[]
+  addOnsSent          ContractAddOn[]     @relation("AddOnSentBy")
   emailAccounts       EmailAccount[]
   goals               Goal[]               @relation("GoalOwner")
   createdGoals        Goal[]               @relation("GoalCreatedBy")
@@ -693,8 +701,10 @@ model Deal {
 
   notes            Note[]
   emails           EmailMessage[]
-  commission       Commission?
+  /// The deal's own commission (addOnId null) and one per signed tillægskontrakt.
+  commissions      Commission[]
   invoices         Invoice[]
+  addOns           ContractAddOn[]
   items            DealItem[]
   contractEvents   ContractEvent[]
   tasks            Task[]
@@ -961,7 +971,11 @@ model IntegrationSetting {
 model Commission {
   id         String              @id @default(cuid())
   deal       Deal                @relation(fields: [dealId], references: [id], onDelete: Cascade)
-  dealId     String              @unique
+  dealId     String
+  /// Set for the commission on a tillægskontrakt (ContractAddOn) - a new sale on the same deal, with its own base and
+  /// due date. The deal's own commission has none (at most one of those per deal, kept by recalcCommission).
+  addOn      ContractAddOn?      @relation(fields: [addOnId], references: [id], onDelete: Cascade)
+  addOnId    String?             @unique
   seller     User                @relation(fields: [sellerId], references: [id])
   sellerId   String
   rate       Float
@@ -973,6 +987,8 @@ model Commission {
   paidAt     DateTime?
   createdAt  DateTime            @default(now())
   updatedAt  DateTime            @updatedAt
+
+  @@index([dealId])
 }
 
 /// A Trello-style task, optionally tied to a deal - a standalone to-do list
@@ -2454,4 +2470,46 @@ model Trip {
   createdAt   DateTime      @default(now())
 
   @@index([employeeId, date])
+}
+
+/// "Tillægskontrakt": a customer who already has a signed contract buys one more product (e.g. a website on top of
+/// their tour). Its own contract (the same template, with only the added product), signed through DocuSeal, with its
+/// own binding - and no new deal: it's billed on the same customer, from the day the product goes live (liveAt) and
+/// for its own binding period, together with the rest when due at once. Its commission is a new sale.
+model ContractAddOn {
+  id     String @id @default(cuid())
+  deal   Deal   @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dealId String
+
+  /// Exactly what was entered in the contract builder (ContractProducts with only the added product(s)).
+  products         Json
+  soldProduct      String
+  /// Monthly price and the one-off setup fee of the added product(s).
+  saleAmount       Int
+  establishmentFee Int     @default(0)
+  bindingMonths    Int
+  noticePeriodMonths Int
+  autoRenew        Boolean @default(true)
+  /// The setup fee waits until the product is live (agreed in the contract) instead of 2 days after signing.
+  establishmentOnApproval Boolean @default(false)
+
+  docusealSubmissionId String?        @unique
+  contractStatus       ContractStatus @default(SENT)
+  sentAt               DateTime       @default(now())
+  sentBy               User           @relation("AddOnSentBy", fields: [sentById], references: [id])
+  sentById             String
+  viewedAt             DateTime?
+  signedAt             DateTime?
+
+  /// When the product went live - billing of its monthly price starts here, for its own binding period.
+  liveAt DateTime?
+  /// Billing ends here (set when it's given notice or ends with its binding); null = it rolls on.
+  endDate DateTime?
+
+  invoices   Invoice[]
+  commission Commission?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([dealId])
 }

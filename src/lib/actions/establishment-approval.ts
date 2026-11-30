@@ -16,7 +16,7 @@ export async function holdEstablishmentForApproval(dealId: string): Promise<{ ok
   if (!deal.establishmentFee) return { ok: false, error: "Dealen har ingen etableringspris." };
   if (deal.stage === "LIVE") return { ok: false, error: "Dealen er allerede Live - kunden har godkendt." };
   const invoiced = await prisma.invoice.findFirst({
-    where: { dealId, termNumber: deal.currentTermNumber, quarterIndex: 0, status: { notIn: ["PENDING", "FAILED"] } },
+    where: { dealId, addOnId: null, termNumber: deal.currentTermNumber, quarterIndex: 0, status: { notIn: ["PENDING", "FAILED"] } },
     select: { id: true },
   });
   if (invoiced) return { ok: false, error: "Etableringen er allerede faktureret." };

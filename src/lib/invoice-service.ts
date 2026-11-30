@@ -627,17 +627,112 @@ type DealWithInvoices = DraftableDeal & {
   billingStartDate: Date | null;
   contractSignedAt: Date | null;
   contractEndDate: Date | null;
-  invoices: { id: string; termNumber: number; quarterIndex: number; status: string }[];
+  invoices: { id: string; termNumber: number; quarterIndex: number; status: string; addOnId: string | null }[];
 };
 
 /** Splits rows into those collected via Betalingsservice and the rest (see collectsViaBs). */
-function groupByCollection<T extends { termNumber: number; quarterIndex: number }>(
+function groupByCollection<T extends { invoiceRow: { termNumber: number; quarterIndex: number } }>(
   paymentMethod: PaymentMethod,
   rows: T[]
 ): T[][] {
-  const viaBs = rows.filter((r) => collectsViaBs(paymentMethod, r.termNumber, r.quarterIndex));
-  const normal = rows.filter((r) => !collectsViaBs(paymentMethod, r.termNumber, r.quarterIndex));
+  const viaBs = rows.filter((r) => collectsViaBs(paymentMethod, r.invoiceRow.termNumber, r.invoiceRow.quarterIndex));
+  const normal = rows.filter((r) => !collectsViaBs(paymentMethod, r.invoiceRow.termNumber, r.invoiceRow.quarterIndex));
   return [normal, viaBs].filter((g) => g.length > 0);
+}
+
+/*
+ * Tillægskontrakter (ContractAddOn): one more product on the same customer, with its own contract and binding. Each is
+ * billed like a deal of its own - its setup fee per its contract (2 days after signing, or once it's live when that
+ * was agreed), its monthly price in calendar quarters from the day it went live (liveAt) for its own binding - but on
+ * the same customer: lines due at the same time as the deal's own go out on one invoice. Its rows carry addOnId (and
+ * addOnKey = its id), so they never mix with the deal's own quarters.
+ */
+type AddOnForBilling = {
+  id: string;
+  soldProduct: string;
+  products: unknown;
+  saleAmount: number;
+  establishmentFee: number;
+  bindingMonths: number;
+  autoRenew: boolean;
+  establishmentOnApproval: boolean;
+  signedAt: Date | null;
+  liveAt: Date | null;
+  endDate: Date | null;
+  invoices: { id: string; quarterIndex: number; status: string }[];
+};
+
+/** Signed add-ons of a deal, with their invoice rows - only these are billed. */
+function signedAddOns(dealId: string): Promise<AddOnForBilling[]> {
+  return prisma.contractAddOn.findMany({
+    where: { dealId, contractStatus: "SIGNED", signedAt: { not: null } },
+    include: { invoices: { select: { id: true, quarterIndex: true, status: true } } },
+    orderBy: { signedAt: "asc" },
+  });
+}
+
+/** When an add-on's billing ends: its own end date; else when it isn't renewed, its binding's end; else - if the
+ * customer has given notice - that end, but never before the add-on's own binding is over; else it rolls on. */
+function addOnEnd(addOn: AddOnForBilling, deal: { contractEndDate: Date | null }): Date | null {
+  if (addOn.endDate) return addOn.endDate;
+  const bindingEnd = addOn.liveAt ? addMonths(addOn.liveAt, addOn.bindingMonths) : null;
+  if (!addOn.autoRenew) return bindingEnd;
+  if (deal.contractEndDate) return bindingEnd ? maxDate([deal.contractEndDate, bindingEnd]) : deal.contractEndDate;
+  return null;
+}
+
+function addOnDueLines(
+  addOn: AddOnForBilling,
+  deal: { contractEndDate: Date | null; paymentMethod: PaymentMethod; eanNumber: string | null },
+  options: { sendEstablishmentNow?: boolean; sendPeriodsNow?: boolean }
+) {
+  const handled = new Set(addOn.invoices.filter((inv) => HANDLED_STATUSES.includes(inv.status)).map((inv) => inv.quarterIndex));
+  return computeDueLines(
+    {
+      saleAmount: addOn.saleAmount,
+      bindingMonths: addOn.bindingMonths,
+      establishmentFee: addOn.establishmentFee,
+      billingStartDate: addOn.liveAt,
+      contractSignedAt: addOn.signedAt,
+      contractEndDate: addOnEnd(addOn, deal),
+      // "Etablering faktureres ved underskrift" off: it waits until the product is live, like a deal waits for Live.
+      stage: addOn.liveAt && addOn.liveAt <= new Date() ? "LIVE" : "PENDING",
+      establishmentAwaitingApproval: addOn.establishmentOnApproval,
+    },
+    { ...options, betalingsservice: effectivePaymentMethod(deal) === "BETALINGSSERVICE", termNumber: 1 },
+    handled
+  );
+}
+
+type DraftEntry = {
+  deal: DraftableDeal;
+  invoiceRow: { id: string; termNumber: number; quarterIndex: number; amount: number; scheduledDate: Date };
+};
+
+/** The due add-on lines of a deal as invoice rows (created, or a failed one reset), each with the add-on's own products
+ * for the invoice's wording. Also when the next not-yet-due one becomes due. */
+async function addOnEntries(
+  deal: DraftableDeal & { contractEndDate: Date | null },
+  addOns: AddOnForBilling[],
+  options: { sendEstablishmentNow?: boolean; sendPeriodsNow?: boolean }
+): Promise<{ entries: DraftEntry[]; nextDueDate: Date | null }> {
+  const entries: DraftEntry[] = [];
+  let nextDueDate: Date | null = null;
+  for (const addOn of addOns) {
+    const { lines, nextDueDate: next } = addOnDueLines(addOn, deal, options);
+    if (next && (!nextDueDate || next < nextDueDate)) nextDueDate = next;
+    for (const line of lines) {
+      const existing = addOn.invoices.find((inv) => inv.quarterIndex === line.quarterIndex);
+      if (existing && HANDLED_STATUSES.includes(existing.status)) continue;
+      const invoiceRow = existing
+        ? await prisma.invoice.update({ where: { id: existing.id }, data: { amount: line.amount, status: "PENDING", failureReason: null } })
+        : await prisma.invoice.create({
+            data: { dealId: deal.id, addOnId: addOn.id, addOnKey: addOn.id, termNumber: 1, quarterIndex: line.quarterIndex, amount: line.amount, scheduledDate: line.scheduledDate, status: "PENDING" },
+          });
+      entries.push({ deal: { ...deal, soldProduct: addOn.soldProduct, contractProducts: addOn.products }, invoiceRow });
+    }
+  }
+  return { entries, nextDueDate };
 }
 
 /** Drafts every currently-due invoice line for one deal. Shared by the bulk
@@ -646,7 +741,7 @@ async function processDealDueInvoices(
   deal: DealWithInvoices,
   options: { sendEstablishmentNow?: boolean; sendPeriodsNow?: boolean } = {}
 ): Promise<{ checked: number; created: number; failed: number; nextDueDate: Date | null }> {
-  const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber);
+  const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber && !inv.addOnId);
   const handledQuarterIndexes = new Set(
     termInvoices.filter((inv) => HANDLED_STATUSES.includes(inv.status)).map((inv) => inv.quarterIndex)
   );
@@ -665,15 +760,16 @@ async function processDealDueInvoices(
   // not see a contact created moments earlier yet, creating a duplicate.
   let contactGuidHint = deal.dineroContactGuid;
 
-  const rows: { id: string; termNumber: number; quarterIndex: number; amount: number; scheduledDate: Date }[] = [];
+  const rows: DraftEntry[] = [];
   for (const line of dueLines) {
     const existingInvoice = termInvoices.find((inv) => inv.quarterIndex === line.quarterIndex);
     if (existingInvoice && HANDLED_STATUSES.includes(existingInvoice.status)) continue;
 
     checked++;
 
-    rows.push(
-      existingInvoice
+    rows.push({
+      deal,
+      invoiceRow: existingInvoice
         ? await prisma.invoice.update({
             where: { id: existingInvoice.id },
             data: { amount: line.amount, status: "PENDING", failureReason: null },
@@ -687,9 +783,15 @@ async function processDealDueInvoices(
               scheduledDate: line.scheduledDate,
               status: "PENDING",
             },
-          })
-    );
+          }),
+    });
   }
+
+  // The customer's tillægskontrakter: their due lines go on the same invoice as the deal's own when due together.
+  const addOns = await addOnEntries(deal, await signedAddOns(deal.id), options);
+  checked += addOns.entries.length;
+  rows.push(...addOns.entries);
+  const nextDue = [nextDueDate, addOns.nextDueDate].filter((d): d is Date => Boolean(d)).sort((a, b) => a.getTime() - b.getTime())[0] ?? null;
 
   // Lines due together go out as one invoice - e.g. the setup fee and the
   // first period when a deal goes Live - as long as they're paid the same
@@ -697,16 +799,13 @@ async function processDealDueInvoices(
   // invoice (or the other way round).
   for (const group of groupByCollection(effectivePaymentMethod(deal), rows)) {
     if (group.length > 1) {
-      const result = await draftRowsAsOneInvoice(
-        deal,
-        group.map((invoiceRow) => ({ deal, invoiceRow }))
-      );
+      const result = await draftRowsAsOneInvoice(deal, group);
       created += result.created;
       failed += result.failed;
       if (result.created > 0) contactGuidHint = (await prisma.deal.findUniqueOrThrow({ where: { id: deal.id } })).dineroContactGuid;
       continue;
     }
-    const result = await draftInvoiceLine(deal, group[0], contactGuidHint);
+    const result = await draftInvoiceLine(group[0].deal, group[0].invoiceRow, contactGuidHint);
     if (result.success) {
       created++;
       contactGuidHint = result.contactGuid;
@@ -715,7 +814,7 @@ async function processDealDueInvoices(
     }
   }
 
-  return { checked, created, failed, nextDueDate };
+  return { checked, created, failed, nextDueDate: nextDue };
 }
 
 /**
@@ -860,7 +959,7 @@ async function processCombinedDueInvoices(
   options: { sendEstablishmentNow?: boolean; sendPeriodsNow?: boolean } = {}
 ): Promise<{ checked: number; created: number; failed: number }> {
   const perDeal = deals.map((deal) => {
-    const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber);
+    const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber && !inv.addOnId);
     const handledQuarterIndexes = new Set(
       termInvoices.filter((inv) => HANDLED_STATUSES.includes(inv.status)).map((inv) => inv.quarterIndex)
     );
@@ -875,8 +974,14 @@ async function processCombinedDueInvoices(
     });
     return { deal, termInvoices, dueLines };
   });
+  // A member with only a tillægskontrakt due counts as due too.
+  const addOnsByDeal = new Map(await Promise.all(deals.map(async (d) => [d.id, await signedAddOns(d.id)] as const)));
+  const addOnDue = (d: DealWithInvoices) =>
+    (addOnsByDeal.get(d.id) ?? []).some((a) =>
+      addOnDueLines(a, d, options).lines.some((l) => !a.invoices.some((inv) => inv.quarterIndex === l.quarterIndex && HANDLED_STATUSES.includes(inv.status)))
+    );
 
-  const withDue = perDeal.filter((p) => p.dueLines.length > 0);
+  const withDue = perDeal.filter((p) => p.dueLines.length > 0 || addOnDue(p.deal));
   if (withDue.length === 0) return { checked: 0, created: 0, failed: 0 };
   if (withDue.length === 1) {
     const { nextDueDate: _nextDueDate, ...rest } = await processDealDueInvoices(withDue[0].deal, options);
@@ -884,10 +989,7 @@ async function processCombinedDueInvoices(
   }
 
   let checked = 0;
-  const invoiceRows: {
-    deal: DealWithInvoices;
-    invoiceRow: { id: string; termNumber: number; quarterIndex: number; amount: number; scheduledDate: Date };
-  }[] = [];
+  const invoiceRows: DraftEntry[] = [];
 
   for (const { deal, termInvoices, dueLines } of withDue) {
     for (const line of dueLines) {
@@ -910,6 +1012,9 @@ async function processCombinedDueInvoices(
           });
       invoiceRows.push({ deal, invoiceRow });
     }
+    const addOns = await addOnEntries(deal, addOnsByDeal.get(deal.id) ?? [], options);
+    checked += addOns.entries.length;
+    invoiceRows.push(...addOns.entries);
   }
 
   // The parent (no parentDealId) carries the group's actual contact details
@@ -1043,16 +1148,25 @@ export async function previewInvoiceForDeal(dealId: string): Promise<InvoicePrev
   if (!(await isDineroConfigured())) return [];
 
   const deal = await prisma.deal.findUniqueOrThrow({ where: { id: dealId }, include: { invoices: true } });
-  const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber);
+  const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber && !inv.addOnId);
   const handledQuarterIndexes = new Set(
     termInvoices.filter((inv) => HANDLED_STATUSES.includes(inv.status)).map((inv) => inv.quarterIndex)
   );
   const { lines } = computeDueLines(deal, { sendEstablishmentNow: true, sendPeriodsNow: true }, handledQuarterIndexes);
 
-  return lines.map((line) => ({
-    label: line.quarterIndex === 0 ? "Etableringspris" : invoicePeriodLabel(line.scheduledDate),
-    amount: line.amount,
-  }));
+  const addOnLines = (await signedAddOns(deal.id)).flatMap((addOn) =>
+    addOnDueLines(addOn, deal, { sendEstablishmentNow: true, sendPeriodsNow: true })
+      .lines.filter((l) => !addOn.invoices.some((inv) => inv.quarterIndex === l.quarterIndex && HANDLED_STATUSES.includes(inv.status)))
+      .map((line) => ({ label: `${addOn.soldProduct}: ${line.quarterIndex === 0 ? "Etableringspris" : invoicePeriodLabel(line.scheduledDate)}`, amount: line.amount }))
+  );
+
+  return [
+    ...lines.map((line) => ({
+      label: line.quarterIndex === 0 ? "Etableringspris" : invoicePeriodLabel(line.scheduledDate),
+      amount: line.amount,
+    })),
+    ...addOnLines,
+  ];
 }
 
 /**
@@ -1092,7 +1206,7 @@ export async function markEstablishmentSentManually(dealId: string): Promise<{ o
   }
 
   await prisma.invoice.upsert({
-    where: { dealId_termNumber_quarterIndex: { dealId, termNumber: deal.currentTermNumber, quarterIndex: 0 } },
+    where: { dealId_termNumber_quarterIndex_addOnKey: { dealId, termNumber: deal.currentTermNumber, quarterIndex: 0, addOnKey: "" } },
     create: {
       dealId,
       termNumber: deal.currentTermNumber,
@@ -1133,7 +1247,7 @@ export async function listRecurringPeriodsForDeal(dealId: string): Promise<Invoi
   const until = deal.contractEndDate ?? maxDate([contractEnd, addMonths(now, ROLLING_HORIZON_MONTHS)]);
   const periods = computeBillingPeriods(deal.billingStartDate, deal.bindingMonths, until);
   const amounts = computePeriodAmounts(totalContractValue(deal), periods, deal.billingStartDate, deal.bindingMonths);
-  const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber);
+  const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber && !inv.addOnId);
 
   return periods
     .map((period, i) => ({
@@ -1173,7 +1287,7 @@ export async function markPeriodSentManually(
 
   const deal = await prisma.deal.findUniqueOrThrow({ where: { id: dealId } });
   await prisma.invoice.upsert({
-    where: { dealId_termNumber_quarterIndex: { dealId, termNumber: deal.currentTermNumber, quarterIndex } },
+    where: { dealId_termNumber_quarterIndex_addOnKey: { dealId, termNumber: deal.currentTermNumber, quarterIndex, addOnKey: "" } },
     create: {
       dealId,
       termNumber: deal.currentTermNumber,

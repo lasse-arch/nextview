@@ -33,7 +33,7 @@ export default async function CommissionPage({
 
   const allCommissions = await prisma.commission.findMany({
     where: isAdmin ? {} : { sellerId: user.id },
-    include: { deal: true, seller: true },
+    include: { deal: true, seller: true, addOn: { select: { signedAt: true, soldProduct: true } } },
     orderBy: { dueDate: "asc" },
   });
 
@@ -42,7 +42,8 @@ export default async function CommissionPage({
   // separate payout-scheduling concern. "Underskrevet" (contractSignedAt) is
   // the fallback for the rare deal whose soldAt somehow never got set,
   // matching the same soldAt-first convention used on the dashboard.
-  const withSaleDate = allCommissions.map((c) => ({ ...c, saleDate: c.deal.soldAt ?? c.deal.contractSignedAt ?? null }));
+  // A tillægskontrakt's commission is its own sale - dated by its signature.
+  const withSaleDate = allCommissions.map((c) => ({ ...c, saleDate: c.addOn ? c.addOn.signedAt : (c.deal.soldAt ?? c.deal.contractSignedAt ?? null) }));
 
   const sellerFiltered =
     selectedSellerId === "all" ? withSaleDate : withSaleDate.filter((c) => c.sellerId === selectedSellerId);
@@ -100,10 +101,21 @@ export default async function CommissionPage({
   // "Salg pr. måned": what the seller sold each month - the same counting as
   // the goals (soldAt, the deal's owner, MRR = monthly price, etablering = the fee).
   const salesStart = subMonths(startOfMonth(now), SALES_MONTHS - 1);
-  const salesDeals = await prisma.deal.findMany({
-    where: { soldAt: { gte: salesStart }, ...(selectedSellerId === "all" ? {} : { ownerId: selectedSellerId }) },
-    select: { soldAt: true, saleAmount: true, establishmentFee: true, ownerId: true, owner: { select: { name: true } } },
-  });
+  const [dealSales, addOnSales] = await Promise.all([
+    prisma.deal.findMany({
+      where: { soldAt: { gte: salesStart }, ...(selectedSellerId === "all" ? {} : { ownerId: selectedSellerId }) },
+      select: { soldAt: true, saleAmount: true, establishmentFee: true, ownerId: true, owner: { select: { name: true } } },
+    }),
+    // A signed tillægskontrakt counts as a sale too, to the one who sent it.
+    prisma.contractAddOn.findMany({
+      where: { signedAt: { gte: salesStart }, contractStatus: "SIGNED", ...(selectedSellerId === "all" ? {} : { sentById: selectedSellerId }) },
+      select: { signedAt: true, saleAmount: true, establishmentFee: true, sentById: true, sentBy: { select: { name: true } } },
+    }),
+  ]);
+  const salesDeals = [
+    ...dealSales,
+    ...addOnSales.map((a) => ({ soldAt: a.signedAt, saleAmount: a.saleAmount, establishmentFee: a.establishmentFee, ownerId: a.sentById, owner: a.sentBy })),
+  ];
   const salesMonths: SalesMonth[] = [];
   for (let i = 0; i < SALES_MONTHS; i++) {
     const m = subMonths(startOfMonth(now), i);
@@ -182,7 +194,7 @@ export default async function CommissionPage({
                 <tr key={c.id} className="border-t border-slate-100">
                   <td className="px-4 py-2">
                     <Link href={`/arpo/deals/${c.dealId}`} className="font-medium text-slate-900 hover:underline">
-                      {dealName(c.deal)}
+                      {dealName(c.deal)}{c.addOn ? ` (tillæg: ${c.addOn.soldProduct})` : ""}
                     </Link>
                   </td>
                   {isAdmin && <td className="px-4 py-2 text-slate-600">{c.seller.name}</td>}

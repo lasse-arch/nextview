@@ -1015,10 +1015,12 @@ export async function updateCommission(commissionId: string, formData: FormData)
     where: { id: commissionId },
     include: { seller: { select: { commissionRate: true } } },
   });
-  await prisma.deal.update({
-    where: { id: existing.dealId },
-    data: { commissionRateOverride: rate === existing.seller.commissionRate ? null : rate },
-  });
+  // (A tillægskontrakt's commission is corrected here alone - the deal's own rate is left as it is.)
+  if (!existing.addOnId)
+    await prisma.deal.update({
+      where: { id: existing.dealId },
+      data: { commissionRateOverride: rate === existing.seller.commissionRate ? null : rate },
+    });
 
   const commission = await prisma.commission.update({
     where: { id: commissionId },

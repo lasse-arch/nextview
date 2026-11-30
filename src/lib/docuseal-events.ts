@@ -7,7 +7,7 @@
 import { prisma } from "@/lib/db";
 import { downloadCompletedPdf } from "@/lib/docuseal";
 import { checkPdf, saveContract } from "@/lib/hr-documents";
-import { recalcCommission } from "@/lib/commission-service";
+import { recalcAddOnCommission, recalcCommission } from "@/lib/commission-service";
 import { sendContractSignedNotification } from "@/lib/notification-service";
 import {
   contractProductsToDealItems,
@@ -163,6 +163,40 @@ async function handleStandaloneEvent(
   }
 }
 
+/**
+ * A tillægskontrakt (ContractAddOn, see actions/add-ons.ts): opened, signed (its products into "Ydelser", delivery
+ * tasks, commission as a new sale, a note and the feed), declined, expired. Billing starts once it's set live.
+ */
+async function handleAddOnEvent(
+  addOn: { id: string; dealId: string; soldProduct: string; products: unknown; viewedAt: Date | null; signedAt: Date | null; sentById: string },
+  type: string,
+  isCustomer: boolean,
+  changedAt: Date,
+) {
+  const deal = await prisma.deal.findUniqueOrThrow({ where: { id: addOn.dealId }, select: { id: true, companyName: true, displayName: true, ownerId: true } });
+  if (type === "form.viewed") {
+    if (isCustomer && !addOn.viewedAt) {
+      await prisma.contractAddOn.update({ where: { id: addOn.id }, data: { contractStatus: "VIEWED", viewedAt: changedAt } });
+      await logActivity({ type: "CONTRACT_VIEWED", message: `${dealName(deal)} åbnede tillægskontrakten (${addOn.soldProduct})`, dealId: deal.id });
+    }
+  } else if ((type === "form.completed" && isCustomer) || type === "submission.completed") {
+    // Claimed once - the webhook comes both when the customer signs and when the whole contract is done.
+    const claimed = await prisma.contractAddOn.updateMany({ where: { id: addOn.id, signedAt: null }, data: { contractStatus: "SIGNED", signedAt: changedAt } });
+    if (claimed.count !== 1) return;
+    const products = addOn.products as ContractProducts;
+    const items = contractProductsToDealItems(products);
+    if (items.length > 0) await prisma.dealItem.createMany({ data: items.map((item) => ({ ...item, dealId: deal.id })) });
+    await createDeliveryTasksForSignedContract(deal.id, deal.ownerId, products);
+    await prisma.note.create({ data: { dealId: deal.id, authorId: addOn.sentById, kind: "MANUAL", body: `Tillægskontrakten er underskrevet: ${addOn.soldProduct}. Sæt produktet live på dealen, når det er leveret - så faktureres det derfra.` } });
+    await logActivity({ type: "CONTRACT_SIGNED", message: `${dealName(deal)} underskrev tillægskontrakten (${addOn.soldProduct})`, dealId: deal.id });
+    await recalcAddOnCommission(addOn.id);
+  } else if (type === "form.declined") {
+    await prisma.contractAddOn.update({ where: { id: addOn.id }, data: { contractStatus: "DECLINED" } });
+  } else if ((type === "submission.expired" || type === "submission.archived") && !addOn.signedAt) {
+    await prisma.contractAddOn.update({ where: { id: addOn.id }, data: { contractStatus: "VOIDED" } });
+  }
+}
+
 export async function handleDocuSealEvent(
   payload: DocuSealEvent,
 ): Promise<void> {
@@ -180,6 +214,11 @@ export async function handleDocuSealEvent(
     where: { docusealSubmissionId: String(submissionId) },
   });
   if (!deal) {
+    const addOn = await prisma.contractAddOn.findUnique({ where: { docusealSubmissionId: String(submissionId) } });
+    if (addOn) {
+      await handleAddOnEvent(addOn, type, isCustomer, changedAt);
+      return;
+    }
     const standalone = await prisma.standaloneContract.findUnique({
       where: { docusealSubmissionId: String(submissionId) },
     });

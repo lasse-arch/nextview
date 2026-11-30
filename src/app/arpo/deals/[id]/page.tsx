@@ -67,6 +67,7 @@ import { CvrLookupField } from "./cvr-lookup-field";
 import { DisplayNameInput } from "../../display-name-input";
 import { LockedContractFields } from "./locked-contract-fields";
 import { ContractStatusRow } from "./contract-status-row";
+import { AddOnsSection } from "./add-ons-section";
 import { DealInfoForm } from "./deal-info-form";
 import { NoteForm } from "./note-form";
 import { NoteBody } from "./note-body";
@@ -141,7 +142,8 @@ export default async function DealDetailPage({
       include: {
         owner: true,
         importBatch: true,
-        commission: { include: { seller: true } },
+        commissions: { include: { seller: true, addOn: { select: { soldProduct: true } } }, orderBy: { createdAt: "asc" } },
+        addOns: { include: { sentBy: { select: { name: true } }, invoices: { select: { status: true, quarterIndex: true } } }, orderBy: { createdAt: "asc" } },
         notes: { include: { author: true }, orderBy: { createdAt: "desc" } },
         emails: { orderBy: { sentAt: "desc" } },
         invoices: { orderBy: { quarterIndex: "asc" }, include: { bsCollection: { select: { status: true } } } },
@@ -203,6 +205,10 @@ export default async function DealDetailPage({
   ).sort((a, b) => dealName(a).localeCompare(dealName(b), "da"));
 
   if (!deal) notFound();
+  // The deal's own commission, and one per signed tillægskontrakt (a new sale).
+  const ownCommission = deal.commissions.find((c) => !c.addOnId) ?? null;
+  const addOnCommissions = deal.commissions.filter((c) => c.addOnId);
+  const addOnById = new Map(deal.addOns.map((a) => [a.id, a]));
   // Filming time: registered as "Filming" in the time registration first, else the hand-typed one (see lib/filming-time).
   const filmingRegistered = deal.timeEntries.filter((e) => e.category === "FILMING").reduce((n, e) => n + e.minutes, 0);
   const filming = filmingRegistered > 0 ? { minutes: filmingRegistered, registered: true } : { minutes: deal.filmingActualMinutes, registered: false };
@@ -688,6 +694,34 @@ export default async function DealDetailPage({
                 </p>
               )}
             </div>
+            {(deal.contractStatus === "SIGNED" || deal.addOns.length > 0) && (
+              <AddOnsSection
+                dealId={deal.id}
+                canAdd={deal.contractStatus === "SIGNED" && !deal.churnedAt}
+                isAdmin={currentUser?.role === "ADMIN"}
+                canEdit={currentUser?.role === "ADMIN" || currentUser?.id === deal.ownerId}
+                currentUserId={currentUser?.id ?? null}
+                mainLiveAt={deal.billingStartDate ? deal.billingStartDate.toISOString().slice(0, 10) : null}
+                addOns={deal.addOns.map((a) => ({
+                  id: a.id,
+                  soldProduct: a.soldProduct,
+                  status: a.contractStatus,
+                  saleAmount: a.saleAmount,
+                  establishmentFee: a.establishmentFee,
+                  bindingMonths: a.bindingMonths,
+                  autoRenew: a.autoRenew,
+                  establishmentOnApproval: a.establishmentOnApproval,
+                  sentAt: a.sentAt.toISOString(),
+                  sentBy: a.sentBy.name,
+                  sentById: a.sentById,
+                  viewedAt: a.viewedAt?.toISOString() ?? null,
+                  signedAt: a.signedAt?.toISOString() ?? null,
+                  liveAt: a.liveAt ? a.liveAt.toISOString().slice(0, 10) : null,
+                  endDate: a.endDate ? a.endDate.toISOString().slice(0, 10) : null,
+                  periodsInvoiced: a.invoices.some((i) => i.quarterIndex >= 1 && i.status !== "PENDING" && i.status !== "FAILED"),
+                }))}
+              />
+            )}
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -699,10 +733,10 @@ export default async function DealDetailPage({
               <p className="mt-3 text-sm text-slate-400">
                 Denne deal er undtaget fra provisionsordningen — ejeren får ikke provision af den.
               </p>
-            ) : deal.commission ? (
+            ) : ownCommission ? (
               <CommissionSection
                 dealId={deal.id}
-                commission={deal.commission}
+                commission={ownCommission}
                 isAdmin={currentUser?.role === "ADMIN"}
                 rateIsOverride={deal.commissionRateOverride !== null}
               />
@@ -712,6 +746,13 @@ export default async function DealDetailPage({
                 provisionslønnet.
               </p>
             )}
+            {!deal.commissionExcluded &&
+              addOnCommissions.map((c) => (
+                <div key={c.id} className="mt-4 border-t border-slate-100 pt-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Tillæg: {c.addOn?.soldProduct}</p>
+                  <CommissionSection dealId={deal.id} commission={c} isAdmin={currentUser?.role === "ADMIN"} rateIsOverride={false} />
+                </div>
+              ))}
           </section>
 
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -719,7 +760,7 @@ export default async function DealDetailPage({
             {(deal.establishmentFee ?? 0) > 0 &&
               deal.stage !== "LIVE" &&
               !deal.invoices.some(
-                (i) => i.quarterIndex === 0 && i.termNumber === deal.currentTermNumber && i.status !== "PENDING" && i.status !== "FAILED"
+                (i) => !i.addOnId && i.quarterIndex === 0 && i.termNumber === deal.currentTermNumber && i.status !== "PENDING" && i.status !== "FAILED"
               ) && (
                 <EstablishmentApprovalControl
                   dealId={deal.id}
@@ -742,7 +783,7 @@ export default async function DealDetailPage({
             {currentUser?.role === "ADMIN" && (
               <div className="mt-3 flex flex-wrap items-stretch gap-2">
                 {(deal.establishmentFee ?? 0) > 0 &&
-                  deal.invoices.find((i) => i.quarterIndex === 0)?.status !== "SENT_MANUALLY" && (
+                  deal.invoices.find((i) => !i.addOnId && i.quarterIndex === 0)?.status !== "SENT_MANUALLY" && (
                     <MarkSentManuallyButton dealId={deal.id} />
                   )}
                 <MarkPeriodSentManuallyButton dealId={deal.id} />
@@ -752,10 +793,13 @@ export default async function DealDetailPage({
             {deal.invoices.length > 0 ? (
               <ul className="mt-3 space-y-2 text-sm">
                 {deal.invoices.map((inv) => {
-                  const { heading, rows } = invoiceTooltip(deal, inv.quarterIndex, inv.amount, inv.scheduledDate);
+                  // A tillægskontrakt's own rows say which product they're for.
+                  const addOn = inv.addOnId ? addOnById.get(inv.addOnId) : undefined;
+                  const { heading, rows } = invoiceTooltip(addOn ? { contractProducts: addOn.products } : deal, inv.quarterIndex, inv.amount, inv.scheduledDate);
                   const label =
+                    (addOn ? `${addOn.soldProduct}: ` : "") +
                     (inv.quarterIndex === 0 ? "Etableringspris" : invoiceQuarterShortLabel(inv.scheduledDate)) +
-                    (inv.termNumber > 1 ? ` (kontraktperiode ${inv.termNumber})` : "");
+                    (!addOn && inv.termNumber > 1 ? ` (kontraktperiode ${inv.termNumber})` : "");
                   return (
                   <li key={inv.id} className="flex flex-col gap-1.5 border-b border-slate-100 pb-2 last:border-0">
                     <div className="flex items-center justify-between gap-2">

@@ -43,7 +43,7 @@ export async function syncWaitingContracts(days = 183): Promise<{
     docusealSubmissionId: { not: null },
     contractSentAt: { gte: since },
   };
-  const [deals, standalone] = await Promise.all([
+  const [deals, standalone, addOns] = await Promise.all([
     prisma.deal.findMany({
       where,
       select: { docusealSubmissionId: true, contractViewedAt: true },
@@ -52,10 +52,15 @@ export async function syncWaitingContracts(days = 183): Promise<{
       where,
       select: { docusealSubmissionId: true, contractViewedAt: true },
     }),
+    // Tillægskontrakter still waiting for the customer, too.
+    prisma.contractAddOn.findMany({
+      where: { contractStatus: { in: ["SENT", "VIEWED"] }, docusealSubmissionId: { not: null }, sentAt: { gte: since } },
+      select: { docusealSubmissionId: true, viewedAt: true },
+    }),
   ]);
   let signed = 0;
   let failed = 0;
-  const all = [...deals, ...standalone];
+  const all = [...deals, ...standalone, ...addOns.map((a) => ({ docusealSubmissionId: a.docusealSubmissionId, contractViewedAt: a.viewedAt }))];
   for (const c of all) {
     try {
       if (
