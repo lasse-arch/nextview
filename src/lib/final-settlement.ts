@@ -13,8 +13,8 @@ import { parseContractProducts } from "@/lib/contract-template-data";
  * already sent stay as they are - they're owed too - and every unpaid one is marked as handed to debt collection.
  */
 
-/** The final invoice's own words - customer-facing, so off until the text is approved (shown to the owner first). */
-export const FINAL_INVOICE_TEXT_APPROVED = false;
+/** The final invoice's own words (customer-facing) - approved 2026-11-30. */
+export const FINAL_INVOICE_TEXT_APPROVED = true;
 
 /** The day the new section 4 (rest of the binding falls due) went into the contracts. Signed before: older wording. */
 export const NEW_PAYMENT_TERMS_FROM = new Date("2026-11-30T00:00:00Z");

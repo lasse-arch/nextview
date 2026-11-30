@@ -63,6 +63,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Kunder der ikke betaler: hæv aftalen og fakturér resten",
+    body: "Under \"Meld konkurs/stoppet\" på dealen kan admin nu vælge \"Misligholdt / inkasso\". Arpo viser, hvad der mangler at blive faktureret: resten af bindingen for hvert produkt og en etablering, der ikke er faktureret endnu. Med \"Hæv aftalen og fakturér resten\" sendes det som én slutfaktura i Dinero med 8 dages betaling, og kundens ubetalte fakturaer markeres som sendt til inkasso.\n\nUnder Vækst ser I kunderne for sig: hvad de skylder, hvad de var solgt for, og hvad de har betalt.\n\nKontrakterne har samtidig fået konkrete betalingsvilkår: aftalen kan ophæves, når en faktura er ubetalt 30 dage efter forfald trods rykker, eller når kunden har betalt to fakturaer for sent inden for 12 måneder - og så forfalder resten af bindingen straks. Kontrakter med en optagelse har desuden et gebyr på 2.800 kr. ekskl. moms, hvis optagelsen aflyses eller flyttes mindre end 12 timer før.",
+    screenshotUrl: "/news/misligholdt-inkasso.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Tilføj et produkt til en kunde med en ny kontrakt",
     body: "Har en kunde allerede skrevet under, og køber de mere - fx en hjemmeside oven i touren - trykker du \"Tilføj produkt (ny kontrakt)\" under Kontrakt på dealen. Du vælger kun det nye produkt, pris og binding, og kunden får en ny kontrakt til underskrift. Der oprettes ikke en ny deal.\n\nNår den er underskrevet, sætter du produktet live, når det er leveret. Månedsprisen faktureres fra live-datoen og for sin egen binding, og etableringen som aftalt i kontrakten. Forfalder det samtidig med kundens andre produkter, kommer det på samme faktura.\n\nSælgeren, der sender tillægskontrakten, får provision af den som et nyt salg. Den tæller med i salget for måneden, i MRR fra live-datoen, på dashboardet, under Vækst, i prognosen og i målene. Kunden kan hente tillægskontrakten på sin side under Kontrakt.\n\nOpsiges kunden, bliver et tilføjet produkt med længere binding ved med at blive faktureret, til dens binding er slut.",
     screenshotUrl: "/news/tillaegskontrakt.png",
