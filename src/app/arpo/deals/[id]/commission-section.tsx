@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { markCommissionPaid, updateCommission } from "@/lib/actions/deals";
-import { commissionFrequencyLabels, commissionStatusLabels, formatDKK, formatDate } from "@/lib/labels";
+import { commissionFrequencyLabels, commissionStatusLabels, formatDKK, formatDate, personName } from "@/lib/labels";
 import { isCommissionOverdue } from "@/lib/commission";
 import { useToast } from "@/components/toast";
 import type { CommissionFrequency, CommissionStatus } from "@prisma/client";
@@ -198,7 +198,7 @@ export function CommissionSection({
     <dl className="mt-3 space-y-2 text-sm">
       <div className="flex justify-between">
         <dt className="text-slate-500">Sælger</dt>
-        <dd className="text-slate-800">{commission.seller.name}</dd>
+        <dd className="text-slate-800">{personName(commission.seller)}</dd>
       </div>
       <div className="flex justify-between">
         <dt className="text-slate-500">Sats</dt>

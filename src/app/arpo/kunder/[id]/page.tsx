@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { teamCan } from "@/lib/team-roles";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { dealName, formatDKK, invoiceQuarterShortLabel } from "@/lib/labels";
+import { dealName, formatDKK, invoiceQuarterShortLabel, personName } from "@/lib/labels";
 import { tourStats } from "@/lib/tour-stats";
 import { tourEmbeds } from "@/lib/tour-embeds";
 import { CLOUDFLARE_TOUR_ORIGIN } from "@/lib/public-urls";
@@ -106,7 +106,7 @@ export default async function CustomerOverviewPage({ params }: { params: Promise
   const deal = await prisma.deal.findUnique({
     where: { id },
     include: {
-      owner: { select: { name: true } },
+      owner: { select: { name: true, lastName: true, disabledAt: true } },
       parent: { select: { id: true, companyName: true, displayName: true } },
       branches: { select: { id: true, companyName: true, displayName: true, stage: true } },
       items: { orderBy: { createdAt: "asc" } },
@@ -267,7 +267,7 @@ export default async function CustomerOverviewPage({ params }: { params: Promise
                 ["Faktura-e-mail", deal.invoiceEmail],
                 ["Adresse", deal.address],
                 ["Hjemmeside", deal.websiteUrl ? <a href={/^https?:/.test(deal.websiteUrl) ? deal.websiteUrl : `https://${deal.websiteUrl}`} target="_blank" rel="noopener" className="text-[#0071e3]">{deal.websiteUrl.replace(/^https?:\/\//, "")}</a> : null],
-                ["Sælger", deal.owner.name],
+                ["Sælger", personName(deal.owner)],
                 ["Afdelinger", deal.branches.length ? deal.branches.map((b, i) => <span key={b.id}>{i ? ", " : ""}<Link href={`/arpo/deals/${b.id}`} className="text-[#0071e3]">{dealName(b)}</Link></span>) : null],
               ]}
             />

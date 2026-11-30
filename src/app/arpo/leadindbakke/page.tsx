@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { DealStage, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { dealName } from "@/lib/labels";
+import { dealName, personName } from "@/lib/labels";
 import { LeadInboxList } from "./lead-inbox-list";
 
 /** How many leads one page load shows - the rest are reached by searching
@@ -47,7 +47,7 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
       where,
       orderBy: { updatedAt: "desc" },
       take: PAGE_SIZE,
-      include: { owner: { select: { name: true } }, callList: { select: { name: true } } },
+      include: { owner: { select: { name: true, lastName: true, disabledAt: true } }, callList: { select: { name: true } } },
     }),
     prisma.deal.count({ where }),
     prisma.deal.groupBy({ by: ["stage"], where: { inLeadInbox: true }, _count: { _all: true } }),
@@ -128,7 +128,7 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
           name: dealName(d),
           stage: d.stage,
           callListName: d.callList?.name ?? null,
-          ownerName: d.owner?.name ?? null,
+          ownerName: d.owner ? personName(d.owner) : null,
           contactPhone: d.contactPhone,
           contactEmail: d.contactEmail,
           address: d.address,

@@ -24,6 +24,7 @@ import {
   invoicePeriodLabel,
   invoiceQuarterShortLabel,
   telHref,
+  personName,
 } from "@/lib/labels";
 import { parseContractProducts, establishmentLineItems, recurringLineItems } from "@/lib/contract-template-data";
 import { isDocuSealConfigured } from "@/lib/docuseal";
@@ -263,7 +264,7 @@ export default async function DealDetailPage({
           <BookMeetingButton
             dealId={deal.id}
             currentMeetingDateIso={deal.meetingDate ? deal.meetingDate.toISOString() : null}
-            colleagues={users.filter((u) => u.id !== deal.ownerId).map((u) => ({ id: u.id, name: u.name }))}
+            colleagues={users.filter((u) => u.id !== deal.ownerId && !u.disabledAt).map((u) => ({ id: u.id, name: u.name }))}
             history={meetingHistory}
             nextIsNew={nextIsFollowUp}
             nextNumber={meetingHistory.filter((m) => m.status !== "aflyst").length + 1}
@@ -274,7 +275,7 @@ export default async function DealDetailPage({
             currentHours={deal.filmingDurationMinutes ? deal.filmingDurationMinutes / 60 : null}
             currentCrewIds={deal.filmingCrewIds ? deal.filmingCrewIds.split(",") : []}
             contactEmail={deal.contactEmail}
-            crewOptions={users.map((u) => ({ id: u.id, name: u.name }))}
+            crewOptions={users.filter((u) => !u.disabledAt).map((u) => ({ id: u.id, name: u.name }))}
             defaultCrewIds={users.filter((u) => u.email === "lasse@nextview360.dk").map((u) => u.id)}
           />
           {["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"].includes(deal.stage) || deal.filmingAt ? (
@@ -333,7 +334,7 @@ export default async function DealDetailPage({
               return a ? { included: a.included, used: a.used, left: a.left, period: `${formatDate(a.from)} - ${formatDate(new Date(a.to.getTime() - 86_400_000))}` } : null;
             })()}
             contactEmail={deal.contactEmail}
-            crewOptions={users.map((u) => ({ id: u.id, name: u.name }))}
+            crewOptions={users.filter((u) => !u.disabledAt).map((u) => ({ id: u.id, name: u.name }))}
             defaultCrewIds={users.filter((u) => u.email === "lasse@nextview360.dk").map((u) => u.id)}
           />
         </div>
@@ -475,11 +476,13 @@ export default async function DealDetailPage({
                     defaultValue={deal.ownerId}
                     className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                   >
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name}
-                      </option>
-                    ))}
+                    {users
+                      .filter((u) => !u.disabledAt || u.id === deal.ownerId)
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {personName(u)}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <StageFields
@@ -495,7 +498,7 @@ export default async function DealDetailPage({
                     <div className="mt-1">
                       <SendCalendarInviteButton
                         dealId={deal.id}
-                        colleagues={users.filter((u) => u.id !== deal.ownerId).map((u) => ({ id: u.id, name: u.name }))}
+                        colleagues={users.filter((u) => u.id !== deal.ownerId && !u.disabledAt).map((u) => ({ id: u.id, name: u.name }))}
                         defaultDurationMinutes={deal.meetingDurationMinutes}
                         defaultOnline={deal.meetingOnline}
                       />
@@ -559,7 +562,7 @@ export default async function DealDetailPage({
               assigneeId: t.assigneeId,
               recurringWeekday: t.recurringWeekday,
             }))}
-            users={users.map((u) => ({ id: u.id, name: u.name }))}
+            users={users.map((u) => ({ id: u.id, name: personName(u) }))}
             deals={[{ id: deal.id, name: dealName(deal) }, ...linkableDeals.map((d) => ({ id: d.id, name: dealName(d) }))]}
           />
 
@@ -576,7 +579,7 @@ export default async function DealDetailPage({
                 userName: t.user.name,
                 canDelete: currentUser?.role === "ADMIN" || t.createdById === currentUser?.id,
               }))}
-              users={users.map((u) => ({ id: u.id, name: u.name }))}
+              users={users.map((u) => ({ id: u.id, name: personName(u) }))}
               currentUserId={currentUser?.id ?? null}
             />
           )}
@@ -617,7 +620,7 @@ export default async function DealDetailPage({
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={note.author.avatarUrl}
-                          alt={note.author.name}
+                          alt={personName(note.author)}
                           className="h-5 w-5 flex-shrink-0 rounded-full object-cover"
                         />
                       ) : (
@@ -625,7 +628,7 @@ export default async function DealDetailPage({
                           {authorInitials(note.author.name)}
                         </span>
                       )}
-                      {note.author.name}
+                      {personName(note.author)}
                     </span>
                     <span className="flex items-center gap-2">
                       {noteKindLabels[note.kind]} · {formatDate(note.createdAt)}
@@ -652,7 +655,7 @@ export default async function DealDetailPage({
               dealId={deal.id}
               hasGoogleAccount={Boolean(currentUserGoogleAccount)}
               templates={emailTemplates}
-              teamMembers={users.filter((u) => u.id !== currentUser?.id).map((u) => ({ id: u.id, name: u.name }))}
+              teamMembers={users.filter((u) => u.id !== currentUser?.id && !u.disabledAt).map((u) => ({ id: u.id, name: u.name }))}
               sellerName={[currentUser?.name, currentUser?.lastName].filter(Boolean).join(" ")}
               sellerPhone={currentUser?.phone ?? null}
             />

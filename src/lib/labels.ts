@@ -317,3 +317,10 @@ export function telHref(phone: string): string {
   const normalized = /^\d{8}$/.test(digits) ? `+45${digits}` : digits.replace(/^00/, "+");
   return `tel:${normalized}`;
 }
+
+/** A team member's name - "Lasse Larsen (deaktiveret)" once their access is closed, so old deals show who it was. */
+export function personName(u: { name: string; lastName?: string | null; disabledAt?: Date | string | null } | null | undefined): string {
+  if (!u) return "";
+  const full = u.disabledAt && u.lastName ? `${u.name} ${u.lastName}` : u.name;
+  return u.disabledAt ? `${full} (deaktiveret)` : full;
+}

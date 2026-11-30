@@ -4,7 +4,7 @@ import { da } from "date-fns/locale";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { isCommissionOverdue } from "@/lib/commission";
-import { commissionFrequencyLabels, formatDKK, formatDate, dealName } from "@/lib/labels";
+import { commissionFrequencyLabels, formatDKK, formatDate, dealName, personName } from "@/lib/labels";
 import { MarkPaidButton } from "@/app/arpo/deals/[id]/mark-paid-button";
 import { CommissionBarChart, type CommissionBar } from "./commission-charts";
 import { CommissionFilters } from "./commission-filters";
@@ -62,7 +62,7 @@ export default async function CommissionPage({
   const sumPaid = paid.reduce((sum, c) => sum + c.amount, 0);
 
   const sellerMap = new Map<string, string>();
-  for (const c of allCommissions) sellerMap.set(c.sellerId, c.seller.name);
+  for (const c of allCommissions) sellerMap.set(c.sellerId, personName(c.seller));
   const sellers = Array.from(sellerMap.entries())
     .map(([id, name]) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -197,7 +197,7 @@ export default async function CommissionPage({
                       {dealName(c.deal)}{c.addOn ? ` (tillæg: ${c.addOn.soldProduct})` : ""}
                     </Link>
                   </td>
-                  {isAdmin && <td className="px-4 py-2 text-slate-600">{c.seller.name}</td>}
+                  {isAdmin && <td className="px-4 py-2 text-slate-600">{personName(c.seller)}</td>}
                   <td className="money px-4 py-2 text-slate-600">{formatDKK(c.baseAmount)}</td>
                   <td className="px-4 py-2 text-slate-600">{c.rate}%</td>
                   <td className="money px-4 py-2 font-medium text-slate-900">{formatDKK(c.amount)}</td>

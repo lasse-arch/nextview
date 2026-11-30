@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { personName } from "@/lib/labels";
 import { getTeamUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { teamCan } from "@/lib/team-roles";
@@ -22,7 +23,7 @@ export default async function FilmingsPage() {
   if (!user || !teamCan(user, "filming")) redirect("/arpo");
   const since = new Date(clock() - 14 * 86_400_000);
   // What's needed on the day: the place, who to meet and how to reach them, and our seller who knows the customer.
-  const dealSelect = { id: true, companyName: true, displayName: true, address: true, contactName: true, contactPhone: true, contactEmail: true, websiteUrl: true, owner: { select: { name: true, lastName: true, phone: true } } } as const;
+  const dealSelect = { id: true, companyName: true, displayName: true, address: true, contactName: true, contactPhone: true, contactEmail: true, websiteUrl: true, owner: { select: { name: true, lastName: true, phone: true, disabledAt: true } } } as const;
   const [deals, refilms] = await Promise.all([
     prisma.deal.findMany({
       where: { filmingAt: { gte: since }, filmingCrewIds: { contains: user.id } },
@@ -99,7 +100,7 @@ export default async function FilmingsPage() {
           )}
           <dt className="text-[#6e6e73]">Solgt af</dt>
           <dd className="text-[#1d1d1f]">
-            {d.owner.name}
+            {personName(d.owner)}
             {d.owner.lastName ? ` ${d.owner.lastName}` : ""}
             {d.owner.phone && (
               <>

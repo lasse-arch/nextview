@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { resolveDuplicate } from "@/lib/actions/deals";
-import { stageLabels, formatDKK, formatDate, dealName } from "@/lib/labels";
+import { stageLabels, formatDKK, formatDate, dealName, personName } from "@/lib/labels";
 import { useToast } from "@/components/toast";
 import type { DealStage } from "@prisma/client";
 
@@ -27,7 +27,7 @@ function DealSummary({ deal }: { deal: DuplicateDealInfo }) {
         {dealName(deal)}
       </Link>
       <p className="mt-1 text-xs text-slate-500">
-        {stageLabels[deal.stage]} · {deal.owner.name} · Oprettet {formatDate(deal.createdAt)}
+        {stageLabels[deal.stage]} · {personName(deal.owner)} · Oprettet {formatDate(deal.createdAt)}
       </p>
       {deal.saleAmount != null && (
         <p className="money mt-0.5 text-xs text-slate-500">{formatDKK(deal.saleAmount)}/md.</p>

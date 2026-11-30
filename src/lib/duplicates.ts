@@ -21,7 +21,7 @@ const duplicateReviewSelect = {
   stage: true,
   saleAmount: true,
   createdAt: true,
-  owner: { select: { name: true } },
+  owner: { select: { name: true, lastName: true, disabledAt: true } },
 } as const;
 
 /**

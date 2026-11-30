@@ -2,7 +2,7 @@ import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { findDuplicatePairsForBatch } from "@/lib/duplicates";
-import { stageLabels, importTypeLabels, formatDKK, formatDate, dealName } from "@/lib/labels";
+import { stageLabels, importTypeLabels, formatDKK, formatDate, dealName, personName } from "@/lib/labels";
 import { DealsBoard, type BoardDeal } from "./board-view";
 import { DealsListTable } from "./deals-list-table";
 import { DuplicateReviewSection } from "./duplicate-review";
@@ -48,7 +48,7 @@ export default async function DealsPage({
       where,
       orderBy,
       // Only what the list shows of the owner - never a colleague's e-mail, phone or rates in the browser.
-      include: { owner: { select: { id: true, name: true, avatarUrl: true } }, importBatch: true },
+      include: { owner: { select: { id: true, name: true, lastName: true, disabledAt: true, avatarUrl: true } }, importBatch: true },
     }),
     prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.importBatch.findMany({ orderBy: { createdAt: "desc" } }),
@@ -74,7 +74,7 @@ export default async function DealsPage({
     companyName: d.companyName,
     displayName: d.displayName,
     contactName: d.contactName,
-    ownerName: d.owner.name,
+    ownerName: personName(d.owner),
     ownerAvatarUrl: d.owner.avatarUrl,
     saleAmount: d.saleAmount,
     bindingMonths: d.bindingMonths,
