@@ -577,6 +577,13 @@ function TourExperience({
     // The customer's review isn't a visit - nor the team looking at a tour inside Arpo (a seller's "Se touren", the prototype).
     // Nor the showroom window screen (/skaerm shows it with ?skaerm) - passers-by aren't the customer's visitors.
     tracking.off = Boolean(review) || location.pathname.startsWith("/arpo/") || new URLSearchParams(location.search).has("skaerm");
+    // The showroom window screen has no touch: the buttons nobody can press are hidden - the tour and the guide's card stay.
+    if (new URLSearchParams(location.search).has("skaerm") && !document.getElementById("skaerm-css")) {
+      const st = document.createElement("style");
+      st.id = "skaerm-css";
+      st.textContent = ".hv-menuknap,.ls,.gd-ctrl,.gd-mere,.fd-dock,.bm-knap,.hv-menu-slor{display:none!important}";
+      document.head.appendChild(st);
+    }
     tracking.demo = demo?.token ?? ""; // a showcase to a new customer is counted on its own (flushEvents)
     // In a frame: on Arpo's own pages (a preview) - or on a site showing the tour ("Her er touren vist").
     const from = (() => {
