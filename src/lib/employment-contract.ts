@@ -12,9 +12,10 @@ import { logoDataUri } from "@/lib/contract-html-template";
  * employment contract isn't free under GDPR - the privacy notice covers the processing), or a ban on side jobs
  * (ansættelsesbevisloven § 6 since 2023 only allows limits with a reason).
  *
- * The text waits for Lasse's approval: until CONTRACT_TEXT_APPROVED is true it can be read as a PDF, not sent.
+ * One contract for everyone employed - also the hourly paid, on funktionær terms (Lasse's choice, 30 Nov 2026).
+ * The text was approved by Lasse on 30 Nov 2026 - changes to it need his approval again.
  */
-export const CONTRACT_TEXT_APPROVED = false;
+export const CONTRACT_TEXT_APPROVED = true;
 
 /** Does sending wait for the text to be approved? */
 export const usesUnapprovedText = () => !CONTRACT_TEXT_APPROVED;
@@ -63,8 +64,6 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   const commissionOnly = pay.model === "COMMISSION_ONLY";
   const commission = pay.model === "MONTHLY_COMMISSION" || commissionOnly || (pay.commissionPct ?? 0) > 0;
   const fixed = !hourly && !commissionOnly;
-  // Hourly paid: funktionærloven only applies at more than 8 hours a week on average - the contract says what applies otherwise.
-  const hourlyKind = e.kind === "HOURLY";
   const manager = e.manager ? `${e.manager.name}${e.manager.lastName ? ` ${e.manager.lastName}` : ""}` : null;
   const h = (title: string) => `<p class="section-title">${title}</p>`;
   const P = (...lines: string[]) => lines.filter(Boolean).map((l) => (l.startsWith("<u>") ? `<p class="sub-h">${l.slice(3, -4)}</p>` : `<p>${l}</p>`)).join("");
@@ -122,12 +121,9 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
     P(
       `Ved sygdom eller andet fravær giver Medarbejderen besked til ${esc(sickTo)} telefonisk så tidligt som muligt og senest ved arbejdstidens begyndelse på første fraværsdag, og registrerer fraværet i ${arpo()}.`,
       `Nextview360 kan bede om dokumentation for sygdom (en tro og love-erklæring eller en lægeerklæring på Nextview360's regning).`,
-      hourlyKind
-        ? `Er ansættelsen omfattet af funktionærloven (Medarbejderen arbejder i gennemsnit mere end 8 timer om ugen), får Medarbejderen løn under sygdom efter funktionærloven. Ellers betaler Nextview360 sygedagpenge efter sygedagpengeloven. Medarbejderen deltager i kommunens opfølgning ved længerevarende sygdom.`
-        : `Medarbejderen får løn under sygdom efter funktionærloven og deltager i kommunens opfølgning ved længerevarende sygdom.`
+      `Medarbejderen får løn under sygdom efter funktionærloven og deltager i kommunens opfølgning ved længerevarende sygdom.`
     ),
     h("Opsigelse"),
-    hourlyKind ? P(`Er ansættelsen omfattet af funktionærloven (Medarbejderen arbejder i gennemsnit mere end 8 timer om ugen), gælder varslerne nedenfor. Ellers kan begge parter efter prøvetiden opsige ansættelsen med 14 dages varsel til fratræden en hvilken som helst dag.`) : "",
     P(
       `Efter prøvetiden kan Medarbejderen opsige ansættelsen med 1 måneds varsel til fratræden ved udgangen af en kalendermåned.`,
       `Nextview360 kan efter prøvetiden opsige ansættelsen til fratræden ved udgangen af en kalendermåned med et varsel på:`
@@ -151,7 +147,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
     h("Uddannelse"),
     P(`Nextview360 tilbyder den oplæring, stillingen kræver. Uddannelse, som Nextview360 pålægger Medarbejderen, betales af Nextview360 og regnes som arbejdstid.`),
     h("Overenskomst og relevante love"),
-    P(`Der er ingen overenskomst, der dækker ansættelsen. Ansættelsen er bl.a. omfattet af ${hourlyKind ? "ferieloven, ansættelsesbevisloven og arbejdstidsloven - og af funktionærloven, når Medarbejderen i gennemsnit arbejder mere end 8 timer om ugen" : "funktionærloven, ferieloven, ansættelsesbevisloven og arbejdstidsloven"}. Nextview360 indbetaler ATP og de øvrige bidrag, loven kræver, gennem lønsystemet.`),
+    P(`Der er ingen overenskomst, der dækker ansættelsen. Ansættelsen er bl.a. omfattet af funktionærloven, ferieloven, ansættelsesbevisloven og arbejdstidsloven. Nextview360 indbetaler ATP og de øvrige bidrag, loven kræver, gennem lønsystemet.`),
     h("Øvrige væsentlige vilkår"),
     P(
       `<u>Ophavsret, knowhow og opfindelser</u>`,
