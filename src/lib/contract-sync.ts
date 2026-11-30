@@ -43,7 +43,7 @@ export async function syncWaitingContracts(days = 183): Promise<{
     docusealSubmissionId: { not: null },
     contractSentAt: { gte: since },
   };
-  const [deals, standalone, addOns] = await Promise.all([
+  const [deals, standalone, addOns, employees] = await Promise.all([
     prisma.deal.findMany({
       where,
       select: { docusealSubmissionId: true, contractViewedAt: true },
@@ -57,10 +57,16 @@ export async function syncWaitingContracts(days = 183): Promise<{
       where: { contractStatus: { in: ["SENT", "VIEWED"] }, docusealSubmissionId: { not: null }, sentAt: { gte: since } },
       select: { docusealSubmissionId: true, viewedAt: true },
     }),
+    // Ansættelseskontrakter not yet signed by all three (employee, Lasse, Victor) - their signature lands here too.
+    prisma.employee.findMany({
+      where: { contractSubmissionId: { not: null }, contractSignedAt: null, contractSentAt: { gte: since } },
+      select: { contractSubmissionId: true, contractViewedAt: true },
+    }),
   ]);
   let signed = 0;
   let failed = 0;
-  const all = [...deals, ...standalone, ...addOns.map((a) => ({ docusealSubmissionId: a.docusealSubmissionId, contractViewedAt: a.viewedAt }))];
+  const all = [...deals, ...standalone, ...addOns.map((a) => ({ docusealSubmissionId: a.docusealSubmissionId, contractViewedAt: a.viewedAt })),
+    ...employees.map((e) => ({ docusealSubmissionId: e.contractSubmissionId, contractViewedAt: e.contractViewedAt }))];
   for (const c of all) {
     try {
       if (
