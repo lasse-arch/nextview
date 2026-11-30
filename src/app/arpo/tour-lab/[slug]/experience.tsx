@@ -581,7 +581,7 @@ function TourExperience({
     if (new URLSearchParams(location.search).has("skaerm") && !document.getElementById("skaerm-css")) {
       const st = document.createElement("style");
       st.id = "skaerm-css";
-      st.textContent = ".hv-menuknap,.ls,.gd-ctrl,.gd-mere,.fd-dock,.bm-knap,.hv-menu-slor{display:none!important}";
+      st.textContent = ".hv-menuknap,.ls,.gd-ctrl,.gd-mere,.fd-dock,.bm-knap,.hv-menu-slor,.gd-selv{display:none!important}";
       document.head.appendChild(st);
     }
     tracking.demo = demo?.token ?? ""; // a showcase to a new customer is counted on its own (flushEvents)
@@ -953,16 +953,37 @@ function TourExperience({
   const sweepMoving = useRef(false);
   const guideAtRef = useRef<number | null>(null);
   const guideHeldRef = useRef(false);
-  // The showroom window screen (?skaerm) has no touch: "Vis mig rundt" must always be running. When it isn't (it
-  // ended, or never got going) for a few seconds, it starts again from the top - so a menu or cover never waits there.
+  // The showroom window screen (?skaerm) has no touch: "Vis mig rundt" must always be running and always moving on.
+  // Not running (it ended, or never got going) for a few seconds: it starts again from the top. Standing on one stop
+  // too long (a stop that waits for Næste - a manual guide, a voice or a film) or paused ("guiden venter på dig"):
+  // on to the next one, and after the last back to the start - so nothing ever waits for a tap there.
+  const guideLenRef = useRef(0);
   useEffect(() => {
     if (!new URLSearchParams(location.search).has("skaerm")) return;
     let idle = 0;
+    let at: number | null = null;
+    let since = 0;
+    let held = 0;
     const t = window.setInterval(() => {
-      idle = guideAtRef.current == null ? idle + 1 : 0;
+      const now = Date.now();
+      const i = guideAtRef.current;
+      idle = i == null ? idle + 1 : 0;
       if (idle >= 3) {
         idle = 0;
-        startGuideRef.current("skaerm", null);
+        return startGuideRef.current("skaerm", null);
+      }
+      if (i == null) return;
+      if (i !== at) {
+        at = i;
+        since = now;
+        held = 0;
+      }
+      held = guideHeldRef.current ? held + 1 : 0;
+      if (held >= 3 || now - since > 30_000) {
+        held = 0;
+        since = now;
+        if (i + 1 < guideLenRef.current) guideGoRef.current(i + 1);
+        else startGuideRef.current("skaerm", null);
       }
     }, 2000);
     return () => window.clearInterval(t);
@@ -1070,6 +1091,7 @@ function TourExperience({
   const [guideId, setGuideId] = useState<string | null>(null);
   const guideIdRef = useRef<string | null>(null);
   const GUIDE = useMemo(() => guideStops(T, guideId), [T, guideId]);
+  guideLenRef.current = GUIDE.length;
   /** Its settings (seconds, turn, manual …). */
   const G = guideSetup(T, guideId);
   /** The guided tours there are - the menu offers a choice when there's more than one. */
