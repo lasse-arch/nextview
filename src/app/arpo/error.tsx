@@ -21,6 +21,12 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <p className="max-w-lg break-words font-mono text-[11px] text-slate-400">
         {error.digest ? `Fejlkode ${error.digest}` : error.message?.slice(0, 300)}
       </p>
+      {/* Admins: what the code was (arpo/fejl - the page checks who's asking). */}
+      {error.digest && (
+        <a href={`/arpo/fejl?kode=${encodeURIComponent(error.digest)}`} className="text-xs text-slate-400 underline hover:text-slate-600">
+          Detaljer (kun admin)
+        </a>
+      )}
       <button
         type="button"
         onClick={reset}
