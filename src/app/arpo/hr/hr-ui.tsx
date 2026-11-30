@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Absence, Employee, Trip } from "@prisma/client";
 import { approveWeek, cancelAbsence, cancelTrip, decideAbsence, decideTrip, requestAbsence, saveWeek } from "@/lib/actions/hr";
-import { ABSENCE_NAMES, ABSENCE_STATUS_NAMES, addDays, hoursText, weekNumber, type Warning, type Ymd } from "@/lib/hr";
+import { ABSENCE_NAMES, ABSENCE_STATUS_NAMES, addDays, hoursText, workTimeText, weekNumber, type Warning, type Ymd } from "@/lib/hr";
 import type { WeekRow, holidayBalance } from "@/lib/hr-data";
 
 /* HR's shared pieces - server components; the actions behind them check who is asking themselves. */
@@ -69,6 +69,8 @@ export function WeekForm({
   const value = (r: WeekRow) => (r.minutes ?? r.prefill);
   const total = rows.reduce((n, r) => n + (r.future || r.outside ? 0 : value(r)), 0);
   const norm = rows.reduce((n, r) => n + r.norm, 0);
+  // "Efter behov": no agreed time - only the days they worked are filled in.
+  const flex = Boolean(employee.flexHours);
   const begun = rows.some((r) => !r.future);
   const status = week?.approvedAt
     ? `Godkendt${approverName ? ` af ${approverName}` : ""} ${fmtDate(week.approvedAt)}`
@@ -97,7 +99,7 @@ export function WeekForm({
           <thead>
             <tr className="border-b border-slate-100 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <th className="py-2">Dag</th>
-              <th className="py-2 text-right">Aftalt</th>
+              {!flex && <th className="py-2 text-right">Aftalt</th>}
               <th className="w-32 py-2 pl-4">Arbejdet (timer)</th>
               <th className="py-2 pl-3"> </th>
             </tr>
@@ -106,17 +108,17 @@ export function WeekForm({
             {rows.map((r, i) => {
               const off = r.future || r.outside;
               const changed = r.minutes !== null && r.minutes !== r.prefill;
-              const why = r.outside ? "Ikke ansat" : r.holiday ?? (r.absence ? `${ABSENCE_NAMES[r.absence.split(":")[0] as keyof typeof ABSENCE_NAMES]}${r.absence.endsWith(":half") ? " (halv dag)" : ""}` : r.norm === 0 ? "Fridag" : "");
+              const why = r.outside ? "Ikke ansat" : r.holiday ?? (r.absence ? `${ABSENCE_NAMES[r.absence.split(":")[0] as keyof typeof ABSENCE_NAMES]}${r.absence.endsWith(":half") ? " (halv dag)" : ""}` : r.norm === 0 && !flex ? "Fridag" : "");
               return (
                 <tr key={r.date} className="border-b border-slate-50">
                   <td className="py-2 text-slate-800">
                     {DAY_NAMES[i]} <span className="text-slate-400">{fmtDay(r.date)}</span>
                   </td>
-                  <td className="py-2 text-right tabular-nums text-slate-500">{r.norm ? decimal(r.norm) : "-"}</td>
+                  {!flex && <td className="py-2 text-right tabular-nums text-slate-500">{r.norm ? decimal(r.norm) : "-"}</td>}
                   <td className="py-1.5 pl-4">
                     <input
                       name={`d_${r.date}`}
-                      defaultValue={off ? "" : decimal(value(r))}
+                      defaultValue={off || (flex && !value(r)) ? "" : decimal(value(r))}
                       disabled={off || !canEdit}
                       inputMode="decimal"
                       aria-label={`Timer ${DAY_NAMES[i]} ${fmtDay(r.date)}`}
@@ -131,14 +133,16 @@ export function WeekForm({
           <tfoot>
             <tr>
               <td className="pt-3 font-semibold text-slate-900">I alt</td>
-              <td className="pt-3 text-right tabular-nums text-slate-500">{decimal(norm)}</td>
+              {!flex && <td className="pt-3 text-right tabular-nums text-slate-500">{decimal(norm)}</td>}
               <td className="pt-3 pl-4 text-right font-semibold tabular-nums text-slate-900">{decimal(total)}</td>
               <td />
             </tr>
           </tfoot>
         </table>
         <p className="mt-3 text-xs text-slate-500">
-          Dagene er udfyldt med den aftalte tid. Ret de dage, hvor du har arbejdet mere eller mindre, og registrér ugen. Det er den samlede tid pr. dag, der tæller - ikke klokkeslæt. Fx 7,4 eller 7:24.
+          {flex
+            ? "Skriv de timer, du har arbejdet, på de dage du har arbejdet, og registrér ugen. Det er den samlede tid pr. dag, der tæller - ikke klokkeslæt. Fx 4,5 eller 4:30."
+            : "Dagene er udfyldt med den aftalte tid. Ret de dage, hvor du har arbejdet mere eller mindre, og registrér ugen. Det er den samlede tid pr. dag, der tæller - ikke klokkeslæt. Fx 7,4 eller 7:24."}
         </p>
         {canEdit && (
           <div className="mt-4 flex flex-wrap gap-2">
@@ -156,7 +160,7 @@ export function WeekForm({
           <button className={btn}>Godkend ugen</button>
         </form>
       )}
-      <p className="mt-2 text-xs text-slate-400">Normtid {hoursText(employee.weeklyMinutes)} om ugen.</p>
+      <p className="mt-2 text-xs text-slate-400">{employee.flexHours ? `Arbejdstid: ${workTimeText(employee)}. Skriv de timer, du har arbejdet.` : `Normtid ${workTimeText(employee)}.`}</p>
     </Card>
   );
 }

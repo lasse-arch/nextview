@@ -386,7 +386,7 @@ export async function saveWeek(employeeId: string, monday: string, back_: string
   if (week?.approvedAt && reach !== "admin") throw new Error("Ugen er godkendt - bed en admin om at rette den.");
   const today = todayDk();
   const submit = f.get("submit") === "1";
-  const terms = { startDate: ymdOfDate(e.startDate), endDate: e.endDate ? ymdOfDate(e.endDate) : null, weeklyMinutes: e.weeklyMinutes, workDays: e.workDays };
+  const terms = { startDate: ymdOfDate(e.startDate), endDate: e.endDate ? ymdOfDate(e.endDate) : null, weeklyMinutes: e.flexHours ? 0 : e.weeklyMinutes, workDays: e.workDays };
   const days = weekOf(monday);
   const values = days.map((d) => {
     const m = parseHours(str(f, `d_${d}`, 8));

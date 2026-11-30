@@ -331,3 +331,9 @@ export const JOB_PRESETS: { title: string; duties: string }[] = [
     duties: "at lære Nextview360's arbejde at kende og deltage i de opgaver, der aftales i praktikaftalen - fx salg, optagelser, efterbehandling og opsætning af rundvisninger - med en fast kontaktperson",
   },
 ];
+
+/** The agreed working time in words: "37 t om ugen", or "Efter behov, mindst 10 t om ugen" (hourly paid, no fixed hours). */
+export function workTimeText(e: { weeklyMinutes: number; flexHours?: boolean; flexMinMinutes?: number | null; flexMinPer?: string | null }): string {
+  if (e.flexHours) return `Efter behov, alle ugens dage${e.flexMinMinutes ? ` - mindst ${hoursText(e.flexMinMinutes)} om ${e.flexMinPer === "month" ? "måneden" : "ugen"}` : ""}`;
+  return `${hoursText(e.weeklyMinutes)} om ugen`;
+}

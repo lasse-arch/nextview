@@ -3,7 +3,7 @@ import { estimatedPay, payrollMonth } from "@/lib/hr-payroll";
 import { prisma } from "@/lib/db";
 import { getTeamUser } from "@/lib/auth";
 import { teamCan } from "@/lib/team-roles";
-import { KIND_NAMES, hoursText, isYmd, mondayOf, monthsBack, registersTime, todayDk, weekNumber } from "@/lib/hr";
+import { KIND_NAMES, hoursText, isYmd, workTimeText, mondayOf, monthsBack, registersTime, todayDk, weekNumber } from "@/lib/hr";
 import { holidayBalance, loadWeek, missingWeeks, tripSuggestions, tripsOfYear, warningsFor } from "@/lib/hr-data";
 import { AbsenceForm, AbsenceList, Card, HolidayBox, Saved, TripList, WeekForm, Warnings, btnLight, fmtDate, input, label } from "../hr/hr-ui";
 import { TripForm } from "../hr/trip-form";
@@ -187,7 +187,7 @@ export default async function MigPage({ searchParams }: { searchParams: Promise<
             ["Første dag", fmtDate(e.startDate)],
             ...(e.probationEnd ? [["Prøvetid til", fmtDate(e.probationEnd)]] : []),
             ...(e.endDate ? [["Sidste dag", fmtDate(e.endDate)]] : []),
-            ...(time ? [["Normtid", `${hoursText(e.weeklyMinutes)} om ugen`]] : []),
+            ...(time ? [[e.flexHours ? "Arbejdstid" : "Normtid", workTimeText(e)]] : []),
           ].map(([k, v]) => (
             <div key={k}>
               <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{k}</dt>

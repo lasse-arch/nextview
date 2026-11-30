@@ -22,10 +22,11 @@ import {
 /* What HR's pages read - the caller has already checked that the viewer may see the employee (lib/hr-access.ts). */
 
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
-export const termsOf = (e: Pick<Employee, "startDate" | "endDate" | "weeklyMinutes" | "workDays">): EmployeeTerms => ({
+export const termsOf = (e: Pick<Employee, "startDate" | "endDate" | "weeklyMinutes" | "workDays"> & { flexHours?: boolean }): EmployeeTerms => ({
   startDate: ymd(e.startDate),
   endDate: e.endDate ? ymd(e.endDate) : null,
-  weeklyMinutes: e.weeklyMinutes,
+  // "Efter behov": no agreed time on any day - nothing filled in, no week "missing"; they register the days they work.
+  weeklyMinutes: e.flexHours ? 0 : e.weeklyMinutes,
   workDays: e.workDays,
 });
 export const spansOf = (list: Pick<Absence, "kind" | "from" | "to" | "halfDay" | "status">[]): AbsenceSpan[] =>
