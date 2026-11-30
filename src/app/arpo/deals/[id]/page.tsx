@@ -69,6 +69,8 @@ import { LockedContractFields } from "./locked-contract-fields";
 import { ContractStatusRow } from "./contract-status-row";
 import { AddOnsSection } from "./add-ons-section";
 import { CancellationFeeButton } from "./cancellation-fee-button";
+import { DunningPauseToggle } from "./dunning-pause-toggle";
+import { dunningLabel } from "@/lib/dunning";
 import { cancellationFeeProblem, isFeeRow } from "@/lib/cancellation-fee";
 import { parseContractProducts as parseProducts } from "@/lib/contract-template-data";
 import { DealInfoForm } from "./deal-info-form";
@@ -794,6 +796,9 @@ export default async function DealDetailPage({
                 <CreateInvoiceButton dealId={deal.id} />
               </div>
             )}
+            {(currentUser?.role === "ADMIN" || currentUser?.id === deal.ownerId) && deal.contractStatus === "SIGNED" && (
+              <DunningPauseToggle dealId={deal.id} paused={deal.dunningPaused} />
+            )}
             {(currentUser?.role === "ADMIN" || currentUser?.id === deal.ownerId) &&
               deal.contractStatus === "SIGNED" &&
               (() => {
@@ -877,6 +882,11 @@ export default async function DealDetailPage({
                           {inv.creditNoteNumber ? ` · kreditnota ${inv.creditNoteNumber}` : ""}
                         </span>
                       )}
+                      {!inv.paidAt && dunningLabel(inv.dunningStep) && (
+                        <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800" title={inv.dunningAt ? formatDate(inv.dunningAt) : undefined}>
+                          {dunningLabel(inv.dunningStep)}
+                        </span>
+                      )}
                       {inv.finalSettlement && (
                         <span className="shrink-0 whitespace-nowrap rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700">Slutfaktura</span>
                       )}
@@ -910,6 +920,7 @@ export default async function DealDetailPage({
                         <CreditInvoiceButton invoiceId={inv.id} amount={inv.amount} number={inv.dineroInvoiceNumber} />
                       )}
                     </div>
+                    {inv.dunningError && !inv.paidAt && <p className="text-xs text-red-600">{inv.dunningError}</p>}
                     {inv.failureReason && (
                       <p className={inv.status === "FAILED" ? "text-xs text-red-600" : "text-xs text-amber-600"}>
                         {inv.failureReason}

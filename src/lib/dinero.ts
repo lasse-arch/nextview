@@ -1032,3 +1032,63 @@ export async function creditInvoiceInDinero(params: {
   }
   return { guid: created.Guid, number, sendError };
 }
+
+/**
+ * A Dinero reminder (rykker) on an overdue, booked invoice: added (Dinero's own standard title and text, with its
+ * reminder fee when `withFee`), booked - only a booked reminder counts - and sent: by e-mail to the contact, or as an
+ * e-reminder to an EAN customer. Dinero allows at most three per invoice, at least 10 days apart (renteloven).
+ * In test mode nothing is sent.
+ */
+export async function sendDineroReminder(
+  invoiceGuid: string,
+  opts: { withFee: boolean; debtCollectionWarning?: boolean; receiverEmail: string | null; eanNumber: string | null; attPerson?: string | null }
+): Promise<{ number: number | null; isTest?: boolean }> {
+  if (await isDineroTestMode()) return { number: null, isTest: true };
+  const accessToken = await getAccessToken();
+  const orgId = process.env.DINERO_ORGANIZATION_ID!;
+  const base = `${DINERO_API_BASE}/${orgId}/invoices/${invoiceGuid}/reminders`;
+  const json = { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
+
+  const invRes = await dineroFetch(`${DINERO_API_BASE}/${orgId}/invoices/${invoiceGuid}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!invRes.ok) throw new Error(`Dinero: kunne ikke hente fakturaen (${invRes.status}): ${await invRes.text()}`);
+  const invoiceTs = ((await invRes.json()) as { TimeStamp?: string }).TimeStamp ?? null;
+
+  const addRes = await dineroFetch(base, {
+    method: "POST",
+    headers: json,
+    body: JSON.stringify({
+      Timestamp: invoiceTs,
+      Date: new Date().toISOString().slice(0, 10),
+      Title: null,
+      Description: null,
+      WithDebtCollectionWarning: Boolean(opts.debtCollectionWarning),
+      WithFee: opts.withFee,
+      WithInterestFee: false,
+      WithCompensationFee: false,
+    }),
+  });
+  if (!addRes.ok) throw new Error(`Dinero: kunne ikke oprette rykker (${addRes.status}): ${await addRes.text()}`);
+  const added = (await addRes.json()) as { Id?: number | null; Number?: number; Timestamp?: string; TimeStamp?: string };
+  if (added.Id == null) throw new Error("Dinero: rykkeren fik intet id");
+
+  const bookRes = await dineroFetch(`${base}/${added.Id}/book`, { method: "POST", headers: json, body: JSON.stringify({ Timestamp: added.Timestamp ?? added.TimeStamp ?? null }) });
+  if (!bookRes.ok) throw new Error(`Dinero: kunne ikke bogføre rykker (${bookRes.status}): ${await bookRes.text()}`);
+  const booked = (await bookRes.json()) as { Timestamp?: string; TimeStamp?: string; Number?: number };
+
+  if (opts.eanNumber) {
+    const r = await dineroFetch(`${base}/${added.Id}/e-reminder`, {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ Timestamp: booked.Timestamp ?? booked.TimeStamp ?? null, ReceiverEanNumber: opts.eanNumber, AttPerson: opts.attPerson ?? null }),
+    });
+    if (!r.ok) throw new Error(`Dinero: rykkeren er bogført, men kunne ikke sendes som e-rykker (${r.status}): ${await r.text()}`);
+  } else {
+    const r = await dineroFetch(`${base}/email`, {
+      method: "POST",
+      headers: json,
+      body: JSON.stringify({ Receiver: opts.receiverEmail, AddVoucherAsPdfAttachment: true, ShouldAddTrustPilotEmailAsBcc: false }),
+    });
+    if (!r.ok) throw new Error(`Dinero: rykkeren er bogført, men kunne ikke sendes (${r.status}): ${await r.text()}`);
+  }
+  return { number: booked.Number ?? added.Number ?? null };
+}

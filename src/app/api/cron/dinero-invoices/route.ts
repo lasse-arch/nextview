@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { runQuarterlyInvoiceGeneration, runAutoChurn, checkAllPendingPayments } from "@/lib/invoice-service";
 import { isIntegrationEnabled } from "@/lib/integration-settings";
 import { syncAllFixedTermEnds } from "@/lib/fixed-term";
+import { runDunning } from "@/lib/dunning";
 
 export async function GET(request: NextRequest) {
 
@@ -25,5 +26,7 @@ export async function GET(request: NextRequest) {
   const summary = await runQuarterlyInvoiceGeneration();
   const churn = await runAutoChurn();
   const payments = await checkAllPendingPayments();
-  return NextResponse.json({ ...summary, ...churn, payments, fixedTerms });
+  // Betalingspåmindelser - after the payments are checked, so nobody who just paid is reminded.
+  const dunning = await runDunning().catch((err) => ({ error: err instanceof Error ? err.message : String(err) }));
+  return NextResponse.json({ ...summary, ...churn, payments, fixedTerms, dunning });
 }

@@ -279,6 +279,11 @@ model Invoice {
   finalSettlement  Boolean   @default(false)
   /// Handed to debt collection (inkasso) - set on every unpaid invoice of the customer when it's terminated.
   debtCollectionAt DateTime?
+  /// Betalingspåmindelser (lib/dunning.ts): how far the invoice has come - 1 a personal reminder, 2 and 3 Dinero's
+  /// reminders, 4 the last personal reminder, 5 handed to an admin (close and send to debt collection) - and when.
+  dunningStep  Int       @default(0)
+  dunningAt    DateTime?
+  dunningError String?
 
   @@unique([dealId, termNumber, quarterIndex, addOnKey])
 }
@@ -734,6 +739,8 @@ model Deal {
   /// Why the customer stopped, when reported with "Meld kunden stoppet" (Konkurs, Lukket/ophørt, Andet) - churnedAt is
   /// the day it stopped. Cleared when the customer is reactivated.
   stopReason       String?
+  /// Betalingspåmindelser paused for this customer (e.g. a payment plan agreed) - nothing is sent while set.
+  dunningPaused Boolean @default(false)
 }
 
 /// How many "mandetimer" (man-hours) the team has spent on a customer, one

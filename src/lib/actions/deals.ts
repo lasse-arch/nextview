@@ -922,6 +922,18 @@ export async function previewFinalSettlement(dealId: string, day: string): Promi
   };
 }
 
+/** Betalingspåmindelser paused (or resumed) for a customer - e.g. a payment plan agreed. The deal's seller or an admin. */
+export async function setDunningPaused(dealId: string, paused: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const deal = await prisma.deal.findUnique({ where: { id: String(dealId) }, select: { id: true, ownerId: true } });
+  if (!deal) return { ok: false, error: "Dealen findes ikke." };
+  if (user.role !== "ADMIN" && user.id !== deal.ownerId) return { ok: false, error: "Kun dealens sælger eller en admin." };
+  await prisma.deal.update({ where: { id: deal.id }, data: { dunningPaused: Boolean(paused) } });
+  await prisma.note.create({ data: { dealId: deal.id, authorId: user.id, kind: "MANUAL", body: paused ? `Betalingspåmindelser sat på pause af ${user.name}.` : `Betalingspåmindelser genoptaget af ${user.name}.` } });
+  revalidatePath(`/arpo/deals/${deal.id}`);
+  return { ok: true };
+}
+
 export async function reactivateDeal(dealId: string): Promise<{ error: string } | void> {
   const user = await requireUser();
   // Clear any past termination too - otherwise a deal auto-churned by an
