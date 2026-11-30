@@ -15,6 +15,7 @@ import { CONTRACT_SIGNER } from "@/lib/contract-template-data";
 import { workspaceReady } from "@/lib/google-workspace";
 import { isIntegrationEnabled } from "@/lib/integration-settings";
 import { ActivateAccessForm } from "./activate-access-form";
+import { EmploymentContractSend } from "./employment-contract-send";
 import { PRIVACY_TASK_LABEL } from "@/lib/privacy-notice";
 
 const CATEGORY_NAMES: Record<string, string> = { FILMING: "Filmning", TOUR_EDITING: "Tour-opbygning", REFILMING: "Genoptagelse", CORRECTIONS: "Rettelser", WEBSITE: "Hjemmeside" };
@@ -334,17 +335,10 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             const problem = contractProblem(e, e.pay[0]);
             if (problem) return <p className="text-sm text-amber-800">{problem}</p>;
             return (
-              <form action={sendEmploymentContract.bind(null, e.id)} className="flex flex-wrap items-end gap-3">
-                <label className="min-w-[220px] flex-1">
-                  <span className={label}>Sygemelding til</span>
-                  <input name="sickTo" defaultValue={CONTRACT_SIGNER.name} maxLength={80} className={input} />
-                </label>
-                <a href={`/api/hr/kontrakt?medarbejder=${e.id}`} target="_blank" rel="noopener" className={btnLight}>
-                  Se kontrakten (PDF)
-                </a>
-                <button className={btn}>{e.contractSentAt ? "Send igen" : "Send til underskrift"}</button>
-                {(e.pay[0]?.model === "MONTHLY_COMMISSION" || e.pay[0]?.model === "COMMISSION_ONLY") && <p className="w-full text-xs text-amber-800">Kontrakten henviser til en vedlagt provisionsaftale - send den med.</p>}
-              </form>
+              <div>
+                <EmploymentContractSend employeeId={e.id} defaultSickTo={CONTRACT_SIGNER.name} sent={Boolean(e.contractSentAt)} send={sendEmploymentContract.bind(null, e.id)} />
+                {(e.pay[0]?.model === "MONTHLY_COMMISSION" || e.pay[0]?.model === "COMMISSION_ONLY") && <p className="mt-2 w-full text-xs text-amber-800">Kontrakten henviser til en vedlagt provisionsaftale - send den med.</p>}
+              </div>
             );
           })()}
         <details className="mt-3 text-sm" open={!e.documents.length && (e.kind !== "SALARIED" || Boolean(e.contractSignedAt))}>

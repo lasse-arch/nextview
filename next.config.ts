@@ -95,6 +95,11 @@ const nextConfig: NextConfig = {
         headers: [{ key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" }],
       })),
       {
+        // "Se og godkend kontrakten" (HR) shows the employment contract in a window on Arpo's own page.
+        source: "/api/hr/kontrakt",
+        headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
+      },
+      {
         // The tour editor previews the tour in an iframe on its own page.
         source: "/arpo/tour-lab/:slug",
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
