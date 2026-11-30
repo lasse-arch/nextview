@@ -575,7 +575,8 @@ function TourExperience({
     }
     tracking.slug = savedTour.slug;
     // The customer's review isn't a visit - nor the team looking at a tour inside Arpo (a seller's "Se touren", the prototype).
-    tracking.off = Boolean(review) || location.pathname.startsWith("/arpo/");
+    // Nor the showroom window screen (/skaerm shows it with ?skaerm) - passers-by aren't the customer's visitors.
+    tracking.off = Boolean(review) || location.pathname.startsWith("/arpo/") || new URLSearchParams(location.search).has("skaerm");
     tracking.demo = demo?.token ?? ""; // a showcase to a new customer is counted on its own (flushEvents)
     // In a frame: on Arpo's own pages (a preview) - or on a site showing the tour ("Her er touren vist").
     const from = (() => {
