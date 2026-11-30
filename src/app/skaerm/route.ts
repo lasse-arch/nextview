@@ -120,6 +120,7 @@ export async function GET(req: Request) {
   .qr svg{width:16vh;height:16vh;display:block;flex:none}
   .qr b{display:block;font-size:2.8vh;line-height:1.15;font-weight:800}
   .qr span{display:block;font-size:2.1vh;color:#475569;margin-top:.8vh}
+  .qr .short{display:none}
   /* Slides between the tours: animated - pictures from the tours slowly zooming, words sliding in. */
   #slide{position:absolute;inset:0;overflow:hidden;background:#0b1220;opacity:0;transition:opacity 1s;pointer-events:none;z-index:5}
   #slide.on{opacity:1}
@@ -143,15 +144,29 @@ export async function GET(req: Request) {
   @keyframes up{from{opacity:0;transform:translateY(4vh)}to{opacity:1;transform:none}}
   @keyframes pop{from{opacity:0;transform:translateY(6vh) scale(.96)}to{opacity:1;transform:none}}
   @media (orientation:portrait){
-    #stage{right:0;bottom:42vh}
-    #panel{top:58vh;width:100%;padding:2.6vh 5vw;gap:1.8vh}
-    .logo{height:3.4vh}
-    .h1{font-size:4.4vh}.h2{font-size:2.5vh}
-    .feat{padding:1.6vh 3vw}.feat .t{font-size:2.8vh}.feat .d{font-size:2vh}
+    /* Standing (the showroom window): the tour on top, our words and the QR always at the bottom - slides cover only the tour. */
+    #stage{right:0;bottom:40vh}
+    .live{top:6.2vh;left:2vw;font-size:1.7vh}
+    #panel{top:60vh;width:100%;padding:2.4vh 5vw 2.6vh;gap:1.6vh;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr);align-items:start}
+    .logo{grid-column:1/3;height:3vh}
+    #msg{grid-column:1/3}
+    .kicker{font-size:1.5vh;margin-bottom:.5vh}
+    .h1{font-size:3.3vh}.h2{font-size:2.1vh;margin-top:.5vh}
+    .feat{grid-column:1;grid-row:3;align-self:stretch;overflow:hidden;padding:1.6vh 3vw;display:flex;flex-direction:column;justify-content:center}
+    .feat .k{font-size:1.4vh}.feat .t{font-size:2.6vh}.feat .d{font-size:1.8vh}
     .grow{display:none}
-    .qr{margin-top:auto;padding:1.6vh}
-    .qr svg{width:12vh;height:12vh}.qr b{font-size:2.6vh}.qr span{font-size:2vh}
-    #slide .big{font-size:7.5vh}#slide .small{font-size:4vh;max-width:84vw}
+    .qr{grid-column:2;grid-row:3;align-self:start;flex-direction:column;justify-content:flex-start;text-align:center;gap:.8vh;padding:1.4vh 1.6vw;max-width:26vw}
+    .qr svg{width:11vh;height:11vh}.qr b{font-size:1.8vh}.qr .long{display:none}.qr .short{display:block}.qr span{display:none}
+    #slide{bottom:40vh}
+    #slide .txt{left:6vw;right:6vw;max-width:none}
+    #slide .big{font-size:6.4vh}#slide .small{font-size:3.4vh}
+    #slide .site{display:none}
+    #slide .logo2{height:4vh;right:6vw;bottom:3vh}
+    #slide .mont{padding:4vh 5vw}
+    #slide .mont h2{font-size:4.6vh}#slide .mont p{font-size:2.2vh}
+    #slide .cards{flex-wrap:wrap;gap:1.6vh 3vw;margin-top:2.6vh}
+    #slide .card{flex:1 1 44%}
+    #slide .card .cap b{font-size:2.1vh}#slide .card .cap img{height:3.4vh}
   }
 </style></head>
 <body>
@@ -161,7 +176,7 @@ export async function GET(req: Request) {
   <div class="fade" id="msg"><div class="kicker" id="kicker">Virtuelle 360°-tours</div><div class="h1" id="h1"></div><div class="h2" id="h2"></div></div>
   <div class="feat" id="feat"><div class="k">Det kan touren</div><div class="t" id="fT"></div><div class="d" id="fD"></div><div class="dots" id="fDots"></div></div>
   <div class="grow"></div>
-  <div class="qr">${qr}<div><b>Scan og få en tour til jeres sted</b><span>nextview360.dk</span></div></div>
+  <div class="qr">${qr}<div><b class="long">Scan og få en tour til jeres sted</b><b class="short">Scan og få en tour</b><span>nextview360.dk</span></div></div>
 </div>
 <div id="slide"></div>
 <script>
