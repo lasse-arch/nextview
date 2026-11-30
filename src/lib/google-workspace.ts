@@ -141,7 +141,7 @@ async function managed(email: string): Promise<GUser | null> {
   if (u.status === 404) return null;
   // 403: Google won't even let Arpo's role look at the account - it is an admin in Google, or outside the units the
   // role "Arpo brugeradmin" is given for.
-  if (u.status === 403) throw new Error(`Google lader ikke Arpo se ${email} - den er administrator i Google, eller ligger uden for de organisationsenheder, rollen Arpo brugeradmin gælder for. Styr den i Google Admin, eller flyt den ind under rollen.`);
+  if (u.status === 403) throw new Error(`Google lader ikke Arpo se ${email}. Oftest har Arpos servicekonto ikke rollen Arpo brugeradmin (med Læs, Opret og Opdater under Brugere) i Google Admin - ellers er kontoen administrator i Google eller ligger uden for rollens organisationsenheder.`);
   if (!u.data || u.status !== 200) throw new Error(`Google: kunne ikke slå ${email} op (${u.status}).`);
   const unit = workspaceUnit();
   if (u.data.isAdmin || u.data.isDelegatedAdmin) throw new Error(`${email} er administrator i Google - den styres ikke fra Arpo.`);
