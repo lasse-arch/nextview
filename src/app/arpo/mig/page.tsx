@@ -84,6 +84,9 @@ export default async function MigPage({ searchParams }: { searchParams: Promise<
         </div>
       )}
       <Warnings list={warnings} />
+      <p className="text-sm text-slate-500">
+        <a href="/arpo/mig/privatliv" className="font-medium text-[#0071e3] hover:underline">Sådan behandler vi dine personoplysninger</a>
+      </p>
       {week && <WeekForm employee={e} monday={monday} rows={week.rows} week={week.week} approverName={week.approverName} basePath="/arpo/mig" canEdit={!week.week?.approvedAt} canApprove={false} />}
       {payNow && (
         <Card title="Timer og udbetaling" sub="Et skøn ud fra dine registrerede timer og din løn - før skat. Lønsystemet regner den endelige løn.">

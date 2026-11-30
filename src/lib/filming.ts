@@ -31,10 +31,10 @@ export function joinNames(names: string[]): string {
 }
 
 /**
- * The new filming texts wait for Lasse's approval: the crew's phone numbers in the customer's invitation, and the
- * mail to each filmer (lib/filming-crew-mail.ts). Until then the invitation names the crew only and no mail is sent.
+ * The filming texts (approved by Lasse 30 Nov 2026): the crew's phone numbers in the customer's invitation, and the
+ * mail to each filmer (lib/filming-crew-mail.ts).
  */
-export const FILMING_TEXTS_APPROVED = false;
+export const FILMING_TEXTS_APPROVED = true;
 
 export function buildFilmingDescription(input: {
   start: Date;
