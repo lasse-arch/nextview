@@ -6,7 +6,6 @@ import { randomBytes } from "node:crypto";
 import type { AbsenceKind, EmploymentKind, PayModel, Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { WORKSPACE_DOMAIN, createWorkspaceUser, onOurDomain, workspaceReady } from "@/lib/google-workspace";
-import { WORKSPACE_MAIL_APPROVED, sendWorkspaceMail } from "@/lib/workspace-mail";
 import { copyToDrive, pdfFrom, saveContract } from "@/lib/hr-documents";
 import { hashPassword } from "@/lib/password";
 import { TEAM_ROLES } from "@/lib/team-roles";
@@ -289,42 +288,44 @@ export async function copyDocumentToDrive(documentId: string) {
  * Adgang til Arpo: once the contract is signed and they have a work account (Google, e.g. @nextview360.dk), the person's
  * login becomes that address and is opened. Their own address stays on the card.
  */
-export async function activateAccess(employeeId: string, f: FormData) {
-  const admin = await requireHrAdmin();
-  const e = await prisma.employee.findUnique({ where: { id: String(employeeId) }, include: { user: { select: { id: true, email: true, name: true, lastName: true } } } });
-  if (!e) throw new Error("Medarbejderen findes ikke.");
-  const email = str(f, "workEmail", 200).toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Skriv arbejds-e-mailen (Google-kontoen).");
-  const other = await prisma.user.findUnique({ where: { email }, select: { id: true } });
-  if (other && other.id !== e.userId) throw new Error("Den e-mail bruges allerede af en anden bruger.");
-  const privateEmail = e.privateEmail ?? (e.user.email !== email ? e.user.email : null);
+/**
+ * "Giv adgang til Arpo": the work e-mail on the user, and - ticked - the Google account made too (admins only). Its
+ * temporary password comes back here to be shown once on the admin's screen and passed on - never mailed, saved or
+ * logged. Google makes them choose their own the first time they log in.
+ */
+export async function activateAccess(employeeId: string, f: FormData): Promise<{ ok: true; message: string; google?: { email: string; password: string } } | { ok: false; error: string }> {
+  try {
+    const admin = await requireHrAdmin();
+    const e = await prisma.employee.findUnique({ where: { id: String(employeeId) }, include: { user: { select: { id: true, email: true, name: true, lastName: true } } } });
+    if (!e) return { ok: false, error: "Medarbejderen findes ikke." };
+    const email = str(f, "workEmail", 200).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Skriv arbejds-e-mailen (Google-kontoen)." };
+    const other = await prisma.user.findUnique({ where: { email }, select: { id: true } });
+    if (other && other.id !== e.userId) return { ok: false, error: "Den e-mail bruges allerede af en anden bruger." };
+    const privateEmail = e.privateEmail ?? (e.user.email !== email ? e.user.email : null);
 
-  // "Opret Google-kontoen også": made before anything changes in Arpo, so a no from Google leaves the card as it was.
-  let password: string | null = null;
-  if (f.get("createGoogle") === "on") {
-    if (!WORKSPACE_MAIL_APPROVED) throw new Error("Mailen med login er ikke godkendt endnu - opret kontoen i Google Admin indtil da.");
-    if (!workspaceReady()) throw new Error("Google Workspace er ikke sat op i Arpo endnu (se docs/google-workspace.md).");
-    if (!onOurDomain(email)) throw new Error(`Arbejds-mailen skal ende på @${WORKSPACE_DOMAIN}.`);
-    if (!privateEmail || onOurDomain(privateEmail)) throw new Error("Medarbejderen mangler en privat e-mail at sende login til - skriv den på kortet først.");
-    ({ password } = await createWorkspaceUser({ email, givenName: e.user.name, familyName: e.user.lastName ?? "" }));
-  }
-
-  await prisma.$transaction([
-    prisma.user.update({ where: { id: e.userId }, data: { email, disabledAt: null, sessionVersion: { increment: 1 } } }),
-    prisma.employee.update({ where: { id: e.id }, data: { privateEmail } }),
-    prisma.hrTask.updateMany({ where: { employeeId: e.id, phase: "start", label: { startsWith: "Google-konto" }, doneAt: null }, data: { doneAt: new Date(), doneById: admin.id } }),
-  ]);
-  if (password && privateEmail) {
-    try {
-      await sendWorkspaceMail("new", privateEmail, e.user.name, email, password);
-    } catch (err) {
-      // The password is never shown or kept - a new one is made in Google Admin.
-      console.error("[hr] login-mail fejlede", err instanceof Error ? err.message : err);
-      back(`/arpo/hr/${e.id}`, `Google-kontoen ${email} er oprettet, men mailen med login kunne ikke sendes - nulstil adgangskoden under Brugere`);
+    // "Opret Google-kontoen også": made before anything changes in Arpo, so a no from Google leaves the card as it was.
+    let password: string | null = null;
+    if (f.get("createGoogle") === "on") {
+      if (admin.role !== "ADMIN") return { ok: false, error: "Kun en administrator kan oprette Google-konti." };
+      if (!workspaceReady()) return { ok: false, error: "Google Workspace er ikke sat op i Arpo endnu (se docs/google-workspace.md)." };
+      if (!onOurDomain(email)) return { ok: false, error: `Arbejds-mailen skal ende på @${WORKSPACE_DOMAIN}.` };
+      ({ password } = await createWorkspaceUser({ email, givenName: e.user.name, familyName: e.user.lastName ?? "" }));
+      console.info(`[hr] ${admin.email} oprettede Google-kontoen ${email}`);
     }
-    back(`/arpo/hr/${e.id}`, `Google-kontoen ${email} er oprettet, og login er sendt til ${privateEmail}`);
+
+    await prisma.$transaction([
+      prisma.user.update({ where: { id: e.userId }, data: { email, disabledAt: null, sessionVersion: { increment: 1 } } }),
+      prisma.employee.update({ where: { id: e.id }, data: { privateEmail } }),
+      prisma.hrTask.updateMany({ where: { employeeId: e.id, phase: "start", label: { startsWith: "Google-konto" }, doneAt: null }, data: { doneAt: new Date(), doneById: admin.id } }),
+    ]);
+    revalidatePath(`/arpo/hr/${e.id}`);
+    return password
+      ? { ok: true, message: `Google-kontoen ${email} er oprettet, og adgangen til Arpo er åben.`, google: { email, password } }
+      : { ok: true, message: `Adgangen er åben - ${email} kan logge ind med Google.` };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Adgangen kunne ikke gives." };
   }
-  back(`/arpo/hr/${e.id}`, `Adgangen er åben - ${email} kan logge ind med Google`);
 }
 
 export async function updateEmployee(employeeId: string, f: FormData) {

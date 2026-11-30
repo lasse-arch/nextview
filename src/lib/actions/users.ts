@@ -10,7 +10,6 @@ import type { CommissionFrequency, Role } from "@prisma/client";
 import { randomBytes } from "node:crypto";
 import { TEAM_ROLES } from "@/lib/team-roles";
 import { onOurDomain, resetWorkspacePassword, setWorkspaceSuspended, signOutWorkspaceUser, workspaceReady, workspaceState } from "@/lib/google-workspace";
-import { WORKSPACE_MAIL_APPROVED, sendWorkspaceMail } from "@/lib/workspace-mail";
 
 /** The roles from the form, checked - never trust the posted value. */
 function rolesFrom(formData: FormData): { role: Role; extraRoles: Role[] } {
@@ -121,33 +120,23 @@ export async function setUserActive(userId: string, active: boolean) {
 }
 
 /** The person's own e-mail (from HR) - where a new Google password may go. Never the work mailbox they can't open. */
-async function ownEmailOf(userId: string): Promise<string | null> {
-  const e = await prisma.employee.findUnique({ where: { userId }, select: { privateEmail: true } });
-  return e?.privateEmail && !onOurDomain(e.privateEmail) ? e.privateEmail : null;
-}
-
-/** "Nulstil adgangskode": a new first password for the Google account, mailed to the person's own e-mail. */
-export async function resetGooglePassword(userId: string) {
-  const me = await requireAdmin();
-  if (userId === me.id) throw new Error("Din egen adgangskode skifter du i Google.");
-  if (!WORKSPACE_MAIL_APPROVED) throw new Error("Mailen med den nye adgangskode er ikke godkendt endnu.");
-  if (!workspaceReady()) throw new Error("Google Workspace er ikke sat op i Arpo endnu.");
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
-  if (!u) throw new Error("Brugeren findes ikke.");
-  const to = await ownEmailOf(userId);
-  if (!to) throw new Error("Der er ingen privat e-mail at sende den nye adgangskode til - skriv den på medarbejderens kort i HR.");
-  const { password } = await resetWorkspacePassword(u.email);
-  let msg = `Ny adgangskode til ${u.email} er sendt til ${to} - de vælger deres egen ved næste login`;
+/**
+ * "Nulstil adgangskode" (admins only): a new temporary password for the Google account, shown once on the admin's
+ * screen to pass on - never mailed, saved or logged. Google makes them choose their own the next time they log in.
+ */
+export async function resetGooglePassword(userId: string): Promise<{ ok: true; email: string; password: string } | { ok: false; error: string }> {
   try {
-    await sendWorkspaceMail("reset", to, u.name, u.email, password);
+    const me = await requireAdmin();
+    if (userId === me.id) return { ok: false, error: "Din egen adgangskode skifter du i Google." };
+    if (!workspaceReady()) return { ok: false, error: "Google Workspace er ikke sat op i Arpo endnu." };
+    const u = await prisma.user.findUnique({ where: { id: String(userId) }, select: { email: true } });
+    if (!u) return { ok: false, error: "Brugeren findes ikke." };
+    const { password } = await resetWorkspacePassword(u.email);
+    console.info(`[users] ${me.email} nulstillede Google-adgangskoden for ${u.email}`);
+    return { ok: true, email: u.email, password };
   } catch (err) {
-    // The password is never shown or kept - press again when mail works.
-    console.error("[users] mail med ny adgangskode fejlede", err instanceof Error ? err.message : err);
-    msg = `Adgangskoden er nulstillet, men mailen kunne ikke sendes - prøv igen`;
+    return { ok: false, error: err instanceof Error ? err.message : "Adgangskoden kunne ikke nulstilles." };
   }
-  console.info(`[users] ${me.email} nulstillede Google-adgangskoden for ${u.email}`);
-  revalidatePath("/arpo/users");
-  redirect(`/arpo/users?saved=${encodeURIComponent(msg)}`);
 }
 
 /** Signs the person out of Google everywhere and ends their Arpo sessions (a lost phone or laptop). */

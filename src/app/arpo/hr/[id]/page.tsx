@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getTeamUser } from "@/lib/auth";
 import { isHrAdmin, maySeePay, reachOf } from "@/lib/hr-access";
-import { activateAccess, addContractTerm, addHrTask, addPayTerms, copyDocumentToDrive, deleteContractTerm, endContractTerm, giveNotice, sendEmploymentContract, uploadSignedContract, reopenWeek, toggleHrTask, updateEmployee, withdrawNotice } from "@/lib/actions/hr";
+import { addContractTerm, addHrTask, addPayTerms, copyDocumentToDrive, deleteContractTerm, endContractTerm, giveNotice, sendEmploymentContract, uploadSignedContract, reopenWeek, toggleHrTask, updateEmployee, withdrawNotice } from "@/lib/actions/hr";
 import { KIND_NAMES, addDays, hoursText, isYmd, mondayOf, noticeEnd, registersTime, sickDays12Months, todayDk } from "@/lib/hr";
 import { holidayBalance, loadWeek, spansOf, tripsOfYear, warningsFor } from "@/lib/hr-data";
 import { TEAM_ROLE_NAMES, rolesOf } from "@/lib/team-roles";
@@ -14,7 +14,7 @@ import { contractProblem } from "@/lib/employment-contract";
 import { CONTRACT_SIGNER } from "@/lib/contract-template-data";
 import { workspaceReady } from "@/lib/google-workspace";
 import { isIntegrationEnabled } from "@/lib/integration-settings";
-import { WORKSPACE_MAIL_APPROVED } from "@/lib/workspace-mail";
+import { ActivateAccessForm } from "./activate-access-form";
 
 const CATEGORY_NAMES: Record<string, string> = { FILMING: "Filmning", TOUR_EDITING: "Tour-opbygning", REFILMING: "Genoptagelse", CORRECTIONS: "Rettelser", WEBSITE: "Hjemmeside" };
 
@@ -27,7 +27,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
   if (!user) redirect("/api/auth/session-ended?next=/arpo/hr");
   if (!isHrAdmin(user)) redirect("/arpo/mig");
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const googleReady = workspaceReady() && WORKSPACE_MAIL_APPROVED;
+  const googleReady = workspaceReady();
   const driveOn = await isIntegrationEnabled("GOOGLE_DRIVE");
   const e = await prisma.employee.findUnique({
     where: { id },
@@ -87,23 +87,11 @@ export default async function EmployeePage({ params, searchParams }: { params: P
               ))}
             </ol>
             {e.user.disabledAt && (
-              <form action={activateAccess.bind(null, e.id)} className="mt-4 flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4">
-                <label className="min-w-[260px] flex-1">
-                  <span className={label}>Arbejds-mail (Google-kontoen)</span>
-                  <input name="workEmail" type="email" placeholder="fornavn@nextview360.dk" className={input} />
-                </label>
-                <button className={btn}>Giv adgang til Arpo</button>
-                {googleReady && (
-                  <label className="flex w-full items-center gap-2 text-sm text-slate-700">
-                    <input type="checkbox" name="createGoogle" defaultChecked />
-                    Opret Google-kontoen også, og send login til {e.privateEmail ?? e.user.email}
-                  </label>
-                )}
-                <p className="w-full text-xs text-slate-500">
-                  {(e.kind === "SALARIED" || e.kind === "HOURLY") && !e.contractSignedAt ? "Normalt først når kontrakten er underskrevet. " : ""}
-                  {googleReady ? "Uden fluebenet skal Google-kontoen findes i forvejen. " : "Opret Google-kontoen først. "}De logger ind med Google på den adresse. Deres egen e-mail ({e.privateEmail ?? e.user.email}) bliver stående på kortet.
-                </p>
-              </form>
+              <ActivateAccessForm
+                employeeId={e.id}
+                googleReady={googleReady && user.role === "ADMIN"}
+                hint={`${(e.kind === "SALARIED" || e.kind === "HOURLY") && !e.contractSignedAt ? "Normalt først når kontrakten er underskrevet. " : ""}${googleReady ? "Uden fluebenet skal Google-kontoen findes i forvejen. " : "Opret Google-kontoen først. "}De logger ind med Google på den adresse. Deres egen e-mail (${e.privateEmail ?? e.user.email}) bliver stående på kortet.`}
+              />
             )}
           </Card>
         );

@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { createUser, endUserSessions, resetGooglePassword, setUserActive, signOutGoogle, updateUser } from "@/lib/actions/users";
+import { createUser, endUserSessions, setUserActive, signOutGoogle, updateUser } from "@/lib/actions/users";
+import { ResetGooglePasswordButton } from "./reset-google-password-button";
 import { onOurDomain, workspaceReady, workspaceState } from "@/lib/google-workspace";
-import { WORKSPACE_MAIL_APPROVED } from "@/lib/workspace-mail";
 import { commissionFrequencyLabels } from "@/lib/labels";
 import { AvatarUploader } from "../avatar-uploader";
 import { RequireGoogleLoginToggle } from "./require-google-login-toggle";
@@ -218,13 +218,7 @@ export default async function UsersPage() {
                     return (
                       <>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${g.state === "active" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{g.state === "active" ? "Google-konto åben" : "Google-konto lukket"}</span>
-                        {g.state === "active" && WORKSPACE_MAIL_APPROVED && (
-                          <form action={resetGooglePassword.bind(null, u.id)}>
-                            <button type="submit" className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                              Nulstil adgangskode
-                            </button>
-                          </form>
-                        )}
+                        {g.state === "active" && u.id !== currentUser.id && <ResetGooglePasswordButton userId={u.id} email={u.email} />}
                         {g.state === "active" && (
                           <form action={signOutGoogle.bind(null, u.id)}>
                             <button type="submit" className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
@@ -249,7 +243,7 @@ export default async function UsersPage() {
 
       <p className="text-xs text-slate-500">
         {google
-          ? `Google-konti styres herfra: Deaktivér lukker også Google-kontoen, Genaktivér åbner den igen${WORKSPACE_MAIL_APPROVED ? ", og en ny adgangskode sendes til personens egen e-mail" : ""}. Administratorer i Google styres ikke fra Arpo.`
+          ? `Google-konti styres herfra: Deaktivér lukker også Google-kontoen, Genaktivér åbner den igen, og "Nulstil adgangskode" viser en midlertidig kode, som de skal skifte ved første login. Administratorer i Google styres ikke fra Arpo.`
           : "Google Workspace er ikke koblet til Arpo endnu - så oprettes, lukkes og nulstilles Google-konti stadig i Google Admin (se docs/google-workspace.md)."}
       </p>
 

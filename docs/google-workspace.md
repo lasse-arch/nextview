@@ -2,8 +2,8 @@
 
 Når det her er sat op, styres medarbejdernes @nextview360.dk-konti helt fra Arpo:
 
-- **HR → medarbejderen → Giv adgang til Arpo**: opretter Google-kontoen og sender login til medarbejderens private e-mail.
-- **Brugere**: Nulstil adgangskode (sendes til den private e-mail), Log ud af Google (mistet telefon), og Deaktivér / Genaktivér
+- **HR → medarbejderen → Giv adgang til Arpo** (admin): opretter Google-kontoen og viser den midlertidige adgangskode på skærmen én gang, så den kan gives videre (fx på sms). Den sendes ikke på mail og gemmes ikke. Google kræver, at de vælger deres egen ved første login.
+- **Brugere**: Nulstil adgangskode (kun admin - vises på skærmen én gang, skal skiftes ved næste login), Log ud af Google (mistet telefon), og Deaktivér / Genaktivér
   lukker og åbner Google-kontoen sammen med Arpo.
 - Dagen efter sidste arbejdsdag lukker Arpo selv Google-kontoen. Mails og filer bliver liggende.
 
