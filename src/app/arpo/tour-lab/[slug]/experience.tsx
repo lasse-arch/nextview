@@ -953,6 +953,20 @@ function TourExperience({
   const sweepMoving = useRef(false);
   const guideAtRef = useRef<number | null>(null);
   const guideHeldRef = useRef(false);
+  // The showroom window screen (?skaerm) has no touch: "Vis mig rundt" must always be running. When it isn't (it
+  // ended, or never got going) for a few seconds, it starts again from the top - so a menu or cover never waits there.
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has("skaerm")) return;
+    let idle = 0;
+    const t = window.setInterval(() => {
+      idle = guideAtRef.current == null ? idle + 1 : 0;
+      if (idle >= 3) {
+        idle = 0;
+        startGuideRef.current("skaerm", null);
+      }
+    }, 2000);
+    return () => window.clearInterval(t);
+  }, []);
   const phaseRef = useRef(phase);
   const enteringRef = useRef(false);
   /*

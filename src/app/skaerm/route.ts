@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { getAppBaseUrl } from "@/lib/email-oauth";
 import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
+import { guideStops } from "@/app/arpo/tour-lab/tours/places";
 
 /*
  * "Showroom-skærmen": the page for the Samsung OM55B in the showroom window (its URL Launcher) - one address, no login.
@@ -57,6 +58,8 @@ export async function GET(req: Request) {
       // The model: the setup's own, else the first Matterport link in it (?m=…) - never a bare word that happens to be 11 letters.
       const modelId = c?.modelId && /^[a-zA-Z0-9]{11}$/.test(c.modelId) ? c.modelId : (JSON.stringify(c ?? {}).match(/[?&]m=([a-zA-Z0-9]{11})\b/)?.[1] ?? null);
       if (!modelId) return null;
+      // Only tours that can show themselves: "Vis mig rundt" with stops (the screen has no touch - a menu would just wait).
+      if (!c || !(guideStops(c, null).length || (c.guides ?? []).some((g) => guideStops(c, g.id).length))) return null;
       // Its own pictures (not logos or icons) for the slides - else Matterport's own picture of the model.
       const text = JSON.stringify(c ?? {});
       const own = [...text.matchAll(/"((?:\/tours\/|https:\/\/)[^"\s]+\.(?:jpe?g|webp|png))"/g)].map((m) => m[1]).filter((u) => !/logo|favicon|icon/i.test(u));
