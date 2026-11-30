@@ -100,7 +100,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
     e.flexHours
       ? P(
           `Arbejdstiden er ikke fast, men tilrettelægges efter behov. Medarbejderen er sikret betaling for mindst <b>${num((e.flexMinMinutes ?? 0) / 60)} timer om ${e.flexMinPer === "month" ? "måneden" : "ugen"}</b>${(e.flexMinMinutes ?? 0) === 0 ? " - der er altså ikke et garanteret antal timer" : ""}.`,
-          `Arbejdet kan ligge på alle ugens dage, også i weekender og på helligdage, mellem kl. 7 og kl. 22. Medarbejderen får besked om en arbejdsopgave senest 24 timer før, medmindre andet aftales i det enkelte tilfælde. Aflyser Nextview360 en aftalt arbejdsopgave mindre end 24 timer før, betales de planlagte timer.`,
+          `Arbejdet kan ligge på alle ugens dage, også i weekender og på helligdage, mellem kl. 7 og kl. 22. Medarbejderen får besked om en arbejdsopgave senest 24 timer før, medmindre andet aftales i det enkelte tilfælde. Aflyser Nextview360 en aftalt arbejdsopgave mindre end 12 timer før, betaler Nextview360 de planlagte timer.`,
           `Medarbejderen registrerer sin daglige arbejdstid i ${arpo()}, som arbejdstidsloven kræver.`
         ) + P(`Nextview360 sørger for, at den gennemsnitlige ugentlige arbejdstid ikke overstiger 48 timer, og at Medarbejderen får de hviletider og fridøgn, som loven kræver. Medarbejderen aftaler ferie og andet fravær med ${manager ? esc(manager) : "nærmeste leder"}.`)
       : "",
