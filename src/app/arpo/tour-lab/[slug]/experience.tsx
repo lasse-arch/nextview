@@ -581,7 +581,7 @@ function TourExperience({
     if (new URLSearchParams(location.search).has("skaerm") && !document.getElementById("skaerm-css")) {
       const st = document.createElement("style");
       st.id = "skaerm-css";
-      st.textContent = ".hv-menuknap,.ls,.gd-ctrl,.gd-mere,.fd-dock,.bm-knap,.hv-menu-slor,.gd-selv{display:none!important}";
+      st.textContent = ".hv-menuknap,.sp-menuknap,.ls,.gd-ctrl,.gd-mere,.fd-dock,.bm-knap,.hv-menu-slor,.gd-selv{display:none!important}";
       document.head.appendChild(st);
     }
     tracking.demo = demo?.token ?? ""; // a showcase to a new customer is counted on its own (flushEvents)

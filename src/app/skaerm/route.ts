@@ -104,6 +104,9 @@ export async function GET(req: Request) {
   #stage{position:absolute;left:0;top:0;bottom:0;right:34vw;background:#000;overflow:hidden}
   #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity 1.2s}
   #stage iframe.on{opacity:1}
+  #stage .pics{position:absolute;inset:0;overflow:hidden;background:#0b1220}
+  #stage .pics div{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.2s}
+  #stage .pics div.on{opacity:1;animation:kb 8s ease-out both}
   .live{position:absolute;left:1.6vw;top:2.4vh;display:flex;align-items:center;gap:.8vw;font-size:2.1vh;font-weight:600;background:rgba(11,18,32,.72);padding:1vh 1.4vw;border-radius:99px;pointer-events:none;z-index:3}
   .live i{width:1.3vh;height:1.3vh;border-radius:50%;background:#34c759;animation:p 2s infinite}
   @keyframes p{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
@@ -195,16 +198,32 @@ export async function GET(req: Request) {
   for(var i=0;i<D.features.length;i++){fDots.appendChild(document.createElement('i'))}
   function nextFeature(){var n=fi%D.features.length, x=D.features[n];feat.style.opacity=0;setTimeout(function(){fT.textContent=x[0];fD.textContent=x[1];var d=fDots.children;for(var j=0;j<d.length;j++){d[j].className=j===n?'on':''}feat.style.opacity=1},800);fi++}
   nextFeature(); setInterval(nextFeature,7000);
+  // A screen whose browser can't run the 3D tour (no WebGL, or it never gets ready): the tour's own pictures instead,
+  // turning slowly - never a "Gør touren klar" that just stays.
+  var no3d=(function(){try{var c=document.createElement('canvas');return !(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return true}})();
+  function pictures(tour){
+    var w=el('div','pics');var list=tour.images.length?tour.images:[];var k=0;
+    function next(){if(!w.parentNode)return;var d=bg(list[k%list.length]);d.className='on';w.appendChild(d);k++;while(w.children.length>2)w.removeChild(w.firstChild);setTimeout(next,7000)}
+    if(list.length)setTimeout(next,0);
+    return w;
+  }
+  function stuck(f){try{var d=f.contentDocument;return !d||!d.body||!!d.querySelector('.hv-vent,.hv-holder')||!d.querySelector('iframe')}catch(e){return true}}
   function showTour(){
     if(!D.tours.length){showSlide(true);return}
     var tour=D.tours[t%D.tours.length]; t++;
-    var old=stage.querySelector('iframe');
+    var old=stage.querySelector('iframe,.pics');
+    if(no3d){var p=pictures(tour);stage.appendChild(p);if(old&&old.parentNode)setTimeout(function(){old.parentNode&&old.parentNode.removeChild(old)},1200);}
+    else{
     var f=document.createElement('iframe');
     f.setAttribute('allow','xr-spatial-tracking; fullscreen; autoplay');
     f.src=src(tour);
     stage.appendChild(f);
     setTimeout(function(){f.className='on'},2500);
     setTimeout(function(){if(old&&old.parentNode)old.parentNode.removeChild(old)},4000);
+    // Still not ready after 30 seconds (the engine's own page only - Matterport's can't be looked into): pictures, and
+    // from then on always pictures on this screen.
+    if(D.engine)setTimeout(function(){if(f.parentNode&&stuck(f))setTimeout(function(){if(f.parentNode&&stuck(f)){no3d=true;var p=pictures(tour);stage.appendChild(p);setTimeout(function(){f.parentNode&&f.parentNode.removeChild(f)},1200)}},5000)},30000);
+    }
     slide.className='';
     live.style.display='flex'; liveText.textContent='Rigtig kundetour: '+tour.title;
     var sl=D.slides[m%D.slides.length]; m++;

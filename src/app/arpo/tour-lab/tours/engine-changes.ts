@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-11-30", kind: "rettelse", text: "Showroom-skærmen: guiden går selv videre, hvis et stop venter på et tryk, og Menu-knappen og \"Træk i billedet\"-tippet er skjult." },
   { date: "2026-11-30", kind: "rettelse", text: "Showroom-skærmen: \"Vis mig rundt\" kører hele tiden og starter forfra af sig selv, når den er færdig, så skærmen aldrig står og venter på et tryk i menuen." },
   { date: "2026-11-30", kind: "ny", text: "Showroom-skærmen: en tour vist på vores vinduesskærm (med ?skaerm) tæller ikke med i kundens besøgstal, og knapper man ikke kan trykke på gennem ruden (menu, sprog, pause, Næste) er skjult." },
   { date: "2026-11-26", kind: "ny", text: "Læs mere på stedkort og i Vis mig rundt: en lang tekst skrevet som én blok deles i luftige afsnit på to-tre sætninger, og det første står som indledning. Tekster med egne afsnit vises, som de er." },
