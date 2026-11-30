@@ -620,8 +620,8 @@ export async function saveCarDetails(employeeId: string, back_: string, f: FormD
 
 /**
  * The employment contract (the approved text, lib/employment-contract.ts) sent for signing through DocuSeal: to
- * Nextview360's two signers (Lasse and Victor) and the employee, all at once. Once all three have signed, the card and
- * the start checklist show it.
+ * the employee first, and once they've signed, Nextview360's two signers (Lasse and Victor) at the same time. Once all
+ * three have signed, the card and the start checklist show it.
  */
 export async function sendEmploymentContract(employeeId: string, f: FormData) {
   const admin = await requireHrAdmin();
@@ -645,9 +645,10 @@ export async function sendEmploymentContract(employeeId: string, f: FormData) {
     fileBuffer: pdf,
     documentName: `Ansættelseskontrakt - ${name}`,
     submitters: [
-      { role: "Company", name: signers[0].name, email: signers[0].email, externalId: "director" },
-      { role: "CoSigner", name: signers[1].name, email: signers[1].email, externalId: "cosigner" },
-      { role: "Employee", name, email: e.user.email, externalId: "employee" },
+      // The employee signs first; once they have, Lasse and Victor get it - at the same time.
+      { role: "Employee", name, email: e.user.email, externalId: "employee", order: 0 },
+      { role: "Company", name: signers[0].name, email: signers[0].email, externalId: "director", order: 1 },
+      { role: "CoSigner", name: signers[1].name, email: signers[1].email, externalId: "cosigner", order: 1 },
     ],
     metadata: { employeeId: e.id },
   });

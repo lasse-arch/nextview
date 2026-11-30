@@ -24,7 +24,8 @@ function headers(): Record<string, string> {
   return { "X-Auth-Token": apiKey(), "Content-Type": "application/json" };
 }
 
-export type DocuSealSubmitter = { role: string; name: string; email: string; externalId: string };
+/** `order`: signing in rounds - the lowest gets the mail first, the next round when they've all signed (same number = at once). */
+export type DocuSealSubmitter = { role: string; name: string; email: string; externalId: string; order?: number };
 
 export type DocuSealSubmission = {
   id: number;
@@ -57,11 +58,11 @@ export async function createAndSendSubmission(params: {
         name: s.name,
         email: s.email,
         external_id: s.externalId,
+        ...(s.order != null ? { order: s.order } : {}),
       })),
-      // "preserved" (the default) only emails the customer after the
-      // director has signed - "random" sends to both immediately so the
-      // customer isn't stuck waiting on someone here to sign first.
-      order: "random",
+      // Without rounds: "random" sends to everyone immediately, so the customer isn't stuck waiting on someone here to
+      // sign first. With rounds (a submitter's `order`), "preserved" sends one round at a time.
+      order: params.submitters.some((s) => s.order != null) ? "preserved" : "random",
       metadata: params.metadata,
     }),
   });
