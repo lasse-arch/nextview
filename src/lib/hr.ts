@@ -337,3 +337,9 @@ export function workTimeText(e: { weeklyMinutes: number; flexHours?: boolean; fl
   if (e.flexHours) return `Efter behov, alle ugens dage${e.flexMinMinutes ? ` - mindst ${hoursText(e.flexMinMinutes)} om ${e.flexMinPer === "month" ? "måneden" : "ugen"}` : ""}`;
   return `${hoursText(e.weeklyMinutes)} om ugen`;
 }
+
+/**
+ * Funktionær on a fixed salary and fixed hours: their agreed time counts as worked by itself - they only correct the
+ * days that differ (e.g. worked less). Nothing to "register", no week ever "missing".
+ */
+export const deviationOnly = (e: { kind: string; flexHours?: boolean }) => e.kind === "SALARIED" && !e.flexHours;

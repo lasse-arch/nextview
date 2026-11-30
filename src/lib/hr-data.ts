@@ -10,6 +10,7 @@ import {
   holidayYear,
   monthsBack,
   normMinutes,
+  deviationOnly,
   prefillMinutes,
   todayDk,
   weekOf,
@@ -87,6 +88,8 @@ export async function warningsFor(e: Employee, today: Ymd = todayDk()) {
 
 /** Weeks back from this one that the employee hasn't registered (only weeks they were employed and had working days). */
 export async function missingWeeks(e: Employee, today: Ymd = todayDk(), back = 8): Promise<Ymd[]> {
+  // Fixed salary and hours: the agreed time counts by itself - never a week "missing".
+  if (deviationOnly(e)) return [];
   const t = termsOf(e);
   const weeks = await prisma.workWeek.findMany({ where: { employeeId: e.id, submittedAt: { not: null } }, select: { weekStart: true } });
   const done = new Set(weeks.map((w) => ymd(w.weekStart)));

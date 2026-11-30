@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Absence, Employee, Trip } from "@prisma/client";
 import { approveWeek, cancelAbsence, cancelTrip, decideAbsence, decideTrip, requestAbsence, saveWeek } from "@/lib/actions/hr";
-import { ABSENCE_NAMES, ABSENCE_STATUS_NAMES, addDays, hoursText, workTimeText, weekNumber, type Warning, type Ymd } from "@/lib/hr";
+import { ABSENCE_NAMES, ABSENCE_STATUS_NAMES, addDays, deviationOnly, hoursText, workTimeText, weekNumber, type Warning, type Ymd } from "@/lib/hr";
 import type { WeekRow, holidayBalance } from "@/lib/hr-data";
 
 /* HR's shared pieces - server components; the actions behind them check who is asking themselves. */
@@ -71,14 +71,18 @@ export function WeekForm({
   const norm = rows.reduce((n, r) => n + r.norm, 0);
   // "Efter behov": no agreed time - only the days they worked are filled in.
   const flex = Boolean(employee.flexHours);
+  // Fixed salary and hours: the agreed time counts by itself - only the days that differ are corrected.
+  const devOnly = deviationOnly(employee);
   const begun = rows.some((r) => !r.future);
   const status = week?.approvedAt
     ? `Godkendt${approverName ? ` af ${approverName}` : ""} ${fmtDate(week.approvedAt)}`
     : week?.submittedAt
       ? `Registreret ${fmtDate(week.submittedAt)} - venter på godkendelse`
-      : begun
-        ? "Ikke registreret endnu"
-        : "Ugen er ikke begyndt";
+      : devOnly
+        ? "Normtiden tæller automatisk"
+        : begun
+          ? "Ikke registreret endnu"
+          : "Ugen er ikke begyndt";
   return (
     <Card
       title={`Uge ${weekNumber(monday)}`}
@@ -140,11 +144,20 @@ export function WeekForm({
           </tfoot>
         </table>
         <p className="mt-3 text-xs text-slate-500">
-          {flex
+          {devOnly
+            ? "Du behøver ikke registrere din tid - din normtid tæller automatisk. Har du en dag arbejdet mindre (eller mere) end normalt, så ret dagen her og tryk Gem. Det er den samlede tid pr. dag, der tæller. Fx 6 eller 6:30."
+            : flex
             ? "Skriv de timer, du har arbejdet, på de dage du har arbejdet, og registrér ugen. Det er den samlede tid pr. dag, der tæller - ikke klokkeslæt. Fx 4,5 eller 4:30."
             : "Dagene er udfyldt med den aftalte tid. Ret de dage, hvor du har arbejdet mere eller mindre, og registrér ugen. Det er den samlede tid pr. dag, der tæller - ikke klokkeslæt. Fx 7,4 eller 7:24."}
         </p>
-        {canEdit && (
+        {canEdit && devOnly && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button name="submit" value="0" className={btn}>
+              Gem rettelser
+            </button>
+          </div>
+        )}
+        {canEdit && !devOnly && (
           <div className="mt-4 flex flex-wrap gap-2">
             <button name="submit" value="1" className={btn} disabled={!begun}>
               {week?.submittedAt ? "Registrér ugen igen" : "Registrér ugen"}

@@ -1,6 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import { ABSENCE_NAMES, KIND_NAMES, PAY_NAMES, absenceDays, addDays, guaranteeForMonth, normMinutes, registersTime, todayDk, type Ymd } from "@/lib/hr";
+import { ABSENCE_NAMES, KIND_NAMES, PAY_NAMES, absenceDays, addDays, deviationOnly, guaranteeForMonth, normMinutes, prefillMinutes, registersTime, todayDk, type Ymd } from "@/lib/hr";
 import { spansOf, termsOf, tripsOfYear } from "@/lib/hr-data";
 
 /*
@@ -80,6 +80,11 @@ export async function payrollMonth(ym: string, only?: { employeeId: string }): P
     const t = termsOf(e);
     const p = e.pay[0];
     const time = registersTime(e.kind);
+    // Fixed salary and hours: an unregistered day counts as its agreed time (less approved absence) - not as missing.
+    const devOnly = deviationOnly(e);
+    const spans = spansOf(e.absences);
+    const minutesOn = new Map(e.days.map((d) => [ymd(d.date), d.minutes]));
+    let devMinutes = 0;
     let norm = 0;
     let missing = 0;
     const saved = new Set(e.days.map((d) => ymd(d.date)));
@@ -90,7 +95,9 @@ export async function payrollMonth(ym: string, only?: { employeeId: string }): P
       if (d >= t.startDate && (!t.endDate || d <= t.endDate)) employed++;
       const n = normMinutes(t, d);
       norm += n;
-      if (time && n > 0 && d <= today && !saved.has(d)) missing++;
+      if (devOnly) {
+        if (d <= today) devMinutes += minutesOn.get(d) ?? prefillMinutes(t, d, spans);
+      } else if (time && n > 0 && d <= today && !saved.has(d)) missing++;
     }
     const absence: Record<string, number> = {};
     for (const a of spansOf(e.absences)) {
@@ -106,7 +113,7 @@ export async function payrollMonth(ym: string, only?: { employeeId: string }): P
     if (!p) notes.push("Ingen løn sat i HR");
     // Garantiløn: what was earned (pay for the part of the month + hours + commission) against the guarantee.
     // Freelancers invoice - a guarantee there is settled on the invoice, not here.
-    const workedHours = time ? Math.round((e.days.reduce((n, d) => n + d.minutes, 0) / 60) * 100) / 100 : null;
+    const workedHours = !time ? null : devOnly ? Math.round((devMinutes / 60) * 100) / 100 : Math.round((e.days.reduce((n, d) => n + d.minutes, 0) / 60) * 100) / 100;
     const earned = ((p?.monthlyOre ?? 0) / 100) * share + ((p?.hourlyOre ?? 0) / 100) * (workedHours ?? 0) + commission;
     const guarantee = freelance
       ? { guaranteeKr: 0, topUpKr: 0 }
