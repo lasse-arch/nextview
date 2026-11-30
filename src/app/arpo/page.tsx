@@ -112,10 +112,11 @@ export default async function DashboardPage() {
         />
         <StatTile label="Provision skyldig" value={formatDKK(data.commissionOwed)} sub="Afventer + forfalden" money />
         <StatTile
-          label="Fejlede fakturaer"
-          value={String(data.failedInvoices)}
-          sub={data.failedInvoices > 0 ? "Kræver handling" : "Alt kører"}
-          tone={data.failedInvoices > 0 ? "critical" : "good"}
+          label="Kontrakter ude"
+          value={formatDKK(data.contractsOutValue)}
+          sub={`${data.contractsOutCount} venter på underskrift`}
+          money
+          tooltipRows={data.contractsOutDeals.map((d) => ({ label: d.name, value: formatDKK(d.value) }))}
         />
       </div>
 

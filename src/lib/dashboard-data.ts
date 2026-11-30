@@ -45,11 +45,16 @@ export type InvoiceStatusRow = { status: string; count: number };
 /** Pass an ownerId to scope the whole dashboard to one seller's own deals/commission (used for non-admins). */
 /** `period`: the months "Solgt denne måned" / "Etablering solgt denne måned" cover (left out: this month) - e.g. chosen on Vækst. */
 export async function getDashboardData(ownerId?: string, period?: { from: Date; to: Date }) {
-  const [deals, commissions, invoices, addOns] = await Promise.all([
+  const [deals, commissions, invoices, addOns, addOnsOut] = await Promise.all([
     prisma.deal.findMany({ where: ownerId ? { ownerId } : {}, include: { owner: true } }),
     prisma.commission.findMany({ where: ownerId ? { sellerId: ownerId } : {}, include: { seller: true } }),
     prisma.invoice.findMany({ where: ownerId ? { deal: { ownerId } } : {} }),
     signedAddOnsForRevenue(),
+    // Tillægskontrakter out for signing (the seller's own, for a seller).
+    prisma.contractAddOn.findMany({
+      where: { contractStatus: { in: ["SENT", "VIEWED"] }, ...(ownerId ? { sentById: ownerId } : {}), deal: { churnedAt: null } },
+      select: { saleAmount: true, bindingMonths: true, establishmentFee: true, soldProduct: true, deal: { select: { companyName: true, displayName: true } } },
+    }),
   ]);
   // Tillægskontrakter: the customer's portfolio counts them on the deal's owner; a sale in a month, on its seller.
   const portfolioAddOns = addOns.filter((a) => !ownerId || a.deal.ownerId === ownerId);
@@ -64,6 +69,14 @@ export async function getDashboardData(ownerId?: string, period?: { from: Date; 
   // the one-time establishment fee.
   const soldTotalValue = (d: { establishmentFee: number | null; saleAmount: number | null; bindingMonths: number | null }) =>
     totalContractValue(d) + (d.establishmentFee ?? 0);
+
+  // Kontrakter ude: sent for signing and not signed yet (nor declined, withdrawn or expired) - their full value, and each
+  // tillægskontrakt out the same way.
+  const contractsOut = [
+    ...deals.filter((d) => (d.contractStatus === "SENT" || d.contractStatus === "VIEWED") && !d.churnedAt).map((d) => ({ name: d.displayName || d.companyName, value: soldTotalValue(d) })),
+    ...addOnsOut.map((a) => ({ name: `${a.deal.displayName || a.deal.companyName} (tillæg: ${a.soldProduct})`, value: addOnSoldValue(a) })),
+  ].sort((a, b) => b.value - a.value);
+  const contractsOutValue = contractsOut.reduce((sum, c) => sum + c.value, 0);
 
   const activePipeline = deals.filter((d) => (ACTIVE_PIPELINE_STAGES as readonly string[]).includes(d.stage));
   const pipelineValue = activePipeline.reduce((sum, d) => sum + soldTotalValue(d), 0);
@@ -206,6 +219,9 @@ export async function getDashboardData(ownerId?: string, period?: { from: Date; 
     establishmentFeeCount: soldWithEstablishmentFee.length + addOnsWithFee.length,
     establishmentFeeDeals,
     failedInvoices,
+    contractsOutValue,
+    contractsOutCount: contractsOut.length,
+    contractsOutDeals: contractsOut,
     lostValue,
     lostCount: lostDeals.length,
     funnel,
