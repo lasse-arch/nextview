@@ -63,6 +63,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Automatiske betalingspåmindelser",
+    body: "Betaler en kunde ikke, sørger Arpo nu selv for opfølgningen. 7 dage efter forfald får kunden en venlig, personlig påmindelse fra Lasse. Derefter sender Dinero to rykkere med 10 dages mellemrum, og til sidst kommer en sidste personlig påmindelse med 10 dages frist, før produktet lukkes og sagen går til inkasso. Overskrides fristen, får Lasse en opgave om at sende kunden til inkasso.\n\nArpo tjekker hver dag i Dinero, om fakturaen er betalt, før noget sendes. Ved hver faktura på dealen kan I se, hvor langt den er, og om påmindelserne er åbnet. Har I aftalt en afdragsordning, kan påmindelserne slås fra på dealen.\n\nFlowet gælder fakturaer sendt fra 30. november 2026.",
+    screenshotUrl: "/news/betalingspaamindelser.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Kunder der ikke betaler: hæv aftalen og fakturér resten",
     body: "Under \"Meld konkurs/stoppet\" på dealen kan admin nu vælge \"Misligholdt / inkasso\". Arpo viser, hvad der mangler at blive faktureret: resten af bindingen for hvert produkt og en etablering, der ikke er faktureret endnu. Med \"Hæv aftalen og fakturér resten\" sendes det som én slutfaktura i Dinero med 8 dages betaling, og kundens ubetalte fakturaer markeres som sendt til inkasso.\n\nUnder Vækst ser I kunderne for sig: hvad de skylder, hvad de var solgt for, og hvad de har betalt.\n\nKontrakterne har samtidig fået konkrete betalingsvilkår: aftalen kan ophæves, når en faktura er ubetalt 30 dage efter forfald trods rykker, eller når kunden har betalt to fakturaer for sent inden for 12 måneder - og så forfalder resten af bindingen straks. Kontrakter med en optagelse har desuden et gebyr på 2.800 kr. ekskl. moms, hvis optagelsen aflyses eller flyttes mindre end 12 timer før.",
     screenshotUrl: "/news/misligholdt-inkasso.png",

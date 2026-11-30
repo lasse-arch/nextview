@@ -1,7 +1,8 @@
 import { addDays } from "date-fns";
 import { prisma } from "@/lib/db";
 import { isDineroConfigured, sendDineroReminder } from "@/lib/dinero";
-import { sendDealEmail } from "@/lib/deal-email-send";
+import { sendSystemMail } from "@/lib/system-mail";
+import { getAppBaseUrl } from "@/lib/email-oauth";
 import { CONTRACT_SIGNER, parseContractProducts } from "@/lib/contract-template-data";
 import { logActivity } from "@/lib/activity";
 import { dealName } from "@/lib/labels";
@@ -10,7 +11,9 @@ import { dealName } from "@/lib/labels";
  * Betalingspåmindelser - the fixed procedure when an invoice isn't paid, run automatically every day after the
  * payments have been checked (cron/dinero-invoices):
  *
- *   1. 7 days after the due date: a friendly, personal reminder - from Lasse's own Gmail (CONTRACT_SIGNER).
+ *   1. 7 days after the due date: a friendly, personal reminder - from Lasse (CONTRACT_SIGNER), sent through Resend
+ *      from his own address with replies to him (his Gmail if Resend isn't set up or fails), and saved on the deal
+ *      with an open tracker, so the deal shows if it was opened.
  *   2. 7 days later: Dinero's reminder no. 1 (rykker, with Dinero's reminder fee).
  *   3. 10 days later (Dinero's and renteloven's minimum): Dinero's reminder no. 2.
  *   4. 7 days later: the last personal reminder - pay within 10 days, or the product is closed and it goes to debt
@@ -24,10 +27,10 @@ import { dealName } from "@/lib/labels";
  * or run twice changes nothing; a customer with several overdue invoices at the same step gets one mail.
  */
 
-/** The two personal mails' words - customer-facing, so the flow is off until they're approved. */
-export const DUNNING_TEXTS_APPROVED = false;
-/** Invoices sent from here on are in the flow (set when it's switched on - the ones before are in another flow). */
-export const DUNNING_FROM: Date | null = null;
+/** The two personal mails' words - customer-facing - approved 2026-11-30. */
+export const DUNNING_TEXTS_APPROVED = true;
+/** Invoices sent from here on are in the flow (switched on 30 Nov 2026 - the ones before are in another flow). */
+export const DUNNING_FROM: Date | null = new Date("2026-11-30T17:50:00Z");
 
 const DAY = 86_400_000;
 const STEP_WAIT = [7, 7, 10, 7, 10]; // days before step n+1: after the due date, then after the step before.
@@ -207,16 +210,9 @@ export async function runDunning(now = new Date()): Promise<{ personal: number; 
       step === 0
         ? firstReminderMail({ firstName, company: deal.displayName || deal.companyName, invoices: list, en })
         : lastReminderMail({ firstName, products: productsText(deal.contractProducts, deal.addOns.map((a) => a.products), en), invoices: list, deadline: addDays(now, 10), en });
-    const sender = await prisma.user.findFirst({
-      where: { disabledAt: null, email: CONTRACT_SIGNER.email, emailAccounts: { some: { provider: "GOOGLE" } } },
-      select: { id: true, name: true, lastName: true, phone: true, email: true },
-    });
     const to = deal.invoiceEmail || deal.contactEmail;
     const trackingId = crypto.randomUUID();
-    const sent =
-      sender && to
-        ? await sendDealEmail(sender, deal.id, mail.subject, mail.body, [], [], undefined, to, [], trackingId, { followUpTask: false, lang: en ? "en" : "da" }).catch((err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : String(err) }))
-        : { ok: false as const, error: !to ? "Kunden har ingen e-mail." : `${CONTRACT_SIGNER.name} har ikke forbundet sin Gmail i Arpo (Indstillinger → E-mail).` };
+    const sent = to ? await sendReminderMail(deal.id, to, mail, en, trackingId) : { ok: false as const, error: "Kunden har ingen e-mail." };
     if (sent.ok) {
       await prisma.invoice.updateMany({
         where: { id: { in: ids } },
@@ -229,6 +225,41 @@ export async function runDunning(now = new Date()): Promise<{ personal: number; 
     }
   }
   return done;
+}
+
+const escapeHtml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * A personal reminder from Lasse: through Resend from his own address, replies to him (his Gmail when Resend isn't set
+ * up or fails), signed with his name and phone, with an open tracker - and saved on the deal's mails like one he wrote.
+ */
+async function sendReminderMail(dealId: string, to: string, mail: { subject: string; body: string }, en: boolean, trackingId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const lasse = await prisma.user.findFirst({ where: { email: CONTRACT_SIGNER.email }, select: { phone: true, emailAccounts: { where: { provider: "GOOGLE" }, take: 1 } } });
+    const sign = [en ? "Best regards" : "Med venlig hilsen", CONTRACT_SIGNER.name, "Nextview360", lasse?.phone ? `${en ? "Phone" : "Tlf"}: ${lasse.phone}` : null].filter(Boolean) as string[];
+    const bodyText = `${mail.body}\n\n${sign.join("\n")}`;
+    const pixel = `<img src="${getAppBaseUrl()}/api/track/email-open/${trackingId}" width="1" height="1" style="display:none" alt="" />`;
+    const bodyHtml =
+      mail.body
+        .split(/\n{2,}/)
+        .map((para) => `<p>${escapeHtml(para).replace(/\n/g, "<br>")}</p>`)
+        .join("") + `<p>${escapeHtml(sign[0])}<br><b>${escapeHtml(sign[1])}</b>${sign.slice(2).map((l) => `<br>${escapeHtml(l)}`).join("")}</p>${pixel}`;
+    const r = await sendSystemMail(lasse?.emailAccounts[0] ?? null, {
+      to: [to],
+      subject: mail.subject,
+      bodyText,
+      bodyHtml,
+      fromName: `${CONTRACT_SIGNER.name} - Nextview360`,
+      fromAddress: CONTRACT_SIGNER.email,
+      replyTo: CONTRACT_SIGNER.email,
+    });
+    await prisma.emailMessage.create({
+      data: { dealId, provider: "GOOGLE", messageId: r.via === "resend" ? `resend:${r.id}` : r.id, direction: "OUTBOUND", fromAddress: CONTRACT_SIGNER.email, toAddresses: to, subject: mail.subject, bodyText, sentAt: new Date(), trackingId },
+    });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
 }
 
 /** The step as a short label for the deal page. */
