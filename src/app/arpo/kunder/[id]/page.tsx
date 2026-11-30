@@ -177,7 +177,7 @@ export default async function CustomerOverviewPage({ params }: { params: Promise
     if (r.openedAt) events.push({ at: r.openedAt, tone: "tour", title: "Kunden åbnede statistikrapporten", detail: r.openCount > 1 ? `${r.openCount} gange i alt` : undefined });
   }
   for (const i of billing ? invoices : []) {
-    const what = `${i.dineroInvoiceNumber ? `Faktura ${i.dineroInvoiceNumber}` : "Faktura"} · ${i.quarterIndex === 0 ? "Etablering" : invoiceQuarterShortLabel(i.scheduledDate)} · ${formatDKK(i.amount)}`;
+    const what = `${i.dineroInvoiceNumber ? `Faktura ${i.dineroInvoiceNumber}` : "Faktura"} · ${i.addOnKey.startsWith("fee:") ? "Aflysningsgebyr" : i.quarterIndex === 0 ? "Etablering" : invoiceQuarterShortLabel(i.scheduledDate)} · ${formatDKK(i.amount)}`;
     if (i.sentAt) events.push({ at: i.sentAt, tone: "money", title: "Faktura sendt", detail: what });
     if (i.paidAt) events.push({ at: i.paidAt, tone: "money", title: "Faktura betalt", detail: what });
   }
@@ -444,7 +444,7 @@ export default async function CustomerOverviewPage({ params }: { params: Promise
                                   : [`Planlagt ${d(i.scheduledDate)}`, "bg-slate-100 text-slate-500"];
                       return (
                         <tr key={i.id}>
-                          <td className="px-1 py-2 text-slate-700">{i.quarterIndex === 0 ? "Etablering" : invoiceQuarterShortLabel(i.scheduledDate)}</td>
+                          <td className="px-1 py-2 text-slate-700">{i.addOnKey.startsWith("fee:") ? "Aflysningsgebyr" : i.quarterIndex === 0 ? "Etablering" : invoiceQuarterShortLabel(i.scheduledDate)}</td>
                           <td className="px-1 py-2 text-slate-500">{i.dineroInvoiceNumber ?? "–"}</td>
                           <td className="money px-1 py-2 text-right tabular-nums text-slate-900">{formatDKK(i.amount)}</td>
                           <td className="px-1 py-2">

@@ -68,6 +68,9 @@ import { DisplayNameInput } from "../../display-name-input";
 import { LockedContractFields } from "./locked-contract-fields";
 import { ContractStatusRow } from "./contract-status-row";
 import { AddOnsSection } from "./add-ons-section";
+import { CancellationFeeButton } from "./cancellation-fee-button";
+import { cancellationFeeProblem, isFeeRow } from "@/lib/cancellation-fee";
+import { parseContractProducts as parseProducts } from "@/lib/contract-template-data";
 import { DealInfoForm } from "./deal-info-form";
 import { NoteForm } from "./note-form";
 import { NoteBody } from "./note-body";
@@ -791,16 +794,31 @@ export default async function DealDetailPage({
                 <CreateInvoiceButton dealId={deal.id} />
               </div>
             )}
+            {(currentUser?.role === "ADMIN" || currentUser?.id === deal.ownerId) &&
+              deal.contractStatus === "SIGNED" &&
+              (() => {
+                const p = parseProducts(deal.contractProducts);
+                return p && (p.nextviewTour.selected || p.droneOptagelse.selected);
+              })() && (
+                <CancellationFeeButton
+                  dealId={deal.id}
+                  defaultDay={(deal.filmingAt ?? new Date()).toISOString().slice(0, 10) > todayDk() ? todayDk() : (deal.filmingAt ?? new Date()).toISOString().slice(0, 10)}
+                  problem={cancellationFeeProblem(deal)}
+                  today={todayDk()}
+                />
+              )}
             {deal.invoices.length > 0 ? (
               <ul className="mt-3 space-y-2 text-sm">
                 {deal.invoices.map((inv) => {
                   // A tillægskontrakt's own rows say which product they're for.
                   const addOn = inv.addOnId ? addOnById.get(inv.addOnId) : undefined;
-                  const { heading, rows } = invoiceTooltip(addOn ? { contractProducts: addOn.products } : deal, inv.quarterIndex, inv.amount, inv.scheduledDate);
+                  const { heading, rows } = isFeeRow(inv)
+                    ? { heading: "Aflysning af optagelse", rows: [] }
+                    : invoiceTooltip(addOn ? { contractProducts: addOn.products } : deal, inv.quarterIndex, inv.amount, inv.scheduledDate);
                   const label =
                     (addOn ? `${addOn.soldProduct}: ` : "") +
-                    (inv.quarterIndex === 0 ? "Etableringspris" : invoiceQuarterShortLabel(inv.scheduledDate)) +
-                    (!addOn && inv.termNumber > 1 ? ` (kontraktperiode ${inv.termNumber})` : "");
+                    (isFeeRow(inv) ? `Aflysningsgebyr ${formatDate(inv.scheduledDate)}` : inv.quarterIndex === 0 ? "Etableringspris" : invoiceQuarterShortLabel(inv.scheduledDate)) +
+                    (!addOn && !isFeeRow(inv) && inv.termNumber > 1 ? ` (kontraktperiode ${inv.termNumber})` : "");
                   return (
                   <li key={inv.id} className="flex flex-col gap-1.5 border-b border-slate-100 pb-2 last:border-0">
                     <div className="flex items-center justify-between gap-2">
