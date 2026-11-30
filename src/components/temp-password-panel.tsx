@@ -3,10 +3,10 @@
 import { useState } from "react";
 
 /**
- * A Google account's temporary password, shown once to the admin to pass on (e.g. by text message) - never mailed or
+ * A Google account's temporary password, shown once to the admin (the welcome mail to their own e-mail has it too) - never
  * saved. Google makes the person choose their own the first time they log in.
  */
-export function TempPasswordPanel({ email, password, onClose }: { email: string; password: string; onClose: () => void }) {
+export function TempPasswordPanel({ email, password, note, onClose }: { email: string; password: string; /** What happened to the welcome mail. */ note?: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" role="dialog" aria-modal="true">
@@ -25,6 +25,7 @@ export function TempPasswordPanel({ email, password, onClose }: { email: string;
             {copied ? "Kopieret" : "Kopiér"}
           </button>
         </div>
+        {note && <p className="mt-2 text-sm text-slate-700">{note}</p>}
         <p className="mt-2 text-xs text-amber-700">Koden vises kun nu. Luk du vinduet, kan den ikke ses igen - så må du nulstille igen.</p>
         <p className="mt-1 text-xs text-slate-500">Log ind på https://mail.google.com med {email} og koden. Bagefter logger de ind i Arpo med &quot;Log ind med Google&quot;.</p>
         <button type="button" onClick={onClose} className="mt-4 w-full rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white">

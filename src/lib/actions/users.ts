@@ -141,14 +141,15 @@ export async function resetGooglePassword(userId: string): Promise<{ ok: true; e
 
 /**
  * "Opret Google-konto" (admins): a team member in Arpo who has no Google account yet gets one on their Arpo e-mail
- * (@nextview360.dk). The first password is shown on the screen once - never mailed, saved or logged - and Google
+ * (@nextview360.dk). The first password goes in the welcome mail to their own e-mail and is shown once here - never
+ * saved or logged - and Google
  * makes them choose their own at the first login.
  */
-export async function createGoogleAccount(userId: string): Promise<{ ok: true; email: string; password: string } | { ok: false; error: string }> {
+export async function createGoogleAccount(userId: string): Promise<{ ok: true; email: string; password: string; note: string } | { ok: false; error: string }> {
   try {
     const me = await requireAdmin();
     if (!workspaceReady()) return { ok: false, error: "Google Workspace er ikke sat op i Arpo endnu." };
-    const u = await prisma.user.findUnique({ where: { id: String(userId) }, select: { email: true, name: true, lastName: true, disabledAt: true, role: true } });
+    const u = await prisma.user.findUnique({ where: { id: String(userId) }, select: { email: true, name: true, lastName: true, disabledAt: true, role: true, extraRoles: true, employee: { select: { privateEmail: true } } } });
     if (!u) return { ok: false, error: "Brugeren findes ikke." };
     if (u.disabledAt) return { ok: false, error: "Brugeren er deaktiveret." };
     if (!onOurDomain(u.email)) return { ok: false, error: "Kun @nextview360.dk-adresser kan få en Google-konto herfra." };
@@ -156,8 +157,11 @@ export async function createGoogleAccount(userId: string): Promise<{ ok: true; e
     if (state.state !== "missing") return { ok: false, error: state.state === "outside" ? state.why : "Kontoen findes allerede i Google." };
     const { password } = await createWorkspaceUser({ email: u.email, givenName: u.name, familyName: u.lastName ?? "" });
     console.info(`[users] ${me.email} oprettede Google-kontoen ${u.email}`);
+    // The welcome mail with the code to their own e-mail (HR card), as when made from HR.
+    const { welcomeMailNote, isFilmer } = await import("@/lib/workspace-mail");
+    const note = await welcomeMailNote(u.employee?.privateEmail ?? null, u.name, u.email, password, isFilmer(u));
     revalidatePath("/arpo/users");
-    return { ok: true, email: u.email, password };
+    return { ok: true, email: u.email, password, note };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Google-kontoen kunne ikke oprettes." };
   }

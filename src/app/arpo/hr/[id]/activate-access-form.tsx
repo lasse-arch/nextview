@@ -14,7 +14,7 @@ export function ActivateAccessForm({ employeeId, googleReady, hint }: { employee
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const [shown, setShown] = useState<{ email: string; password: string } | null>(null);
+  const [shown, setShown] = useState<{ email: string; password: string; note?: string } | null>(null);
   const router = useRouter();
   return (
     <form
@@ -42,7 +42,7 @@ export function ActivateAccessForm({ employeeId, googleReady, hint }: { employee
       {googleReady && (
         <label className="flex w-full items-center gap-2 text-sm text-slate-700">
           <input type="checkbox" name="createGoogle" defaultChecked />
-          Opret Google-kontoen også - den midlertidige adgangskode vises her, så du kan give den videre
+          Opret Google-kontoen også - velkomstmailen med koden sendes til deres private e-mail, og koden vises også her
         </label>
       )}
       <p className="w-full text-xs text-slate-500">{hint}</p>
@@ -52,6 +52,7 @@ export function ActivateAccessForm({ employeeId, googleReady, hint }: { employee
         <TempPasswordPanel
           email={shown.email}
           password={shown.password}
+          note={shown.note}
           onClose={() => {
             setShown(null);
             router.refresh();

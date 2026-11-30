@@ -36,7 +36,7 @@ export function ResetGooglePasswordButton({ userId, email }: { userId: string; e
 /** "Opret Google-konto" (admins): an account on their Arpo e-mail, with a first password shown on the screen once. */
 export function CreateGoogleAccountButton({ userId, email }: { userId: string; email: string }) {
   const [pending, start] = useTransition();
-  const [shown, setShown] = useState<{ email: string; password: string } | null>(null);
+  const [shown, setShown] = useState<{ email: string; password: string; note?: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   return (
     <>
@@ -48,7 +48,7 @@ export function CreateGoogleAccountButton({ userId, email }: { userId: string; e
           start(async () => {
             setError(null);
             const r = await createGoogleAccount(userId);
-            if (r.ok) setShown({ email: r.email, password: r.password });
+            if (r.ok) setShown({ email: r.email, password: r.password, note: r.note });
             else setError(r.error);
           });
         }}
@@ -57,7 +57,7 @@ export function CreateGoogleAccountButton({ userId, email }: { userId: string; e
         {pending ? "Opretter …" : "Opret Google-konto"}
       </button>
       {error && <span className="text-[11px] text-red-600">{error}</span>}
-      {shown && <TempPasswordPanel email={shown.email} password={shown.password} onClose={() => setShown(null)} />}
+      {shown && <TempPasswordPanel email={shown.email} password={shown.password} note={shown.note} onClose={() => setShown(null)} />}
     </>
   );
 }

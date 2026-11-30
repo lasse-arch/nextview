@@ -291,13 +291,13 @@ export async function copyDocumentToDrive(documentId: string) {
  */
 /**
  * "Giv adgang til Arpo": the work e-mail on the user, and - ticked - the Google account made too (admins only). Its
- * temporary password comes back here to be shown once on the admin's screen and passed on - never mailed, saved or
- * logged. Google makes them choose their own the first time they log in.
+ * temporary password goes in the welcome mail to their own e-mail and is shown once on the admin's screen - never saved
+ * or logged. Google makes them choose their own the first time they log in.
  */
-export async function activateAccess(employeeId: string, f: FormData): Promise<{ ok: true; message: string; google?: { email: string; password: string } } | { ok: false; error: string }> {
+export async function activateAccess(employeeId: string, f: FormData): Promise<{ ok: true; message: string; google?: { email: string; password: string; note?: string } } | { ok: false; error: string }> {
   try {
     const admin = await requireHrAdmin();
-    const e = await prisma.employee.findUnique({ where: { id: String(employeeId) }, include: { user: { select: { id: true, email: true, name: true, lastName: true } } } });
+    const e = await prisma.employee.findUnique({ where: { id: String(employeeId) }, include: { user: { select: { id: true, email: true, name: true, lastName: true, role: true, extraRoles: true } } } });
     if (!e) return { ok: false, error: "Medarbejderen findes ikke." };
     const email = str(f, "workEmail", 200).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Skriv arbejds-e-mailen (Google-kontoen)." };
@@ -321,8 +321,10 @@ export async function activateAccess(employeeId: string, f: FormData): Promise<{
       prisma.hrTask.updateMany({ where: { employeeId: e.id, phase: "start", label: { startsWith: "Google-konto" }, doneAt: null }, data: { doneAt: new Date(), doneById: admin.id } }),
     ]);
     revalidatePath(`/arpo/hr/${e.id}`);
+    // The welcome mail with the code goes to their own e-mail (lib/workspace-mail.ts); the code is shown here too.
+    const note = password ? await (await import("@/lib/workspace-mail")).welcomeMailNote(privateEmail, e.user.name, email, password, (await import("@/lib/workspace-mail")).isFilmer(e.user)) : "";
     return password
-      ? { ok: true, message: `Google-kontoen ${email} er oprettet, og adgangen til Arpo er åben.`, google: { email, password } }
+      ? { ok: true, message: `Google-kontoen ${email} er oprettet, og adgangen til Arpo er åben. ${note}`, google: { email, password, note } }
       : { ok: true, message: `Adgangen er åben - ${email} kan logge ind med Google.` };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : "Adgangen kunne ikke gives." };
