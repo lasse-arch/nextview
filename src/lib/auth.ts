@@ -156,8 +156,10 @@ export async function getTeamUser(): Promise<User | null> {
   const h = await headers();
   // Marked by proxy.ts for a GET only (and never taken from the browser): a page, or a click inside Arpo.
   const viewing = !h.get("next-action") && h.get("x-arpo-view-get") === "1";
-  // Never null here: that would send the admin to "log in again" and end their own session.
-  if (!viewing) throw new Error("Du ser Arpo som en anden - kun visning. Tryk Stop i den gule bjælke først.");
+  // Anything else (an action, a fetch outside the pages) is the admin themself - never the other person, so nothing can
+  // be changed in their name. proxy.ts already refuses every form and action while the cookie is set; the one that
+  // gets here is "Se som" itself, whose page refresh must not fail. Never null: that would end the admin's session.
+  if (!viewing) return real;
   return target;
 }
 
