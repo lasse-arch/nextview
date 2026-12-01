@@ -1,6 +1,7 @@
 "use server";
 
 import { shareChainAccess, unshareChainAccess } from "@/lib/customer-invite";
+import { periodEndAt } from "@/lib/contract-term";
 import { deleteDealArchived, hasSigned, SIGNED_NO_DELETE } from "@/lib/deal-archive";
 import { noteNewOwner } from "@/lib/deal-owner";
 import { releaseEstablishmentOnLive } from "@/lib/establishment-approval";
@@ -275,7 +276,7 @@ async function updateDealInner(
     !existing.contractEndDateManual
   ) {
     const recomputedEndDate = computeContractEndDate(
-      { billingStartDate: effectiveBillingStartDate, bindingMonths },
+      { billingStartDate: effectiveBillingStartDate, bindingMonths, renewalMonths: existing.renewalMonths },
       existing.terminationNoticeAt,
       existing.noticePeriodMonths
     );
@@ -430,7 +431,7 @@ export async function updateDealStage(dealId: string, newStage: DealStage) {
     !existing.contractEndDateManual
   ) {
     stageDateUpdates.contractEndDate = computeContractEndDate(
-      { billingStartDate: stageDateUpdates.billingStartDate, bindingMonths: existing.bindingMonths },
+      { billingStartDate: stageDateUpdates.billingStartDate, bindingMonths: existing.bindingMonths, renewalMonths: existing.renewalMonths },
       existing.terminationNoticeAt,
       existing.noticePeriodMonths
     );
@@ -962,17 +963,18 @@ export async function reactivateDeal(dealId: string): Promise<{ error: string } 
  * the notice period is satisfied.
  */
 function computeContractEndDate(
-  deal: { billingStartDate: Date | null; bindingMonths: number | null },
+  deal: { billingStartDate: Date | null; bindingMonths: number | null; renewalMonths?: number | null },
   noticeDate: Date,
   noticePeriodMonths: number
 ): Date {
   const deadline = addMonths(noticeDate, noticePeriodMonths);
   if (!deal.billingStartDate || !deal.bindingMonths) return deadline;
+  // The binding period first, then each renewal (renewalMonths, or as long as the binding).
   let k = 1;
-  let boundary = addMonths(deal.billingStartDate, deal.bindingMonths * k);
-  while (boundary < deadline) {
+  let boundary = periodEndAt(deal.billingStartDate, deal.bindingMonths, deal.renewalMonths, k);
+  while (boundary < deadline && k < 1000) {
     k++;
-    boundary = addMonths(deal.billingStartDate, deal.bindingMonths * k);
+    boundary = periodEndAt(deal.billingStartDate, deal.bindingMonths, deal.renewalMonths, k);
   }
   return boundary;
 }

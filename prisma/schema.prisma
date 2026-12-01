@@ -579,6 +579,8 @@ model Deal {
   billingStartDate DateTime?
 
   establishmentFee  Int?
+  /// Section 3: how long each automatic renewal is, in months - null = as long as the binding period (the default).
+  renewalMonths     Int?
   currentTermNumber Int     @default(1)
   /// Free-text terms entered on the contract-builder page when the contract was sent.
   additionalTerms   String?
@@ -2571,4 +2573,6 @@ model ContractAddOn {
   updatedAt  DateTime @updatedAt
 
   @@index([dealId])
+  /// How long each automatic renewal is (months) - null = as long as its binding.
+  renewalMonths            Int?
 }

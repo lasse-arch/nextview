@@ -240,6 +240,8 @@ export function totalContractValue(deal: { saleAmount: number | null; bindingMon
 export function contractedMonths(
   deal: {
     bindingMonths: number | null;
+    /** Each automatic renewal's length (null: as long as the binding). */
+    renewalMonths?: number | null;
     billingStartDate: Date | null;
     liveAt: Date | null;
     churnedAt: Date | null;
@@ -258,8 +260,10 @@ export function contractedMonths(
   const bindingMonths = deal.bindingMonths ?? 0;
   if (bindingMonths <= 0) return 0;
   const elapsed = Math.max(0, differenceInCalendarMonths(now, start));
-  const termsSoFar = Math.floor(elapsed / bindingMonths) + 1;
-  return termsSoFar * bindingMonths;
+  // The binding period, then each renewal started so far (renewalMonths, or as long as the binding).
+  const renewal = deal.renewalMonths && deal.renewalMonths > 0 ? deal.renewalMonths : bindingMonths;
+  if (elapsed < bindingMonths) return bindingMonths;
+  return bindingMonths + (Math.floor((elapsed - bindingMonths) / renewal) + 1) * renewal;
 }
 
 /** Total contracted value: contractedMonths (see above) times the monthly price. */

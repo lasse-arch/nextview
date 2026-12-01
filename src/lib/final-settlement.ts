@@ -1,4 +1,4 @@
-import { addMonths } from "date-fns";
+import { periodEndAt } from "@/lib/contract-term";
 import { prisma } from "@/lib/db";
 import { createQuarterlyInvoiceDraft, isDineroConfigured, type DineroInvoiceLine } from "@/lib/dinero";
 import { computeBillingPeriods, computePeriodAmounts } from "@/lib/invoice-schedule";
@@ -35,11 +35,11 @@ export type SettlementPart = {
 
 const fmt = (d: Date, en: boolean) => new Intl.DateTimeFormat(en ? "en-GB" : "da-DK", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(d);
 
-/** The current binding term's end on a given day: from the start, one binding at a time (renewed) past that day. */
-function termEnd(start: Date, bindingMonths: number, autoRenew: boolean, on: Date): Date {
-  let end = addMonths(start, bindingMonths);
-  while (autoRenew && end <= on) end = addMonths(end, bindingMonths);
-  return end;
+/** The running period on a given day - its start and end: the binding period, then each renewal (renewalMonths, or as long as the binding). */
+function termOn(start: Date, bindingMonths: number, renewalMonths: number | null, autoRenew: boolean, on: Date): { start: Date; end: Date } {
+  let k = 1;
+  while (autoRenew && periodEndAt(start, bindingMonths, renewalMonths, k) <= on && k < 1000) k++;
+  return { start: k === 1 ? start : periodEndAt(start, bindingMonths, renewalMonths, k - 1), end: periodEndAt(start, bindingMonths, renewalMonths, k) };
 }
 
 /**
@@ -47,7 +47,7 @@ function termEnd(start: Date, bindingMonths: number, autoRenew: boolean, on: Dat
  * on `on` (from the start of billing, or - never delivered - the whole binding from `on`).
  */
 function partsFor(
-  p: { addOnId: string | null; product: string; saleAmount: number | null; bindingMonths: number | null; establishmentFee: number | null; billingStart: Date | null; autoRenew: boolean; termNumber: number },
+  p: { addOnId: string | null; product: string; saleAmount: number | null; bindingMonths: number | null; renewalMonths?: number | null; establishmentFee: number | null; billingStart: Date | null; autoRenew: boolean; termNumber: number },
   invoices: { quarterIndex: number; status: string }[],
   on: Date
 ): SettlementPart[] {
@@ -58,10 +58,11 @@ function partsFor(
     parts.push({ addOnId: p.addOnId, product: p.product, kind: "establishment", quarterIndex: 0, termNumber: p.termNumber, amount: p.establishmentFee! });
   if (!p.saleAmount || !p.bindingMonths) return parts;
   const start = p.billingStart ?? on;
-  const end = termEnd(start, p.bindingMonths, p.autoRenew, on);
+  const term = termOn(start, p.bindingMonths, p.renewalMonths ?? null, p.autoRenew, on);
+  const end = term.end;
   const periods = computeBillingPeriods(start, p.bindingMonths, end);
   // Priced exactly like the normal run (same periods, same numbers), so nothing differs from what would have come.
-  const termStart = addMonths(end, -p.bindingMonths);
+  const termStart = term.start;
   const amounts = computePeriodAmounts(p.saleAmount * p.bindingMonths, periods, start, p.bindingMonths);
   const open = periods.map((x, i) => ({ ...x, amount: amounts[i] })).filter((x) => !handled.has(x.index) && x.startDate >= INVOICING_FLOOR && x.endDate >= termStart);
   for (const x of open)
@@ -84,6 +85,7 @@ export async function finalSettlementParts(dealId: string, on: Date): Promise<Se
       product: deal.soldProduct ?? "Aftalen",
       saleAmount: deal.saleAmount,
       bindingMonths: deal.bindingMonths,
+      renewalMonths: deal.renewalMonths,
       establishmentFee: deal.establishmentFee,
       billingStart: deal.billingStartDate,
       autoRenew: deal.autoRenew,
@@ -96,7 +98,7 @@ export async function finalSettlementParts(dealId: string, on: Date): Promise<Se
     if (a.endDate && a.endDate < on) continue;
     parts.push(
       ...partsFor(
-        { addOnId: a.id, product: a.soldProduct, saleAmount: a.saleAmount, bindingMonths: a.bindingMonths, establishmentFee: a.establishmentFee, billingStart: a.liveAt, autoRenew: a.autoRenew, termNumber: 1 },
+        { addOnId: a.id, product: a.soldProduct, saleAmount: a.saleAmount, bindingMonths: a.bindingMonths, renewalMonths: a.renewalMonths, establishmentFee: a.establishmentFee, billingStart: a.liveAt, autoRenew: a.autoRenew, termNumber: 1 },
         a.invoices,
         on
       )

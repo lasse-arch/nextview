@@ -201,6 +201,22 @@ export function ContractBuilderForm({
         ) : (
           <p className="self-end pb-2 text-xs text-slate-500">Intet opsigelsesvarsel - aftalen ophører ved bindingsperiodens udløb.</p>
         )}
+        {/* How long each automatic renewal is - as long as the binding unless changed (e.g. 36 months, then 12 at a time). */}
+        {products.autoRenew !== false && (
+          <div>
+            <NumberField
+              label="Forlængelse (måneder)"
+              value={products.renewalMonths ?? products.bindingMonths}
+              onChange={(renewalMonths) => setProducts((p) => ({ ...p, renewalMonths }))}
+              min={1}
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              {(products.renewalMonths ?? products.bindingMonths) === products.bindingMonths
+                ? "Forlænges med samme periode som bindingen."
+                : `Efter de ${products.bindingMonths} måneder forlænges aftalen med ${products.renewalMonths} måneder ad gangen.`}
+            </p>
+          </div>
+        )}
         <div className="col-span-2">
           <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Yderligere betingelser (fritekst, valgfri)</label>
           <textarea

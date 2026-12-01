@@ -10,7 +10,7 @@ import { recalcCommission } from "@/lib/commission-service";
 import { sendContractSignedNotification } from "@/lib/notification-service";
 import { createDeliveryTasksForSignedContract } from "@/lib/task-automation";
 import { contactNameProblem } from "@/lib/contact-name";
-import {
+import { renewalOf, RENEWAL_TEXT_APPROVED,
   buildContractHtmlData,
   computeMonthlyTotal,
   computeSetupTotal,
@@ -69,6 +69,8 @@ export async function sendStandaloneContract(
     if (!products.bindingMonths || products.bindingMonths <= 0) {
       throw new Error("Angiv en gyldig bindingsperiode.");
     }
+    if (products.renewalMonths != null && (!Number.isInteger(products.renewalMonths) || products.renewalMonths <= 0 || products.renewalMonths > 120)) throw new Error("Angiv en gyldig forlængelse (1-120 måneder).");
+    if (renewalOf(products) && !RENEWAL_TEXT_APPROVED) throw new Error("Teksten om en forlængelse, der er kortere end bindingen, venter på godkendelse - send med samme forlængelse som bindingen indtil da.");
     if (!products.noticeMonths || products.noticeMonths <= 0) {
       throw new Error("Angiv et gyldigt opsigelsesvarsel.");
     }

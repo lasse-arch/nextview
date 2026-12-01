@@ -86,6 +86,9 @@ export type ContractProducts = {
   /** Section 3: the agreement renews itself after the binding period (on, as before) - or, false, ends there
    * (Deal.autoRenew, lib/fixed-term.ts). Missing on contracts made before this existed = renews. */
   autoRenew?: boolean;
+  /** Section 3: each automatic renewal's length in months, when it isn't as long as the binding period (e.g. 36 months'
+   * binding, then 12 months at a time). Missing or the same as the binding = as before. (Deal.renewalMonths) */
+  renewalMonths?: number;
   /** One more person who gets the contract to read (a PDF from the seller's Gmail) - only the contact person signs. */
   reviewer?: { name: string; email: string } | null;
 };
@@ -298,6 +301,15 @@ export function recurringLineItems(
   return entries.map((e, i) => ({ description: e.label, amount: amounts[i] }));
 }
 
+/** Is the new wording of the renewal (section 3, a renewal of its own length) approved? Until then such a contract can't be sent. */
+export const RENEWAL_TEXT_APPROVED = false;
+
+/** Each renewal's own length, when the contract has one that differs from the binding - else null (renews for the binding's length). */
+export function renewalOf(products: Pick<ContractProducts, "autoRenew" | "renewalMonths" | "bindingMonths">): number | null {
+  if (products.autoRenew === false || !products.renewalMonths || products.renewalMonths === products.bindingMonths) return null;
+  return products.renewalMonths;
+}
+
 export type ContractHtmlData = {
   client: { company: string; cvr: string; name: string; email: string; phone: string; address: string; zipCity: string };
   seller: { name: string; email: string; phone: string };
@@ -318,6 +330,8 @@ export type ContractHtmlData = {
   autoRenew: boolean;
   bindingMonths: number;
   noticeMonths: number;
+  /** Each renewal's length when it differs from the binding period - null: as long as the binding (the usual text). */
+  renewalMonths: number | null;
   /** How many of the 4 products are selected - drives singular/plural wording ("the service" vs "the services"). */
   selectedCount: number;
   /** There's a filming in it (the tour or a drone shoot) - then the late-cancellation fee is in section 4. */
@@ -391,6 +405,7 @@ export function buildContractHtmlData(deal: DealForContract, products: ContractP
     autoRenew: products.autoRenew !== false,
     bindingMonths: products.bindingMonths,
     noticeMonths: products.noticeMonths,
+    renewalMonths: renewalOf(products),
     selectedCount,
     includesFilming: Boolean(products.nextviewTour.selected || products.droneOptagelse.selected),
   };

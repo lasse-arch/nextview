@@ -58,6 +58,9 @@ type Labels = {
   section3Body: string;
   /** Section 3 when the agreement does not renew itself. */
   section3BodyFixed: string;
+  /** Section 3 when each renewal has its own length ({n} = months). */
+  section3BodyRenewal: string;
+  renewalLabel: string;
   bindingLabel: string;
   noticeLabel: string;
   monthsSuffix: string;
@@ -178,6 +181,9 @@ const LABELS: Record<ContractLanguage, Labels> = {
       "Aftalen træder i kraft ved underskrift af begge parter. Bindingsperioden starter, når det/de valgte produkt(er) er leveret til kunden. Aftalen forlænges automatisk med en periode af samme længde som bindingsperioden, medmindre den opsiges skriftligt med det opsigelsesvarsel, der står herunder, til udgangen af den løbende periode.",
     section3BodyFixed:
       "Aftalen træder i kraft ved underskrift af begge parter. Bindingsperioden starter, når det/de valgte produkt(er) er leveret til kunden. Aftalen forlænges ikke automatisk: den ophører ved bindingsperiodens udløb, medmindre parterne skriftligt aftaler at forlænge den. Det er derfor ikke nødvendigt at opsige aftalen.",
+    section3BodyRenewal:
+      "Aftalen træder i kraft ved underskrift af begge parter. Bindingsperioden starter, når det/de valgte produkt(er) er leveret til kunden. Efter bindingsperioden forlænges aftalen automatisk med {n} måneder ad gangen, medmindre den opsiges skriftligt med det opsigelsesvarsel, der står herunder, til udgangen af den løbende periode.",
+    renewalLabel: "Forlængelse",
     bindingLabel: "Bindingsperiode",
     noticeLabel: "Opsigelsesvarsel",
     monthsSuffix: "måneder",
@@ -350,6 +356,9 @@ const LABELS: Record<ContractLanguage, Labels> = {
       "This agreement takes effect once signed by both parties. The binding period begins once the selected product(s) have been delivered to the Customer. The agreement is automatically renewed for a period of the same length as the binding period, unless it is terminated in writing with the notice period stated below, effective at the end of the current period.",
     section3BodyFixed:
       "This agreement takes effect once signed by both parties. The binding period begins once the selected product(s) have been delivered to the Customer. The agreement is not renewed automatically: it ends when the binding period expires, unless the parties agree in writing to extend it. Notice of termination is therefore not required.",
+    section3BodyRenewal:
+      "This agreement takes effect once signed by both parties. The binding period begins once the selected product(s) have been delivered to the Customer. After the binding period, the agreement is automatically renewed for {n} months at a time, unless it is terminated in writing with the notice period stated below, effective at the end of the current period.",
+    renewalLabel: "Renewal",
     bindingLabel: "Binding period",
     noticeLabel: "Notice period",
     monthsSuffix: "months",
@@ -679,8 +688,9 @@ export function buildContractHtml(data: ContractHtmlData, language: ContractLang
 
   <div class="section">
     <p class="section-title">${esc(t.section3Title)}</p>
-    <p>${esc(data.autoRenew ? t.section3Body : t.section3BodyFixed)}</p>
+    <p>${esc(!data.autoRenew ? t.section3BodyFixed : data.renewalMonths ? t.section3BodyRenewal.replace("{n}", String(data.renewalMonths)) : t.section3Body)}</p>
     ${fieldRow(t.bindingLabel, `${data.bindingMonths} ${t.monthsSuffix}`)}
+    ${data.autoRenew && data.renewalMonths ? fieldRow(t.renewalLabel, `${data.renewalMonths} ${t.monthsSuffix}`) : ""}
     ${data.autoRenew ? fieldRow(t.noticeLabel, `${data.noticeMonths} ${t.monthsSuffix}`) : ""}
   </div>
 

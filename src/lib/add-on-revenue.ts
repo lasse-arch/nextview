@@ -15,6 +15,7 @@ export type AddOnForRevenue = {
   saleAmount: number;
   establishmentFee: number;
   bindingMonths: number;
+  renewalMonths: number | null;
   autoRenew: boolean;
   signedAt: Date | null;
   liveAt: Date | null;
@@ -39,6 +40,7 @@ export function signedAddOnsForRevenue(where: { sentById?: string; dealOwnerId?:
       saleAmount: true,
       establishmentFee: true,
       bindingMonths: true,
+      renewalMonths: true,
       autoRenew: true,
       signedAt: true,
       liveAt: true,
@@ -84,7 +86,7 @@ export function addOnPending(a: AddOnForRevenue, now: Date): boolean {
 export function addOnContractedValue(a: AddOnForRevenue, now: Date): number {
   const stop = addOnStop(a);
   const months = contractedMonths(
-    { bindingMonths: a.bindingMonths, billingStartDate: a.liveAt, liveAt: a.liveAt, churnedAt: stop && stop <= now ? stop : null, contractEndDate: stop },
+    { bindingMonths: a.bindingMonths, renewalMonths: a.renewalMonths, billingStartDate: a.liveAt, liveAt: a.liveAt, churnedAt: stop && stop <= now ? stop : null, contractEndDate: stop },
     now
   );
   return a.establishmentFee + a.saleAmount * months;

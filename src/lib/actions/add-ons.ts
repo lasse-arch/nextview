@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { isDocuSealConfigured, createAndSendSubmission, cancelDocuSealSubmission } from "@/lib/docuseal";
 import { syncContract } from "@/lib/contract-sync";
-import {
+import { renewalOf, RENEWAL_TEXT_APPROVED,
   buildContractHtmlData,
   computeMonthlyTotal,
   computeSetupTotal,
@@ -52,6 +52,8 @@ export async function buildAndSendAddOn(dealId: string, products: ContractProduc
     const locationsProblem = tourLocationsProblem(products);
     if (locationsProblem) throw new Error(locationsProblem);
     if (!products.bindingMonths || products.bindingMonths <= 0 || products.bindingMonths > 120) throw new Error("Angiv en gyldig bindingsperiode.");
+    if (products.renewalMonths != null && (!Number.isInteger(products.renewalMonths) || products.renewalMonths <= 0 || products.renewalMonths > 120)) throw new Error("Angiv en gyldig forlængelse (1-120 måneder).");
+    if (renewalOf(products) && !RENEWAL_TEXT_APPROVED) throw new Error("Teksten om en forlængelse, der er kortere end bindingen, venter på godkendelse - send med samme forlængelse som bindingen indtil da.");
     if (products.autoRenew !== false && (!products.noticeMonths || products.noticeMonths <= 0 || products.noticeMonths > 36)) throw new Error("Angiv et gyldigt opsigelsesvarsel.");
     const monthly = computeMonthlyTotal(products);
     const setup = computeSetupTotal(products);
@@ -105,6 +107,7 @@ export async function buildAndSendAddOn(dealId: string, products: ContractProduc
         saleAmount: monthly,
         establishmentFee: setup,
         bindingMonths: products.bindingMonths,
+        renewalMonths: renewalOf(products),
         noticePeriodMonths: products.autoRenew === false ? 0 : products.noticeMonths,
         autoRenew: products.autoRenew !== false,
         establishmentOnApproval: Boolean(products.establishmentOnApproval),
