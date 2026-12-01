@@ -23,7 +23,7 @@ const MAIN_CHARS = 9000;
 const BRANCH_CHARS = 3000;
 
 /** A page's own text: what's in <main>, without scripts, styles and markup. */
-function pageText(html: string): string {
+export function pageText(html: string): string {
   const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ?? html;
   return main
     .replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, " ")
@@ -79,16 +79,23 @@ async function portalWords(): Promise<string> {
 
 let cache: { at: number; text: string } | null = null;
 
+/** A report added or removed: the next question gets it at once. */
+export function forgetKnowledgeCache() {
+  cache = null;
+}
+
 /** Everything nextviewAI may answer from (but the team's own answers) - put together at most every 10 minutes. */
 export async function helperKnowledge(): Promise<string> {
   if (cache && Date.now() - cache.at < 10 * 60_000) return cache.text;
-  const [handbook, portal, site, playbook, news, online] = await Promise.all([
+  const { reportsKnowledge } = await import("@/lib/knowledge-reports");
+  const [handbook, portal, site, playbook, news, online, reports] = await Promise.all([
     readFile(path.join(process.cwd(), "src/lib/sales-handbook.md"), "utf8").catch(() => ""),
     portalWords(),
     sitePages(),
     readFile(path.join(process.cwd(), "src/app/arpo/tour-lab/tours/PLAYBOOK.md"), "utf8").catch(() => ""),
     newsPosts(),
     customers(),
+    reportsKnowledge(),
   ]);
   const text = [
     handbook && `<saelger-haandbog>\n${handbook.slice(0, 20_000)}\n</saelger-haandbog>`,
@@ -96,6 +103,7 @@ export async function helperKnowledge(): Promise<string> {
     `<hjemmesiden>\nDet nye nextview360.dk - hvad vi sælger, priser og svar på kundernes spørgsmål:\n${site}\n</hjemmesiden>`,
     playbook && `<tour-drejebog>\nSådan bygger vi en god tour:\n${playbook.slice(0, 20_000)}\n</tour-drejebog>`,
     news && `<nyheder>\nHvad der er bygget i Arpo og touren (nyeste først):\n${news}</nyheder>`,
+    reports && `<rapporter>\nUndersøgelser og rapporter, teamet har givet dig (nextviewAI's noter med tallene):\n${reports}</rapporter>`,
     online && `<online-kunder>\nKunder, hvis tour er online (navn, branche, by, link) - brug dem som eksempler:\n${online}\n</online-kunder>`,
   ]
     .filter(Boolean)

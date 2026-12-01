@@ -14,6 +14,8 @@ import { CallPrep } from "./call-prep";
 import { ProposalSection } from "./proposal-section";
 import { listProposals } from "@/lib/actions/tour-proposal";
 import { exampleTours } from "@/lib/portal-example";
+import { ReportsSection } from "./reports-section";
+import { listReports } from "@/lib/actions/knowledge-reports";
 
 export const metadata = { title: "Generator" };
 // "Gør mig klar til møde" researches the web for a minute or two in a server action on this page.
@@ -66,6 +68,7 @@ export default async function GeneratorPage({ searchParams }: { searchParams: Pr
         <>
           <MeetingPrep meetings={await prepMeetings()} recent={await recentMeetingBriefs()} today={new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen" }).format(new Date())} />
           <AskSection faq={await listSalesAnswers()} />
+          <ReportsSection {...await listReports()} />
         </>
       ) : sms ? (
         <SendExample initial={await demoSmsSetup()} />

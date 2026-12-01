@@ -2025,6 +2025,27 @@ model SiteLogo {
 /// Salg → Generator → Spørg: an answer the team keeps (a question about Arpo
 /// or the tour, or how to meet an objection) - shown as the FAQ, and given to
 /// nextviewAI as the team's own answers, which come first.
+/// A report the team gave nextviewAI (Generator → Spørg → Rapporter), e.g. "Unges valg af efterskole 2025": read once,
+/// kept as nextviewAI's notes with the key numbers - which Spørg, the meeting and call briefs and "Spørg videre" use.
+model KnowledgeReport {
+  id            String   @id @default(cuid())
+  title         String
+  publisher     String?
+  year          Int?
+  /// Branches/subjects it's about, e.g. "efterskoler, unge, forældre".
+  topics        String?
+  /// The page or PDF it was read from (null: an uploaded PDF).
+  url           String?
+  fileName      String?
+  notes         String
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
 model SalesAnswer {
   id            String   @id @default(cuid())
   /// "spoergsmaal" or "indvending".

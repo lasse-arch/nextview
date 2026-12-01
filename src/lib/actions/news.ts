@@ -65,6 +65,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Giv nextviewAI rapporter - den bruger tallene",
+    body: "Under Generator → Spørg er der nu \"Rapporter\". Sæt et link ind til en rapport eller undersøgelse - en side, en PDF eller et delt Google Drive-link - eller upload PDF'en. nextviewAI læser den én gang og gemmer noter med alle de vigtige tal, fx fra CompanYoungs \"Unges valg af efterskole 2025\".\n\nTallene bliver brugt i Spørg nextviewAI, i mødeforberedelser, på opkaldskort og i \"Spørg videre\" - når de passer til kunden - og nextviewAI nævner altid rapporten, når den bruger et tal fra den. Tryk på en rapport for at se noterne.",
+    screenshotUrl: "/news/rapporter.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Forberedelser: se kilderne, og spørg videre",
     body: "Under Generator → Spørg og Første opkald viser forberedelserne nu, hvor nextviewAI har sine oplysninger fra. Et lille tal efter en oplysning er kilden - tryk på det, og siden åbner. Under hvert afsnit står de sider, det bygger på, og nederst \"Hvor nextviewAI har det fra\" med alle kilderne, også kundens hjemmeside og det, vi har i Arpo.\n\nUnder hver forberedelse kan du nu \"Spørge videre\" - fx \"Hvem er de i konkurrence med?\" eller \"Hvad er elevtallet, og hvor mange har de plads til?\". nextviewAI svarer ud fra forberedelsen og søger på nettet, når den skal bruge mere, med kilder på svaret. Spørgsmål og svar bliver gemt ved forberedelsen, så kollegerne kan se dem.",
     screenshotUrl: "/news/spoerg-videre.png",
