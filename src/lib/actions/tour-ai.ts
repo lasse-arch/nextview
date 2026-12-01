@@ -1,6 +1,7 @@
 "use server";
 
 import { readFile } from "node:fs/promises";
+import { nameSlug } from "@/lib/slug";
 import path from "node:path";
 import sharp from "sharp";
 import { readLimited, safeFetch } from "@/lib/safe-fetch";
@@ -730,7 +731,7 @@ ${research.text}
   }
   const u = r.usage;
   await prisma.tourAiUsage
-    .create({ data: { tourSlug: slugify(input.name) || "ny-tour", userName: user.name, kind: "plan", inputTokens: u.input_tokens, outputTokens: u.output_tokens, cacheReadTokens: u.cache_read_input_tokens ?? 0, cacheWriteTokens: u.cache_creation_input_tokens ?? 0, costUsd: claudeCostUsd(u) } })
+    .create({ data: { tourSlug: nameSlug(input.name) || "ny-tour", userName: user.name, kind: "plan", inputTokens: u.input_tokens, outputTokens: u.output_tokens, cacheReadTokens: u.cache_read_input_tokens ?? 0, cacheWriteTokens: u.cache_creation_input_tokens ?? 0, costUsd: claudeCostUsd(u) } })
     .catch(() => {});
   if (r.stop_reason === "refusal") return { ok: false, error: "nextviewAI ville ikke lave den plan." };
   if (!r.parsed_output) return { ok: false, error: "nextviewAI svarede ikke som forventet - prøv igen." };
@@ -789,8 +790,8 @@ export async function createTourFromWebsite(input: NewTourInput & { plan?: TourP
     : research.text;
 
   // Started over: the same address (links to it keep working) - the old tour leaves it only when the new one is built.
-  let slug = old?.slug ?? (slugify(name) || "tour");
-  if (!old) for (let i = 2; await prisma.tour.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${slugify(name)}-${i}`;
+  let slug = old?.slug ?? (nameSlug(name) || "tour");
+  if (!old) for (let i = 2; await prisma.tour.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${nameSlug(name)}-${i}`;
   let base: TourConfig = sisterRow
     ? { ...sisterBase(sisterRow.config as unknown as TourConfig, { slug, title: name, tourPage: "" }), modelId: model.id }
     : { ...neutral(source.config as unknown as TourConfig, { slug, title: name, tourPage: "" }), modelId: model.id };
@@ -978,8 +979,6 @@ function tidyBuilt(c: TourConfig): TourConfig {
   return t;
 }
 
-const slugify = (s: string) =>
-  s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
 /** An existing tour's setup with everything that belongs to its customer taken out - its features stay. */
 function neutral(c: TourConfig, fields: Pick<TourConfig, "slug" | "title" | "tourPage">): TourConfig {

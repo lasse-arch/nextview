@@ -1,6 +1,7 @@
 "use server";
 
 import { keepVoiceTexts, linkWelcomeTiles } from "@/app/arpo/tour-lab/tours/places";
+import { nameSlug, slugify } from "@/lib/slug";
 
 import { startStatsIfFirst } from "@/lib/tour-stats";
 import { tourChanged } from "@/lib/tour-cache";
@@ -115,8 +116,6 @@ export async function searchDeals(query: string) {
   });
 }
 
-const slugify = (s: string) =>
-  s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
 /** A new tour, started as a copy of an existing one (its design, menu and features) - then edited. */
 export async function createTour(name: string, copyOf: string): Promise<Result<{ slug: string }>> {
@@ -125,8 +124,8 @@ export async function createTour(name: string, copyOf: string): Promise<Result<{
   if (!title) return { ok: false, error: "Giv touren et navn." };
   const source = await prisma.tour.findUnique({ where: { slug: copyOf }, select: { config: true, dealId: true } });
   if (!source) return { ok: false, error: "Touren, der skal kopieres, findes ikke." };
-  let slug = slugify(title) || "tour";
-  for (let i = 2; await prisma.tour.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${slugify(title)}-${i}`;
+  let slug = nameSlug(title) || "tour";
+  for (let i = 2; await prisma.tour.findUnique({ where: { slug }, select: { id: true } }); i++) slug = `${nameSlug(title)}-${i}`;
   const config = { ...(source.config as unknown as TourConfig), slug, title } as unknown as Prisma.InputJsonValue;
   await prisma.tour.create({
     data: { slug, name: title, config, versions: { create: { config, note: `Kopieret fra ${copyOf}`, createdByName: user.name } } },
