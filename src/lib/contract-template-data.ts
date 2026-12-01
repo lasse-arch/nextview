@@ -301,8 +301,8 @@ export function recurringLineItems(
   return entries.map((e, i) => ({ description: e.label, amount: amounts[i] }));
 }
 
-/** Is the new wording of the renewal (section 3, a renewal of its own length) approved? Until then such a contract can't be sent. */
-export const RENEWAL_TEXT_APPROVED = false;
+/** The wording of a renewal of its own length (section 3) - approved by Lasse 2026-12-01. */
+export const RENEWAL_TEXT_APPROVED = true;
 
 /** Each renewal's own length, when the contract has one that differs from the binding - else null (renews for the binding's length). */
 export function renewalOf(products: Pick<ContractProducts, "autoRenew" | "renewalMonths" | "bindingMonths">): number | null {
