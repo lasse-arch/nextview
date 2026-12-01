@@ -1,13 +1,14 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { getAppBaseUrl } from "@/lib/email-oauth";
-import { LOGIN_LINK_FROM, LOGIN_MAIL_FROM } from "@/lib/customer-login";
+import { LOGIN_MAIL_FROM } from "@/lib/customer-login";
 import { resendReady, sendSystemMail } from "@/lib/system-mail";
 
 /*
  * The welcome mail with a new Google account's first password (approved by Lasse 2026-12-01), sent to the person's own
  * (private) e-mail only, never to the new account. The password works only until they choose their own at the first
- * login. Sent through Resend from noreply@ (or Gmail for info@), reply-to info@. Never logged.
+ * login. Sent from info@ - a real address people can answer (noreply@ lands in spam more often, e.g. at Outlook/live.dk),
+ * through Resend (or Gmail). Never logged.
  */
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -35,7 +36,7 @@ export async function sendWelcomeMail(to: string, firstName: string, workEmail: 
   const { subject, bodyText, bodyHtml } = welcomeMailText(firstName, workEmail, password, filmer);
   const sender = await prisma.emailAccount.findFirst({ where: { provider: "GOOGLE", email: LOGIN_MAIL_FROM } });
   if (!sender && !resendReady()) throw new Error("Ingen mail-afsender sat op.");
-  await sendSystemMail(sender, { to: [to], subject, bodyText, bodyHtml, fromName: "Nextview360", fromAddress: LOGIN_LINK_FROM, gmailFromAddress: LOGIN_MAIL_FROM, replyTo: LOGIN_MAIL_FROM });
+  await sendSystemMail(sender, { to: [to], subject, bodyText, bodyHtml, fromName: "Nextview360", fromAddress: LOGIN_MAIL_FROM, gmailFromAddress: LOGIN_MAIL_FROM, replyTo: LOGIN_MAIL_FROM });
 }
 
 /** Is this person a filmer (main or extra role)? Then the mail mentions their filmings and availability. */
