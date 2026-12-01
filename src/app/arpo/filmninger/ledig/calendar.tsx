@@ -32,6 +32,13 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
   const [from, setFrom] = useState("08:00");
   const [to, setTo] = useState("16:00");
   const [note, setNote] = useState<{ text: string; error?: boolean } | null>(null);
+  // The days just saved: they flash green with a tick for a moment, so you see it took.
+  const [justSaved, setJustSaved] = useState<string[]>([]);
+  useEffect(() => {
+    if (!justSaved.length) return;
+    const t = setTimeout(() => setJustSaved([]), 2500);
+    return () => clearTimeout(t);
+  }, [justSaved]);
   const [pending, startTransition] = useTransition();
   const weeks = useMemo(() => {
     const out: string[][] = [];
@@ -92,7 +99,8 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
       });
       setPicked([]);
       if (only) setLine("");
-      setNote({ text: span ? `${r.saved} ${r.saved === 1 ? "dag" : "dage"} sat som ledig ${clock(span.fromMin)}-${clock(span.toMin)}.` : `${r.saved} ${r.saved === 1 ? "dag" : "dage"} sat som ikke ledig.` });
+      setJustSaved(dates);
+      setNote({ text: span ? `✓ Gemt: ${r.saved} ${r.saved === 1 ? "dag" : "dage"} sat som ledig ${clock(span.fromMin)}-${clock(span.toMin)}.` : `✓ Gemt: ${r.saved} ${r.saved === 1 ? "dag" : "dage"} sat som ikke ledig.` });
     });
   }
 
@@ -158,12 +166,16 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
             </button>
           )}
         </div>
-        {note && <p className={`mt-2 text-[13px] ${note.error ? "text-[#ff3b30]" : "text-[#1b7a35]"}`}>{note.text}</p>}
+        {pending ? (
+          <p className="mt-2 flex items-center gap-2 text-[13px] font-medium text-[#0071e3]"><span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#0071e3]/30 border-t-[#0071e3]" aria-hidden />Gemmer …</p>
+        ) : note && <p className={`mt-2 text-[13px] ${note.error ? "text-[#ff3b30]" : "rounded-lg bg-[#e8f8ec] px-2.5 py-1.5 font-semibold text-[#1b7a35]"}`}>{note.text}</p>}
       </div>
 
-      {(picked.length > 0 || note) && (
+      {(picked.length > 0 || note || pending) && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[.08] bg-white/95 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_16px_rgba(0,0,0,.06)] backdrop-blur md:hidden">
-          {note && <p className={`mb-1.5 text-[13px] ${note.error ? "text-[#ff3b30]" : "text-[#1b7a35]"}`}>{note.text}</p>}
+          {pending ? (
+            <p className="mb-1.5 flex items-center gap-2 text-[14px] font-medium text-[#0071e3]"><span className="h-4 w-4 animate-spin rounded-full border-2 border-[#0071e3]/30 border-t-[#0071e3]" aria-hidden />Gemmer …</p>
+          ) : note && <p className={`mb-1.5 text-[14px] ${note.error ? "text-[#ff3b30]" : "rounded-lg bg-[#e8f8ec] px-2.5 py-1.5 font-semibold text-[#1b7a35]"}`}>{note.text}</p>}
           {picked.length > 0 && (
             <>
               <p className="mb-1.5 text-[13px] text-[#6e6e73]">{`${picked.length} ${picked.length === 1 ? "dag valgt" : "dage valgt"} - hvornår kan du?`}</p>
@@ -180,6 +192,7 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
         </div>
       )}
 
+      <style>{`@keyframes savedFlash{0%{background:#34c759;transform:scale(.96)}60%{background:#bdf0c9;transform:scale(1.02)}100%{background:#e8f8ec;transform:scale(1)}}.saved-flash{animation:savedFlash 1.2s ease-out}`}</style>
       <div className={`overflow-hidden rounded-2xl bg-white ring-1 ring-black/[.06] ${picked.length > 0 || note ? "mb-36 md:mb-0" : ""}`}>
         <div className="grid grid-cols-[52px_repeat(7,1fr)] border-b border-black/[.06] bg-[#f9f9fb]">
           <span />
@@ -198,6 +211,7 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
               const s = saved[d];
               const b = booked[d];
               const sel = picked.includes(d);
+              const flash = justSaved.includes(d);
               const n = Number(d.slice(8));
               return (
                 <button
@@ -219,12 +233,13 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
                     pressed.current = null;
                     toggle(d);
                   }}
-                  className={`relative m-0.5 flex min-h-[64px] select-none flex-col items-start rounded-lg p-1.5 text-left transition ${!open(d) ? "opacity-35" : "hover:ring-1 hover:ring-[#0071e3]/40"} ${s ? "bg-[#e8f8ec]" : "bg-transparent"} ${sel ? "ring-2 ring-[#0071e3]" : ""}`}
+                  className={`relative m-0.5 flex min-h-[64px] select-none flex-col items-start rounded-lg p-1.5 text-left transition ${!open(d) ? "opacity-35" : "hover:ring-1 hover:ring-[#0071e3]/40"} ${s ? "bg-[#e8f8ec]" : "bg-transparent"} ${sel ? "ring-2 ring-[#0071e3]" : ""} ${sel && pending ? "animate-pulse" : ""} ${flash ? "saved-flash" : ""}`}
                 >
                   <span className={`text-[12px] font-semibold ${d === today ? "text-[#0071e3]" : "text-[#1d1d1f]"}`}>
                     {n}
                     {n === 1 || d === w[0] ? <span className="ml-0.5 font-normal text-[#8e8e93]">{MONTHS[Number(d.slice(5, 7)) - 1]}</span> : null}
                   </span>
+                  {flash && <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#34c759] text-[10px] font-bold text-white" aria-hidden>✓</span>}
                   {s && <span className="mt-0.5 text-[11px] font-medium text-[#1b7a35]">{`${clock(s.fromMin)}-${clock(s.toMin)}`}</span>}
                   {b?.map((x) => (
                     <span key={x} className="mt-0.5 w-full truncate rounded bg-[#0071e3] px-1 text-[10.5px] font-medium text-white" title={x}>
