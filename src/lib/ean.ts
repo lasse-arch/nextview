@@ -20,8 +20,9 @@ export type EanRecipient = { found: true; name: string | null } | { found: false
 
 /**
  * Whether an EAN can receive e-invoices: looked up in the public Peppol
- * directory, where Danish public institutions' NemHandel addresses are
- * listed (scheme 0088 = GLN/EAN). Only reads - nothing is sent. Null when
+ * directory (scheme 0088 = GLN/EAN). Listing there is optional - an EAN only
+ * in NemHandel's own register (e.g. Skyum Idrætsefterskole) isn't found, yet
+ * Dinero sends to it fine - so "not found" is no proof it can't receive. Only reads - nothing is sent. Null when
  * the directory couldn't be reached, so callers never block on it.
  */
 export async function lookupEanRecipient(ean: string): Promise<EanRecipient | null> {

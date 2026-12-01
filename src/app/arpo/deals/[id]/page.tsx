@@ -464,8 +464,10 @@ export default async function DealDetailPage({
                         ✓ Kan modtage e-faktura{eanRecipient.name ? `: ${eanRecipient.name}` : ""}
                       </p>
                     ) : (
-                      <p className="mt-1 text-xs text-amber-700">
-                        ⚠ Ikke fundet i NemHandel/Peppol - tjek nummeret med kunden, ellers kan e-fakturaen ikke sendes.
+                      // Not in the public Peppol directory - but many public institutions are only in NemHandel's own register,
+                      // which Dinero sends to and Arpo can't look into. So not a warning: a failed e-invoice says so on the invoice.
+                      <p className="mt-1 text-xs text-slate-500">
+                        Står ikke i det offentlige Peppol-katalog. Mange offentlige institutioner står kun i NemHandel - det kan Dinero godt sende til, Arpo kan bare ikke slå det op. Kan e-fakturaen ikke sendes, står det ved fakturaen.
                       </p>
                     ))}
                 </div>
