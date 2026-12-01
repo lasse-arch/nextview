@@ -406,7 +406,7 @@ function computeRecurringInvoiceDate(periodStart: Date, now = new Date()): Date 
   return isCalendarYearStart ? periodStart : addDays(periodStart, -8);
 }
 
-/** Every Dinero invoice is created with Netto 8 payment terms (dinero.ts). */
+/** 8 days after it is sent: the due date of a normal invoice (a quarter dated ahead gets the days in between - see invoiceTerms). */
 function invoiceDueDate(invoiceDate: Date): Date {
   return addDays(invoiceDate, 8);
 }
@@ -449,11 +449,21 @@ export function invoiceTerms(
   // (callers pass "INVOICE" for a BS customer's first period too, see
   // collectsViaBs). A BS customer not signed up yet is told how to.
   if (paymentMethod !== "BETALINGSSERVICE" || quarterIndex === 0) {
-    const invoiceDate = quarterIndex === 0 ? new Date() : computeRecurringInvoiceDate(scheduledDate);
+    if (quarterIndex === 0) {
+      const invoiceDate = new Date();
+      return { invoiceDate, paymentDays: 8, dueDate: invoiceDueDate(invoiceDate), collectViaBs: false, noteSuffix: bsSignupNotice(bs, language) };
+    }
+    // A quarter: sent a week before it starts and due as before (on its first day - 1 January: the 9th) - but dated
+    // the day it starts, so the invoice and its VAT belong to the quarter it's for (VAT follows the delivery; Dinero
+    // goes by the invoice date). A quarter already started: dated today, as before.
+    const sendDate = computeRecurringInvoiceDate(scheduledDate, now);
+    const dueDate = invoiceDueDate(sendDate);
+    const periodStart = copenhagenToday(scheduledDate);
+    const invoiceDate = periodStart > copenhagenToday(now) ? periodStart : sendDate;
     return {
       invoiceDate,
-      paymentDays: 8,
-      dueDate: invoiceDueDate(invoiceDate),
+      paymentDays: Math.max(0, Math.round((dueDate.getTime() - invoiceDate.getTime()) / 86_400_000)),
+      dueDate,
       collectViaBs: false,
       noteSuffix: bsSignupNotice(bs, language),
     };
