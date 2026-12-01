@@ -90,11 +90,14 @@ export function ContractBuilderForm({
   dealId,
   initialProducts,
   addOn = false,
+  replaces,
 }: {
   dealId: string;
   initialProducts: ContractProducts;
   /** A tillægskontrakt: one more product on a customer whose contract is signed (actions/add-ons.ts). */
   addOn?: boolean;
+  /** "Ret og send igen": the unsigned tillægskontrakt this one corrects (withdrawn when this is sent). */
+  replaces?: string;
 }) {
   const router = useRouter();
   const [products, setProducts] = useState<ContractProducts>(initialProducts);
@@ -108,7 +111,7 @@ export function ContractBuilderForm({
     setError(null);
     startTransition(async () => {
       try {
-        const result = addOn ? await buildAndSendAddOn(dealId, products) : await buildAndSendContract(dealId, products);
+        const result = addOn ? await buildAndSendAddOn(dealId, products, replaces) : await buildAndSendContract(dealId, products);
         if (!result.ok) {
           setError(result.error);
           return;
@@ -343,7 +346,7 @@ export function ContractBuilderForm({
           onClick={handleSubmit}
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {pending ? "Sender…" : addOn ? "Send tillægskontrakt til underskrift" : "Send kontrakt til underskrift"}
+          {pending ? "Sender…" : replaces ? "Send den rettede tillægskontrakt" : addOn ? "Send tillægskontrakt til underskrift" : "Send kontrakt til underskrift"}
         </button>
       </div>
     </div>

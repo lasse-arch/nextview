@@ -159,6 +159,9 @@ function AddOnCard({ dealId, addOn: a, canEdit, isAdmin }: { dealId: string; add
 
       {waiting && canEdit && (
         <div className="mt-2 flex flex-wrap gap-2">
+          <Link href={`/arpo/deals/${dealId}/contract/tillaeg?ret=${a.id}`} className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800">
+            Ret og send igen
+          </Link>
           <button type="button" disabled={pending} onClick={() => run(() => checkAddOnStatus(a.id))} className="rounded-md border border-slate-300 px-3 py-1 text-xs font-medium hover:bg-slate-50 disabled:opacity-40">
             Tjek status hos DocuSeal
           </button>

@@ -33,7 +33,8 @@ type Result = { ok: true } | { ok: false; error: string };
 const fail = (err: unknown, fallback: string): { ok: false; error: string } => ({ ok: false, error: err instanceof Error ? err.message : fallback });
 const isYmd = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
-export async function buildAndSendAddOn(dealId: string, products: ContractProducts): Promise<Result> {
+/** `replaces`: "Ret og send igen" - the unsigned tillægskontrakt this corrects (withdrawn like any waiting one, and said so in a note). */
+export async function buildAndSendAddOn(dealId: string, products: ContractProducts, replaces?: string): Promise<Result> {
   try {
     const sender = await requireUser();
     if (!(await isDocuSealConfigured())) throw new Error("DocuSeal er ikke konfigureret eller er slået fra under Indstillinger.");
@@ -58,10 +59,15 @@ export async function buildAndSendAddOn(dealId: string, products: ContractProduc
 
     // Only one add-on waiting for a signature at a time - an older unsigned one is withdrawn first.
     const waiting = await prisma.contractAddOn.findMany({ where: { dealId: deal.id, contractStatus: { in: ["SENT", "VIEWED"] } } });
+    // Correcting one: only the deal's seller, the one who sent it, or an admin (as for withdrawing it).
+    const corrected = replaces ? waiting.find((w) => w.id === String(replaces)) : undefined;
+    if (replaces && !corrected) throw new Error("Tillægskontrakten, du retter, er ikke længere sendt - den er måske underskrevet eller trukket tilbage.");
+    if (corrected && sender.role !== "ADMIN" && sender.id !== deal.ownerId && sender.id !== corrected.sentById) throw new Error("Kun dealens sælger, den der sendte den, eller en admin kan rette den.");
     for (const w of waiting) {
       if (w.docusealSubmissionId) await cancelDocuSealSubmission(w.docusealSubmissionId).catch(() => {});
       await prisma.contractAddOn.delete({ where: { id: w.id } });
     }
+    if (corrected) await prisma.note.create({ data: { dealId: deal.id, authorId: sender.id, kind: "MANUAL", body: `Tillægskontrakten (${corrected.soldProduct}) blev rettet og sendt igen af ${sender.name}. Den gamle er trukket tilbage.` } });
 
     const sellerFullName = [sender.name, sender.lastName].filter(Boolean).join(" ");
     const htmlData = buildContractHtmlData(
