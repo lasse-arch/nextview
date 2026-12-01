@@ -116,6 +116,18 @@ export function LayoutEditor({ config, edit, onTab, preview }: { config: TourCon
           <Toggle on={config.menuOpenOnStart.desktop} onChange={(on) => edit((d) => void (d.menuOpenOnStart.desktop = on))} title="Menu åben på computer" />
           <Toggle on={config.menuOpenOnStart.mobile} onChange={(on) => edit((d) => void (d.menuOpenOnStart.mobile = on))} title="Menu åben på mobil" />
           <Toggle
+            on={Boolean(config.menuStaysOpen?.desktop)}
+            onChange={(on) => edit((d) => void (d.menuStaysOpen = { desktop: on, mobile: Boolean(d.menuStaysOpen?.mobile) }))}
+            title="Menuen bliver åben, når man vælger et sted - computer"
+            hint="Menuen lukker ikke, når man trykker på et sted i den - touren flyver derhen ved siden af. Passer bedst, når touren ikke dæmpes bag menuen."
+          />
+          <Toggle
+            on={Boolean(config.menuStaysOpen?.mobile)}
+            onChange={(on) => edit((d) => void (d.menuStaysOpen = { desktop: Boolean(d.menuStaysOpen?.desktop), mobile: on }))}
+            title="Menuen bliver åben, når man vælger et sted - mobil"
+            hint="Normalt fra på mobil: menuen dækker rummet, så det er bedst, den lukker."
+          />
+          <Toggle
             on={config.menuDim !== false}
             onChange={(on) => edit((d) => void (d.menuDim = on ? undefined : false))}
             title="Dæmp touren bag menuen"

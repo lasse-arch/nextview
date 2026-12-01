@@ -382,3 +382,4 @@ bygninger eller et stort område (skoler, campingpladser, ferieparker).
   det i chatten, så sig, at de skal trykke på den knap (du kan ikke selv tage
   billeder i touren).
 
+- Menuen på computer kan blive stående, når man vælger et sted (`menuStaysOpen.desktop`) - så står den som en sidebar ved siden af touren, og man kan klikke rundt fra sted til sted. Slå samtidig "Dæmp touren bag menuen" fra, så rummet kan ses. På mobil skal den lukke (dækker rummet).

@@ -953,6 +953,8 @@ function TourExperience({
   const sweepMoving = useRef(false);
   const guideAtRef = useRef<number | null>(null);
   const guideHeldRef = useRef(false);
+  /** The last menu pick was set to keep the menu open (menuStaysOpen) - read when stepping into the tour from it. */
+  const menuStaysRef = useRef(false);
   // The showroom window screen (?skaerm) has no touch: "Vis mig rundt" must always be running and always moving on.
   // Not running (it ended, or never got going) for a few seconds: it starts again from the top. Standing on one stop
   // too long (a stop that waits for Næste - a manual guide, a voice or a film) or paused ("guiden venter på dig"):
@@ -1909,7 +1911,8 @@ function TourExperience({
     }
     track("tour_enter_done", { destination: pointName, enter_ms: Math.round(now() - started) });
     setSelected(null);
-    setMenuOpen(false);
+    // Into the tour from a menu item, with the menu set to stay open: it stays.
+    if (!(from === "menu" && menuStaysRef.current)) setMenuOpen(false);
     setPhase("tour");
     phaseRef.current = "tour";
     enteringRef.current = false;
@@ -2082,7 +2085,8 @@ function TourExperience({
   async function menuGo(name: string, group: string, href: string) {
     // A place in the tour (or a guided tour) before Matterport is ready: kept until it is - the last one asked for.
     if (!tourReady() && phaseRef.current !== "drone" && (isPlaceHref(href) || guideOfHref(href) !== undefined)) {
-      setMenuOpen(false);
+      const stays = isPlaceHref(href) && Boolean(window.innerWidth <= 760 ? T.menuStaysOpen?.mobile : T.menuStaysOpen?.desktop);
+      if (!stays) setMenuOpen(false);
       return holdUntilReady(() => void menuGoRef.current?.(name, group, href));
     }
     // Picking a place in the menu during "Vis mig rundt" means the visitor goes their own way: the guide stops.
@@ -2134,8 +2138,11 @@ function TourExperience({
       return;
     }
     track("menu_click", { item_name: name, group });
+    // Set so (menuStaysOpen, per device): the menu stays open while the tour goes there - else it closes.
+    const stays = Boolean(window.innerWidth <= 760 ? T.menuStaysOpen?.mobile : T.menuStaysOpen?.desktop);
+    menuStaysRef.current = stays;
     if (phase === "drone") return enterTour(href, "menu", name);
-    setMenuOpen(false);
+    if (!stays) setMenuOpen(false);
     await flyTo(href, "fly");
   }
   // (See "hv-gaa-til" above: a button to a place in the tour goes there as the menu would.)

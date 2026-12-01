@@ -1138,6 +1138,13 @@ export type TourConfig = {
   hiddenSweeps: string[];
   /** Is the menu open when the tour starts, per device - with a welcome (and an intro film), once the welcome is closed or "look around myself" is chosen. */
   menuOpenOnStart: { desktop: boolean; mobile: boolean };
+  /**
+   * Does the menu stay open when a place in it is picked, per device? Off (the default): the menu closes, so the room
+   * can be seen. On: it stays open while the tour flies there - e.g. on a computer, where it sits beside the tour (best
+   * with menuDim off, so the tour can be seen and used behind it). Things that cover the tour (a picture, the plan, a
+   * contact form, a guided tour) close it either way.
+   */
+  menuStaysOpen?: { desktop: boolean; mobile: boolean };
   /** The tour dims behind an open menu, and a tap on it closes the menu - false: no dimming. */
   menuDim?: false;
   /** A small full-screen button in the top right corner, left of the menu button (where the browser can do full screen - not an iPhone) - false: none. */
