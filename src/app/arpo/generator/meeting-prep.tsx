@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { briefToNote, getMeetingBrief, prepareMeeting, type Brief, type PrepMeeting } from "@/lib/actions/meeting-prep";
-import { Answer } from "./ask-section";
+import { Answer, SourceList, SourcesUsed } from "./ask-section";
+import { FollowUps } from "./follow-ups";
 
 /*
  * Generator → Spørg → "Gør mig klar til møde": pick a meeting from the
@@ -64,25 +65,12 @@ function BriefView({ brief }: { brief: Brief }) {
               <span aria-hidden>{ICON[s.head] ?? "•"}</span>
               {s.head}
             </h3>
-            <Answer text={s.text} />
+            <Answer text={s.text} sources={brief.sources} />
+            <SourcesUsed text={s.text} sources={brief.sources} />
           </section>
         ))}
       </div>
-      {brief.sources.length > 0 && (
-        <details className="rounded-xl border border-slate-200 bg-white p-4">
-          <summary className="cursor-pointer select-none text-[13px] font-medium text-slate-700">Kilder nextviewAI læste ({brief.sources.length})</summary>
-          <ul className="mt-2 space-y-1 text-[13px]">
-            {brief.sources.map((s) => (
-              <li key={s.url} className="truncate">
-                <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 hover:underline">
-                  {s.title}
-                </a>{" "}
-                <span className="text-slate-400">{new URL(s.url).hostname.replace(/^www\./, "")}</span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <SourceList sources={brief.sources} />
       <p className="text-[12px] text-slate-400">
         Lavet af nextviewAI for {brief.createdByName ?? "en kollega"} {new Date(brief.createdAt).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" })} - tjek altid fakta fra nettet, før du bruger dem.
       </p>
@@ -256,6 +244,7 @@ export function MeetingPrep({ meetings, recent, today }: { meetings: PrepMeeting
           </div>
           {note && <p className="text-[13px] text-emerald-700">{note}</p>}
           <BriefView brief={brief} />
+          <FollowUps key={brief.id} kind="meeting" briefId={brief.id} />
         </div>
       )}
 

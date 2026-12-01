@@ -76,5 +76,15 @@ export async function writeCallBrief(who: { name: string }, link: string): Promi
     timeoutMs: 120_000,
     maxSources: 8,
   });
-  return { ...r, site: host, deal };
+  if (!r.ok) return { ...r, site: host, deal };
+  return {
+    ...r,
+    sources: [
+      ...r.sources,
+      ...(front ? [{ url: site.toString(), title: "Deres forside", kind: "site" as const }] : []),
+      ...(deal ? [{ url: `/arpo/deals/${deal.id}`, title: `Arpo: ${deal.name}`, kind: "arpo" as const }] : []),
+    ],
+    site: host,
+    deal,
+  };
 }

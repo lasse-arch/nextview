@@ -11,7 +11,8 @@ import { claudeCostUsd } from "@/lib/claude-cost";
  * instructions - the callers' rules say so.
  */
 
-export type BriefSource = { url: string; title: string };
+/** A source: a page on the web (numbered [n] in the text where it's used), the customer's own site, or what we have in Arpo. */
+export type BriefSource = { url: string; title: string; kind?: "web" | "site" | "arpo" };
 export type BriefResult = { ok: true; body: string; sources: BriefSource[] } | { ok: false; error: string };
 
 export const apiKey = async () => (process.env.ANTHROPIC_API_KEY || null);
@@ -26,7 +27,39 @@ function sourcesOf(blocks: Anthropic.ContentBlock[], max: number): BriefSource[]
     if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content) if (r.type === "web_search_result" && !read.has(r.url)) read.set(r.url, r.title || r.url);
   }
   const all = [...cited, ...[...read].filter(([u]) => !cited.has(u))].filter(([u]) => /^https?:\/\//i.test(u));
-  return all.slice(0, max).map(([url, title]) => ({ url, title: title.slice(0, 160) }));
+  return all.slice(0, max).map(([url, title]) => ({ url, title: title.slice(0, 160), kind: "web" as const }));
+}
+
+/**
+ * The text with its sources marked: after a passage nextviewAI took from a page, " [n]" - n is that page's place in
+ * the sources list (1-based). Only pages in the list are marked.
+ */
+function markedText(blocks: Anthropic.ContentBlock[], sources: BriefSource[]): string {
+  const index = new Map(sources.map((s, i) => [s.url, i + 1]));
+  return blocks
+    .filter((b) => b.type === "text")
+    .map((b) => {
+      const nums = [...new Set((b.citations ?? []).map((c) => ("url" in c && c.url ? index.get(c.url) : undefined)).filter((n): n is number => typeof n === "number"))].sort((x, y) => x - y);
+      if (!nums.length) return b.text;
+      // The mark goes before a line break or a trailing space, so it stays with the sentence.
+      const m = b.text.match(/^([\s\S]*?)(\s*)$/)!;
+      return `${m[1]} ${nums.map((n) => `[${n}]`).join("")}${m[2]}`;
+    })
+    .join("")
+    .trim();
+}
+
+/**
+ * The brief out of nextviewAI's answer: the text after the last search (what came before is "now I'll look at …"),
+ * from the first "## " - or, `freeform`, the whole answer - with its sources marked [n].
+ */
+export function briefFromContent(content: Anthropic.ContentBlock[], opts: { maxSources: number; freeform?: boolean }): { body: string; sources: BriefSource[] } {
+  const sources = sourcesOf(content, opts.maxSources);
+  const lastTool = content.findLastIndex((b) => b.type !== "text" && b.type !== "thinking" && b.type !== "redacted_thinking");
+  const after = markedText(content.slice(lastTool + 1), sources);
+  const body = opts.freeform ? after || markedText(content, sources) : after.includes("## ") ? after : markedText(content, sources);
+  const start = opts.freeform ? -1 : body.indexOf("## ");
+  return { body: (start > 0 ? body.slice(start) : body).trim(), sources };
 }
 
 export async function writeWebBrief(opts: {
@@ -44,6 +77,8 @@ export async function writeWebBrief(opts: {
   maxTokens: number;
   timeoutMs: number;
   maxSources?: number;
+  /** An answer in plain text (a follow-up question) - not "## " sections. */
+  freeform?: boolean;
 }): Promise<BriefResult> {
   const key = await apiKey();
   if (!key) return { ok: false, error: "nextviewAI er ikke sat op endnu - en admin indsætter nøglen i tour-editoren under fanen nextviewAI." };
@@ -96,18 +131,7 @@ export async function writeWebBrief(opts: {
       .catch(() => {});
   }
   if (stop === "refusal") return { ok: false, error: "nextviewAI ville ikke lave den." };
-  // The brief is the text after the last search - what came before is "now I'll look at …".
-  const lastTool = content.findLastIndex((b) => b.type !== "text" && b.type !== "thinking" && b.type !== "redacted_thinking");
-  const textOf = (blocks: Anthropic.ContentBlock[]) =>
-    blocks
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
-      .join("")
-      .trim();
-  const after = textOf(content.slice(lastTool + 1));
-  const body = after.includes("## ") ? after : textOf(content);
-  const start = body.indexOf("## ");
-  const brief = (start > 0 ? body.slice(start) : body).trim();
-  if (!brief) return { ok: false, error: stop === "max_tokens" ? "Den blev for lang - prøv igen." : "nextviewAI svarede ikke - prøv igen." };
-  return { ok: true, body: brief, sources: sourcesOf(content, opts.maxSources ?? 14) };
+  const out = briefFromContent(content, { maxSources: opts.maxSources ?? 14, freeform: opts.freeform });
+  if (!out.body) return { ok: false, error: stop === "max_tokens" ? "Den blev for lang - prøv igen." : "nextviewAI svarede ikke - prøv igen." };
+  return { ok: true, body: out.body, sources: out.sources };
 }

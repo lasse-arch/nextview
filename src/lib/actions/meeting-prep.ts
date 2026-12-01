@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getUpcomingMeetings } from "@/lib/calendar-page-data";
-import { dealForMeeting, writeMeetingBrief, type BriefSource } from "@/lib/meeting-prep";
+import { dealForMeeting, writeMeetingBrief } from "@/lib/meeting-prep";
+import { cleanSources } from "@/lib/brief-follow-up";
+import type { BriefSource } from "@/lib/web-brief";
 
 /*
  * Generator → Spørg → "Gør mig klar til møde" (see lib/meeting-prep.ts). The
@@ -25,7 +27,7 @@ const asBrief = (r: { id: string; meetingKey: string; title: string; meetingAt: 
   title: r.title,
   meetingAt: r.meetingAt?.toISOString() ?? null,
   body: r.body,
-  sources: Array.isArray(r.sources) ? (r.sources as BriefSource[]).filter((s) => s && typeof s.url === "string" && /^https?:\/\//i.test(s.url)) : [],
+  sources: cleanSources(r.sources),
   createdByName: r.createdByName,
   createdAt: r.createdAt.toISOString(),
   dealId: r.dealId,
@@ -87,7 +89,7 @@ export async function briefToNote(id: string): Promise<{ ok: boolean; error?: st
   if (!row) return { ok: false, error: "Forberedelsen findes ikke længere." };
   if (!row.dealId || !(await prisma.deal.findUnique({ where: { id: row.dealId }, select: { id: true } }))) return { ok: false, error: "Mødet hører ikke til en deal i Arpo." };
   const sources = asBrief(row).sources;
-  const body = `Mødeforberedelse (nextviewAI) til ${row.title}\n\n${row.body.replace(/\*\*/g, "")}${sources.length ? `\n\nKilder:\n${sources.map((s) => `- ${s.title}: ${s.url}`).join("\n")}` : ""}`;
+  const body = `Mødeforberedelse (nextviewAI) til ${row.title}\n\n${row.body.replace(/\*\*/g, "")}${sources.length ? `\n\nKilder:\n${sources.map((s, i) => `- ${s.kind === "web" || !s.kind ? `[${i + 1}] ` : ""}${s.title}: ${s.url}`).join("\n")}` : ""}`;
   await prisma.note.create({ data: { dealId: row.dealId, authorId: user.id, kind: "MANUAL", body: body.slice(0, 20_000) } });
   revalidatePath(`/arpo/deals/${row.dealId}`);
   return { ok: true };

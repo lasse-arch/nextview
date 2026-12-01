@@ -2042,6 +2042,23 @@ model SalesAnswer {
 /// Generator → Spørg → "Gør mig klar til møde": what nextviewAI found before a
 /// meeting (the customer, who we meet, what they post, the angle, questions,
 /// objections) - kept so the seller and colleagues can open it again.
+/// "Spørg videre" on a brief (Generator → Spørg): a follow-up question and nextviewAI's answer, kept with the brief.
+model BriefFollowUp {
+  id            String   @id @default(cuid())
+  /// "meeting" (MeetingBrief) or "call" (CallBrief).
+  briefKind     String
+  briefId       String
+  question      String
+  answer        String
+  /// [{ url, title, kind }] - the pages it read for the answer; [n] in the answer is the n'th.
+  sources       Json     @default("[]")
+  createdById   String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  @@index([briefKind, briefId, createdAt])
+}
+
 model MeetingBrief {
   id            String    @id @default(cuid())
   /// The calendar meeting it was made for: "deal-<id>" or "google-<event id>".

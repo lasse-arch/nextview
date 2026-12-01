@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { writeCallBrief } from "@/lib/call-prep";
 import type { BriefSource } from "@/lib/web-brief";
+import { cleanSources } from "@/lib/brief-follow-up";
 
 /* Generator → "Første opkald" (lib/call-prep.ts): the team only, one link per call (the page does them in a row), at most 40 an hour. */
 
@@ -61,7 +62,7 @@ export async function getCallBrief(id: string): Promise<CallCard> {
     id: r.id,
     site: r.site,
     body: r.body,
-    sources: (Array.isArray(r.sources) ? r.sources : []) as BriefSource[],
+    sources: cleanSources(r.sources),
     deal: r.deal ? { id: r.deal.id, name: r.deal.displayName || r.deal.companyName, stage: r.deal.stage } : null,
     by: r.user.name,
     at: r.createdAt.toISOString(),

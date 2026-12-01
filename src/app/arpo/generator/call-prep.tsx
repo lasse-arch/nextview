@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCallBrief, listCallBriefs, prepareCall, type CallBriefRow, type CallCard } from "@/lib/actions/call-prep";
 import { stageLabels } from "@/lib/labels";
-import { Answer } from "./ask-section";
+import { Answer, SourceList, SourcesUsed } from "./ask-section";
+import { FollowUps } from "./follow-ups";
 
 /*
  * Generator → "Første opkald": 1-10 links in, and for each company a short
@@ -56,7 +57,8 @@ function Card({ c }: { c: CallCard }) {
                 {sections.map((s, i) => (
                   <div key={i} className={`rounded-lg bg-slate-50 p-3 ${s.head === "Sådan åbner du" || s.head === "Det nyeste" ? "md:col-span-2" : ""}`}>
                     <h3 className="mb-1.5 text-[13px] font-semibold uppercase tracking-wide text-slate-500">{s.head}</h3>
-                    <Answer text={s.text} />
+                    <Answer text={s.text} sources={c.sources} />
+                    <SourcesUsed text={s.text} sources={c.sources} />
                   </div>
                 ))}
               </div>
@@ -75,20 +77,8 @@ function Card({ c }: { c: CallCard }) {
                 </button>
                 {note && <span className="text-[13px] text-emerald-700">{note}</span>}
               </div>
-              {c.sources.length > 0 && (
-                <details>
-                  <summary className="cursor-pointer select-none text-[12px] text-slate-500">Kilder ({c.sources.length})</summary>
-                  <ul className="mt-1 space-y-0.5 text-[12px]">
-                    {c.sources.map((s) => (
-                      <li key={s.url} className="truncate">
-                        <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 hover:underline">
-                          {s.title}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
+              <SourceList sources={c.sources} />
+              {c.id && <FollowUps kind="call" briefId={c.id} />}
             </>
           )}
         </div>

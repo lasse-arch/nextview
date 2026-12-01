@@ -26,17 +26,98 @@ const KIND_NAME: Record<SalesKind, string> = { spoergsmaal: "Spørgsmål", indve
 
 type Turn = HelperTurn & { kind?: SalesKind };
 
-/** **fed** inside a line. */
-function inline(text: string): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) => (part.startsWith("**") && part.endsWith("**") && part.length > 4 ? <strong key={i}>{part.slice(2, -2)}</strong> : <Fragment key={i}>{part}</Fragment>));
+export type AnswerSource = { url: string; title: string; kind?: "web" | "site" | "arpo" };
+
+const hostOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+/** A source mark [n] in the text: a small number that opens the page. */
+function Mark({ n, source }: { n: number; source?: AnswerSource }) {
+  if (!source) return null;
+  return (
+    <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" title={`${source.title} (${hostOf(source.url)})`} className="ml-0.5 inline-flex h-[15px] min-w-[15px] -translate-y-[3px] items-center justify-center rounded-full bg-blue-100 px-1 align-middle text-[10px] font-semibold text-blue-800 no-underline hover:bg-blue-600 hover:text-white">
+      {n}
+    </a>
+  );
 }
 
-/** nextviewAI's answer: short paragraphs and "- " points. */
-export function Answer({ text }: { text: string }) {
+/** **fed** inside a line - and the source marks [n], when there are sources. */
+function inline(text: string, sources?: AnswerSource[]): ReactNode[] {
+  return text.split(/(\*\*[^*]+\*\*|\[\d{1,2}\])/g).map((part, i) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={i}>{part.slice(2, -2)}</strong>;
+    const mark = part.match(/^\[(\d{1,2})\]$/);
+    if (mark && sources) return <Mark key={i} n={Number(mark[1])} source={sources[Number(mark[1]) - 1]} />;
+    return <Fragment key={i}>{part}</Fragment>;
+  });
+}
+
+/** The pages a piece of text is built on: the marks [n] in it. */
+export function SourcesUsed({ text, sources }: { text: string; sources: AnswerSource[] }) {
+  const used = [...new Set([...text.matchAll(/\[(\d{1,2})\]/g)].map((m) => Number(m[1])))].filter((n) => sources[n - 1]).sort((a, b) => a - b);
+  if (!used.length) return null;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-1 text-[11.5px] text-slate-500">
+      <span>Kilder:</span>
+      {used.map((n) => (
+        <a key={n} href={sources[n - 1].url} target="_blank" rel="noopener noreferrer nofollow" title={sources[n - 1].title} className="max-w-[220px] truncate rounded-full bg-slate-100 px-2 py-0.5 text-slate-700 hover:bg-blue-50 hover:text-blue-800">
+          {n}. {hostOf(sources[n - 1].url)}
+        </a>
+      ))}
+    </p>
+  );
+}
+
+/** Every source, grouped: the pages on the web (numbered as in the text), the customer's own site, and Arpo. */
+export function SourceList({ sources, open = false }: { sources: AnswerSource[]; open?: boolean }) {
+  if (!sources.length) return null;
+  const web = sources.map((s, i) => ({ s, n: i + 1 })).filter(({ s }) => !s.kind || s.kind === "web");
+  const own = sources.filter((s) => s.kind === "site" || s.kind === "arpo");
+  return (
+    <details open={open} className="rounded-xl border border-slate-200 bg-white p-4">
+      <summary className="cursor-pointer select-none text-[13px] font-medium text-slate-700">Hvor nextviewAI har det fra ({sources.length})</summary>
+      {own.length > 0 && (
+        <ul className="mt-2 space-y-1 text-[13px]">
+          {own.map((s) => (
+            <li key={s.url} className="flex items-center gap-2">
+              <span className="flex-none rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">{s.kind === "arpo" ? "Arpo" : "Hjemmeside"}</span>
+              <a href={s.url} target={s.kind === "arpo" ? undefined : "_blank"} rel="noopener noreferrer nofollow" className="truncate text-blue-700 hover:underline">
+                {s.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {web.length > 0 && (
+        <ol className="mt-2 space-y-1 text-[13px]">
+          {web.map(({ s, n }) => (
+            <li key={s.url} className="flex items-baseline gap-2">
+              <span className="w-5 flex-none text-right text-[12px] font-semibold text-blue-800">{n}.</span>
+              <span className="min-w-0 truncate">
+                <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-700 hover:underline">
+                  {s.title}
+                </a>{" "}
+                <span className="text-slate-400">{hostOf(s.url)}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="mt-2 text-[11.5px] text-slate-400">Tallene i teksten viser, hvilken side en oplysning kommer fra. Tjek altid fakta fra nettet, før du bruger dem.</p>
+    </details>
+  );
+}
+
+/** nextviewAI's answer: short paragraphs and "- " points - with source marks [n] when `sources` are given. */
+export function Answer({ text, sources }: { text: string; sources?: AnswerSource[] }) {
   const blocks: ReactNode[] = [];
   let list: string[] = [];
   const flush = () => {
-    if (list.length) blocks.push(<ul key={blocks.length} className="ml-4 list-disc space-y-1">{list.map((l, i) => <li key={i}>{inline(l)}</li>)}</ul>);
+    if (list.length) blocks.push(<ul key={blocks.length} className="ml-4 list-disc space-y-1">{list.map((l, i) => <li key={i}>{inline(l, sources)}</li>)}</ul>);
     list = [];
   };
   for (const raw of text.split("\n")) {
@@ -45,7 +126,7 @@ export function Answer({ text }: { text: string }) {
     if (point) list.push(point[1]);
     else {
       flush();
-      if (line) blocks.push(<p key={blocks.length}>{inline(line.replace(/^#+\s*/, ""))}</p>);
+      if (line) blocks.push(<p key={blocks.length}>{inline(line.replace(/^#+\s*/, ""), sources)}</p>);
     }
   }
   flush();

@@ -149,7 +149,7 @@ export async function writeMeetingBrief(who: { name: string }, m: CalendarMeetin
     .filter(Boolean)
     .join("\n\n");
 
-  return writeWebBrief({
+  const r = await writeWebBrief({
     who,
     kind: "moedeforberedelse",
     system: `${RULES}\n\n<viden>\n${knowledge}\n</viden>`,
@@ -161,4 +161,14 @@ export async function writeMeetingBrief(who: { name: string }, m: CalendarMeetin
     maxTokens: 16000,
     timeoutMs: 250_000,
   });
+  if (!r.ok) return r;
+  // Besides the web: what we have in Arpo, and the customer's own site - both read for the brief.
+  return {
+    ...r,
+    sources: [
+      ...r.sources,
+      ...(known.website && site?.text ? [{ url: known.website, title: "Kundens hjemmeside (forsiden og de vigtigste undersider)", kind: "site" as const }] : []),
+      ...(dealId ? [{ url: `/arpo/deals/${dealId}`, title: "Arpo: dealen med noter og mails", kind: "arpo" as const }] : []),
+    ],
+  };
 }

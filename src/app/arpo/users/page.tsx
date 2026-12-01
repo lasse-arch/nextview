@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { createUser, endUserSessions, setUserActive, signOutGoogle, updateUser } from "@/lib/actions/users";
-import { ResetGooglePasswordButton, CreateGoogleAccountButton } from "./reset-google-password-button";
+import { ResetGooglePasswordButton, CreateGoogleAccountButton, ResendWelcomeButton } from "./reset-google-password-button";
 import { ViewAsButton } from "./view-as-button";
 import { onOurDomain, workspaceReady, workspaceState } from "@/lib/google-workspace";
 import { commissionFrequencyLabels } from "@/lib/labels";
@@ -233,6 +233,7 @@ export default async function UsersPage() {
                       <>
                         <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${g.state === "active" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{g.state === "active" ? "Google-konto åben" : "Google-konto lukket"}</span>
                         {g.state === "active" && u.id !== currentUser.id && <ResetGooglePasswordButton userId={u.id} email={u.email} />}
+                        {g.state === "active" && u.id !== currentUser.id && !u.disabledAt && <ResendWelcomeButton userId={u.id} email={u.email} />}
                         {g.state === "active" && (
                           <form action={signOutGoogle.bind(null, u.id)}>
                             <button type="submit" className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">

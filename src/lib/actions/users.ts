@@ -170,6 +170,30 @@ export async function createGoogleAccount(userId: string): Promise<{ ok: true; e
   }
 }
 
+/**
+ * "Send velkomstmail igen" (admins): the first password is never kept, so a new one is made (the old stops working)
+ * and the welcome mail goes again to their own e-mail. The new password is shown here once too.
+ */
+export async function resendWelcomeMail(userId: string): Promise<{ ok: true; email: string; password: string; note: string } | { ok: false; error: string }> {
+  try {
+    const me = await requireAdmin();
+    if (userId === me.id) return { ok: false, error: "Din egen konto styrer du i Google." };
+    if (!workspaceReady()) return { ok: false, error: "Google Workspace er ikke sat op i Arpo endnu." };
+    const u = await prisma.user.findUnique({ where: { id: String(userId) }, select: { email: true, name: true, role: true, extraRoles: true, disabledAt: true, employee: { select: { privateEmail: true } } } });
+    if (!u) return { ok: false, error: "Brugeren findes ikke." };
+    if (u.disabledAt) return { ok: false, error: "Brugeren er deaktiveret." };
+    const to = u.employee?.privateEmail ?? null;
+    if (!to) return { ok: false, error: "Der er ingen privat e-mail på dem - skriv den på deres HR-kort først." };
+    const { password } = await resetWorkspacePassword(u.email);
+    const { welcomeMailNote, isFilmer } = await import("@/lib/workspace-mail");
+    const note = await welcomeMailNote(to, u.name, u.email, password, isFilmer(u));
+    console.info(`[users] ${me.email} sendte velkomstmailen igen til ${u.email}`);
+    return { ok: true, email: u.email, password, note };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Velkomstmailen kunne ikke sendes." };
+  }
+}
+
 /** Signs the person out of Google everywhere and ends their Arpo sessions (a lost phone or laptop). */
 export async function signOutGoogle(userId: string) {
   const me = await requireAdmin();

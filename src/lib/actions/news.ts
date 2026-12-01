@@ -65,6 +65,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Forberedelser: se kilderne, og spørg videre",
+    body: "Under Generator → Spørg og Første opkald viser forberedelserne nu, hvor nextviewAI har sine oplysninger fra. Et lille tal efter en oplysning er kilden - tryk på det, og siden åbner. Under hvert afsnit står de sider, det bygger på, og nederst \"Hvor nextviewAI har det fra\" med alle kilderne, også kundens hjemmeside og det, vi har i Arpo.\n\nUnder hver forberedelse kan du nu \"Spørge videre\" - fx \"Hvem er de i konkurrence med?\" eller \"Hvad er elevtallet, og hvor mange har de plads til?\". nextviewAI svarer ud fra forberedelsen og søger på nettet, når den skal bruge mere, med kilder på svaret. Spørgsmål og svar bliver gemt ved forberedelsen, så kollegerne kan se dem.",
+    screenshotUrl: "/news/spoerg-videre.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Sæt din tilgængelighed hurtigere - eller skriv den",
     body: "Under Filmninger → Min tilgængelighed kan du nu skrive, hvornår du kan, i én linje - fx \"uge 44, kun fra 11-20 hver dag, dog ikke lørdag og søndag\", \"hverdage i december 8-16\" eller \"næste uge ikke ledig\". Arpo regner selv dagene og tiderne ud og viser dem, før du trykker Gem.\n\nDu kan også vælge dage med Alle, Hverdage eller Weekender, trykke på en uge for hele ugen, trække med musen hen over dagene på computeren - og stadig trykke på dagene én ad gangen.",
     screenshotUrl: "/news/ledig-skriv-det.png",
