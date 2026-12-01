@@ -70,6 +70,12 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
   const [line, setLine] = useState("");
   const parsed = useMemo(() => (line.trim().length > 2 ? parseAvailability(line, { today, last }) : null), [line, today, last]);
 
+  useEffect(() => {
+    if (!note || note.error) return;
+    const t = setTimeout(() => setNote(null), 6000);
+    return () => clearTimeout(t);
+  }, [note]);
+
   function apply(span: { fromMin: number; toMin: number } | null, only?: string[]) {
     const dates = only ?? picked;
     if (!dates.length) return setNote({ text: "Vælg først de dage, det gælder.", error: true });
@@ -97,7 +103,8 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
         Sæt de dage, du kan filme de næste 3 måneder. Vi booker dig kun på dage, hvor du er ledig, og du får en kalenderinvitation, når du er sat på en opgave. Lige nu er du ledig {freeDays} {freeDays === 1 ? "dag" : "dage"}.
       </p>
 
-      <div className="sticky top-2 z-10 mb-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/[.06]">
+      {/* On a phone the box isn't kept on top (it would cover the calendar) - the bar at the bottom takes over there. */}
+      <div className="z-10 mb-4 rounded-2xl bg-white p-3 shadow-sm ring-1 ring-black/[.06] md:sticky md:top-2">
         <form
           className="mb-3 flex flex-wrap items-center gap-2"
           onSubmit={(e) => {
@@ -118,7 +125,7 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
           {parsed && <p className={`w-full px-2 text-[13px] ${"error" in parsed ? "text-[#ff3b30]" : "text-[#1d1d1f]"}`}>{"error" in parsed ? parsed.error : parsed.summary}</p>}
         </form>
         <div className="mb-2 flex flex-wrap items-center gap-1.5 text-[13px] text-[#6e6e73]">
-          <span className="mr-1">{picked.length ? `${picked.length} ${picked.length === 1 ? "dag valgt" : "dage valgt"} - hvornår kan du?` : "Eller vælg dage: tryk, træk med musen, eller"}</span>
+          <span className="mr-1">{picked.length ? `${picked.length} ${picked.length === 1 ? "dag valgt" : "dage valgt"} - hvornår kan du?` : <>Eller vælg dage: tryk{" "}<span className="hidden md:inline">eller træk med musen{" "}</span>- eller</>}</span>
           <button type="button" onClick={() => pickWhere(() => true)} className="rounded-full bg-[#f2f2f7] px-2.5 py-1 font-medium text-[#1d1d1f] hover:bg-[#e5e5ea]">Alle</button>
           <button type="button" onClick={() => pickWhere((k) => k < 5)} className="rounded-full bg-[#f2f2f7] px-2.5 py-1 font-medium text-[#1d1d1f] hover:bg-[#e5e5ea]">Hverdage</button>
           <button type="button" onClick={() => pickWhere((k) => k >= 5)} className="rounded-full bg-[#f2f2f7] px-2.5 py-1 font-medium text-[#1d1d1f] hover:bg-[#e5e5ea]">Weekender</button>
@@ -154,7 +161,26 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
         {note && <p className={`mt-2 text-[13px] ${note.error ? "text-[#ff3b30]" : "text-[#1b7a35]"}`}>{note.text}</p>}
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-black/[.06]">
+      {(picked.length > 0 || note) && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/[.08] bg-white/95 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2.5 shadow-[0_-4px_16px_rgba(0,0,0,.06)] backdrop-blur md:hidden">
+          {note && <p className={`mb-1.5 text-[13px] ${note.error ? "text-[#ff3b30]" : "text-[#1b7a35]"}`}>{note.text}</p>}
+          {picked.length > 0 && (
+            <>
+              <p className="mb-1.5 text-[13px] text-[#6e6e73]">{`${picked.length} ${picked.length === 1 ? "dag valgt" : "dage valgt"} - hvornår kan du?`}</p>
+              <div className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-0.5">
+                <button type="button" disabled={pending} onClick={() => apply({ fromMin: 480, toMin: 1020 })} className={`${btn} flex-none bg-[#34c759] text-white`}>Hele dagen</button>
+                <button type="button" disabled={pending} onClick={() => apply({ fromMin: 480, toMin: 720 })} className={`${btn} flex-none bg-[#e8f8ec] text-[#1b7a35]`}>Formiddag</button>
+                <button type="button" disabled={pending} onClick={() => apply({ fromMin: 720, toMin: 1020 })} className={`${btn} flex-none bg-[#e8f8ec] text-[#1b7a35]`}>Eftermiddag</button>
+                <button type="button" disabled={pending} onClick={() => apply({ fromMin: toMin(from), toMin: toMin(to) })} className={`${btn} flex-none bg-[#f2f2f7] text-[#0071e3]`}>{`${from}-${to}`}</button>
+                <button type="button" disabled={pending} onClick={() => apply(null)} className={`${btn} flex-none bg-[#f2f2f7] text-[#ff3b30]`}>Ikke ledig</button>
+                <button type="button" onClick={() => setPicked([])} className={`${btn} flex-none text-[#6e6e73]`}>Ryd</button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className={`overflow-hidden rounded-2xl bg-white ring-1 ring-black/[.06] ${picked.length > 0 || note ? "mb-36 md:mb-0" : ""}`}>
         <div className="grid grid-cols-[52px_repeat(7,1fr)] border-b border-black/[.06] bg-[#f9f9fb]">
           <span />
           {DAYS.map((d, i) => (
