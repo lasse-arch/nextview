@@ -464,7 +464,12 @@ export function invoiceTerms(
   if (deliveryDeadline(collectionDate).getTime() - now.getTime() < 24 * 60 * 60 * 1000) {
     collectionDate = earliestCollectionDate(now);
   }
-  const paymentDays = Math.round((collectionDate.getTime() - today.getTime()) / (24 * 60 * 60 * 1000));
+  // Dated the day its period starts (e.g. 1 January for Q1), though made the month before so Betalingsservice can
+  // collect it in time: the invoice - and its VAT - then belongs to the period it's for (Dinero goes by the invoice
+  // date). The collection itself is Arpo's own BS file, by the due date - the invoice date doesn't move it.
+  const periodStart = copenhagenToday(scheduledDate);
+  const invoiceDate = periodStart > today ? periodStart : today;
+  const paymentDays = Math.max(0, Math.round((collectionDate.getTime() - invoiceDate.getTime()) / (24 * 60 * 60 * 1000)));
   const dateLabel = new Intl.DateTimeFormat(language === "en" ? "en-GB" : "da-DK", {
     day: "numeric",
     month: "long",
@@ -472,7 +477,7 @@ export function invoiceTerms(
     timeZone: "UTC",
   }).format(collectionDate);
   const noteSuffix = bsInvoiceNotice(bs, dateLabel, language);
-  return { invoiceDate: today, paymentDays, dueDate: collectionDate, collectViaBs: true, noteSuffix };
+  return { invoiceDate, paymentDays, dueDate: collectionDate, collectViaBs: true, noteSuffix };
 }
 
 /** The Betalingsservice notice goes first, so it's the first thing the

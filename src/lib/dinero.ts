@@ -687,7 +687,39 @@ async function bookedNumber(invoiceGuid: string, draftNumber: string | null): Pr
   }
 }
 
-export async function createQuarterlyInvoiceDraft(params: {
+/** A draft that could not be booked: deleted again (never one that was booked). */
+async function deleteDraftInvoice(invoiceGuid: string): Promise<boolean> {
+  const accessToken = await getAccessToken();
+  const orgId = process.env.DINERO_ORGANIZATION_ID!;
+  const res = await dineroFetch(`${DINERO_API_BASE}/${orgId}/invoices/${invoiceGuid}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!res.ok) return false;
+  const data = (await res.json()) as { Status?: string; TimeStamp?: string };
+  if (data.Status && data.Status !== "Draft") return false;
+  const del = await dineroFetch(`${DINERO_API_BASE}/${orgId}/invoices/${invoiceGuid}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ Timestamp: data.TimeStamp }),
+  });
+  return del.ok;
+}
+
+/**
+ * An invoice dated ahead (a Betalingsservice quarter, dated the day its period starts - see invoice-service.ts
+ * invoiceTerms): should Dinero refuse to book it, the draft is deleted and made again dated today, with the same
+ * due date - so the invoice is never lost over its date.
+ */
+export async function createQuarterlyInvoiceDraft(params: Parameters<typeof createQuarterlyInvoiceDraftOnce>[0]): ReturnType<typeof createQuarterlyInvoiceDraftOnce> {
+  const result = await createQuarterlyInvoiceDraftOnce(params);
+  const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+  const dated = new Date(params.invoiceDate.toISOString().slice(0, 10) + "T00:00:00Z");
+  if (!result.sendError || dated <= today || result.invoiceGuid.startsWith(TEST_DRAFT_PREFIX)) return result;
+  console.error(`Dinero: faktura dateret ${dated.toISOString().slice(0, 10)} kunne ikke bogføres (${result.sendError}) - laves igen med dagens dato`);
+  if (!(await deleteDraftInvoice(result.invoiceGuid).catch(() => false))) return result;
+  const extraDays = Math.round((dated.getTime() - today.getTime()) / 86_400_000);
+  return createQuarterlyInvoiceDraftOnce({ ...params, existingContactGuid: result.contactGuid, invoiceDate: today, paymentDays: (params.paymentDays ?? 8) + extraDays });
+}
+
+async function createQuarterlyInvoiceDraftOnce(params: {
   existingContactGuid: string | null;
   companyName: string;
   cvrNumber: string | null;
