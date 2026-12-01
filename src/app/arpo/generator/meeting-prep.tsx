@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { briefToNote, getMeetingBrief, prepareMeeting, type Brief, type PrepMeeting } from "@/lib/actions/meeting-prep";
+import { briefToNote, getMeetingBrief, prepareMeeting, type Brief, type Existing, type PrepMeeting } from "@/lib/actions/meeting-prep";
 import { Answer, SourceList, SourcesUsed } from "./ask-section";
 import { FollowUps } from "./follow-ups";
 
@@ -100,15 +100,24 @@ export function MeetingPrep({ meetings, recent, today }: { meetings: PrepMeeting
   const days = [...new Set(shown.map((m) => m.dayKey))];
   const current = meetings.find((m) => m.key === picked) ?? null;
 
-  function run() {
+  // A brief already made for this customer: said first - "Lav en ny alligevel" or open that one.
+  const [warnState, setWarnState] = useState<{ key: string; existing: Existing } | null>(null);
+  // Only for the meeting it was said about - picking another clears it.
+  const warn = warnState && warnState.key === picked ? warnState.existing : null;
+  const setWarn = (e: Existing | null) => setWarnState(e && picked ? { key: picked, existing: e } : null);
+
+  function run(force = false) {
     if (!current || busy) return;
+    if (!force && current.existing) return setWarn(current.existing);
     setError(null);
     setNote(null);
     setBrief(null);
+    setWarn(null);
     setStep(0);
     start(async () => {
-      const r = await prepareMeeting(current.key, wish);
+      const r = await prepareMeeting(current.key, wish, force);
       if (r.ok) setBrief(r.brief);
+      else if (r.existing) setWarn(r.existing);
       else setError(r.error);
     });
   }
@@ -182,7 +191,7 @@ export function MeetingPrep({ meetings, recent, today }: { meetings: PrepMeeting
           </p>
           <input value={wish} onChange={(e) => setWish(e.target.value)} maxLength={600} placeholder="Noget særligt, du vil have styr på? (valgfrit - fx &quot;de har sagt, det er for dyrt&quot;)" className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm" />
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" disabled={busy} onClick={run} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+            <button type="button" disabled={busy || Boolean(warn)} onClick={() => run()} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
               {busy ? "Gør dig klar …" : current.briefId ? "Lav en ny forberedelse" : "Gør mig klar"}
             </button>
             {current.briefId && !busy && (
@@ -192,6 +201,30 @@ export function MeetingPrep({ meetings, recent, today }: { meetings: PrepMeeting
             )}
             <span className="text-[12px] text-slate-400">Tager 1-3 minutter.</span>
           </div>
+          {current.existing && !warn && !busy && (
+            <p className="text-[12.5px] text-amber-800">
+              ⚠️ Der er allerede en forberedelse til den kunde ({current.existing.by ?? "en kollega"}, {new Date(current.existing.at).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "Europe/Copenhagen" })}).
+            </p>
+          )}
+          {warn && (
+            <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3" role="alert">
+              <p className="text-sm text-amber-900">
+                <b>Der er allerede en forberedelse til {warn.title}</b> - lavet af {warn.by ?? "en kollega"}{" "}
+                {new Date(warn.at).toLocaleString("da-DK", { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" })}. Brug den, eller lav en ny, hvis noget er ændret.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" disabled={opening} onClick={() => { setWarn(null); show(warn.id); }} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
+                  Åbn den
+                </button>
+                <button type="button" onClick={() => run(true)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-400">
+                  Lav en ny alligevel
+                </button>
+                <button type="button" onClick={() => setWarn(null)} className="px-2 py-2 text-sm text-slate-500 hover:text-slate-800">
+                  Fortryd
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

@@ -12,6 +12,32 @@ export type CallCard = { ok: true; id?: string; site: string; body: string; sour
 
 const PER_HOUR = 40;
 
+const hostOf = (link: string) => link.trim().replace(/^https?:\/\//i, "").replace(/[/?#].*$/, "").replace(/^www\./i, "").toLowerCase();
+
+/** A card made before for the same website (last 60 days): who and when - and its id, if this person may open it. */
+export type CallExisting = { site: string; by: string; at: string; id: string | null };
+
+/** Which of these websites have been prepared before - asked before a run, so nothing is done twice by mistake. */
+export async function checkCallSites(links: string[]): Promise<CallExisting[]> {
+  const user = await requireUser();
+  const hosts = [...new Set((Array.isArray(links) ? links : []).slice(0, 10).map((l) => hostOf(String(l))).filter(Boolean))];
+  if (!hosts.length) return [];
+  const rows = await prisma.callBrief.findMany({
+    where: { site: { in: hosts.flatMap((h) => [h, `www.${h}`]) }, createdAt: { gte: new Date(Date.now() - 60 * 86_400_000) } },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, site: true, userId: true, createdAt: true, user: { select: { name: true } } },
+  });
+  const seen = new Set<string>();
+  const out: CallExisting[] = [];
+  for (const r of rows) {
+    const h = hostOf(r.site);
+    if (seen.has(h)) continue;
+    seen.add(h);
+    out.push({ site: h, by: r.user.name, at: r.createdAt.toISOString(), id: r.userId === user.id || user.role === "ADMIN" ? r.id : null });
+  }
+  return out;
+}
+
 export async function prepareCall(link: string): Promise<CallCard> {
   const user = await requireUser();
   const url = typeof link === "string" ? link.trim().slice(0, 300) : "";

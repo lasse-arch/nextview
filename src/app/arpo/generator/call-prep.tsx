@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCallBrief, listCallBriefs, prepareCall, type CallBriefRow, type CallCard } from "@/lib/actions/call-prep";
+import { checkCallSites, getCallBrief, listCallBriefs, prepareCall, type CallBriefRow, type CallCard, type CallExisting } from "@/lib/actions/call-prep";
 import { stageLabels } from "@/lib/labels";
 import { Answer, SourceList, SourcesUsed } from "./ask-section";
 import { FollowUps } from "./follow-ups";
@@ -94,13 +94,33 @@ export function CallPrep() {
   const stop = useRef(false);
   const links = linksOf(text);
 
+  // Websites prepared before: said first - open those, skip them, or make new ones anyway.
+  const [before, setBefore] = useState<CallExisting[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const hostOf = (l: string) => l.trim().replace(/^https?:\/\//i, "").replace(/[/?#].*$/, "").replace(/^www\./i, "").toLowerCase();
+
   async function run() {
-    if (!links.length || at) return;
+    if (!links.length || at || checking) return;
+    setChecking(true);
+    const found = await checkCallSites(links).catch(() => []);
+    setChecking(false);
+    if (found.length) return setBefore(found);
+    go(links);
+  }
+
+  async function openBefore(list: CallExisting[]) {
+    const opened = await Promise.all(list.filter((e) => e.id).map((e) => getCallBrief(e.id!).catch((): CallCard => ({ ok: false, site: e.site, error: "Kunne ikke hente kortet." }))));
+    return opened;
+  }
+
+  async function go(todo: string[], keep: CallCard[] = []) {
+    setBefore(null);
+    if (!todo.length) return setCards(keep);
     stop.current = false;
-    setCards([]);
-    for (const [i, link] of links.entries()) {
+    setCards(keep);
+    for (const [i, link] of todo.entries()) {
       if (stop.current) break;
-      setAt({ n: i + 1, of: links.length, site: link.replace(/^https?:\/\//i, "").replace(/\/.*$/, "") });
+      setAt({ n: i + 1, of: todo.length, site: link.replace(/^https?:\/\//i, "").replace(/\/.*$/, "") });
       const card = await prepareCall(link).catch((err: unknown): CallCard => ({ ok: false, site: link, error: err instanceof Error ? err.message : String(err) }));
       setCards((cs) => [...cs, card]);
     }
@@ -129,12 +149,42 @@ export function CallPrep() {
               </button>
             </>
           ) : (
-            <button type="button" disabled={!links.length} onClick={run} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
-              {links.length ? `Forbered ${links.length} ${links.length === 1 ? "opkald" : "opkald"}` : "Forbered opkald"}
+            <button type="button" disabled={!links.length || checking || Boolean(before)} onClick={run} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">
+              {checking ? "Tjekker …" : links.length ? `Forbered ${links.length} ${links.length === 1 ? "opkald" : "opkald"}` : "Forbered opkald"}
             </button>
           )}
           <span className="text-[12px] text-slate-400">Ca. 30-60 sek. pr. hjemmeside.</span>
         </div>
+        {before && (
+          <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3" role="alert">
+            <p className="text-sm font-semibold text-amber-900">{before.length === 1 ? "Den her er forberedt før:" : `${before.length} af dem er forberedt før:`}</p>
+            <ul className="space-y-0.5 text-sm text-amber-900">
+              {before.map((e) => (
+                <li key={e.site}>
+                  <b>{e.site}</b> - {e.by}, {new Date(e.at).toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "Europe/Copenhagen" })}
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const skip = new Set(before.map((e) => e.site));
+                  go(links.filter((l) => !skip.has(hostOf(l))), await openBefore(before));
+                }}
+                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                {before.some((e) => e.id) ? "Brug de gemte" : "Spring dem over"}{links.length - before.length === 1 ? " - og lav den anden" : links.length > before.length ? ` - og lav de ${links.length - before.length} andre` : ""}
+              </button>
+              <button type="button" onClick={() => go(links)} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:border-slate-400">
+                Lav nye alligevel
+              </button>
+              <button type="button" onClick={() => setBefore(null)} className="px-2 py-2 text-sm text-slate-500 hover:text-slate-800">
+                Fortryd
+              </button>
+            </div>
+          </div>
+        )}
       </section>
       {cards.map((c, i) => (
         <Card key={c.site + i} c={c} />
