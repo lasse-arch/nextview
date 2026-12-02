@@ -49,7 +49,7 @@ export default async function FilmingsPage() {
     const d = f.d;
     const others = (f.crewIds?.split(",") ?? []).filter((id) => id !== user.id).map((id) => crew.get(id)).filter(Boolean);
     return (
-      <li key={f.key} className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[.05]">
+      <li key={f.key} id={`opgave-${f.key}`} className="scroll-mt-4 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-black/[.05] target:ring-2 target:ring-[#0071e3]">
         <p className="text-[13px] font-semibold text-[#0071e3] first-letter:uppercase">
           {when(f.at)}
           {hours(f.minutes) && <span className="font-normal text-[#6e6e73]"> · ca. {hours(f.minutes)}</span>}

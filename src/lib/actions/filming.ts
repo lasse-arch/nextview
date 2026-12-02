@@ -60,7 +60,7 @@ export async function bookFilming(dealId: string, input: FilmingInput): Promise<
     dealId,
   });
 
-  await sendCrewBookingMails({ dealId, kind: "Optagelse", start: r.start, durationMinutes: r.durationMinutes, crewIds: r.crew.map((c) => c.id), bookerId: user.id, drone: deal.filmingDrone, brief: deal.filmingBrief });
+  await sendCrewBookingMails({ dealId, kind: "Optagelse", start: r.start, durationMinutes: r.durationMinutes, crewIds: r.crew.map((c) => c.id), bookerId: user.id, drone: deal.filmingDrone, brief: deal.filmingBrief, taskKey: dealId });
   revalidatePath(`/arpo/deals/${dealId}`);
   return { ok: true, sentTo: r.sentTo };
 }
@@ -99,7 +99,7 @@ export async function bookRefilming(
   if (!r.ok) return r;
   const allowance = annualRefilming(deal, deal.refilmings, r.start);
   const annual = Boolean(input.annual && allowance && allowance.left > 0);
-  await prisma.refilming.create({
+  const refilm = await prisma.refilming.create({
     data: { dealId: deal.id, at: r.start, durationMinutes: r.durationMinutes, crewIds: r.crew.map((c) => c.id).join(","), eventId: r.eventId, drone: Boolean(input.drone), brief, annual, createdById: user.id },
   });
   const { date, time } = formatFilmingDate(r.start);
@@ -112,7 +112,7 @@ export async function bookRefilming(
     },
   });
   await logActivity({ type: "DEAL_FILMING_BOOKED", message: `${user.name} bookede genoptagelse hos ${dealName(deal)} ${date} kl. ${time}`, actorId: user.id, dealId: deal.id });
-  await sendCrewBookingMails({ dealId: deal.id, kind: "Genoptagelse", start: r.start, durationMinutes: r.durationMinutes, crewIds: r.crew.map((c) => c.id), bookerId: user.id, drone: Boolean(input.drone), brief });
+  await sendCrewBookingMails({ dealId: deal.id, kind: "Genoptagelse", start: r.start, durationMinutes: r.durationMinutes, crewIds: r.crew.map((c) => c.id), bookerId: user.id, drone: Boolean(input.drone), brief, taskKey: refilm.id });
   revalidatePath(`/arpo/deals/${deal.id}`);
   return { ok: true, sentTo: r.sentTo };
 }

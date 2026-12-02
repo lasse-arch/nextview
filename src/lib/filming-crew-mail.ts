@@ -5,6 +5,7 @@ import { LOGIN_LINK_FROM, LOGIN_MAIL_FROM } from "@/lib/customer-login";
 import { resendReady, sendSystemMail } from "@/lib/system-mail";
 import { FILMING_TEXTS_APPROVED, formatFilmingDate, joinNames } from "@/lib/filming";
 import { dealName } from "@/lib/labels";
+import { sendSms, smsReady } from "@/lib/sms";
 
 /*
  * "Du er booket til en filmning": a mail to each filmer put on a filming (besides the calendar invitation) - when and
@@ -20,7 +21,38 @@ const hoursText = (m: number) => {
   return `${h.toLocaleString("da-DK", { maximumFractionDigits: 1 })} ${h === 1 ? "time" : "timer"}`;
 };
 
-export type CrewMailInput = { dealId: string; kind: "Optagelse" | "Genoptagelse"; start: Date; durationMinutes: number; crewIds: string[]; bookerId: string; drone: boolean | null; brief: string | null };
+export type CrewMailInput = {
+  dealId: string;
+  kind: "Optagelse" | "Genoptagelse";
+  start: Date;
+  durationMinutes: number;
+  crewIds: string[];
+  bookerId: string;
+  drone: boolean | null;
+  brief: string | null;
+  /** The task on "Mine opgaver" (the deal's id, or the refilming's) - the SMS links straight to it. */
+  taskKey?: string;
+};
+
+/** Is the SMS's wording approved? Until then no SMS is sent (the mail goes as before). */
+export const FILMING_SMS_APPROVED = false;
+
+/** The SMS to a filmer put on a filming: the essentials, and a link to the task in Arpo. */
+export function crewSmsText(x: { firstName: string; kind: "Optagelse" | "Genoptagelse"; start: Date; durationMinutes: number; customer: string; address: string | null; contactName: string | null; contactPhone: string | null; others: string[]; drone: boolean | null; link: string }) {
+  const { date, time } = formatFilmingDate(x.start);
+  const { time: end } = formatFilmingDate(new Date(x.start.getTime() + x.durationMinutes * 60_000));
+  return [
+    `Hej ${x.firstName}. Du er booket til en ${x.kind === "Genoptagelse" ? "genoptagelse" : "filmning"}${x.drone ? " (med drone)" : ""}:`,
+    `${date.charAt(0).toUpperCase()}${date.slice(1)} kl. ${time}-${end}`,
+    `${x.customer}${x.address ? `, ${x.address}` : ""}`,
+    x.contactName || x.contactPhone ? `Kontakt: ${[x.contactName, x.contactPhone].filter(Boolean).join(", ")}` : "",
+    x.others.length ? `Sammen med: ${joinNames(x.others)}` : "",
+    `Se mere i Arpo: ${x.link}`,
+    "Nextview360",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 /** The mail's words for one filmer (also for showing the text before it's approved). */
 export function crewMailText(x: {
@@ -83,7 +115,7 @@ export async function sendCrewBookingMails(input: CrewMailInput): Promise<void> 
     const deal = await prisma.deal.findUniqueOrThrow({ where: { id: input.dealId }, select: { companyName: true, displayName: true, address: true, contactName: true, contactPhone: true } });
     const crew = await prisma.user.findMany({
       where: { id: { in: input.crewIds } },
-      select: { id: true, name: true, lastName: true, email: true, employee: { select: { pay: { where: { effectiveFrom: { lte: input.start } }, orderBy: { effectiveFrom: "desc" }, take: 1 } } } },
+      select: { id: true, name: true, lastName: true, email: true, phone: true, employee: { select: { pay: { where: { effectiveFrom: { lte: input.start } }, orderBy: { effectiveFrom: "desc" }, take: 1 } } } },
     });
     const sender = await prisma.emailAccount.findFirst({ where: { provider: "GOOGLE", email: LOGIN_MAIL_FROM } });
     if (!sender && !resendReady()) return console.error("[filming] ingen mail-afsender til crew-mailen");
@@ -109,6 +141,24 @@ export async function sendCrewBookingMails(input: CrewMailInput): Promise<void> 
       await sendSystemMail(sender, { to: [c.email], ...mail, fromName: "Nextview360", fromAddress: LOGIN_LINK_FROM, gmailFromAddress: LOGIN_MAIL_FROM, replyTo: LOGIN_MAIL_FROM }).catch((err) =>
         console.error("[filming] crew-mail fejlede", err instanceof Error ? err.message : err)
       );
+      // And an SMS to their phone (Arpo's profile) - with a link straight to the task.
+      if (FILMING_SMS_APPROVED && smsReady() && c.phone) {
+        const sms = crewSmsText({
+          firstName: c.name,
+          kind: input.kind,
+          start: input.start,
+          durationMinutes: input.durationMinutes,
+          customer: dealName(deal),
+          address: deal.address,
+          contactName: deal.contactName,
+          contactPhone: deal.contactPhone,
+          others: crew.filter((o) => o.id !== c.id).map((o) => o.name),
+          drone: input.drone,
+          link: `${getAppBaseUrl().replace(/\/+$/, "")}/arpo/filmninger${input.taskKey ? `#opgave-${input.taskKey}` : ""}`,
+        });
+        const r = await sendSms(c.phone, sms);
+        if (!r.ok) console.error("[filming] crew-SMS fejlede", r.error);
+      }
     }
   } catch (err) {
     console.error("[filming] crew-mails fejlede", err instanceof Error ? err.message : err);
