@@ -1,6 +1,7 @@
 "use server";
 
 import { shareChainAccess, unshareChainAccess } from "@/lib/customer-invite";
+import { withdrawContractsOnLost } from "@/lib/contract-lost";
 import { stopPendingBsCollections } from "@/lib/betalingsservice/service";
 import { periodEndAt } from "@/lib/contract-term";
 import { deleteDealArchived, hasSigned, SIGNED_NO_DELETE } from "@/lib/deal-archive";
@@ -359,6 +360,8 @@ async function updateDealInner(
   if (stage === "LOST" && existing.stage !== "LOST" && lostReason) {
     await prisma.note.create({ data: { dealId, authorId: user.id, body: `Tabt: ${lostReason}`, kind: "MANUAL" } });
   }
+  // Tabt: a contract out for signing is withdrawn (its link stops working).
+  if (stage === "LOST" && existing.stage !== "LOST") await lostContractNote(dealId, user.id, await withdrawContractsOnLost(dealId));
 
   if (stage === "CONTRACT_SIGNED" && existing.stage !== "CONTRACT_SIGNED") {
     await sendContractSignedNotification(dealId);
@@ -448,6 +451,8 @@ export async function updateDealStage(dealId: string, newStage: DealStage) {
   if (newStage !== existing.stage) {
     await logStageActivity(user, existing, newStage);
   }
+  // Tabt: a contract out for signing is withdrawn (its link stops working).
+  if (newStage === "LOST" && existing.stage !== "LOST") await lostContractNote(dealId, user.id, await withdrawContractsOnLost(dealId));
   await releaseEstablishmentOnLive(dealId, existing.stage, newStage, user.id);
   await sendWelcomeMailOnLive(dealId, existing.stage, newStage, user.id);
   // A contract that isn't renewed: its end date once billing has started (lib/fixed-term.ts).
@@ -569,6 +574,13 @@ export async function sendCalendarInvite(
   );
   revalidatePath(`/arpo/deals/${dealId}`);
   return result;
+}
+
+/** Says on the deal what was withdrawn when it was marked Tabt. */
+async function lostContractNote(dealId: string, authorId: string, w: { contract: boolean; addOns: number }) {
+  if (!w.contract && !w.addOns) return;
+  const what = [w.contract ? "den sendte kontrakt" : "", w.addOns ? (w.addOns === 1 ? "en sendt tillægskontrakt" : `${w.addOns} sendte tillægskontrakter`) : ""].filter(Boolean).join(" og ");
+  await prisma.note.create({ data: { dealId, authorId, kind: "MANUAL", body: `Dealen er markeret som tabt - ${what} er trukket tilbage, og kundens link virker ikke længere.` } }).catch(() => {});
 }
 
 /** Marks a deal Tabt with the reason saved as a note on it ("Tabt: ...") -
