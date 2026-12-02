@@ -37,18 +37,19 @@ export type CrewMailInput = {
 /** Is the SMS's wording approved? Until then no SMS is sent (the mail goes as before). */
 export const FILMING_SMS_APPROVED = false;
 
-/** The SMS to a filmer put on a filming: the essentials, and a link to the task in Arpo. */
-export function crewSmsText(x: { firstName: string; kind: "Optagelse" | "Genoptagelse"; start: Date; durationMinutes: number; customer: string; address: string | null; contactName: string | null; contactPhone: string | null; others: string[]; drone: boolean | null; link: string }) {
-  const { date, time } = formatFilmingDate(x.start);
-  const { time: end } = formatFilmingDate(new Date(x.start.getTime() + x.durationMinutes * 60_000));
+/**
+ * The SMS to a filmer put on a filming: only the essentials, kept short to fit one SMS (160 characters) where it can -
+ * the rest (who else goes, what to film) is in the mail and on "Mine opgaver". The sender shows "Nextview360".
+ */
+export function crewSmsText(x: { firstName: string; kind: "Optagelse" | "Genoptagelse"; start: Date; durationMinutes: number; customer: string; address: string | null; contactName: string | null; contactPhone: string | null; drone: boolean | null }) {
+  const day = new Intl.DateTimeFormat("da-DK", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(x.start);
+  const hm = (d: Date) => new Intl.DateTimeFormat("da-DK", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(d).replace(":", ".").replace(/\.00$/, "");
+  const end = new Date(x.start.getTime() + x.durationMinutes * 60_000);
   return [
-    `Hej ${x.firstName}. Du er booket til en ${x.kind === "Genoptagelse" ? "genoptagelse" : "filmning"}${x.drone ? " (med drone)" : ""}:`,
-    `${date.charAt(0).toUpperCase()}${date.slice(1)} kl. ${time}-${end}`,
+    `Hej ${x.firstName}. Du er booket til ${x.kind === "Genoptagelse" ? "genoptagelse" : "filmning"}${x.drone ? " med drone" : ""}:`,
+    `${day} kl. ${hm(x.start)}-${hm(end)}`,
     `${x.customer}${x.address ? `, ${x.address}` : ""}`,
     x.contactName || x.contactPhone ? `Kontakt: ${[x.contactName, x.contactPhone].filter(Boolean).join(", ")}` : "",
-    x.others.length ? `Sammen med: ${joinNames(x.others)}` : "",
-    `Se mere i Arpo: ${x.link}`,
-    "Nextview360",
   ]
     .filter(Boolean)
     .join("\n");
@@ -152,9 +153,7 @@ export async function sendCrewBookingMails(input: CrewMailInput): Promise<void> 
           address: deal.address,
           contactName: deal.contactName,
           contactPhone: deal.contactPhone,
-          others: crew.filter((o) => o.id !== c.id).map((o) => o.name),
           drone: input.drone,
-          link: `${getAppBaseUrl().replace(/\/+$/, "")}/arpo/filmninger${input.taskKey ? `#opgave-${input.taskKey}` : ""}`,
         });
         const r = await sendSms(c.phone, sms);
         if (!r.ok) console.error("[filming] crew-SMS fejlede", r.error);
