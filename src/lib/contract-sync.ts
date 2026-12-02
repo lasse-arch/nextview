@@ -37,6 +37,8 @@ export async function syncWaitingContracts(days = 183): Promise<{
   signed: number;
   failed: number;
 }> {
+  // Deals already Tabt never wait for a signature: their contract is withdrawn first (lib/contract-lost.ts).
+  await (await import("@/lib/contract-lost")).withdrawContractsOnLostDeals().catch((err) => console.error("Tabte deals' kontrakter kunne ikke trækkes tilbage:", err));
   const since = new Date(Date.now() - days * 86_400_000);
   const where = {
     contractStatus: { in: ["SENT" as const, "VIEWED" as const] },

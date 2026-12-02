@@ -25,3 +25,28 @@ export async function withdrawContractsOnLost(dealId: string): Promise<{ contrac
   }
   return { contract, addOns: waiting.length };
 }
+
+/**
+ * Deals already Tabt with a contract still out for signing (marked lost before this existed, or set lost some other
+ * way): withdrawn the same way, with a note on each. Run by the contract check (lib/contract-sync.ts).
+ */
+export async function withdrawContractsOnLostDeals(): Promise<number> {
+  const deals = await prisma.deal.findMany({
+    where: { stage: "LOST", OR: [{ contractStatus: { in: ["SENT", "VIEWED"] } }, { addOns: { some: { contractStatus: { in: ["SENT", "VIEWED"] } } } }] },
+    select: { id: true, ownerId: true },
+    take: 50,
+  });
+  let n = 0;
+  for (const d of deals) {
+    try {
+      const w = await withdrawContractsOnLost(d.id);
+      if (!w.contract && !w.addOns) continue;
+      n++;
+      const what = [w.contract ? "den sendte kontrakt" : "", w.addOns ? (w.addOns === 1 ? "en sendt tillægskontrakt" : `${w.addOns} sendte tillægskontrakter`) : ""].filter(Boolean).join(" og ");
+      await prisma.note.create({ data: { dealId: d.id, authorId: d.ownerId, kind: "MANUAL", body: `Dealen er tabt - ${what} er trukket tilbage af Arpo, og kundens link virker ikke længere.` } }).catch(() => {});
+    } catch (err) {
+      console.error(`[lost] kontrakten på ${d.id} kunne ikke trækkes tilbage`, err instanceof Error ? err.message : err);
+    }
+  }
+  return n;
+}
