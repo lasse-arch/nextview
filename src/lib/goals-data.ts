@@ -97,7 +97,8 @@ export async function getGoalsForDashboard(viewer: { id: string; role: string })
 
   // Tillægskontrakter: a sale for the one who sent it (signedAt), and in the customer's sold value for its owner.
   const addOns = await signedAddOnsForRevenue();
-  const followUps = await prisma.followUpMeeting.findMany({ where: { cancelledAt: null }, select: { at: true, deal: { select: { ownerId: true } } } });
+  // Earlier first meetings (a deal that has had a new round - "wasFirst"); follow-up meetings (2. møde …) don't count.
+  const followUps = await prisma.followUpMeeting.findMany({ where: { cancelledAt: null, wasFirst: true }, select: { at: true, deal: { select: { ownerId: true } } } });
 
   const addOnsSoldIn = (ownerId: string | null, start: Date, end: Date) =>
     addOns.filter((a) => (!ownerId || a.sentById === ownerId) && a.signedAt && isWithinInterval(a.signedAt, { start, end }));
@@ -106,7 +107,7 @@ export async function getGoalsForDashboard(viewer: { id: string; role: string })
     const scoped = ownerId ? deals.filter((d) => d.ownerId === ownerId) : deals;
     switch (metric) {
       case "MEETINGS_BOOKED":
-        // The first meetings and the follow-up meetings (2. møde …) in the period.
+        // First meetings in the period (also a deal's earlier round) - not follow-up meetings (2. møde …).
         return (
           scoped.filter((d) => d.meetingDate && isWithinInterval(d.meetingDate, { start, end })).length +
           followUps.filter((f) => (!ownerId || f.deal.ownerId === ownerId) && isWithinInterval(f.at, { start, end })).length

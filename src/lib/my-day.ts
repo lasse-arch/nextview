@@ -93,7 +93,7 @@ export async function myDay(user: { id: string; name: string; role: string }, no
       take: 12,
       select: { id: true, companyName: true, displayName: true, stage: true, meetingDate: true, updatedAt: true },
     }),
-    prisma.activityEvent.findMany({ where: { type: { in: ["DEAL_STAGE_MEETING_BOOKED", "DEAL_FOLLOW_UP_MEETING_BOOKED"] }, actorId: user.id, createdAt: { gte: new Date(monday.getTime() - DAY) } }, select: { createdAt: true } }),
+    prisma.activityEvent.findMany({ where: { type: "DEAL_STAGE_MEETING_BOOKED", actorId: user.id, createdAt: { gte: new Date(monday.getTime() - DAY) } }, select: { createdAt: true } }),
     prisma.deal.count({ where: { ownerId: user.id, soldAt: { gte: new Date(monday.getTime() - 2 * 3600_000) } } }),
     prisma.deal.count({ where: { ownerId: user.id, inLeadInbox: true, stage: { in: ["LEAD", "CONTACTED"] } } }),
     prisma.goal.findMany({ where: { userId: user.id, metric: "MEETINGS_BOOKED" } }),
