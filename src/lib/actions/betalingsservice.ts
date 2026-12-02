@@ -10,6 +10,7 @@ import { previewSignupMail, sendSignupMails } from "@/lib/betalingsservice/signu
 import { BS_SIGNUP_TEMPLATE } from "@/lib/email-templates";
 import { requireUser } from "@/lib/auth";
 import {
+  stopPendingBsCollections,
   createBsTestDelivery,
   createBsDelivery,
   deleteBsDelivery,
@@ -82,6 +83,8 @@ export async function setDealPaymentMethod(dealId: string, method: PaymentMethod
     await ensureBsCustomerNumber(dealId);
   }
   await prisma.deal.update({ where: { id: dealId }, data: { paymentMethod: method } });
+  // Off Betalingsservice: invoices made for it but not yet in a BS file are paid as normal invoices instead.
+  if (method !== "BETALINGSSERVICE") await stopPendingBsCollections(dealId);
   revalidatePath(`/arpo/deals/${dealId}`);
   revalidatePath(PAGE);
 }

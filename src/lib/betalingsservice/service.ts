@@ -127,7 +127,7 @@ type BsDeal = Prisma.DealGetPayload<{ select: typeof bsDealFields }>;
 
 const pendingInvoiceInclude = {
   deal: {
-    select: { ...bsDealFields, parent: { select: { ...bsDealFields, combinedInvoicing: true } } },
+    select: { ...bsDealFields, paymentMethod: true, eanNumber: true, parent: { select: { ...bsDealFields, combinedInvoicing: true, paymentMethod: true, eanNumber: true } } },
   },
 } as const;
 
@@ -185,6 +185,19 @@ export type PendingBsCollection = {
  * invoice, and invoices for the same customer on the same date are one
  * collection (BS allows only one per customer per date).
  */
+/**
+ * A customer taken off Betalingsservice (another payment method, or an EAN - e-invoices): their invoices not yet in a
+ * BS file are no longer collected through it - they're paid like a normal invoice (FI code, or the e-invoice), and
+ * chased as one. Already in a file: left alone (that collection has to be stopped by hand).
+ */
+export async function stopPendingBsCollections(dealId: string): Promise<number> {
+  const r = await prisma.invoice.updateMany({
+    where: { OR: [{ dealId }, { deal: { parentDealId: dealId } }], collectViaBs: true, bsCollectionId: null, paidAt: null },
+    data: { collectViaBs: false },
+  });
+  return r.count;
+}
+
 export async function listPendingBsCollections(now = new Date()): Promise<PendingBsCollection[]> {
   const rows = await prisma.invoice.findMany({
     where: {
@@ -204,7 +217,8 @@ export async function listPendingBsCollections(now = new Date()): Promise<Pendin
   });
 
   const byGuid = new Map<string, typeof rows>();
-  for (const row of rows) {
+  // The paying customer moved off Betalingsservice (or got an EAN) since: never drawn.
+  for (const row of rows.filter((r) => { const payer = r.deal.parent ?? r.deal; return payer.paymentMethod === "BETALINGSSERVICE" && !payer.eanNumber; })) {
     const list = byGuid.get(row.dineroInvoiceGuid!) ?? [];
     list.push(row);
     byGuid.set(row.dineroInvoiceGuid!, list);

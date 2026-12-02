@@ -1,6 +1,7 @@
 "use server";
 
 import { shareChainAccess, unshareChainAccess } from "@/lib/customer-invite";
+import { stopPendingBsCollections } from "@/lib/betalingsservice/service";
 import { periodEndAt } from "@/lib/contract-term";
 import { deleteDealArchived, hasSigned, SIGNED_NO_DELETE } from "@/lib/deal-archive";
 import { noteNewOwner } from "@/lib/deal-owner";
@@ -326,6 +327,8 @@ async function updateDealInner(
     },
   });
   await syncFixedTermEnd(dealId).catch(() => {});
+  // An EAN (e-invoices): invoices waiting for Betalingsservice are paid as e-invoices instead - never drawn.
+  if (eanNumber) await stopPendingBsCollections(dealId).catch(() => {});
 
   // A manually-corrected sold product/price (via "Ret manuelt") should also
   // show up in "Ydelser" below, not just the auto-fill from the contract
