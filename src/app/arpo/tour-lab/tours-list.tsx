@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 import type { TourCustomer } from "@/lib/actions/tour-ai";
 import { assignDealTour } from "@/lib/actions/tours";
 import { NewTour } from "./new-tour";
+import { CLOUDFLARE_TOUR_ORIGIN } from "@/lib/public-urls";
 
 /*
  * All tours as one list - built for hundreds of customers: search, the flow
@@ -304,7 +305,8 @@ export function ToursList({ rows, tours, portal = false, developers }: { rows: T
               )}
             </span>
             <span className="hidden text-[13px] text-[#6e6e73] md:block">{when(r.updatedAt)}</span>
-            <a href={`/arpo/tour-lab/${r.slug}`} target="_blank" rel="noopener" className="relative z-10 justify-self-end rounded-full px-2.5 py-1 text-[13px] text-[#0071e3] opacity-0 hover:bg-[#0071e3]/10 group-hover:opacity-100">
+            {/* The tour as visitors see it: live on tour.nextview360.dk, else its published page - not yet published: the preview in Arpo. */}
+            <a href={r.stage === "live" ? `${CLOUDFLARE_TOUR_ORIGIN}/${r.slug}` : r.published ? `/t/${r.slug}` : `/arpo/tour-lab/${r.slug}`} target="_blank" rel="noopener" title={r.stage === "live" ? "Åbn den udgivne tour" : r.published ? "Åbn den udgivne side" : "Åbn forhåndsvisningen - touren er ikke udgivet"} className="relative z-10 justify-self-end rounded-full px-2.5 py-1 text-[13px] text-[#0071e3] opacity-0 hover:bg-[#0071e3]/10 group-hover:opacity-100">
               Åbn ↗
             </a>
           </li>
