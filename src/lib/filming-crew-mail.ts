@@ -34,8 +34,8 @@ export type CrewMailInput = {
   taskKey?: string;
 };
 
-/** Is the SMS's wording approved? Until then no SMS is sent (the mail goes as before). */
-export const FILMING_SMS_APPROVED = false;
+/** The SMS wording - approved by Lasse 2026-12-02. */
+export const FILMING_SMS_APPROVED = true;
 
 /**
  * The SMS to a filmer put on a filming: only the essentials, kept short to fit one SMS (160 characters) where it can -
