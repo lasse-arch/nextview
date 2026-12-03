@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type React from "react";
 import { useT } from "../tours/i18n-react";
 import { CLOUDFLARE_TOUR_ORIGIN } from "@/lib/public-urls";
@@ -54,6 +54,72 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
   const tr = useT();
   const [open, setOpen] = useState<{ link: string; phone: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
+  const btn = useRef<HTMLButtonElement>(null);
+  const [lift, setLift] = useState(0);
+  // Never on top of or under something else: whatever the tour shows at the button's own spot (a room picker, a
+  // bar, a card, another button - in any layout, open menu or not), the button steps up above it.
+  useEffect(() => {
+    const el = btn.current;
+    const root = el?.closest(".hv") as HTMLElement | null;
+    if (!el || !root) return;
+    let current = 0;
+    const check = () => {
+      if (document.hidden) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const box = root.getBoundingClientRect();
+      const big = box.width * box.height * 0.3;
+      // Where the button would stand without being lifted.
+      const at = { left: r.left, right: r.right, top: r.top + current, bottom: r.bottom + current };
+      const blocker = (top: number, bottom: number): number | null => {
+        let highest: number | null = null;
+        for (const fx of [0.12, 0.5, 0.88])
+          for (const fy of [0.15, 0.5, 0.85]) {
+            const x = at.left + (at.right - at.left) * fx;
+            const y = top + (bottom - top) * fy;
+            for (const o of document.elementsFromPoint(x, y)) {
+              if (o === el || el.contains(o) || !root.contains(o) || o === root) continue;
+              if (o instanceof HTMLIFrameElement || o instanceof HTMLCanvasElement || o instanceof HTMLVideoElement) continue;
+              const b = o.getBoundingClientRect();
+              if (b.width * b.height > big) continue; // a layer over the whole tour, not a thing in the corner
+              const cs = getComputedStyle(o);
+              if (cs.visibility === "hidden" || Number(cs.opacity) < 0.1) continue;
+              // Not the share sheet, and not the points on the drone photo or map - they move with the view.
+              if (o.closest(".hv-del-bag, .hv-hs")) continue;
+              highest = highest == null ? b.top : Math.min(highest, b.top);
+            }
+          }
+        return highest;
+      };
+      let top = at.top;
+      let bottom = at.bottom;
+      let next = 0;
+      // Up past what's there (a few steps: something may sit just above it too), never out of the tour.
+      for (let i = 0; i < 4; i++) {
+        const hit = blocker(top, bottom);
+        if (hit == null) break;
+        next = at.bottom - hit + 10;
+        bottom = at.bottom - next;
+        top = bottom - (at.bottom - at.top);
+        if (top < box.top + 60) {
+          next = 0;
+          break;
+        }
+      }
+      if (Math.abs(next - current) > 2) {
+        current = next;
+        setLift(next);
+      }
+    };
+    const t = window.setInterval(check, 700);
+    const first = window.setTimeout(check, 300);
+    window.addEventListener("resize", check);
+    return () => {
+      window.clearInterval(t);
+      window.clearTimeout(first);
+      window.removeEventListener("resize", check);
+    };
+  }, []);
   async function show() {
     if (open) return setOpen(null);
     setCopied(false);
@@ -96,7 +162,7 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
   const ways = open ? WAYS.filter((w) => (open.phone ? !w.desktop : !w.phone)) : [];
   return (
     <>
-      <button type="button" className="hv-del" onClick={() => void show()} aria-label={tr("Del touren")} aria-expanded={Boolean(open)}>
+      <button ref={btn} type="button" className="hv-del" style={lift ? ({ "--del-auto": `${Math.round(lift)}px` } as React.CSSProperties) : undefined} onClick={() => void show()} aria-label={tr("Del touren")} aria-expanded={Boolean(open)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M12 3v12M7 8l5-5 5 5" />
           <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
@@ -150,7 +216,7 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
 }
 
 export const SHARE_CSS = `
-.hv-del{--del-b:16px;--del-op:0px;position:absolute;right:16px;bottom:calc(var(--del-b) + var(--del-op) + env(safe-area-inset-bottom,0px));z-index:7;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 13px 8px 11px;background:rgba(255,255,255,.92);color:#1d1d1f;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:right .3s ease,bottom .3s ease,opacity .2s}
+.hv-del{--del-b:16px;--del-op:0px;position:absolute;right:16px;bottom:calc(var(--del-b) + var(--del-op) + var(--del-auto,0px) + env(safe-area-inset-bottom,0px));z-index:7;display:flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 13px 8px 11px;background:rgba(255,255,255,.92);color:#1d1d1f;font:inherit;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:right .3s ease,bottom .3s ease,opacity .2s}
 .hv-del svg{width:16px;height:16px}
 .hv-del-bag{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.25);animation:hvFade .2s ease}
 .hv-del-ark{position:absolute;right:16px;bottom:calc(var(--del-ark-b,64px) + env(safe-area-inset-bottom,0px));width:340px;max-width:calc(100% - 32px);padding:16px;border-radius:20px;background:#fff;color:#1d1d1f;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:hvDelInd .25s cubic-bezier(.2,.8,.2,1)}

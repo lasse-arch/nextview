@@ -21,6 +21,12 @@ export function BatchReview({ rows, textApproved }: { rows: TourRow[]; textAppro
 
   // Tours a customer can be sent: tied to a customer, not live, not approved.
   const candidates = useMemo(() => rows.filter((r) => r.dealId && !r.newTour && r.stage !== "live" && !r.approved), [rows]);
+  // The tour's own name only where one customer has several tours - otherwise the customer's name says it.
+  const several = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const r of candidates) n.set(r.dealId!, (n.get(r.dealId!) ?? 0) + 1);
+    return new Set([...n].filter(([, c]) => c > 1).map(([d]) => d));
+  }, [candidates]);
   const to = useMemo(() => candidates.find((r) => picked.has(r.slug))?.reviewTo ?? null, [candidates, picked]);
   const shown = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -78,7 +84,7 @@ export function BatchReview({ rows, textApproved }: { rows: TourRow[]; textAppro
                     <label className={`flex items-center gap-3 px-3 py-2.5 ${blocked ? "opacity-45" : "cursor-pointer hover:bg-[#f9f9fb]"}`}>
                       <input type="checkbox" disabled={blocked} checked={picked.has(r.slug)} onChange={() => toggle(r.slug)} className="h-4 w-4 accent-[#0071e3]" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-medium">{r.customer}{r.name !== r.customer && <span className="font-normal text-[#6e6e73]"> - {r.name}</span>}</span>
+                        <span className="block truncate text-[14px] font-medium">{r.customer}{several.has(r.dealId!) && <span className="font-normal text-[#6e6e73]"> - {r.name}</span>}</span>
                         <span className="block truncate text-[12px] text-[#8e8e93]">
                           {r.reviewTo ?? "Ingen kontakt-e-mail på dealen"}
                           {r.stage === "gennemgang" && " - sendt før"}
