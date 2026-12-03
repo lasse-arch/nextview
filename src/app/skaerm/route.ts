@@ -6,14 +6,12 @@ import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
 
 /*
  * "Showroom-skærmen": the page for the Samsung OM55B standing in the showroom window (its URL Launcher app opens it) -
- * one address, no login. The screen's browser can't run the 3D tours, so it tells our ad film's story with animation,
+ * one address, no login. The screen's browser can't run the 3D tours, so it tells the story our ad film tells (as inspiration, none of its footage), with animation,
  * read from the street through the glass: does your website live up to your place? - a phone walking through a real
- * tour (Jalsa Aalborg, from the tour's own 360° scans) - clips of real tours from the film - the places we've made
- * tours for - every kind of place - we do it all - "Vi viser jeres virksomhed frem. Online." - and a QR code. The
+ * tour after another (360° panoramas from the tours' own scans) - the places we've made tours for - every kind of place - we do it all - "Vi viser jeres virksomhed frem. Online." - and a QR code. The
  * customers' logos run along the bottom the whole time.
  *
- * Public and read-only: the published tours' names, logos and Matterport's own picture of them, and the number of
- * live customers, nothing else. Plain HTML with a little JavaScript (no framework) so the screen's own browser (Tizen)
+ * Public and read-only: the tours' names and logos, and pictures from inside the published ones, nothing else. Plain HTML with a little JavaScript (no framework) so the screen's own browser (Tizen)
  * runs it for days: it reloads itself every 6 hours and when the network comes back. Each address may open it a
  * limited number of times a minute.
  *
@@ -48,22 +46,21 @@ const FEATURED = [
 ];
 
 /**
- * The walk through Jalsa Indisk Restaurant Aalborg in the phone: 360° panoramas made from the tour's own scans
- * (public/skaerm/jalsa/<scan>.jpg, cylindrical, 4.49 x as wide as high), each turned from `from` to `to` (share of the
- * width at the left edge) before stepping on to the next - like walking through the tour.
+ * The walk in the phone: one step into each of these tours - a 360° panorama made from the tour's own scan
+ * (public/skaerm/walk/<slug>.jpg, cylindrical, 4.49 x as wide as high), turned from `from` to `to` (share of the width
+ * at the left edge) before stepping on into the next customer's place - each showing one thing a tour can do (`feature`),
+ * drawn on top like in the real tour: a place card, Find vej, pictures and links, the teachers, a video, info points,
+ * Vis mig rundt with a voice.
  */
-const WALK = {
-  title: "Jalsa Indisk Restaurant Aalborg",
-  logo: "https://cnmkylzq5aszc2jh.public.blob.vercel-storage.com/tours/jalsa-indisk-aalborg/Jalsa-Logo-el8cyJgCU6GkkvxiqSC6OSZFQdXbri.png",
-  steps: [
-    { src: "/skaerm/jalsa/0.jpg", name: "Indgangen", from: 0.36, to: 0.53 },
-    { src: "/skaerm/jalsa/2.jpg", name: "Restauranten", from: 0.1, to: 0.3 },
-    { src: "/skaerm/jalsa/5.jpg", name: "Baren", from: 0.26, to: 0.46 },
-    { src: "/skaerm/jalsa/9.jpg", name: "Ved køkkenet", from: 0.46, to: 0.66 },
-    { src: "/skaerm/jalsa/13.jpg", name: "Salen", from: 0.3, to: 0.5 },
-    { src: "/skaerm/jalsa/15.jpg", name: "Den røde sal", from: 0.34, to: 0.54 },
-  ],
-};
+const WALK = [
+  { slug: "jalsa-indisk-aalborg", room: "Restauranten", kind: "Restaurant", feature: "card", from: 0.1, to: 0.3 },
+  { slug: "fitness-united-risskov", room: "Træningssalen", kind: "Fitnesscenter", feature: "way", from: 0.55, to: 0.78 },
+  { slug: "vin-vin-aalborg", room: "Butikken", kind: "Butik", feature: "media", from: 0.5, to: 0.72 },
+  { slug: "halvorsminde-efterskole-og-halvor-fri-fagskole", room: "Fællesrummet", kind: "Efterskole", feature: "people", from: 0.42, to: 0.62 },
+  { slug: "mik-mik-thai-food-aps", room: "Baren", kind: "Restaurant", feature: "video", from: 0.5, to: 0.72 },
+  { slug: "frederikshavn-friskole-s-i", room: "Skolegården", kind: "Friskole", feature: "spots", from: 0.5, to: 0.72 },
+  { slug: "skyum-idraetsefterskole", room: "Idrætshallen", kind: "Idrætsefterskole", feature: "guide", from: 0.62, to: 0.84 },
+];
 
 export async function GET(req: Request) {
   const h = await headers();
@@ -74,16 +71,15 @@ export async function GET(req: Request) {
   const wanted = (q.get("tours") ?? "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]{1,80}$/.test(s)).slice(0, 30);
 
   // The tours whose pictures we show (the owner's pick - all published and online), plus any marked "Kan sendes som
-  // eksempel"; and every published tour with a logo for the band of references along the bottom (they are all public).
+  // eksempel"; and every customer tour with a logo for the band of references along the bottom (the owner's choice).
   const rows = await prisma.tour.findMany({
-    where: { published: true },
-    select: { slug: true, name: true, config: true, showcase: true },
+    select: { slug: true, name: true, config: true, showcase: true, published: true },
     orderBy: { name: "asc" },
     take: 300,
   });
   const pick = wanted.length ? wanted : FEATURED;
-  const shown = (t: (typeof rows)[number]) => pick.includes(t.slug) || (!wanted.length && t.showcase);
-  const all: (ShowTour & { show: boolean; order: number })[] = rows.map((t) => {
+  const shown = (t: (typeof rows)[number]) => t.published && (pick.includes(t.slug) || (!wanted.length && t.showcase));
+  const all: (ShowTour & { slug: string; show: boolean; order: number })[] = rows.map((t) => {
     const c = (t.config ?? {}) as unknown as TourConfig;
     const text = JSON.stringify(c);
     const modelId = c.modelId && /^[a-zA-Z0-9]{11}$/.test(c.modelId) ? c.modelId : (text.match(/[?&]m=([a-zA-Z0-9]{11})\b/)?.[1] ?? null);
@@ -92,18 +88,20 @@ export async function GET(req: Request) {
     const images = modelId ? [`https://my.matterport.com/api/v2/player/models/${modelId}/thumb?width=1600&dpr=1`] : [];
     const logo = typeof c.logo === "string" && /^(\/tours\/|https:\/\/)/.test(c.logo) ? c.logo : null;
     const order = pick.indexOf(t.slug);
-    return { title: c.title || t.name, images, logo, show: shown(t), order: order < 0 ? 99 : order };
+    return { slug: t.slug, title: c.title || t.name, images, logo, show: shown(t), order: order < 0 ? 99 : order };
   });
   const tours: ShowTour[] = all.filter((t) => t.show && t.images.length).sort((a, b) => a.order - b.order).map(({ title, images, logo }) => ({ title, images, logo }));
   // One card per logo (several tours of one customer share it).
   const seen = new Set<string>();
   const refs: ShowTour[] = all.filter((t) => t.logo && !seen.has(t.logo) && seen.add(t.logo)).map(({ title, logo }) => ({ title, logo, images: [] }));
-  const liveCustomers = await prisma.deal.count({ where: { stage: "LIVE", churnedAt: null } }).catch(() => 0);
-  const live = liveCustomers >= 20 ? `${Math.floor(liveCustomers / 10) * 10}+` : liveCustomers >= 5 ? `${liveCustomers}` : "";
+  const walk = WALK.flatMap((w) => {
+    const t = all.find((x) => x.slug === w.slug && x.show);
+    return t ? [{ ...w, src: `/skaerm/walk/${w.slug}.jpg`, title: t.title, logo: t.logo }] : [];
+  });
 
   const site = `${getAppBaseUrl().replace(/\/+$/, "")}/?utm_source=showroom&utm_medium=skaerm`;
   const qr = await QRCode.toString(site, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0b1220", light: "#ffffff" } });
-  const data = JSON.stringify({ tours, refs, live, walk: WALK }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ tours, refs, walk }).replace(/</g, "\\u003c");
 
   const html = `<!doctype html>
 <html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -175,22 +173,58 @@ export async function GET(req: Request) {
   .arrow{position:absolute;left:50%;top:1000px;width:120px;height:120px;margin-left:-60px;border:solid #2563eb;border-width:0 22px 22px 0;transform:rotate(45deg);animation:bounce 1.2s 1.6s infinite both}
   /* The walk: a 360° panorama of the tour turning in the phone, then a step forward into the next one */
   .walk .phone .pano{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;will-change:transform}
-  .walk .phone .pano.go{transition:transform 5s cubic-bezier(.45,.05,.55,.95)}
+  .walk .phone .pano.go{transition:transform 6s cubic-bezier(.45,.05,.55,.95)}
   .walk .phone .pano.step{transition:transform 1s ease-in,opacity 1s ease-in}
   .walk .room{position:absolute;left:20px;top:64px;z-index:2;padding:12px 20px;border-radius:99px;background:rgba(11,18,32,.72);color:#fff;font-size:24px;font-weight:800;transition:opacity .4s}
   .walk .bar{position:absolute;left:26px;right:26px;bottom:100px;height:8px;border-radius:9px;background:rgba(255,255,255,.35);z-index:2;overflow:hidden}
   .walk .bar i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .6s}
-  .walk .who{position:absolute;left:0;right:0;top:0;text-align:center;font-size:30px;font-weight:800;color:#0b1220;animation:up .8s .2s both}
+  .walk .who{position:absolute;left:0;right:0;top:0;height:60px;text-align:center;font-size:30px;font-weight:800;color:#0b1220;line-height:60px;transition:opacity .4s}
   .walk .who img{height:56px;max-width:300px;object-fit:contain;vertical-align:middle;margin-right:16px;filter:brightness(0);opacity:.85}
   .walk .phone{top:90px;height:880px}
   .walk .phone-txt{top:1010px}
   .walk .phone-txt .big{font-size:64px}
   .cap2{transition:opacity .6s}
-  /* Clips of real tours from our film */
-  .film{position:absolute;left:40px;right:40px;top:400px;height:563px;border-radius:34px;overflow:hidden;background:#0b1220;box-shadow:0 30px 80px rgba(15,35,80,.3);animation:pop .9s .3s both}
-  .film video{width:100%;height:100%;object-fit:cover;display:block}
-  .film-txt{position:absolute;left:72px;right:72px;top:1020px}
-  .film-txt .big{font-size:76px}
+  /* What the tour can do, drawn inside the phone while it turns */
+  .ov{position:absolute;z-index:3;animation:pop .6s both}
+  .ov.card{left:18px;right:18px;bottom:130px;padding:20px 22px;border-radius:26px;background:rgba(255,255,255,.96);color:#0b1220;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .ov.card .ph{height:110px;border-radius:16px;background-size:cover;background-position:center;margin-bottom:14px}
+  .ov.card b{display:block;font-size:30px;font-weight:900}
+  .ov.card span{display:block;font-size:22px;color:#475569;margin-top:4px;line-height:1.25}
+  .ov.card .btn{display:inline-block;margin-top:14px;padding:10px 22px;border-radius:99px;background:#2563eb;color:#fff;font-size:22px;font-weight:800}
+  .ov.way{left:0;right:0;top:0;bottom:0;animation:none}
+  .ov.way .dot{position:absolute;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#22c55e;border:5px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.4);opacity:0;animation:dot 2.4s infinite both}
+  .ov.way .pill{position:absolute;left:50%;top:150px;margin-left:-170px;width:340px;text-align:center;padding:14px 0;border-radius:99px;background:#22c55e;color:#fff;font-size:24px;white-space:nowrap;font-weight:900;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:pop .6s .2s both}
+  .ov.media{left:18px;right:18px;bottom:130px;animation:pop .6s both}
+  .ov.media .row{display:flex}
+  .ov.media .row i{flex:1;height:150px;border-radius:16px;margin-right:10px;background-size:cover;background-position:center;box-shadow:0 8px 20px rgba(0,0,0,.35);animation:pop .5s both}
+  .ov.media .row i:last-child{margin-right:0}
+  .ov.media .lnk{margin-top:14px;padding:16px 22px;border-radius:20px;background:#fff;color:#0b1220;font-size:24px;font-weight:800;box-shadow:0 8px 20px rgba(0,0,0,.3);animation:pop .5s 1.2s both}
+  .ov.media .lnk em{font-style:normal;color:#2563eb;float:right}
+  .ov.people{left:18px;right:18px;bottom:130px;padding:20px;border-radius:26px;background:rgba(255,255,255,.96);color:#0b1220;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .ov.people b{display:block;font-size:28px;font-weight:900;margin-bottom:14px}
+  .ov.people .p{display:flex;align-items:center;margin-top:12px;animation:right .5s both}
+  .ov.people .p i{flex:none;width:64px;height:64px;border-radius:50%;margin-right:16px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:26px;font-weight:900;color:#fff}
+  .ov.people .p span{font-size:22px;color:#475569;line-height:1.2}
+  .ov.people .p span strong{display:block;font-size:24px;color:#0b1220}
+  .ov.video{left:18px;right:18px;top:150px;height:230px;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .ov.video .im{position:absolute;left:-10%;top:-10%;right:-10%;bottom:-10%;background-size:cover;background-position:center;animation:kb 7s linear both;opacity:.85}
+  .ov.video .play{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgba(255,255,255,.92);animation:pulse 1.6s infinite}
+  .ov.video .play:after{content:"";position:absolute;left:33px;top:24px;border-style:solid;border-width:18px 0 18px 28px;border-color:transparent transparent transparent #0b1220}
+  .ov.video .prog{position:absolute;left:16px;right:16px;bottom:14px;height:6px;border-radius:6px;background:rgba(255,255,255,.35)}
+  .ov.video .prog i{display:block;height:100%;width:0;border-radius:6px;background:#fff;animation:grow 6s 1s linear both}
+  .ov.spots{left:0;right:0;top:0;bottom:0;animation:none}
+  .ov.spots .s{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.95);color:#2563eb;font-size:34px;font-weight:900;text-align:center;line-height:56px;box-shadow:0 0 0 0 rgba(255,255,255,.7);animation:ring 1.8s infinite,pop .5s both}
+  .ov.spots .tip{position:absolute;left:18px;right:18px;bottom:130px;padding:18px 22px;border-radius:22px;background:rgba(255,255,255,.96);color:#0b1220;font-size:22px;line-height:1.3;box-shadow:0 10px 30px rgba(0,0,0,.35);animation:pop .6s 2.4s both}
+  .ov.spots .tip b{display:block;font-size:26px;font-weight:900}
+  .ov.guide{left:18px;right:18px;bottom:130px;padding:18px 22px;border-radius:22px;background:rgba(11,18,32,.82);color:#fff;font-size:24px;line-height:1.3;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .ov.guide .wave{display:flex;align-items:flex-end;height:34px;margin-bottom:10px}
+  .ov.guide .wave i{width:6px;margin-right:5px;border-radius:4px;background:#7cc4ff;animation:wave 1s infinite ease-in-out both}
+  .feat-k{font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb;margin-bottom:10px}
+  @keyframes dot{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+  @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
+  @keyframes grow{from{width:0}to{width:100%}}
+  @keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 26px rgba(255,255,255,0)}}
+  @keyframes wave{0%,100%{height:8px}50%{height:34px}}
   /* Every kind of place - the film's turning list of words */
   .wheel{position:absolute;left:0;right:0;top:360px;height:700px;overflow:hidden}
   .wheel .col{position:absolute;left:0;right:0;top:0;text-align:center;transition:transform .7s cubic-bezier(.3,.7,.3,1)}
@@ -252,25 +286,36 @@ export async function GET(req: Request) {
   var W=D.walk;
   var scenes=[
     // 1. The question (the film's opening)
-    [9,function(s){var b=bg('bgimg',W.steps[0].src);b.style.backgroundPosition='57% center';s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
+    [9,function(s){var b=bg('bgimg',W.length?W[0].src:pic());b.style.backgroundPosition='57% center';s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
     // 2. The penny drops: a phone walking through a real tour, room by room
-    [W.steps.length*6+2,function(s){s.className+=' walk';
-      var who=el('div','who');if(W.logo){var lg=document.createElement('img');lg.src=W.logo;who.appendChild(lg)}who.appendChild(document.createTextNode(W.title));s.appendChild(who);
-      var p=el('div','phone');p.appendChild(el('div','notch'));var room=el('div','room',W.steps[0].name);p.appendChild(room);var bar=el('div','bar');var bi=el('i');bar.appendChild(bi);p.appendChild(bar);p.appendChild(el('div','chip menu','Menu'));p.appendChild(el('div','chip guide','Vis mig rundt'));s.appendChild(p);
-      var tx=el('div','phone-txt');var cap=el('div','cap2');words(cap,'','Vi gør jeres sted til en <em>virtuel rundvisning</em>',null);tx.appendChild(cap);s.appendChild(tx);
-      var lines=['Kunderne kan <em>gå rundt</em> hos jer','... finde det, der er <em>vigtigt</em> for dem','... og <em>opleve stedet</em> - når som helst'];
-      var k=0,cur=null,H=852;
-      function show(){if(k>=W.steps.length)return;var st=W.steps[k];var im=document.createElement('img');im.className='pano';im.src=st.src;var w=H*4.49;im.style.transform='translateX('+(-st.from*w)+'px) scale(1.12)';im.style.opacity='0';im.style.transformOrigin='center';p.insertBefore(im,room);
-        // The step forward: the old room grows and fades, the new one settles in.
+    [W.length*7+2,function(s){if(!W.length)return false;s.className+=' walk';
+      var who=el('div','who');s.appendChild(who);
+      var p=el('div','phone');p.appendChild(el('div','notch'));var room=el('div','room');p.appendChild(room);var bar=el('div','bar');var bi=el('i');bar.appendChild(bi);p.appendChild(bar);p.appendChild(el('div','chip menu','Menu'));s.appendChild(p);
+      var tx=el('div','phone-txt');var cap=el('div','cap2');tx.appendChild(cap);s.appendChild(tx);
+      // What each step shows, and what it says under the phone.
+      var SAY={card:['Stedkort','Alt det vigtige, <em>lige hvor man står</em>'],way:['Find vej','Touren <em>viser vejen</em> - helt derhen'],media:['Billeder og links','Billeder, menukort og <em>links</em> i touren'],people:['Mød menneskene','Lærerne og personalet <em>hvor de er</em>'],video:['Video','Video <em>midt i rummet</em>'],spots:['Tryk og læs mere','Tryk overalt og <em>læs mere</em>'],guide:['Vis mig rundt','Touren <em>fortæller selv</em> undervejs']};
+      function ov(st,img){var o=el('div','ov '+st.feature);var f=st.feature;
+        if(f==='card'){var ph=el('div','ph');ph.style.backgroundImage=url(img);o.appendChild(ph);o.appendChild(el('b','',st.room));o.appendChild(el('span','','Åbningstider, menu og alt det praktiske - lige her.'));o.appendChild(el('div','btn','Book bord'));o.style.animationDelay='1.6s'}
+        if(f==='way'){o.appendChild(el('div','pill','Find vej → Omklædning'));var pts=[[50,92],[50,80],[51,70],[53,62],[55,56],[57,51]];for(var i=0;i<pts.length;i++){var d=el('div','dot');d.style.left=pts[i][0]+'%';d.style.top=pts[i][1]+'%';d.style.animationDelay=(1+i*.18)+'s';d.style.width=d.style.height=(30-i*3)+'px';o.appendChild(d)}}
+        if(f==='media'){var r=el('div','row');for(var i=0;i<3;i++){var t=el('i');t.style.backgroundImage=url(img);t.style.backgroundPosition=(20+i*30)+'% center';t.style.animationDelay=(1.2+i*.25)+'s';r.appendChild(t)}o.appendChild(r);var l=el('div','lnk','Se hele sortimentet');l.appendChild(el('em','','↗'));o.appendChild(l);o.style.animationDelay='1s'}
+        if(f==='people'){o.appendChild(el('b','','Mød lærerne'));var c=['#2563eb','#db2777','#16a34a'],w=['Lærer i musik','Lærer i idræt','Køkkenet'];for(var i=0;i<3;i++){var q=delay(el('div','p'),1.8+i*.35);var av=el('i','',['A','M','K'][i]);av.style.background=c[i];q.appendChild(av);var sp=el('span');sp.appendChild(el('strong','',['Underviser','Underviser','Køkkenchef'][i]));sp.appendChild(document.createTextNode(w[i]));q.appendChild(sp);o.appendChild(q)}o.style.animationDelay='1.4s'}
+        if(f==='video'){var im=el('div','im');im.style.backgroundImage=url(img);o.appendChild(im);o.appendChild(el('div','play'));var pr=el('div','prog');pr.appendChild(el('i'));o.appendChild(pr);o.style.animationDelay='1.2s'}
+        if(f==='spots'){var sp2=[[30,38],[70,45],[48,60]];for(var i=0;i<sp2.length;i++){var d=el('div','s','+');d.style.left=sp2[i][0]+'%';d.style.top=sp2[i][1]+'%';d.style.animationDelay='0s,'+(1+i*.3)+'s';o.appendChild(d)}var tip=el('div','tip');tip.appendChild(el('b','',st.room));tip.appendChild(document.createTextNode('Tryk på punkterne og læs om stedet.'));o.appendChild(tip)}
+        if(f==='guide'){var wv=el('div','wave');for(var i=0;i<14;i++){var b=el('i');b.style.animationDelay=(i*.07)+'s';wv.appendChild(b)}o.appendChild(wv);o.appendChild(document.createTextNode('"Her er '+st.room.toLowerCase()+' - kom med indenfor."'));o.style.animationDelay='1.4s'}
+        return o}
+      var k=0,cur=null,curOv=null,H=852;
+      function name(st){who.style.opacity='0';setTimeout(function(){who.innerHTML='';if(st.logo){var lg=document.createElement('img');lg.src=st.logo;who.appendChild(lg)}who.appendChild(document.createTextNode(st.title));who.style.opacity='1'},400)}
+      function say(st){var x=SAY[st.feature]||['',''];cap.style.opacity='0';setTimeout(function(){cap.innerHTML='';var kk=el('div','feat-k',x[0]+' - '+st.kind);cap.appendChild(kk);var bb=el('div','big');bb.innerHTML=x[1];cap.appendChild(bb);cap.style.opacity='1'},500)}
+      function show(){if(k>=W.length)return;var st=W[k];var im=document.createElement('img');im.className='pano';im.src=st.src;var w=H*4.49;im.style.transform='translateX('+(-st.from*w)+'px) scale(1.12)';im.style.opacity='0';p.insertBefore(im,room);
+        // The step forward: the old place grows and fades, the next customer's settles in.
         if(cur){var o=cur;o.className='pano step';var m=o.style.transform.replace(/ scale\([^)]*\)/,'');o.style.transform=m+' scale(1.6)';o.style.opacity='0';setTimeout(function(){o.parentNode&&o.parentNode.removeChild(o)},1100)}
-        cur=im;room.style.opacity='0';
-        setTimeout(function(){im.className='pano step';im.style.opacity='1';im.style.transform='translateX('+(-st.from*w)+'px) scale(1)';room.textContent=st.name;room.style.opacity='1';bi.style.width=((k+1)/W.steps.length*100)+'%'},60);
+        if(curOv){var oo=curOv;oo.style.transition='opacity .4s';oo.style.opacity='0';setTimeout(function(){oo.parentNode&&oo.parentNode.removeChild(oo)},500)}
+        cur=im;room.style.opacity='0';name(st);say(st);
+        curOv=ov(st,st.src);p.insertBefore(curOv,bar);
+        setTimeout(function(){im.className='pano step';im.style.opacity='1';im.style.transform='translateX('+(-st.from*w)+'px) scale(1)';room.textContent=st.room;room.style.opacity='1';bi.style.width=((k+1)/W.length*100)+'%'},60);
         setTimeout(function(){im.className='pano go';im.style.transform='translateX('+(-st.to*w)+'px) scale(1)'},1100);
-        if(k===1||k===3||k===5){var line=lines[(k-1)/2];cap.style.opacity='0';setTimeout(function(){cap.innerHTML='';words(cap,'',line,null);cap.style.opacity='1'},600)}
-        k++;setTimeout(show,6000)}
-      setTimeout(show,700)}],
-    // 3. Real tours from our film
-    [16,function(s){var f=el('div','film');var v=document.createElement('video');v.src='/skaerm/film.mp4';v.muted=true;v.autoplay=true;v.loop=true;v.setAttribute('muted','');v.setAttribute('playsinline','');v.onerror=function(){f.style.display='none'};f.appendChild(v);s.appendChild(f);try{var pr=v.play();if(pr&&pr.catch)pr.catch(function(){})}catch(e){}s.appendChild(words(el('div','head'),'Rigtige tours','Sådan ser det ud hos vores kunder',null));s.appendChild(words(el('div','film-txt'),'','Skoler, fitness, restauranter og meget mere',null))}],
+        k++;setTimeout(show,7000)}
+      setTimeout(show,500)}],
     // 4. Places that already do it
     [10,function(s){if(T.length<2)return false;var w=el('div','wall');var n=Math.min(6,T.length);var pos=n>=6?[[0,0,48,32],[52,0,48,32],[0,34,48,32],[52,34,48,32],[0,68,48,32],[52,68,48,32]]:n>=4?[[0,0,48,48],[52,0,48,48],[0,52,48,48],[52,52,48,48]]:[[0,0,100,48],[0,52,48,48],[52,52,48,48]];for(var i=0;i<pos.length&&i<n;i++){var t=tour();var tl=delay(el('div','tile'),.2+i*.3);var p=pos[i];tl.style.left=p[0]+'%';tl.style.top=p[1]+'%';tl.style.width=p[2]+'%';tl.style.height=p[3]+'%';tl.appendChild(bg('im',t.images[0]));tl.appendChild(el('div','cap',t.title));w.appendChild(tl)}s.appendChild(w);s.appendChild(words(el('div','wall-txt'),'Lavet af os','Online nu - hos rigtige kunder',null))}],
     // 5. Every kind of place (the film's turning list)
@@ -280,7 +325,7 @@ export async function GET(req: Request) {
     // 7. What the tour can do
     [10,function(s){s.appendChild(words(el('div','head'),'Det kan touren','Mere end bare 360°',null));var f=el('div','feats');var x=['Vis mig rundt - touren viser selv vej','Menu med alle rum','Tekst og fotos, hvor man står','Book og kontakt direkte','Dansk, engelsk, tysk og flere','Besøgstal hver måned'];for(var i=0;i<x.length;i++){var r=delay(el('div','feat'),.8+i*.6);r.appendChild(el('i'));r.appendChild(document.createTextNode(x[i]));f.appendChild(r)}s.appendChild(f)}],
     // 8. How many already do it
-    [7,function(s){if(!D.live)return false;var c=el('div','count');var n=el('div','num','0');c.appendChild(n);c.appendChild(el('div','small','steder viser sig allerede frem med en tour fra os'));s.appendChild(c);var end=parseInt(D.live,10),plus=D.live.indexOf('+')>0?'+':'',i=0;var iv=setInterval(function(){i++;n.textContent=Math.round(end*Math.min(1,i/40))+(i>=40?plus:'');if(i>=40)clearInterval(iv)},40)}],
+    [7,function(s){var c=el('div','count');var n=el('div','num','0');c.appendChild(n);c.appendChild(el('div','small','viser allerede deres virksomhed frem med Nextview360'));s.appendChild(c);var i=0;var iv=setInterval(function(){i++;n.textContent=Math.round(100*Math.min(1,i/40))+(i>=40?'+':'');if(i>=40)clearInterval(iv)},40)}],
     // 9. The film's last words, and the ask
     [10,function(s){var e=el('div','end');var lg=document.createElement('img');lg.src='/logo.png';e.appendChild(lg);words(e,'','Vi viser jeres virksomhed frem. <em>Online.</em>','Scan koden og se, hvad vi kan gøre for jer.',false);s.appendChild(e);s.appendChild(el('div','arrow'))}]
   ];
