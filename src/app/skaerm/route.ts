@@ -32,7 +32,7 @@ function tooMany(ip: string): boolean {
   return ++a.n > 20;
 }
 
-type ShowTour = { title: string; images: string[]; logo: string | null };
+type ShowTour = { title: string; images: string[]; logo: string | null; bg?: string };
 
 /** The tours the screen shows pictures from, in this order (the owner's pick). */
 const FEATURED = [
@@ -47,18 +47,19 @@ const FEATURED = [
 
 /**
  * The walk in the phone: one step into each of these tours - a 360° panorama made from the tour's own scan
- * (public/skaerm/walk/<slug>.jpg, cylindrical, 4.49 x as wide as high), turned from `from` to `to` (share of the width
+ * (public/skaerm/walk/<slug>.jpg, cylindrical, 4.49 x as wide as high; from one of the tour's own menu points where Matterport
+ * shares the scan), turned from `from` to `to` (share of the width
  * at the left edge) before stepping on into the next customer's place - each showing one thing a tour can do (`feature`),
  * drawn on top like in the real tour: a place card, Find vej, pictures and links, the teachers, a video, info points,
  * Vis mig rundt with a voice.
  */
 const WALK = [
-  { slug: "jalsa-indisk-aalborg", room: "Restauranten", kind: "Restaurant", feature: "card", from: 0.1, to: 0.3 },
+  { slug: "jalsa-indisk-aalborg", room: "Baren", kind: "Restaurant", feature: "card", from: 0.338, to: 0.557 },
   { slug: "fitness-united-risskov", room: "Træningssalen", kind: "Fitnesscenter", feature: "way", from: 0.55, to: 0.78 },
-  { slug: "vin-vin-aalborg", room: "Butikken", kind: "Butik", feature: "media", from: 0.5, to: 0.72 },
+  { slug: "vin-vin-aalborg", room: "Gavekurve", kind: "Butik", feature: "media", from: 0.388, to: 0.608 },
   { slug: "halvorsminde-efterskole-og-halvor-fri-fagskole", room: "Fællesrummet", kind: "Efterskole", feature: "people", from: 0.42, to: 0.62 },
-  { slug: "mik-mik-thai-food-aps", room: "Baren", kind: "Restaurant", feature: "video", from: 0.5, to: 0.72 },
-  { slug: "frederikshavn-friskole-s-i", room: "Skolegården", kind: "Friskole", feature: "spots", from: 0.5, to: 0.72 },
+  { slug: "mik-mik-thai-food-aps", room: "Restauranten", kind: "Restaurant", feature: "video", from: 0.058, to: 0.278 },
+  { slug: "frederikshavn-friskole-s-i", room: "SFO", kind: "Friskole", feature: "spots", from: 0.537, to: 0.757 },
   { slug: "skyum-idraetsefterskole", room: "Idrætshallen", kind: "Idrætsefterskole", feature: "guide", from: 0.62, to: 0.84 },
 ];
 
@@ -88,12 +89,24 @@ export async function GET(req: Request) {
     const images = modelId ? [`https://my.matterport.com/api/v2/player/models/${modelId}/thumb?width=1600&dpr=1`] : [];
     const logo = typeof c.logo === "string" && /^(\/tours\/|https:\/\/)/.test(c.logo) ? c.logo : null;
     const order = pick.indexOf(t.slug);
-    return { slug: t.slug, title: c.title || t.name, images, logo, show: shown(t), order: order < 0 ? 99 : order };
+    // The logo's own background, as in Arpo's tour list: light for logos made for it, else the tour's main colour.
+    const main = typeof c.colors?.main === "string" && /^#[0-9a-fA-F]{3,8}$/.test(c.colors.main) ? c.colors.main : "#0b1220";
+    const bg = c.logoOnLight ? "#f5f5f7" : main;
+    return { slug: t.slug, title: c.title || t.name, images, logo, bg, show: shown(t), order: order < 0 ? 99 : order };
   });
   const tours: ShowTour[] = all.filter((t) => t.show && t.images.length).sort((a, b) => a.order - b.order).map(({ title, images, logo }) => ({ title, images, logo }));
   // One card per logo (several tours of one customer share it).
   const seen = new Set<string>();
-  const refs: ShowTour[] = all.filter((t) => t.logo && !seen.has(t.logo) && seen.add(t.logo)).map(({ title, logo }) => ({ title, logo, images: [] }));
+  const unique = all.filter((t) => t.logo && !seen.has(t.logo) && seen.add(t.logo)).map(({ title, logo, bg }) => ({ title, logo, bg, images: [] as string[] }));
+  // Never two of the same customer side by side (Jalsa Aalborg and Randers, the Fitness Uniteds): deal them out one
+  // per customer at a time.
+  const groups = new Map<string, ShowTour[]>();
+  for (const r of unique) {
+    const key = r.title.toLowerCase().split(/\s+/)[0];
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  const refs: ShowTour[] = [];
+  for (let round = 0; refs.length < unique.length; round++) for (const g of groups.values()) if (g[round]) refs.push(g[round]);
   const walk = WALK.flatMap((w) => {
     const t = all.find((x) => x.slug === w.slug && x.show);
     return t ? [{ ...w, src: `/skaerm/walk/${w.slug}.jpg`, title: t.title, logo: t.logo }] : [];
@@ -129,8 +142,9 @@ export async function GET(req: Request) {
   .big em{font-style:normal;color:#2563eb}
   .small{font-size:44px;line-height:1.22;font-weight:600;color:#475569;margin-top:26px;animation:up .9s 1.1s both}
   .late{animation-delay:3.2s}
-  /* The phone: a real tour picture panning like someone turning around in 360° */
-  .phone{position:absolute;left:50%;top:60px;width:430px;height:860px;margin-left:-215px;border-radius:64px;background:#000;border:14px solid #0b1220;box-shadow:0 40px 100px rgba(15,35,80,.28),0 0 0 2px #334155;overflow:hidden;animation:pop 1s .2s both}
+  /* The phone: a real tour picture panning like someone turning around in 360° - the mask keeps the moving picture
+     inside its round corners (overflow alone doesn't clip a layer the browser moves on the graphics card) */
+  .phone{position:absolute;left:50%;top:60px;width:430px;height:860px;margin-left:-215px;border-radius:64px;background:#000;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);-webkit-transform:translateZ(0);transform:translateZ(0);border:14px solid #0b1220;box-shadow:0 40px 100px rgba(15,35,80,.28),0 0 0 2px #334155;overflow:hidden;animation:pop 1s .2s both}
   .phone .pan{position:absolute;left:0;top:0;bottom:0;width:300%;background-size:cover;background-position:center;animation:pan 9s ease-in-out 1s both}
   .phone .notch{position:absolute;left:50%;top:14px;width:130px;height:34px;margin-left:-65px;border-radius:20px;background:#000;z-index:2}
   .chip{position:absolute;z-index:2;padding:12px 22px;border-radius:99px;font-size:24px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
@@ -241,9 +255,10 @@ export async function GET(req: Request) {
   #refs .lbl{position:absolute;left:72px;top:26px;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb}
   #refs .rail{position:absolute;left:0;right:0;top:76px;height:96px;overflow:hidden}
   #refs .run{position:absolute;left:0;top:0;height:96px;white-space:nowrap;animation:run linear infinite}
-  #refs .r{display:inline-block;vertical-align:top;height:96px;margin-right:22px;padding:0 34px;border-radius:24px;background:#fff;border:2px solid #e2e8f0;box-shadow:0 6px 18px rgba(15,35,80,.06);color:#0b1220;font-size:30px;font-weight:800;line-height:92px}
-  /* Every logo as the same dark silhouette - they come in every colour (white ones too), and must all read on white. */
-  #refs .r img{height:60px;max-width:240px;margin-top:16px;object-fit:contain;display:block;filter:brightness(0);opacity:.8}
+  #refs .r{display:inline-block;vertical-align:top;height:96px;margin-right:22px;padding:0 28px 0 18px;border-radius:24px;background:#fff;border:2px solid #e2e8f0;box-shadow:0 6px 18px rgba(15,35,80,.06);color:#0b1220;font-size:26px;font-weight:800;line-height:92px;white-space:nowrap}
+  /* The logo in its own colours on its own background (as in Arpo's tour list), and the name beside it - not every
+     logo is known. */
+  #refs .r img{display:inline-block;vertical-align:middle;height:64px;width:auto;min-width:64px;max-width:170px;padding:8px 12px;margin:-4px 16px 0 0;border-radius:16px;background:#0b1220;object-fit:contain}
   #cta{position:absolute;left:56px;right:56px;top:1690px;height:200px;border-radius:40px;background:#0b1220;color:#fff;box-shadow:0 20px 50px rgba(15,35,80,.25);display:flex;align-items:center;padding:0 26px 0 50px}
   #cta div{flex:1}
   #cta b{display:block;font-size:50px;line-height:1.05;font-weight:900;letter-spacing:-.02em}
@@ -345,7 +360,7 @@ export async function GET(req: Request) {
 
   // The customers along the bottom: logos (or names), twice, so the line never ends.
   var run=document.getElementById('run');
-  function refs(){var f=document.createDocumentFragment();for(var i=0;i<D.refs.length;i++){var r=el('span','r');var t=D.refs[i];if(t.logo){var im=document.createElement('img');im.src=t.logo;im.alt=t.title;r.appendChild(im)}else{r.textContent=t.title}f.appendChild(r)}return f}
+  function refs(){var f=document.createDocumentFragment();for(var i=0;i<D.refs.length;i++){var r=el('span','r');var t=D.refs[i];if(t.logo){var im=document.createElement('img');im.src=t.logo;im.alt='';if(t.bg)im.style.background=t.bg;r.appendChild(im)}r.appendChild(document.createTextNode(t.title));f.appendChild(r)}return f}
   if(D.refs.length){run.appendChild(refs());run.appendChild(refs());run.style.animationDuration=Math.max(20,D.refs.length*4)+'s'}
   else document.getElementById('refs').style.display='none';
 
