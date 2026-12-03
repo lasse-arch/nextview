@@ -5362,7 +5362,13 @@ html.hv-sover .hv{display:none!important}
 .hv-tile-foto>.hv-tile-plus{z-index:1}
 .hv-tile-foto{background-size:cover;background-position:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}.hv-tile-foto small{opacity:.9}.hv-tile-foto .hv-tile-plus{background:#fff;color:var(--c-main);text-shadow:none}
 .hv-tile{--tint:var(--c-main)}.hv-tile-accent{--tint:var(--c-accent)}
-.hv-tint{background-color:var(--tint);background-size:cover;background-position:center 18%;background-image:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.7)),var(--foto);background-image:linear-gradient(180deg,color-mix(in srgb,var(--tint) 14%,transparent) 0%,color-mix(in srgb,var(--tint) 30%,transparent) 38%,color-mix(in srgb,var(--tint) 82%,transparent) 70%,color-mix(in srgb,var(--tint) 96%,transparent) 100%),var(--foto)}
+.hv-tint{background-color:var(--tint);background-repeat:no-repeat;background-size:100% 100%,cover;background-position:0 0,center 22%;background-image:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.75) 70%),var(--foto);background-image:linear-gradient(180deg,transparent 0%,transparent 34%,color-mix(in srgb,var(--tint) 55%,transparent) 50%,color-mix(in srgb,var(--tint) 92%,transparent) 64%,var(--tint) 76%),var(--foto)}
+.hv-tile.hv-tint{min-height:230px}
+@media (min-width:761px){
+  .hv-tint{background-image:none;overflow:hidden}
+  .hv-tint::before{content:"";position:absolute;top:0;right:0;bottom:0;width:64%;background:var(--foto) center 22%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 22%,#000 48%);mask-image:linear-gradient(90deg,transparent 0%,rgba(0,0,0,.55) 22%,#000 48%);pointer-events:none}
+  .hv-tile.hv-tint>small,.hv-tile.hv-tint>b{max-width:52%}
+}
 .hv-tile-foto.hv-tint{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
 .hv-tile-accent.hv-tint{color:var(--c-on-accent,#fff)}
 .hv-tile-last{background:#e7eef0;color:var(--c-main)}.hv-tile-last .hv-tile-plus{background:var(--c-main);color:#fff}
@@ -5495,6 +5501,7 @@ html.hv-sover .hv{display:none!important}
   .hv-wel-skip{padding-top:10px;font-size:12px}
   .hv-tile{min-height:112px;padding:14px;border-radius:16px}
   .hv-tile b{font-size:18px}
+  .hv-tile.hv-tint{min-height:196px}
   .hv-wel-x{top:calc(10px + env(safe-area-inset-top,0px));right:10px;width:38px;height:38px}
   .hv-devpanel{width:calc(100vw - 20px)}
 }

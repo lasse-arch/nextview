@@ -9,7 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
-  { date: "2026-12-03", kind: "ny", text: "Velkomstfliser med personfotos: \"Tonet i flisens farve\" toner fotoet i flisens egen farve, mørkest bag teksten og med ansigtet synligt foroven, så teksten altid kan læses - også på lyse fotos. nextviewAI bruger det selv på portrætter." },
+  { date: "2026-12-03", kind: "ny", text: "Velkomstfliser med personfotos: \"Tonet i flisens farve\" - på mobil står ansigtet frit foroven, og bunden glider over i flisens farve, hvor teksten står; på computer står personen i højre side, og teksten på farven til venstre. Teksten kan altid læses, også på lyse fotos. nextviewAI bruger det selv på portrætter." },
   { date: "2026-12-03", kind: "ny", text: "Del på iPhone og Android åbner telefonens egen deling med det samme (AirDrop, Beskeder, WhatsApp, Kopiér …). Vores egen del-menu bruges kun, hvor telefonen ikke kan." },
   { date: "2026-12-03", kind: "ny", text: "Del-knappen åbner nu en lille del-menu: på mobil SMS, WhatsApp, Messenger, e-mail og Mere (telefonens egen deling), på computer WhatsApp, Facebook, LinkedIn og e-mail - og altid linket med Kopiér link. Knappen står nu helt nede i hjørnet på computer." },
   { date: "2026-12-03", kind: "rettelse", text: "\"Gør touren klar …\"-skærmen: en rolig baggrund i tourens egne farver med to bløde lys og kun et svagt glimt af selve scanningen - ikke længere et sløret forsidebillede, der kunne ligne et halvt kopieret logo. Logoet og en tynd fremdriftsstreg i midten." },
