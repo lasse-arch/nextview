@@ -103,7 +103,7 @@ export function buildReviewMail(input: {
   const pill = (href: string, text: string, primary: boolean) =>
     `<a href="${esc(href)}" style="display:inline-block;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold;${primary ? "background:#0f2a3d;color:#ffffff" : "background:#eef2f5;color:#0f2a3d"}">${esc(text)}</a>`;
   const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="138" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
 <p style="margin:20px 0">${pill(input.reviewLink, t.button, true)}</p>
@@ -196,7 +196,7 @@ export function buildBatchReviewMail(input: {
     .map((x) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #e2e8f0;font-weight:bold">${esc(x.name)}</td><td style="padding:10px 0;border-bottom:1px solid #e2e8f0;text-align:right">${pill(x.link, t.button, true)}</td></tr>`)
     .join("");
   const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="138" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:16px 0 20px">${rows}</table>
@@ -255,7 +255,7 @@ export function buildBatchFixesDoneMail(input: {
     "Nextview360",
   ].join("\n");
   const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="138" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
 <p>${esc(t.ask)}</p>
@@ -324,7 +324,7 @@ export function buildFixesDoneMail(input: {
     "Nextview360",
   ].join("\n");
   const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="138" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
 ${fixes.length ? `<p style="margin-bottom:4px"><b>${esc(t.fixedTitle)}</b></p><ul style="margin-top:0;padding-left:20px">${fixes.map((f) => `<li style="margin-bottom:4px">${esc(f)}</li>`).join("")}</ul>` : ""}

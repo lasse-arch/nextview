@@ -148,7 +148,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-screen" data-presentation={presenting ? "true" : "false"}>
         <aside className="arpo-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-slate-50 p-3 md:flex">
           <Link href={homeOf(user)} className="flex items-center px-2.5 pb-3 pt-3">
-            <Image src="/logo.png" alt="Nextview360" width={942} height={219} className="h-6 w-auto" priority />
+            <Image src="/logo.png" alt="Nextview360" width={1200} height={242} className="h-6 w-auto" priority />
           </Link>
 
           <SidebarNav items={navItems} />

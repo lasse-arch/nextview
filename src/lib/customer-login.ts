@@ -94,7 +94,7 @@ async function mailWithLink(account: { id: string; email: string; name: string |
   const hi = account.name ? `Hej ${account.name.split(" ")[0]}` : "Hej";
   const bodyText = `${hi}\n\n${paragraphs.join("\n\n")}\n\nLog ind her:\n${link}\n\n${after}\n\nVenlig hilsen\nNextview360`;
   const bodyHtml = `<div style="font-family:-apple-system,Segoe UI,Arial,sans-serif;font-size:15px;line-height:1.5;color:#1d1d1f;max-width:520px">
-<p style="margin:0 0 24px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="138" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+<p style="margin:0 0 24px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
 <p>${esc(hi)}</p>
 ${paragraphs.map((p) => `<p>${esc(p)}</p>`).join("\n")}
 <p><a href="${esc(link)}" style="display:inline-block;background:#0071e3;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:12px">Log ind</a></p>
