@@ -7,7 +7,7 @@ import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
 /*
  * "Showroom-skærmen": the page for the Samsung OM55B standing in the showroom window (its URL Launcher app opens it) -
  * one address, no login. The screen's browser can't run the 3D tours, so it tells the story our ad film tells (as inspiration, none of its footage), with animation,
- * read from the street through the glass: does your website live up to your place? - a phone walking through a real
+ * read from the street through the glass: does your website live up to your place? - a MacBook walking through one real
  * tour after another (360° panoramas from the tours' own scans) - the places we've made tours for - every kind of place - we do it all - "Vi viser jeres virksomhed frem. Online." - and a QR code. The
  * customers' logos run along the bottom the whole time.
  *
@@ -46,7 +46,7 @@ const FEATURED = [
 ];
 
 /**
- * The walk in the phone: one step into each of these tours - a 360° panorama made from the tour's own scan
+ * The walk on the MacBook: one step into each of these tours - a 360° panorama made from the tour's own scan
  * (public/skaerm/walk/<slug>.jpg, cylindrical, 4.49 x as wide as high; from one of the tour's own menu points where Matterport
  * shares the scan), turned from `from` to `to` (share of the width
  * at the left edge) before stepping on into the next customer's place - each showing one thing a tour can do (`feature`),
@@ -142,20 +142,12 @@ export async function GET(req: Request) {
   .big em{font-style:normal;color:#2563eb}
   .small{font-size:44px;line-height:1.22;font-weight:600;color:#475569;margin-top:26px;animation:up .9s 1.1s both}
   .late{animation-delay:3.2s}
-  /* The phone: a real tour picture panning like someone turning around in 360° - the mask keeps the moving picture
-     inside its round corners (overflow alone doesn't clip a layer the browser moves on the graphics card) */
-  .phone{position:absolute;left:50%;top:60px;width:430px;height:860px;margin-left:-215px;border-radius:64px;background:#000;isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black);-webkit-transform:translateZ(0);transform:translateZ(0);border:14px solid #0b1220;box-shadow:0 40px 100px rgba(15,35,80,.28),0 0 0 2px #334155;overflow:hidden;animation:pop 1s .2s both}
-  .phone .pan{position:absolute;left:0;top:0;bottom:0;width:300%;background-size:cover;background-position:center;animation:pan 9s ease-in-out 1s both}
-  .phone .notch{position:absolute;left:50%;top:14px;width:130px;height:34px;margin-left:-65px;border-radius:20px;background:#000;z-index:2}
   .chip{position:absolute;z-index:2;padding:12px 22px;border-radius:99px;font-size:24px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
   .chip.menu{right:20px;top:64px;background:#fff;color:#0b1220;animation:pop .6s 2.2s both}
   .chip.guide{left:50%;bottom:40px;margin-left:-120px;width:240px;text-align:center;background:#2563eb;color:#fff;animation:pop .6s 3s both}
   .chip.card{left:20px;right:20px;bottom:120px;padding:20px 22px;border-radius:26px;background:rgba(255,255,255,.95);color:#0b1220;font-size:24px;font-weight:600;animation:pop .6s 4.4s both}
   .chip.card b{display:block;font-size:28px;font-weight:800;margin-bottom:4px}
   .finger{position:absolute;z-index:3;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.35);border:4px solid rgba(255,255,255,.85);left:60%;top:46%;animation:swipe 3.4s 1s ease-in-out 2 both}
-  .phone-txt{position:absolute;left:72px;right:72px;top:960px;text-align:center}
-  .phone-txt .big{font-size:76px}
-  .phone-txt .small{font-size:40px}
   /* The places we've made tours for: a wall of pictures popping in */
   .wall{position:absolute;left:40px;right:40px;top:40px;height:880px}
   .tile{position:absolute;border-radius:30px;overflow:hidden;background:#e2e8f0;box-shadow:0 20px 50px rgba(15,35,80,.18);animation:pop .8s both}
@@ -185,20 +177,28 @@ export async function GET(req: Request) {
   .ask{position:absolute;left:72px;right:72px;top:300px;text-align:center}
   .ask .big{font-size:120px}
   .arrow{position:absolute;left:50%;top:1000px;width:120px;height:120px;margin-left:-60px;border:solid #2563eb;border-width:0 22px 22px 0;transform:rotate(45deg);animation:bounce 1.2s 1.6s infinite both}
-  /* The walk: a 360° panorama of the tour turning in the phone, then a step forward into the next one */
-  .walk .phone .pano{position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;will-change:transform}
-  .walk .phone .pano.go{transition:transform 6s cubic-bezier(.45,.05,.55,.95)}
-  .walk .phone .pano.step{transition:transform 1s ease-in,opacity 1s ease-in}
-  .walk .room{position:absolute;left:20px;top:64px;z-index:2;padding:12px 20px;border-radius:99px;background:rgba(11,18,32,.72);color:#fff;font-size:24px;font-weight:800;transition:opacity .4s}
-  .walk .bar{position:absolute;left:26px;right:26px;bottom:100px;height:8px;border-radius:9px;background:rgba(255,255,255,.35);z-index:2;overflow:hidden}
+  /* The walk: a 360° panorama of each tour turning on a MacBook, then on into the next one. The picture sits in a
+     plain rectangle (always clipped, on any browser) and the bezel is drawn on top of it, its round inner corners
+     covering the picture's square ones - a rounded overflow doesn't clip moving pictures on the screen's browser. */
+  .mac{position:absolute;left:60px;top:200px;width:960px;height:628px;animation:pop 1s .2s both}
+  .mac .scr{position:absolute;left:18px;top:18px;width:924px;height:564px;overflow:hidden;background:#0b1220}
+  .mac .bez{position:absolute;left:0;top:0;width:960px;height:600px;box-sizing:border-box;border:18px solid #0d1017;border-radius:30px;z-index:6;pointer-events:none;box-shadow:0 30px 80px rgba(15,35,80,.25)}
+  .mac .cam{position:absolute;left:50%;top:6px;width:7px;height:7px;margin-left:-3px;border-radius:50%;background:#2b3240;z-index:7}
+  .mac .base{position:absolute;left:-40px;top:598px;width:1040px;height:26px;border-radius:0 0 26px 26px/0 0 18px 18px;background:linear-gradient(180deg,#e4e7ec 0%,#b9bfc9 60%,#8d94a0 100%);z-index:6}
+  .mac .base i{position:absolute;left:50%;top:0;width:170px;height:10px;margin-left:-85px;border-radius:0 0 12px 12px;background:#a3a9b4}
+  .mac .pw{position:absolute;left:0;top:0;height:564px;will-change:transform,opacity;transition:opacity .8s ease}
+  .mac .pw img{position:absolute;top:0;height:564px;width:auto;max-width:none}
+  .mac .pw.go{transition:transform 6s cubic-bezier(.45,.05,.55,.95),opacity .8s ease}
+  .walk .room{position:absolute;left:20px;top:20px;z-index:4;padding:10px 20px;border-radius:99px;background:rgba(11,18,32,.72);color:#fff;font-size:22px;font-weight:800;transition:opacity .4s}
+  .mac .chip.menu{top:20px;right:20px;font-size:22px;z-index:4}
+  .walk .bar{position:absolute;left:24px;right:24px;bottom:16px;height:6px;border-radius:9px;background:rgba(255,255,255,.35);z-index:4;overflow:hidden}
   .walk .bar i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .6s}
-  .walk .who{position:absolute;left:0;right:0;top:0;height:60px;text-align:center;font-size:30px;font-weight:800;color:#0b1220;line-height:60px;transition:opacity .4s}
+  .walk .who{position:absolute;left:0;right:0;top:100px;height:60px;text-align:center;font-size:30px;font-weight:800;color:#0b1220;line-height:60px;transition:opacity .4s}
   .walk .who img{height:56px;max-width:300px;object-fit:contain;vertical-align:middle;margin-right:16px;filter:brightness(0);opacity:.85}
-  .walk .phone{top:90px;height:880px}
-  .walk .phone-txt{top:1010px}
-  .walk .phone-txt .big{font-size:64px}
+  .walk .mac-txt{position:absolute;left:72px;right:72px;top:900px;text-align:center}
+  .walk .mac-txt .big{font-size:68px}
   .cap2{transition:opacity .6s}
-  /* What the tour can do, drawn inside the phone while it turns */
+  /* What the tour can do, drawn on the screen while it turns */
   .ov{position:absolute;z-index:3;animation:pop .6s both}
   .ov.card{left:18px;right:18px;bottom:130px;padding:20px 22px;border-radius:26px;background:rgba(255,255,255,.96);color:#0b1220;box-shadow:0 10px 30px rgba(0,0,0,.35)}
   .ov.card .ph{height:110px;border-radius:16px;background-size:cover;background-position:center;margin-bottom:14px}
@@ -234,6 +234,16 @@ export async function GET(req: Request) {
   .ov.guide .wave{display:flex;align-items:flex-end;height:34px;margin-bottom:10px}
   .ov.guide .wave i{width:6px;margin-right:5px;border-radius:4px;background:#7cc4ff;animation:wave 1s infinite ease-in-out both}
   .feat-k{font-size:28px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb;margin-bottom:10px}
+  .mac .ov.card{left:24px;right:auto;width:360px;bottom:44px}
+  .mac .ov.card .ph{height:90px}
+  .mac .ov.way .pill{top:76px}
+  .mac .ov.media{left:24px;right:auto;width:440px;bottom:44px}
+  .mac .ov.media .row i{height:120px}
+  .mac .ov.people{left:24px;right:auto;width:380px;bottom:44px}
+  .mac .ov.video{left:auto;right:24px;width:440px;top:76px;height:248px}
+  .mac .ov.video .im{animation:none}
+  .mac .ov.spots .tip{left:24px;right:auto;width:380px;bottom:44px}
+  .mac .ov.guide{left:24px;right:auto;width:480px;bottom:44px}
   @keyframes dot{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0}}
   @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.1)}}
   @keyframes grow{from{width:0}to{width:100%}}
@@ -299,15 +309,17 @@ export async function GET(req: Request) {
 
   // The story, told again and again. Each scene: [seconds, build()].
   var W=D.walk;
+  // Fetch and unpack every panorama at once, so stepping into the next place never waits for a picture.
+  var pre=[];for(var q=0;q<W.length;q++){var pi2=new Image();pi2.src=W[q].src;if(pi2.decode)pi2.decode().catch(function(){});pre.push(pi2)}
   var scenes=[
     // 1. The question (the film's opening)
     [9,function(s){var b=bg('bgimg',W.length?W[0].src:pic());b.style.backgroundPosition='57% center';s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
-    // 2. The penny drops: a phone walking through a real tour, room by room
+    // 2. The penny drops: a MacBook walking through real tours, one place after another
     [W.length*7+2,function(s){if(!W.length)return false;s.className+=' walk';
       var who=el('div','who');s.appendChild(who);
-      var p=el('div','phone');p.appendChild(el('div','notch'));var room=el('div','room');p.appendChild(room);var bar=el('div','bar');var bi=el('i');bar.appendChild(bi);p.appendChild(bar);p.appendChild(el('div','chip menu','Menu'));s.appendChild(p);
-      var tx=el('div','phone-txt');var cap=el('div','cap2');tx.appendChild(cap);s.appendChild(tx);
-      // What each step shows, and what it says under the phone.
+      var mac=el('div','mac');var p=el('div','scr');mac.appendChild(p);var bz=el('div','bez');mac.appendChild(bz);mac.appendChild(el('div','cam'));var base=el('div','base');base.appendChild(el('i'));mac.appendChild(base);var room=el('div','room');p.appendChild(room);var bar=el('div','bar');var bi=el('i');bar.appendChild(bi);p.appendChild(bar);p.appendChild(el('div','chip menu','Menu'));s.appendChild(mac);
+      var tx=el('div','mac-txt');var cap=el('div','cap2');tx.appendChild(cap);s.appendChild(tx);
+      // What each step shows, and what it says under the screen.
       var SAY={card:['Stedkort','Alt det vigtige om <em>hvert sted</em>'],way:['Find vej','Touren <em>viser vejen</em>'],media:['Billeder og links','Billeder og <em>links</em> i touren'],people:['Mød menneskene','Mød <em>lærerne</em> og personalet'],video:['Video','<em>Video</em> i touren'],spots:['Tryk og læs mere','Tryk og <em>læs mere</em>'],guide:['Vis mig rundt','Touren <em>fortæller</em>']};
       function ov(st,img){var o=el('div','ov '+st.feature);var f=st.feature;
         if(f==='card'){var ph=el('div','ph');ph.style.backgroundImage=url(img);o.appendChild(ph);o.appendChild(el('b','',st.room));o.appendChild(el('span','','Åbningstider, menu og det praktiske.'));o.appendChild(el('div','btn','Book bord'));o.style.animationDelay='1.6s'}
@@ -318,17 +330,20 @@ export async function GET(req: Request) {
         if(f==='spots'){var sp2=[[30,38],[70,45],[48,60]];for(var i=0;i<sp2.length;i++){var d=el('div','s','+');d.style.left=sp2[i][0]+'%';d.style.top=sp2[i][1]+'%';d.style.animationDelay='0s,'+(1+i*.3)+'s';o.appendChild(d)}var tip=el('div','tip');tip.appendChild(el('b','',st.room));tip.appendChild(document.createTextNode('Tryk på punkterne og læs om stedet.'));o.appendChild(tip)}
         if(f==='guide'){var wv=el('div','wave');for(var i=0;i<14;i++){var b=el('i');b.style.animationDelay=(i*.07)+'s';wv.appendChild(b)}o.appendChild(wv);o.appendChild(document.createTextNode('"Velkommen i '+st.room.toLowerCase()+'."'));o.style.animationDelay='1.4s'}
         return o}
-      var k=0,cur=null,curOv=null,H=852;
+      var k=0,cur=null,curOv=null,H=564,VW=924;
       function name(st){who.style.opacity='0';setTimeout(function(){who.innerHTML='';if(st.logo){var lg=document.createElement('img');lg.src=st.logo;who.appendChild(lg)}who.appendChild(document.createTextNode(st.title));who.style.opacity='1'},400)}
       function say(st){var x=SAY[st.feature]||['',''];cap.style.opacity='0';setTimeout(function(){cap.innerHTML='';var kk=el('div','feat-k',x[0]+' - '+st.kind);cap.appendChild(kk);var bb=el('div','big');bb.innerHTML=x[1];cap.appendChild(bb);cap.style.opacity='1'},500)}
-      function show(){if(k>=W.length)return;var st=W[k];var im=document.createElement('img');im.className='pano';im.src=st.src;var w=H*4.49;im.style.transform='translateX('+(-st.from*w)+'px) scale(1.12)';im.style.opacity='0';p.insertBefore(im,room);
-        // The step forward: the old place grows and fades, the next customer's settles in.
-        if(cur){var o=cur;o.className='pano step';var m=o.style.transform.replace(/ scale\([^)]*\)/,'');o.style.transform=m+' scale(1.6)';o.style.opacity='0';setTimeout(function(){o.parentNode&&o.parentNode.removeChild(o)},1100)}
+      // The panorama twice side by side, so turning past its seam never shows an edge.
+      function show(){if(k>=W.length)return;var st=W[k];var w=Math.round(H*4.49);
+        var pw=el('div','pw');pw.style.width=(2*w)+'px';for(var j=0;j<2;j++){var im=document.createElement('img');im.src=st.src;im.style.left=(j*w)+'px';im.style.width=w+'px';pw.appendChild(im)}
+        var x0=(st.from+0.0525)*w-VW/2;if(x0<0)x0+=w;var x1=x0+(st.to-st.from)*w;
+        pw.style.transform='translateX('+(-x0)+'px)';pw.style.opacity='0';p.insertBefore(pw,room);
+        if(cur){var o=cur;o.style.opacity='0';setTimeout(function(){o.parentNode&&o.parentNode.removeChild(o)},900)}
         if(curOv){var oo=curOv;oo.style.transition='opacity .4s';oo.style.opacity='0';setTimeout(function(){oo.parentNode&&oo.parentNode.removeChild(oo)},500)}
-        cur=im;room.style.opacity='0';name(st);say(st);
+        cur=pw;room.style.opacity='0';name(st);say(st);
         curOv=ov(st,st.src);p.insertBefore(curOv,bar);
-        setTimeout(function(){im.className='pano step';im.style.opacity='1';im.style.transform='translateX('+(-st.from*w)+'px) scale(1)';room.textContent=st.room;room.style.opacity='1';bi.style.width=((k+1)/W.length*100)+'%'},60);
-        setTimeout(function(){im.className='pano go';im.style.transform='translateX('+(-st.to*w)+'px) scale(1)'},1100);
+        setTimeout(function(){pw.style.opacity='1';room.textContent=st.room;room.style.opacity='1';bi.style.width=((k+1)/W.length*100)+'%'},40);
+        setTimeout(function(){pw.className='pw go';pw.style.transform='translateX('+(-x1)+'px)'},900);
         k++;setTimeout(show,7000)}
       setTimeout(show,500)}],
     // 4. Places that already do it
