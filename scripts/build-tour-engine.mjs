@@ -36,7 +36,13 @@ const result = await build({
   entryNames: "tour",
   write: false,
   metafile: true,
-  define: { "process.env.NODE_ENV": '"production"' },
+  // The browser has no `process`: NODE_ENV and the public NEXT_PUBLIC_* settings are written into the engine as
+  // they are at build time, and any other process.env becomes an empty object (undefined), never a crash.
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    ...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.startsWith("NEXT_PUBLIC_")).map(([k, v]) => [`process.env.${k}`, JSON.stringify(v ?? "")])),
+    "process.env": "{}",
+  },
   loader: { ".png": "dataurl", ".svg": "dataurl", ".gif": "dataurl", ".woff2": "dataurl" },
   plugins: [
     {
@@ -61,6 +67,16 @@ const result = await build({
 });
 
 const files = Object.fromEntries(result.outputFiles.map((f) => [path.basename(f.path), f.contents]));
+
+// A bare `process.` left in the engine stops every published tour (black screen) - a hard stop here instead.
+// (Libraries may check `typeof process` first, which is safe; only direct use is refused.)
+for (const [name, data] of Object.entries(files)) {
+  const code = Buffer.from(data).toString("utf8").replace(/typeof process[^;,)]*/g, "");
+  if (/(?<![\w$.])process\.(env|argv|cwd|platform)\b/.test(code)) {
+    console.error(`Tour-motoren (${name}) bruger process.env/argv i browseren - det giver en sort skærm i udgivne tours.`);
+    process.exit(1);
+  }
+}
 
 // The few utility classes the engine uses (fixed, inset-0 …) come from Arpo's own stylesheet - the same
 // Tailwind setup (src/app/globals.css), but only with the classes found in the tour engine's own files.
