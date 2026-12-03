@@ -1446,6 +1446,9 @@ model Tour {
   reviewToken      String?           @unique
   /// A second review link that can only write notes ("Rettelser"), never approve - for those who may not approve (a customer's staff without the right, our developers).
   reviewNoteToken  String?           @unique
+  /// "Send samlet til gennemgang": tours sent to the same customer in one mail share this id - reminders and
+  /// "Jeres rettelser er lavet" then go out as one mail for them all too. Null = sent on its own.
+  reviewBatch      String?
   /// "Send til gennemgang": when the customer was sent the review mail, the last reminder and how many,
   /// and when the tour was approved - by the customer (in the tour or their page) or by us.
   reviewSentAt     DateTime?
@@ -1487,6 +1490,7 @@ model Tour {
   /// When it should be done (a day) - shown to the developer and in the tour list.
   deadline     DateTime? @db.Date
 
+  @@index([reviewBatch])
   @@index([assignedToId])
 }
 

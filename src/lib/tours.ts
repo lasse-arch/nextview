@@ -70,7 +70,7 @@ export async function listTours(where: { assignedToId?: string } = {}) {
   return prisma.tour.findMany({
     where,
     orderBy: [{ updatedAt: "desc" }],
-    select: { id: true, slug: true, name: true, config: true, published: true, liveVersion: true, reviewSentAt: true, reviewApprovedAt: true, updatedAt: true, deadline: true, assignedTo: { select: { id: true, name: true } }, deal: { select: { id: true, companyName: true, displayName: true } } },
+    select: { id: true, slug: true, name: true, config: true, published: true, liveVersion: true, reviewSentAt: true, reviewApprovedAt: true, reviewEmail: true, reviewName: true, updatedAt: true, deadline: true, assignedTo: { select: { id: true, name: true } }, deal: { select: { id: true, companyName: true, displayName: true, contactEmail: true, contactName: true } } },
   });
 }
 

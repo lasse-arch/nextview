@@ -17,6 +17,8 @@ import { headers } from "next/headers";
 import { arpoOrigin, cloudflareReady, engineStatus } from "@/lib/tour-publish";
 import { ENGINE_CHANGES } from "./tours/engine-changes";
 import { EngineUpdates } from "./engine-updates";
+import { BatchReview } from "./batch-review";
+import { REVIEW_BATCH_TEXT_APPROVED, reviewRecipient } from "@/lib/tour-review";
 import type { TourConfig } from "./tours/types";
 
 
@@ -81,6 +83,7 @@ export default async function TourLabPage() {
       leads: results[t.slug]?.leads ?? 0,
       assignee: t.assignedTo?.name ?? null,
       deadline: t.deadline ? t.deadline.toISOString().slice(0, 10) : null,
+      reviewTo: t.deal ? (reviewRecipient(t, t.deal)?.email ?? null) : null,
     };
   });
   // Customers who bought a tour that isn't in Arpo yet: not started - or, live already, an older tour on explore.
@@ -127,6 +130,7 @@ export default async function TourLabPage() {
           <Link href="/arpo/tour-lab/personer" className="rounded-full bg-white px-4 py-2 text-[14px] font-medium text-[#1d1d1f] ring-1 ring-black/[.08] hover:bg-[#f5f5f7]">
             Personer i scans
           </Link>
+          <BatchReview rows={rows} textApproved={REVIEW_BATCH_TEXT_APPROVED} />
           {isAdmin && <NewTour tours={tours.map((t) => ({ slug: t.slug, name: t.name }))} />}
         </div>
       </div>

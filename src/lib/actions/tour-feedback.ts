@@ -8,7 +8,7 @@ import { revalidatePath } from "next/cache";
 import { requireTeam, requireTour } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { Prisma } from "@prisma/client";
-import { approveTour, reviewRecipient, sendFixesDoneMail, sendReviewMail } from "@/lib/tour-review";
+import { approveTour, REVIEW_BATCH_TEXT_APPROVED, reviewRecipient, sendBatchReviewMail, sendFixesDoneMail, sendReviewMail } from "@/lib/tour-review";
 import { filmingTime } from "@/lib/filming-time";
 import { checkTour, type AiNote, type CheckItem } from "@/lib/tour-check";
 import { getTourConfig } from "@/lib/tours";
@@ -175,9 +175,38 @@ export async function sendForReview(slug: string, reminder: boolean, recipient?:
   // Who gets the link that approves (and access to the customer's page) is chosen by admins and sellers only.
   if (recipient && !teamCan(user, "numbers") && !(await sameRecipient(slug, recipient.email))) return { ok: false, error: "Kun en admin eller sælger kan sende gennemgangen til en anden end kundens kontaktperson." };
   try {
+    // Sent together with other tours: the reminder lists them all (those not approved yet), in one mail.
+    if (reminder && !recipient && REVIEW_BATCH_TEXT_APPROVED) {
+      const t = await prisma.tour.findUnique({ where: { slug }, select: { reviewBatch: true, reviewToken: true } });
+      const batch = t?.reviewBatch ? await prisma.tour.findMany({ where: { reviewBatch: t.reviewBatch }, select: { slug: true } }) : [];
+      if (batch.length > 1) {
+        for (const b of batch) await requireTour(b.slug);
+        const r = await sendBatchReviewMail(batch.map((b) => b.slug), { id: user.id, name: user.name }, true);
+        revalidatePath(`/arpo/tour-lab/${slug}/rediger`);
+        return { ok: true, to: `${r.to} (samlet påmindelse om ${r.count} tours)`, token: await teamReviewLink(user, slug, t!.reviewToken ?? "") };
+      }
+    }
     const r = await sendReviewMail(slug, { id: user.id, name: user.name }, reminder, recipient ? { email: String(recipient.email ?? ""), name: String(recipient.name ?? "") } : undefined);
     revalidatePath(`/arpo/tour-lab/${slug}/rediger`);
     return { ok: true, to: r.to, token: await teamReviewLink(user, slug, r.token) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}
+
+/**
+ * "Send samlet til gennemgang": the chosen tours (all for the same recipient) in one mail - or a reminder for those
+ * not approved yet. Every tour is checked for the one asking.
+ */
+export async function sendBatchForReview(slugs: string[], reminder = false): Promise<{ ok: true; to: string; count: number } | { ok: false; error: string }> {
+  const list = Array.isArray(slugs) ? [...new Set(slugs.map(String))].slice(0, 30) : [];
+  if (!list.length) return { ok: false, error: "Vælg de tours, der skal sendes." };
+  let user: Awaited<ReturnType<typeof requireTour>> | null = null;
+  for (const slug of list) user = await requireTour(slug);
+  try {
+    const r = await sendBatchReviewMail(list, { id: user!.id, name: user!.name }, Boolean(reminder));
+    revalidatePath("/arpo/tour-lab");
+    return { ok: true, to: r.to, count: r.count };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

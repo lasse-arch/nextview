@@ -49,6 +49,8 @@ export type TourRow = {
   /** A customer without a tour: the developer it's given to (the tour becomes theirs when it's made). */
   assigneeId?: string | null;
   deadline?: string | null;
+  /** Who the review mails go to (the chosen reviewer or the deal's contact) - "Send samlet til gennemgang" groups by it. */
+  reviewTo?: string | null;
 };
 
 type Developer = { id: string; name: string };
