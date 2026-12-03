@@ -202,7 +202,7 @@ a.b{display:inline-block;margin-top:26px;background:#0071e3;color:#fff;text-deco
  * Puts every tour's live version out on Cloudflare as one deployment.
  * `fresh`: content made just now (it isn't on Arpo to be fetched again).
  */
-async function deploy(fresh: Map<string, Buffer>, origin: string): Promise<void> {
+async function deploy(fresh: Map<string, Buffer>, origin: string, branch: "main" | "proeve" = "main"): Promise<string | null> {
   if (!cloudflareReady()) throw new Error("Cloudflare er ikke sat op - CLOUDFLARE_API_TOKEN og CLOUDFLARE_ACCOUNT_ID mangler i Vercel.");
   await ensureProject();
   const live = await prisma.tour.findMany({ where: { liveVersion: { not: null } }, select: { id: true, slug: true, oldSlugs: true, liveVersion: true } });
@@ -250,10 +250,34 @@ async function deploy(fresh: Map<string, Buffer>, origin: string): Promise<void>
   const redirects = ["/ https://nextview360.dk 302", ...live.flatMap((t) => t.oldSlugs.map((o) => `/${o} /${t.slug} 301`))].join("\n");
   const form = new FormData();
   form.set("manifest", JSON.stringify(Object.fromEntries(Object.entries(all).map(([p, f]) => [p, f.h]))));
-  form.set("branch", "main");
+  form.set("branch", branch);
   form.set("_headers", new File([HEADERS], "_headers"));
   form.set("_redirects", new File([redirects + "\n"], "_redirects"));
-  await cf(`${account()}/pages/projects/${PAGES_PROJECT}/deployments`, { method: "POST", body: form });
+  const made = await cf<{ url?: string }>(`${account()}/pages/projects/${PAGES_PROJECT}/deployments`, { method: "POST", body: form });
+  return made?.url ?? null;
+}
+
+/**
+ * The tours as they are about to go out - first on a preview address (branch "proeve", never tour.nextview360.dk),
+ * opened in a browser (lib/tour-smoke.ts). Only when they draw does the real deployment follow. A tour that crashes
+ * (black screen) throws here, and the caller puts everything back as it was. When the test browser can't start, the
+ * publish goes ahead as before - and says so.
+ */
+async function deployChecked(fresh: Map<string, Buffer>, origin: string, slugs: string[]): Promise<{ checked: boolean }> {
+  const { smokeTestTours } = await import("@/lib/tour-smoke");
+  const preview = await deploy(fresh, origin, "proeve").catch((err: unknown) => {
+    console.error("[tour-publish] prøveudgivelsen fejlede", err instanceof Error ? err.message : err);
+    return null;
+  });
+  const results = preview ? await smokeTestTours(preview.replace(/\/+$/, ""), slugs).catch(() => null) : null;
+  const bad = results?.filter((r) => !r.ok) ?? [];
+  if (bad.length) {
+    const { rememberServerError } = await import("@/lib/server-errors");
+    await rememberServerError({ digest: null, message: `Udgivelse stoppet - touren starter ikke: ${bad.map((b) => `${b.slug}: ${b.error}`).join(" | ")}`, stack: "", path: "/arpo/tour-lab", route: "tour-publish" });
+    throw new Error(`Ikke udgivet - touren starter ikke i testen (${bad.map((b) => `${b.slug}: ${b.error}`).join("; ")}). Det, der er ude nu, er uændret.`);
+  }
+  await deploy(fresh, origin, "main");
+  return { checked: Boolean(results) };
 }
 
 /* ---------- Publishing ---------- */
@@ -277,14 +301,15 @@ export async function publishTour(slug: string, who: string, note: string | null
   const before = await prisma.tour.findUnique({ where: { slug }, select: { liveVersion: true } });
   await prisma.tour.update({ where: { slug }, data: { liveVersion: version, published: true } });
   await startStatsIfFirst(slug);
+  let checked = false;
   try {
-    await deploy(built.contents, origin);
+    ({ checked } = await deployChecked(built.contents, origin, [slug]));
   } catch (err) {
     // Not out there after all: the tour stays on what was live before.
     await prisma.tour.update({ where: { slug }, data: { liveVersion: before?.liveVersion ?? null } });
     throw err;
   }
-  return { version, missing: built.missing };
+  return { version, missing: built.missing, checked };
 }
 
 /** Puts an older version live again (or `null`: takes the tour off Cloudflare). */
@@ -361,7 +386,8 @@ export async function republishAll(who: string, origin: string): Promise<{ engin
       done.push({ id: t.id, slug: t.slug, before: t.liveVersion! });
       for (const [h, b] of built.contents) fresh.set(h, b);
     }
-    if (done.length) await deploy(fresh, origin);
+    // The setups are the same as out there - only the engine is new: a few of them tested is enough to catch an engine that breaks.
+    if (done.length) await deployChecked(fresh, origin, done.slice(0, 3).map((d) => d.slug));
   } catch (err) {
     // Not out there after all: every tour back on the version it had.
     for (const d of done) await prisma.tour.update({ where: { id: d.id }, data: { liveVersion: d.before } }).catch(() => {});
