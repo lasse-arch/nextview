@@ -3276,9 +3276,9 @@ function TourExperience({
   const [plan360, setPlan360] = useState<SitePlanState>({ on: false, free: null, picked: null, stay: null });
   /** The 3D tour isn't there yet (a slow line, a tap on Start before it's loaded): a picture of the place, not a black screen. */
   const venter = Boolean(sdkKey && modelId && !sdk && phase === "tour" && !welcome && !cover && !intro);
-  /** The picture behind it: the tour's own (front page, film still, a place, a tile) - Matterport's thumbnail of the scan only as a last resort. */
-  const ventBillede =
-    T.cover?.image || T.intro?.poster || T.places?.find((p) => p.image)?.image || T.welcome?.tiles.find((t) => t.image)?.image || (T.map && !T.map.panorama ? T.map.image : undefined) || `https://my.matterport.com/api/v1/player/models/${modelId}/thumb?width=1600`;
+  /** The picture behind it, faint under the tour's own colours: Matterport's photo of the scan itself - never the tour's
+   * own front page or tiles, which can be a logo or a graphic that looks like a half-copied logo when blurred. */
+  const ventBillede = `https://my.matterport.com/api/v1/player/models/${modelId}/thumb?width=1200`;
   // "hv-luk-alt": everything open on top of the tour closes - the showcase's showreel moves from one feature to the next with it.
   useEffect(() => {
     const all = () => {
@@ -4571,7 +4571,7 @@ function TourExperience({
         <div className="hv-vent" role="status" style={{ "--vent": `url("${ventBillede.replace(/["\\\n]/g, encodeURIComponent)}")` } as React.CSSProperties}>
           <TourLogo T={T} className={`hv-vent-logo ${T.logoOnLight ? "hv-vent-lys" : ""}`} alt="" />
           <span className="hv-vent-tekst">
-            <span className="hv-holder-spin" />
+            <span className="hv-vent-bar" aria-hidden />
             {tx("Gør touren klar …")}
           </span>
         </div>
@@ -5055,14 +5055,23 @@ function DevPanel({
 
 const CSS = `
 .hv-holder{position:absolute;left:50%;top:50%;translate:-50% -50%;z-index:35;display:flex;align-items:center;gap:10px;padding:12px 18px;border-radius:999px;background:rgba(10,18,20,.78);color:#fff;font-size:14.5px;font-weight:700;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:none;animation:hvFade .25s ease}
-.hv-vent{position:absolute;inset:0;z-index:34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0d1b20;overflow:hidden;animation:hvFade .3s ease}
-.hv-vent::before{content:"";position:absolute;inset:-30px;background:var(--vent) center/cover;filter:blur(14px) brightness(.7);transform:scale(1.05);animation:hvVent 6s ease-in-out infinite alternate}
-@keyframes hvVent{from{transform:scale(1.05)}to{transform:scale(1.12)}}
-.hv-vent>*{position:relative}
-.hv-vent-logo{max-width:180px;max-height:70px;object-fit:contain;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35));color:#fff}
-.hv-vent-lys{padding:10px 16px;border-radius:16px;background:rgba(255,255,255,.94);color:#1d2a30}
-.hv-vent-tekst{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:rgba(10,18,20,.6);color:#fff;font-size:14.5px;font-weight:700;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-@media (prefers-reduced-motion:reduce){.hv-vent::before{animation:none}}
+.hv-vent{--v-dyb:color-mix(in srgb,var(--c-main,#14323a) 38%,#070c0e);position:absolute;inset:0;z-index:34;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;overflow:hidden;animation:hvFade .3s ease;background:radial-gradient(120% 90% at 50% 45%,color-mix(in srgb,var(--c-main,#14323a) 55%,#0b1416) 0%,var(--v-dyb) 55%,#05080a 100%)}
+/* The scan's own photo, very soft and faint - just depth, never something to read. */
+.hv-vent::before{content:"";position:absolute;inset:-40px;background:var(--vent) center/cover;filter:blur(28px) saturate(.7);opacity:.22;mix-blend-mode:luminosity;transform:scale(1.08);animation:hvVent 9s ease-in-out infinite alternate}
+/* Two slow lights in the tour's colours. */
+.hv-vent::after{content:"";position:absolute;inset:-20%;background:radial-gradient(38% 34% at 28% 30%,color-mix(in srgb,var(--c-accent,#4fb3bf) 34%,transparent),transparent 70%),radial-gradient(42% 38% at 74% 72%,color-mix(in srgb,var(--c-main,#14323a) 70%,#ffffff 8%),transparent 72%);opacity:.55;filter:blur(30px);animation:hvVentLys 14s ease-in-out infinite alternate}
+@keyframes hvVent{from{transform:scale(1.08)}to{transform:scale(1.16)}}
+@keyframes hvVentLys{from{transform:translate(-3%,-2%) rotate(0deg)}to{transform:translate(3%,2%) rotate(8deg)}}
+.hv-vent>*{position:relative;z-index:1}
+.hv-vent-logo{max-width:200px;max-height:76px;object-fit:contain;filter:drop-shadow(0 8px 24px rgba(0,0,0,.4));color:#fff;animation:hvVentInd .6s cubic-bezier(.2,.8,.2,1) both}
+.hv-vent-lys{padding:14px 22px;border-radius:20px;background:rgba(255,255,255,.96);color:#1d2a30;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.hv-vent-tekst{display:flex;flex-direction:column;align-items:center;gap:12px;color:rgba(255,255,255,.85);font-size:13.5px;font-weight:700;letter-spacing:.02em;animation:hvVentInd .6s .1s cubic-bezier(.2,.8,.2,1) both}
+.hv-vent-tekst .hv-holder-spin{display:none}
+.hv-vent-bar{width:150px;height:3px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+.hv-vent-bar::after{content:"";display:block;width:40%;height:100%;border-radius:3px;background:var(--c-accent,#fff);animation:hvVentBar 1.3s ease-in-out infinite}
+@keyframes hvVentBar{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+@keyframes hvVentInd{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hv-vent::before,.hv-vent::after,.hv-vent-bar::after{animation:none}}
 .hv-holder-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.3);border-top-color:#fff;animation:hvSpin .8s linear infinite}
 @keyframes hvSpin{to{rotate:360deg}}
 /* A tour is touched, not read: no text selection or iOS copy menu from a long press (it can't be dismissed over the tour). Fields stay selectable. */
