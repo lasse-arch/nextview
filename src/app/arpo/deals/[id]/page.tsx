@@ -534,6 +534,33 @@ export default async function DealDetailPage({
                 )}
               </div>
 
+              {/* Each tillægskontrakt for itself, under the main agreement - its own price, setup fee, binding and dates. */}
+              {deal.addOns.filter((a) => a.contractStatus !== "VOIDED" && a.contractStatus !== "DECLINED").map((a, i, list) => (
+                <div key={a.id} className="space-y-4 border-t border-slate-100 pt-4">
+                  <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
+                    Tillægskontrakt{list.length > 1 ? ` ${i + 1}` : ""}
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${a.contractStatus === "SIGNED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                      {a.contractStatus === "SIGNED" ? "Underskrevet" : a.contractStatus === "VIEWED" ? "Åbnet, ikke underskrevet" : "Sendt, ikke underskrevet"}
+                    </span>
+                  </h3>
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    {[
+                      ["Solgt til (produkt/ydelse)", a.soldProduct || "–", false],
+                      ["Binding (måneder)", String(a.bindingMonths), false],
+                      ["Månedspris (DKK)", formatDKK(a.saleAmount), true],
+                      ["Underskrevet", formatDate(a.signedAt), false],
+                      ["Etableringspris (DKK)", `${formatDKK(a.establishmentFee)}${a.establishmentFee > 0 && a.establishmentOnApproval ? " (faktureres ved levering)" : ""}`, true],
+                      ["Live dato (afleveret)", formatDate(a.liveAt), false],
+                    ].map(([label, value, money]) => (
+                      <div key={String(label)}>
+                        <p className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+                        <p className={`mt-1 text-sm text-slate-700 ${money ? "money" : ""}`}>{value}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
               <button
                 type="submit"
                 className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
