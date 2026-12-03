@@ -679,6 +679,8 @@ export type TourConfig = {
     menu: "side" | "glass" | "dock" | "float" | "picker" | "simple" | "bento";
     /** Room picker: the room a size opens in when it's picked (e.g. "Tomt"). Left out, or not in that size = the size's first. */
     first?: string;
+    /** Room picker's size: "compact" = smaller buttons and text; "wide" = one low line at the bottom (sizes, kinds and the main button side by side - compact on a phone). Left out = as before. */
+    pickerSize?: "compact" | "wide";
   };
   /**
    * How the menu moves you: "fly" through the model (default), "instant" - a

@@ -98,11 +98,24 @@ export function LayoutEditor({ config, edit, onTab, preview }: { config: TourCon
           />
           {menuStyle === "bento" && <BentoEditor config={config} edit={edit} />}
           {menuStyle === "picker" && (
+            <Field title="Rumvælgerens størrelse" hint="Kompakt: mindre knapper og tekst. Aflang: én lav linje i bunden med størrelser, varianter og knappen ved siden af hinanden (kompakt på mobil).">
+              <Choice
+                value={config.design?.pickerSize ?? "normal"}
+                options={[
+                  ["normal", "Normal"],
+                  ["compact", "Kompakt"],
+                  ["wide", "Aflang"],
+                ]}
+                onChange={(v) => edit((d) => void (d.design = { welcome: d.design?.welcome ?? "tiles", menu: d.design?.menu ?? "picker", ...d.design, pickerSize: v === "normal" ? undefined : (v as "compact" | "wide") }))}
+              />
+            </Field>
+          )}
+          {menuStyle === "picker" && (
             <Field title="Når man vælger en størrelse, start i" hint="Findes rummet ikke i en størrelse, starter den i størrelsens første">
               <select
                 className={input}
                 value={config.design?.first ?? ""}
-                onChange={(e) => edit((d) => void (d.design = { welcome: d.design?.welcome ?? "tiles", menu: d.design?.menu ?? "picker", first: e.target.value || undefined }))}
+                onChange={(e) => edit((d) => void (d.design = { welcome: d.design?.welcome ?? "tiles", menu: d.design?.menu ?? "picker", ...d.design, first: e.target.value || undefined }))}
               >
                 <option value="">Det første i hver størrelse</option>
                 {[...new Set(config.menu.flatMap((m) => ("items" in m ? m.items.map((i) => i[0]) : [])))].map((n) => (

@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-03", kind: "ny", text: "Rumvælgeren kan gøres mindre: Kompakt (mindre knapper) eller Aflang (én lav linje i bunden med størrelser, varianter og knappen) - under Layout." },
   { date: "2026-12-03", kind: "ny", text: "Luftfotoet kan låses, så man kun kan dreje et stykke til venstre og højre - fx så en hovedvej i kanten ikke ses (Luftfoto og kort → Bevægelse)." },
   { date: "2026-12-01", kind: "ny", text: "Menuen kan blive åben, når man vælger et sted i den - for sig på computer og mobil (Layout i editoren). Fx åben på computer, hvor den står ved siden af touren, og lukket på mobil." },
   { date: "2026-11-30", kind: "rettelse", text: "Showroom-skærmen: guiden går selv videre, hvis et stop venter på et tryk, og Menu-knappen og \"Træk i billedet\"-tippet er skjult." },

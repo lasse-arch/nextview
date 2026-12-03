@@ -344,7 +344,7 @@ export function PickerMenu({
     );
   }
   return (
-    <div className="pk">
+    <div className={`pk ${T.design?.pickerSize === "compact" ? "pk-kompakt" : T.design?.pickerSize === "wide" ? "pk-kompakt pk-aflang" : ""}`}>
       <button type="button" className="pk-luk" aria-label={tr("Skjul rumvælgeren")} onClick={() => (setOpen(false), setShowFree(false))}>
         ▾
       </button>
@@ -438,6 +438,24 @@ export const DESIGNS_CSS = `
 .pk-items button.nu{background:var(--c-accent);color:var(--c-on-accent,#fff)}
 .pk-cta{flex:none;margin-left:auto;border-radius:999px;padding:9px 16px;background:var(--c-accent);color:var(--c-on-accent,#fff);font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap}
 .hv:has(.pk) .hv-room,.hv:has(.pk-mini) .hv-room{display:none} /* the picker already shows where you are */
+/* Kompakt: smaller buttons and text - the same layout, less of the tour covered. */
+.pk-kompakt{gap:5px;padding:7px;border-radius:18px}
+.pk-kompakt .pk-row button{padding:6px 12px;font-size:13px}
+.pk-kompakt .pk-groups button{padding:7px 13px;font-size:14px}
+.pk-kompakt .pk-badge{min-width:17px;height:17px;font-size:10px;margin-left:5px}
+.pk-kompakt .pk-ledige{padding:6px 11px;font-size:12.5px;border-radius:10px}
+.pk-kompakt .pk-cta{padding:7px 13px;font-size:13px}
+.pk-kompakt .pk-luk{width:26px;height:26px;top:-12px;font-size:12px}
+/* Aflang (a computer): one low line - the sizes, the kinds and the main button side by side; the free rooms open above it. */
+@media (min-width:761px){
+  .pk-aflang{flex-direction:row;align-items:center;gap:8px;padding:6px 8px;border-radius:999px;width:max-content;max-width:calc(100% - 24px)}
+  .pk-aflang .pk-groups{flex:0 1 auto;min-width:0}
+  .pk-aflang .pk-foot{flex:0 1 auto;min-width:0}
+  .pk-aflang .pk-items{flex-wrap:nowrap;padding-left:8px;border-left:1px solid #e3e7e8}
+  .pk-aflang .pk-ledige{flex:none;order:3;border-radius:999px;white-space:nowrap}
+  .pk-aflang .pk-free{position:absolute;left:0;right:0;bottom:calc(100% + 8px);padding:8px;border-radius:16px;background:rgba(255,255,255,.97);box-shadow:0 14px 40px rgba(0,0,0,.3)}
+  .pk-aflang .pk-luk{top:50%;right:-12px;translate:0 -50%}
+}
 @media (max-width:760px){
   .pk{left:8px;right:8px;translate:none;max-width:none;bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:18px;padding:8px}
   .pk-mini{bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:calc(100% - 20px)}
