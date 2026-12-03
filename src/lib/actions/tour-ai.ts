@@ -15,6 +15,7 @@ import type { Prisma } from "@prisma/client";
 import { getCurrentUser, requireNewTour, requireTeam, requireTour, teamSeesTour } from "@/lib/auth";
 import { teamCan } from "@/lib/team-roles";
 import { prisma } from "@/lib/db";
+import { ourTourImage } from "@/lib/tour-image";
 import { trashSteps } from "@/lib/tour-trash";
 import { fitPlan } from "@/app/arpo/tour-lab/[slug]/rediger/plan-fit";
 import { tourChanged } from "@/lib/tour-cache";
@@ -194,7 +195,7 @@ Sådan arbejder du (du hedder nextviewAI i Arpo):
 - Hvem handler, og hvad er næste skridt i virkeligheden (fx "Book en rundvisning", fordi optagelse altid starter der)? Gør det til hovedhandlingen.
 - Mindre er mere: hellere få, tydelige valg end mange.
 - Du får tourens live data-side, som den ser ud lige nu (<live-data>), og sider, brugeren linker til (<side>). Handler ønsket om sprog eller links, får du også <sprogudgaver>: hvert link i touren er læst nu, med de engelske, tyske … adresser, siden selv nævner - læg dem i linkTranslations uden at spørge brugeren om adresserne. Sig aldrig, at du ikke kan finde sprogsiderne: du har dem dér. Et link uden adresse dér har ingen sprogudgave på siden. Brug dem til at tjekke i stedet for at gætte: virker mønsteret ikke, så ret live.pattern, så det finder enhederne på siden.
-- Billeder, brugeren sender i chatten, er gemt hos os med det samme: deres adresser står i beskeden ("Billede 1: …") eller i samtalens historik. Brug dem direkte i opsætningen (fx images på et punkt, stedkort eller "Se det i brug", et personfoto, en flise) - sig aldrig, at billeder fra chatten ikke kan bruges, eller at de skal uploades i editoren.
+- Billeder, brugeren sender i chatten, er gemt hos os med det samme: deres adresser står i beskeden ("Billede 1: …") eller i samtalens historik. Brug dem direkte i opsætningen (fx images på et punkt, stedkort eller "Se det i brug", et personfoto, en flise - et portræt eller et lyst foto på en velkomstflise får tint: true og style "dark" eller "accent", så det tones i flisens farve og teksten kan læses) - sig aldrig, at billeder fra chatten ikke kan bruges, eller at de skal uploades i editoren.
 - Tider i en tekst (stedkort, Vis mig rundt, infobokse): skriv dem ikke i en lang sætning. Skriv en kort sætning og så én linje pr. dag eller gruppe af dage med kolon, adskilt med linjeskift (\\n), fx "Receptionen er bemandet:\\nMandag - torsdag: 8-12 og 14-19\\nFredag: 8-12 og 14-17\\nWeekend og helligdage: 9-12". Touren viser sådanne linjer som en pæn lille tabel. Har touren contact.hours, så står åbningstiderne også i kontaktboksen.
 - Skriv som et menneske: aldrig "·", "—", "–" eller "|" mellem ord eller som pynt. Brug komma, punktum, kolon eller en almindelig bindestreg.
 
@@ -1256,17 +1257,6 @@ const MapSpots = z.object({
     .describe("Kun de steder, du faktisk kan se på billedet."),
   note: z.string().describe("Kort besked til brugeren på dansk: hvad du har sat, og hvilke steder du ikke kunne finde (og hvorfor)."),
 });
-
-/** One of our own stored tour files (never an address from outside - so this can't be used to fetch anything else). */
-async function ourTourImage(src: string): Promise<Buffer | null> {
-  const id = /^\/api\/tour-files\/([\w-]+)$/.exec(src)?.[1];
-  const row = await prisma.tourFile.findFirst({ where: id ? { id } : { url: src }, select: { data: true, url: true, contentType: true } });
-  if (!row || !row.contentType.startsWith("image/")) return null;
-  if (row.data) return Buffer.from(row.data);
-  if (!row.url) return null;
-  const res = await fetch(row.url, { signal: AbortSignal.timeout(60_000) });
-  return res.ok ? Buffer.from(await res.arrayBuffer()) : null;
-}
 
 /**
  * Where the given places are on the tour's map picture (a drawing, a drone

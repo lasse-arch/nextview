@@ -608,6 +608,14 @@ export function StartEditor({ config, edit, slug, preview }: Props) {
                     hint={'Flisen viser det første foto og toner så over i de næste - de hentes først, når touren er klar, så starten er lige hurtig. En flise til "En linje på" skifter af sig selv mellem linjernes fotos.'}
                     onChange={(list) => set({ ...t, image: list[0], images: list.length > 1 ? list.slice(1) : undefined })}
                   />
+                  {(t.image || (t.place && config.places?.find((p) => p.name === t.place)?.image)) && (
+                    <Toggle
+                      on={Boolean(t.tint)}
+                      onChange={(on) => set({ ...t, tint: on || undefined })}
+                      title="Tonet i flisens farve"
+                      hint="Til personfotos og lyse fotos: fotoet tones i flisens farve, mørkest bag teksten, og ansigterne bliver synlige foroven - så teksten altid kan læses."
+                    />
+                  )}
                   <Field title="Fører til">
                     <Choice
                       value={"room" in t.go ? "room" : "guide" in t.go ? "guide" : "day" in t.go ? "day" : "href" in t.go ? "href" : "menu" in t.go ? "menu" : "drone"}
@@ -2510,6 +2518,8 @@ function TilesAiButton({ config, edit, slug }: { config: TourConfig; edit: (fn: 
         else if (!t.place) delete t.image;
         if (x.recommended) t.recommended = true;
         else delete t.recommended;
+        if (x.tint && (t.image || t.place)) t.tint = true;
+        else delete t.tint;
       });
       if (r.accent) d.colors = { ...d.colors, accent: r.accent, accentDark: darkerHex(r.accent) };
     });

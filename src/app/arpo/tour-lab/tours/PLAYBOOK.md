@@ -49,6 +49,9 @@ Ikke alle tours skal starte med et valg. Vælg ud fra, hvor folk kommer fra:
 - **Velkomst med fliser** - 3-5 fliser til det, folk kommer for. Godt når der
   er få, tydelige valg (efterskole: "Se et værelse", "Find dit værksted").
   Marker højst én flise som "Anbefalet".
+  Portrætter (en lærer, forstanderen, en træner) giver touren et ansigt: sæt dem
+  på fliserne med "Tonet i flisens farve" (tint) på en mørk eller accent-flise,
+  så fotoet tones i flisens farve og teksten kan læses - også på lyse fotos.
 - **Kort film** (intro) - fx en drone, der flyver ned til indgangen, før touren.
   Kun når der findes god video; max ca. 8 sekunder.
 - **Luftfoto / tegnet kort** - til store områder (campingplads, skole med mange

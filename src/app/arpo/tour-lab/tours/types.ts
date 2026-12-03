@@ -1105,7 +1105,13 @@ export type TourConfig = {
      * - fetched only once the tour is ready, so the start is just as fast. A
      * tile to "#linjedag" fades between the lines' own photos by itself.
      */
-    tiles: { kicker: string; title: string; go: WelcomeGo; style: "dark" | "light" | "accent"; recommended?: boolean; image?: string; images?: string[]; place?: string }[];
+    /**
+     * `tint`: the photo is toned in the tile's own colour (the tour's main colour - the accent on an accent tile), deep
+     * at the bottom where the text is, and framed on the upper part where faces are. For portraits (a teacher, the
+     * head, a coach) and photos with a light background, where white text over the plain photo can't be read. Looks
+     * like one designed card instead of a photo with text on it. Left out = the photo as it is with a dark shade.
+     */
+    tiles: { kicker: string; title: string; go: WelcomeGo; style: "dark" | "light" | "accent"; recommended?: boolean; image?: string; images?: string[]; place?: string; tint?: true }[];
     skip: string;
     /**
      * A looping film behind the tiles instead of the tour itself (e.g. the

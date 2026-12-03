@@ -297,7 +297,11 @@ const SIDE_ICONS: Record<string, string> = {
  * without), each photo only shows once it's loaded, and with motion turned
  * off on the device the tile just keeps its first photo.
  */
-function TileSlides({ photos, ready }: { photos: string[]; ready: boolean }) {
+/** A tile's photo layer: the photo with a dark shade - or, `tint`, toned in the tile's own colour (CSS .hv-tint). */
+const tileBg = (src: string, tint: boolean): React.CSSProperties =>
+  tint ? ({ "--foto": `url(${JSON.stringify(src)})` } as React.CSSProperties) : { backgroundImage: `linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.62)),url(${JSON.stringify(src)})` };
+
+function TileSlides({ photos, ready, tint = false }: { photos: string[]; ready: boolean; tint?: boolean }) {
   const [loaded, setLoaded] = useState<string[]>([]);
   const [at, setAt] = useState(-1);
   useEffect(() => {
@@ -329,7 +333,7 @@ function TileSlides({ photos, ready }: { photos: string[]; ready: boolean }) {
   return (
     <span className="hv-tile-slides" aria-hidden>
       {loaded.map((src, i) => (
-        <span key={src} className={i === at ? "nu" : ""} style={{ backgroundImage: `linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.62)),url(${JSON.stringify(src)})` }} />
+        <span key={src} className={`${i === at ? "nu" : ""}${tint ? " hv-tint" : ""}`} style={tileBg(src, tint)} />
       ))}
     </span>
   );
@@ -3878,11 +3882,11 @@ function TourExperience({
               <button
                 key={t.title}
                 type="button"
-                className={`hv-tile hv-tile-${t.style} ${first ? "hv-tile-foto" : ""}`}
-                style={first ? { backgroundImage: `linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.62)),url(${JSON.stringify(first)})` } : undefined}
+                className={`hv-tile hv-tile-${t.style} ${first ? "hv-tile-foto" : ""} ${first && t.tint ? "hv-tint" : ""}`}
+                style={first ? tileBg(first, Boolean(t.tint)) : undefined}
                 onClick={() => chooseWelcome(t.go, t.title)}
               >
-                {photos.length > 1 && <TileSlides photos={photos.slice(1)} ready={Boolean(sdk)} />}
+                {photos.length > 1 && <TileSlides photos={photos.slice(1)} ready={Boolean(sdk)} tint={Boolean(t.tint)} />}
                 {t.recommended && <em>{tx("Anbefalet")}</em>}
                 <span className="hv-tile-plus">+</span>
                 <small>{t.kicker}</small>
@@ -5357,6 +5361,10 @@ html.hv-sover .hv{display:none!important}
 .hv-tile-foto>em{position:relative;z-index:1}
 .hv-tile-foto>.hv-tile-plus{z-index:1}
 .hv-tile-foto{background-size:cover;background-position:center;color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.35)}.hv-tile-foto small{opacity:.9}.hv-tile-foto .hv-tile-plus{background:#fff;color:var(--c-main);text-shadow:none}
+.hv-tile{--tint:var(--c-main)}.hv-tile-accent{--tint:var(--c-accent)}
+.hv-tint{background-color:var(--tint);background-size:cover;background-position:center 18%;background-image:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.7)),var(--foto);background-image:linear-gradient(180deg,color-mix(in srgb,var(--tint) 14%,transparent) 0%,color-mix(in srgb,var(--tint) 30%,transparent) 38%,color-mix(in srgb,var(--tint) 82%,transparent) 70%,color-mix(in srgb,var(--tint) 96%,transparent) 100%),var(--foto)}
+.hv-tile-foto.hv-tint{color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+.hv-tile-accent.hv-tint{color:var(--c-on-accent,#fff)}
 .hv-tile-last{background:#e7eef0;color:var(--c-main)}.hv-tile-last .hv-tile-plus{background:var(--c-main);color:#fff}
 .hv-wel-x{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.92);font-size:24px;cursor:pointer;color:var(--c-main)}
 .hv-welcome .hv-intro,.hv-welcome .hv-filtre,.hv-welcome .hv-menuknap{opacity:0;pointer-events:none}
