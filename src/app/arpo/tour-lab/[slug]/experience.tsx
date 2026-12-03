@@ -1622,7 +1622,7 @@ function TourExperience({
   }, [phase, GUIDE]);
 
   // The drone scene is rebuilt only when it or its points change - not for every edit in the editor's preview.
-  const droneKey = JSON.stringify([T.drone, Boolean(T.map), T.points, T.categories, T.droneLook]);
+  const droneKey = JSON.stringify([T.drone, Boolean(T.map), T.points, T.categories, T.droneLook, T.droneTurn]);
   /** The filter at the bottom: its height is given to what stands just above it (weather, Find din plads), which moves up with it. */
   const filterEl = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -1735,7 +1735,7 @@ function TourExperience({
         autoLoad: true,
         showControls: false,
         compass: false,
-        yaw: start.yaw,
+        yaw: T.droneTurn ? Math.min(T.droneTurn.right, Math.max(T.droneTurn.left, start.yaw)) : start.yaw,
         pitch: start.pitch,
         hfov: start.hfov,
         // The tour's own limits (Luftfoto og kort → Bevægelse), else as always.
@@ -1744,6 +1744,8 @@ function TourExperience({
         // On a tall phone screen, zooming out past the start makes the view taller than the picture lets it look down,
         // so pannellum tilts it up - and everything, points too, slides up and down. Out to the start, no further.
         maxHfov: look.zoomOut ?? (mobile.current ? Math.min(150, Math.max(start.hfov, 60)) : Math.max(115, start.hfov)),
+        // Only so far to the left and right (Luftfoto og kort → Bevægelse → Drej højst) - the edges of the view stop there.
+        ...(T.droneTurn ? { minYaw: T.droneTurn.left, maxYaw: T.droneTurn.right } : {}),
         minPitch: look.down ?? -90,
         maxPitch: look.up ?? (D.panorama ? 90 : 25),
         mouseZoom: true,

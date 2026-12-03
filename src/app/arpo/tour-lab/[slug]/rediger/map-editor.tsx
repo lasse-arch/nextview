@@ -98,7 +98,7 @@ export function MapEditor({ config, edit, focus, preview, slug }: { config: Tour
     return (
       <>
       {config.drone && <OverviewUiToggles config={config} edit={edit} preview={preview} />}
-      {config.drone && <DroneLookEditor config={config} edit={edit} panorama={Boolean(config.drone.panorama)} />}
+      {config.drone && <DroneLookEditor config={config} edit={edit} panorama={Boolean(config.drone.panorama)} preview={preview} />}
       {config.drone && preview && <DroneArrowsEditor config={config} edit={edit} preview={preview} />}
       {config.drone && <DroneToMap config={config} edit={edit} />}
       <MapPageImport config={config} edit={edit} />
@@ -155,7 +155,7 @@ export function MapEditor({ config, edit, focus, preview, slug }: { config: Tour
       {slug && <SitePlanEditor config={config} edit={edit} slug={slug} preview={preview} />}
       {M.panorama && slug && <FlatFromPano config={config} edit={edit} />}
       <OverviewUiToggles config={config} edit={edit} preview={preview} />
-      {M.panorama && <DroneLookEditor config={config} edit={edit} panorama />}
+      {M.panorama && <DroneLookEditor config={config} edit={edit} panorama preview={preview} />}
       {M.panorama && preview && <DroneArrowsEditor config={config} edit={edit} preview={preview} />}
       <MapPageImport config={config} edit={edit} />
       <Group title="Billede">
@@ -1497,8 +1497,24 @@ function DroneArrowsEditor({ config, edit, preview }: { config: TourConfig; edit
 type Device = "desktop" | "mobile";
 const DEVICE_NAME: Record<Device, string> = { desktop: "Computer", mobile: "Mobil" };
 
-function DroneLookEditor({ config, edit, panorama }: { config: TourConfig; edit: Edit; panorama: boolean }) {
+function DroneLookEditor({ config, edit, panorama, preview }: { config: TourConfig; edit: Edit; panorama: boolean; preview?: PreviewApi }) {
   const [device, setDevice] = useState<Device>("mobile");
+  const [turnMsg, setTurnMsg] = useState<string | null>(null);
+  /** "Drej højst": the edge of what the preview shows now becomes how far one can turn that way (both devices). */
+  const edge = async (side: "left" | "right") => {
+    setTurnMsg(null);
+    if (!preview) return setTurnMsg("Forhåndsvisningen er ikke klar.");
+    const v = await preview.droneView();
+    if (v.error || v.yaw == null || v.hfov == null) return setTurnMsg(v.error ?? "Åbn luftfotoet i forhåndsvisningen først.");
+    const at = Math.round((((v.yaw + (side === "left" ? -v.hfov / 2 : v.hfov / 2) + 540) % 360) - 180) * 10) / 10;
+    edit((d) => {
+      const t = d.droneTurn ?? { left: -180, right: 180 };
+      const next = { ...t, [side]: at };
+      d.droneTurn = next.left <= -180 && next.right >= 180 ? undefined : next;
+    });
+    const t = { ...(config.droneTurn ?? { left: -180, right: 180 }), [side]: at };
+    setTurnMsg(t.left >= t.right ? "Venstre grænse skal ligge til venstre for højre grænse - drej og prøv igen (en grænse hen over bagsiden af billedet virker ikke)." : null);
+  };
   const L = config.droneLook?.[device] ?? {};
   // What the tour does when nothing is set (the engine's own values).
   const std: Required<Omit<DroneLook, "point">> = { down: -90, up: panorama ? 90 : 25, zoomIn: device === "mobile" ? 22 : 30, zoomOut: device === "mobile" ? 110 : 115 };
@@ -1539,6 +1555,25 @@ function DroneLookEditor({ config, edit, panorama }: { config: TourConfig; edit:
         </>
       }
     >
+      <Field
+        title={`Drej højst til venstre og højre${config.droneTurn ? "" : ": hele vejen rundt"}`}
+        hint="Fx så en hovedvej i kanten ikke kan ses. Drej forhåndsvisningen, til vejen lige er ude af billedet i venstre side, og tryk Venstre grænse her - og det samme mod højre. Gælder både computer og mobil."
+      >
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className="flex-1 rounded-lg bg-[#f2f2f7] px-2 py-1.5 text-[13px] font-medium text-[#0071e3]" onClick={() => void edge("left")}>
+            ⟵ Venstre grænse her{config.droneTurn && config.droneTurn.left > -180 ? " ✓" : ""}
+          </button>
+          <button type="button" className="flex-1 rounded-lg bg-[#f2f2f7] px-2 py-1.5 text-[13px] font-medium text-[#0071e3]" onClick={() => void edge("right")}>
+            Højre grænse her ⟶{config.droneTurn && config.droneTurn.right < 180 ? " ✓" : ""}
+          </button>
+          {config.droneTurn && (
+            <button type="button" className="rounded-lg px-2 py-1.5 text-[13px] text-[#ff3b30] hover:bg-[#ff3b30]/10" onClick={() => edit((d) => void (d.droneTurn = undefined))}>
+              Fjern grænsen
+            </button>
+          )}
+        </div>
+        {turnMsg && <p className="mt-1 text-[12px] text-[#ff3b30]">{turnMsg}</p>}
+      </Field>
       <Choice<Device>
         value={device}
         options={[

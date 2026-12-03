@@ -554,6 +554,12 @@ export type TourConfig = {
    */
   droneLook?: { desktop?: DroneLook; mobile?: DroneLook };
   /**
+   * How far one can turn the 360° aerial photo to the left and right - e.g. so a main road at the edge isn't shown.
+   * `left`/`right` = the yaw (degrees, -180..180) the picture's left and right edge can turn to, set in the editor by
+   * turning the preview there. Both devices. Left out = all the way round.
+   */
+  droneTurn?: { left: number; right: number };
+  /**
    * Arrows on the 360° drone photo saying there's more to see that way (behind
    * the visitor, to the left, to the right): placed at yaw/pitch, a tap turns
    * the view to `to`. The arrow points left, right or round, from where `to` is.
