@@ -54,10 +54,23 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
   const tr = useT();
   const [open, setOpen] = useState<{ link: string; phone: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
-  function show() {
+  async function show() {
     if (open) return setOpen(null);
     setCopied(false);
-    setOpen({ link: shareLink(slug, url), phone: window.matchMedia("(pointer: coarse)").matches });
+    const link = shareLink(slug, url);
+    const phone = window.matchMedia("(pointer: coarse)").matches;
+    // iPhone and Android: the phone's own sharing at once (AirDrop, Beskeder, WhatsApp, Kopiér …). Our own sheet only
+    // where the phone can't (an old browser, or sharing blocked in the customer's page).
+    if (phone && typeof navigator.share === "function") {
+      try {
+        await navigator.share({ title, url: link });
+        onShare?.("share");
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") return; // closed without sharing
+      }
+    }
+    setOpen({ link, phone });
     onShare?.("open");
   }
   async function copy(link: string) {
@@ -83,7 +96,7 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
   const ways = open ? WAYS.filter((w) => (open.phone ? !w.desktop : !w.phone)) : [];
   return (
     <>
-      <button type="button" className="hv-del" onClick={show} aria-label={tr("Del touren")} aria-expanded={Boolean(open)}>
+      <button type="button" className="hv-del" onClick={() => void show()} aria-label={tr("Del touren")} aria-expanded={Boolean(open)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M12 3v12M7 8l5-5 5 5" />
           <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />

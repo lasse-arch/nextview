@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-03", kind: "ny", text: "Del på iPhone og Android åbner telefonens egen deling med det samme (AirDrop, Beskeder, WhatsApp, Kopiér …). Vores egen del-menu bruges kun, hvor telefonen ikke kan." },
   { date: "2026-12-03", kind: "ny", text: "Del-knappen åbner nu en lille del-menu: på mobil SMS, WhatsApp, Messenger, e-mail og Mere (telefonens egen deling), på computer WhatsApp, Facebook, LinkedIn og e-mail - og altid linket med Kopiér link. Knappen står nu helt nede i hjørnet på computer." },
   { date: "2026-12-03", kind: "rettelse", text: "\"Gør touren klar …\"-skærmen: en rolig baggrund i tourens egne farver med to bløde lys og kun et svagt glimt af selve scanningen - ikke længere et sløret forsidebillede, der kunne ligne et halvt kopieret logo. Logoet og en tynd fremdriftsstreg i midten." },
   { date: "2026-12-03", kind: "ny", text: "Del-knap nederst til højre i alle tours: på mobil åbner telefonens deling (SMS, Messenger, mail …), på computer kopieres linket. Den flytter sig, når menuen er åben i højre side, og gemmer sig bag kort og velkomst. Kan slås fra og få sit eget link under Layout." },
