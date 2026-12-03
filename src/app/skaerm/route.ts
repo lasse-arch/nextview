@@ -72,27 +72,28 @@ export async function GET(req: Request) {
 <meta name="robots" content="noindex">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{width:100%;height:100%;overflow:hidden;background:#060b16;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;cursor:none;-webkit-user-select:none;user-select:none}
-  #c{position:absolute;left:50%;top:50%;width:1080px;height:1920px;margin:-960px 0 0 -540px;overflow:hidden;background:radial-gradient(120% 60% at 100% 0%,#1e3a8a 0%,#0b1220 55%,#060b16 100%)}
+  html,body{width:100%;height:100%;overflow:hidden;background:#eef3f9;color:#0b1220;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;cursor:none;-webkit-user-select:none;user-select:none}
+  #c{position:absolute;left:50%;top:50%;width:1080px;height:1920px;margin:-960px 0 0 -540px;overflow:hidden;background:radial-gradient(120% 60% at 100% 0%,#dbeafe 0%,#f5f8fc 55%,#ffffff 100%)}
   .abs{position:absolute;left:0;top:0;right:0;bottom:0}
   /* Top: who we are */
   #top{position:absolute;left:64px;right:64px;top:56px;height:70px;display:flex;align-items:center;justify-content:space-between;z-index:4}
-  #top img{height:58px;filter:brightness(0) invert(1)}
-  #top span{font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7cc4ff}
+  #top img{height:58px;filter:brightness(0)}
+  #top span{font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#2563eb}
   /* The scenes */
   #scene{position:absolute;left:0;right:0;top:160px;height:1300px;overflow:hidden}
   .sc{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity .9s}
   .sc.on{opacity:1}
   .bgimg{position:absolute;left:-6%;top:-6%;right:-6%;bottom:-6%;background-size:cover;background-position:center;animation:kb 11s ease-out both}
-  .veil{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,11,22,.15) 0%,rgba(6,11,22,.35) 40%,rgba(6,11,22,.96) 100%)}
+  .veil{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(245,248,252,0) 0%,rgba(245,248,252,.1) 35%,rgba(245,248,252,.88) 62%,#f5f8fc 80%)}
+  .veil.soft{background:linear-gradient(180deg,rgba(245,248,252,.93) 0%,rgba(245,248,252,.8) 55%,rgba(245,248,252,.6) 100%)}
   .txt{position:absolute;left:72px;right:72px;bottom:90px}
-  .k{font-size:30px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7cc4ff;animation:up .8s .2s both}
+  .k{font-size:30px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb;animation:up .8s .2s both}
   .big{font-size:96px;line-height:1.02;font-weight:800;letter-spacing:-.03em;margin-top:18px;animation:up .9s .4s both}
-  .big em{font-style:normal;color:#7cc4ff}
-  .small{font-size:44px;line-height:1.22;font-weight:600;color:#c7d7f0;margin-top:26px;animation:up .9s 1.1s both}
+  .big em{font-style:normal;color:#2563eb}
+  .small{font-size:44px;line-height:1.22;font-weight:600;color:#475569;margin-top:26px;animation:up .9s 1.1s both}
   .late{animation-delay:3.2s}
   /* The phone: a real tour picture panning like someone turning around in 360° */
-  .phone{position:absolute;left:50%;top:60px;width:430px;height:860px;margin-left:-215px;border-radius:64px;background:#000;border:14px solid #1b2436;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 2px #2d3a55;overflow:hidden;animation:pop 1s .2s both}
+  .phone{position:absolute;left:50%;top:60px;width:430px;height:860px;margin-left:-215px;border-radius:64px;background:#000;border:14px solid #0b1220;box-shadow:0 40px 100px rgba(15,35,80,.28),0 0 0 2px #334155;overflow:hidden;animation:pop 1s .2s both}
   .phone .pan{position:absolute;left:0;top:0;bottom:0;width:300%;background-size:cover;background-position:center;animation:pan 9s ease-in-out 1s both}
   .phone .notch{position:absolute;left:50%;top:14px;width:130px;height:34px;margin-left:-65px;border-radius:20px;background:#000;z-index:2}
   .chip{position:absolute;z-index:2;padding:12px 22px;border-radius:99px;font-size:24px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
@@ -106,21 +107,21 @@ export async function GET(req: Request) {
   .phone-txt .small{font-size:40px}
   /* The places we've made tours for: a wall of pictures popping in */
   .wall{position:absolute;left:40px;right:40px;top:40px;height:880px}
-  .tile{position:absolute;border-radius:30px;overflow:hidden;background:#111a2e;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:pop .8s both}
+  .tile{position:absolute;border-radius:30px;overflow:hidden;background:#e2e8f0;box-shadow:0 20px 50px rgba(15,35,80,.18);animation:pop .8s both}
   .tile .im{position:absolute;left:-5%;top:-5%;right:-5%;bottom:-5%;background-size:cover;background-position:center;animation:kb 12s ease-out both}
-  .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:50px 22px 18px;background:linear-gradient(0deg,rgba(6,11,22,.92),rgba(6,11,22,0));font-size:26px;font-weight:800;line-height:1.15}
+  .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:50px 22px 18px;background:linear-gradient(0deg,rgba(6,11,22,.85),rgba(6,11,22,0));color:#fff;font-size:26px;font-weight:800;line-height:1.15}
   .wall-txt{position:absolute;left:72px;right:72px;top:960px}
   .wall-txt .big{font-size:80px}
   /* One customer up close */
-  .spot .badge{position:absolute;left:72px;top:60px;display:flex;align-items:center;padding:16px 26px;border-radius:99px;background:rgba(6,11,22,.75);font-size:30px;font-weight:700;animation:pop .7s .6s both}
+  .spot .badge{position:absolute;left:72px;top:60px;display:flex;align-items:center;padding:16px 26px;border-radius:99px;background:#fff;color:#0b1220;box-shadow:0 10px 30px rgba(15,35,80,.18);font-size:30px;font-weight:700;animation:pop .7s .6s both}
   .spot .badge i{width:18px;height:18px;border-radius:50%;background:#34c759;margin-right:16px;animation:blink 2s infinite}
-  .spot .lg{height:130px;max-width:460px;object-fit:contain;object-position:left center;display:block;margin-bottom:34px;filter:brightness(0) invert(1) drop-shadow(0 4px 20px rgba(0,0,0,.5));animation:pop .8s .3s both}
+  .spot .lg{height:130px;max-width:460px;object-fit:contain;object-position:left center;display:block;margin-bottom:34px;filter:brightness(0);opacity:.85;animation:pop .8s .3s both}
   /* How it works */
   .steps{position:absolute;left:72px;right:72px;top:330px}
   .step{display:flex;align-items:center;margin-bottom:64px;animation:right .8s both}
-  .step .n{flex:none;width:150px;height:150px;border-radius:44px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-size:76px;margin-right:44px;box-shadow:0 18px 50px rgba(37,99,235,.45)}
+  .step .n{flex:none;width:150px;height:150px;border-radius:44px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-size:76px;margin-right:44px;color:#fff;box-shadow:0 18px 50px rgba(37,99,235,.3)}
   .step b{display:block;font-size:58px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
-  .step span{display:block;font-size:36px;color:#c7d7f0;margin-top:10px;line-height:1.25}
+  .step span{display:block;font-size:36px;color:#475569;margin-top:10px;line-height:1.25}
   .head{position:absolute;left:72px;right:72px;top:80px}
   .head .big{font-size:84px}
   /* What the tour can do */
@@ -130,25 +131,25 @@ export async function GET(req: Request) {
   .feat i:after{content:"";position:absolute;left:24px;top:14px;width:20px;height:36px;border:solid #fff;border-width:0 9px 9px 0;transform:rotate(45deg)}
   /* The count */
   .count{position:absolute;left:0;right:0;top:300px;text-align:center}
-  .count .num{font-size:330px;line-height:1;font-weight:900;letter-spacing:-.05em;background:linear-gradient(180deg,#fff,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop 1s .2s both}
+  .count .num{font-size:330px;line-height:1;font-weight:900;letter-spacing:-.05em;background:linear-gradient(180deg,#0b1220,#2563eb);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop 1s .2s both}
   .count .small{font-size:56px;margin:30px 90px 0}
   /* The ask */
   .ask{position:absolute;left:72px;right:72px;top:300px;text-align:center}
   .ask .big{font-size:120px}
-  .arrow{position:absolute;left:50%;top:1000px;width:120px;height:120px;margin-left:-60px;border:solid #7cc4ff;border-width:0 22px 22px 0;transform:rotate(45deg);animation:bounce 1.2s 1.6s infinite both}
+  .arrow{position:absolute;left:50%;top:1000px;width:120px;height:120px;margin-left:-60px;border:solid #2563eb;border-width:0 22px 22px 0;transform:rotate(45deg);animation:bounce 1.2s 1.6s infinite both}
   /* Bottom: the customers running past, and the QR code - always there */
-  #refs{position:absolute;left:0;right:0;top:1480px;height:190px;border-top:2px solid rgba(255,255,255,.08)}
-  #refs .lbl{position:absolute;left:72px;top:26px;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7cc4ff}
+  #refs{position:absolute;left:0;right:0;top:1480px;height:190px;border-top:2px solid rgba(11,18,32,.07)}
+  #refs .lbl{position:absolute;left:72px;top:26px;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb}
   #refs .rail{position:absolute;left:0;right:0;top:76px;height:96px;overflow:hidden}
   #refs .run{position:absolute;left:0;top:0;height:96px;white-space:nowrap;animation:run linear infinite}
-  #refs .r{display:inline-block;vertical-align:top;height:96px;margin-right:22px;padding:0 34px;border-radius:24px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);color:#fff;font-size:30px;font-weight:800;line-height:92px}
-  /* Every logo as the same white silhouette - they come in every colour, and must all read on the dark band. */
-  #refs .r img{height:60px;max-width:240px;margin-top:16px;object-fit:contain;display:block;filter:brightness(0) invert(1)}
-  #cta{position:absolute;left:56px;right:56px;top:1690px;height:200px;border-radius:40px;background:#fff;color:#0b1220;display:flex;align-items:center;padding:0 26px 0 50px}
+  #refs .r{display:inline-block;vertical-align:top;height:96px;margin-right:22px;padding:0 34px;border-radius:24px;background:#fff;border:2px solid #e2e8f0;box-shadow:0 6px 18px rgba(15,35,80,.06);color:#0b1220;font-size:30px;font-weight:800;line-height:92px}
+  /* Every logo as the same dark silhouette - they come in every colour (white ones too), and must all read on white. */
+  #refs .r img{height:60px;max-width:240px;margin-top:16px;object-fit:contain;display:block;filter:brightness(0);opacity:.8}
+  #cta{position:absolute;left:56px;right:56px;top:1690px;height:200px;border-radius:40px;background:#0b1220;color:#fff;box-shadow:0 20px 50px rgba(15,35,80,.25);display:flex;align-items:center;padding:0 26px 0 50px}
   #cta div{flex:1}
   #cta b{display:block;font-size:50px;line-height:1.05;font-weight:900;letter-spacing:-.02em}
-  #cta span{display:block;font-size:30px;color:#475569;margin-top:10px;font-weight:600}
-  #cta svg{flex:none;width:164px;height:164px;display:block}
+  #cta span{display:block;font-size:30px;color:#a9bfdc;margin-top:10px;font-weight:600}
+  #cta svg{flex:none;width:164px;height:164px;display:block;background:#fff;padding:12px;border-radius:18px}
   @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-2%,-1.5%)}}
   @keyframes up{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:none}}
   @keyframes right{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}
@@ -199,7 +200,7 @@ export async function GET(req: Request) {
     // 7. How many already do it
     [8,function(s){if(!D.live)return false;var c=el('div','count');var n=el('div','num','0');c.appendChild(n);c.appendChild(el('div','small','steder viser sig allerede frem med en tour fra os'));s.appendChild(c);var end=parseInt(D.live,10),plus=D.live.indexOf('+')>0?'+':'',i=0;var iv=setInterval(function(){i++;n.textContent=Math.round(end*Math.min(1,i/40))+(i>=40?plus:'');if(i>=40)clearInterval(iv)},40)}],
     // 8. The ask
-    [8,function(s){if(pic())s.appendChild(bg('bgimg',pic()));s.appendChild(el('div','veil'));var a=words(el('div','ask'),'Jeres tur','Skal jeres sted <em>også</em> kunne ses?','Scan koden herunder.',false);s.appendChild(a);s.appendChild(el('div','arrow'))}]
+    [8,function(s){if(pic())s.appendChild(bg('bgimg',pic()));s.appendChild(el('div','veil soft'));var a=words(el('div','ask'),'Jeres tur','Skal jeres sted <em>også</em> kunne ses?','Scan koden herunder.',false);s.appendChild(a);s.appendChild(el('div','arrow'))}]
   ];
 
   var n=0, cur=null;
