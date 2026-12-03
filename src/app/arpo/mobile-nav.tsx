@@ -36,7 +36,7 @@ export function MobileNav({
     <>
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 md:hidden">
         <Link href="/arpo" className="flex items-center">
-          <Image src="/logo.png" alt="Nextview360" width={942} height={219} className="h-6 w-auto" priority />
+          <Image src="/logo.png" alt="Nextview360" width={1200} height={242} className="h-6 w-auto" priority />
         </Link>
         <button
           type="button"
@@ -54,7 +54,7 @@ export function MobileNav({
           <div className="relative flex h-full w-72 max-w-[80vw] flex-col overflow-y-auto bg-slate-50 p-3 shadow-xl">
             <div className="flex items-center justify-between px-2.5 pb-5 pt-2">
               <Link href="/arpo" onClick={() => setOpen(false)} className="flex items-center">
-                <Image src="/logo.png" alt="Nextview360" width={942} height={219} className="h-6 w-auto" priority />
+                <Image src="/logo.png" alt="Nextview360" width={1200} height={242} className="h-6 w-auto" priority />
               </Link>
               <button
                 type="button"

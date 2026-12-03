@@ -127,8 +127,8 @@ export async function GET(req: Request) {
   .abs{position:absolute;left:0;top:0;right:0;bottom:0}
   /* Top: who we are */
   #top{position:absolute;left:64px;right:64px;top:56px;height:70px;display:flex;align-items:center;justify-content:space-between;z-index:4}
-  #top img{height:58px;filter:brightness(0)}
-  #top span{font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#2563eb}
+  #top img{height:52px}
+  #top span{font-size:30px;font-weight:700;letter-spacing:-.01em;color:#1e3a5f}
   /* The scenes */
   #scene{position:absolute;left:0;right:0;top:160px;height:1300px;overflow:hidden}
   .sc{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity .9s}
@@ -258,7 +258,7 @@ export async function GET(req: Request) {
   .wheel:before{top:0;background:linear-gradient(#f7f9fc,rgba(247,249,252,0))}
   .wheel:after{bottom:0;background:linear-gradient(rgba(247,249,252,0),#f7f9fc)}
   .end{position:absolute;left:72px;right:72px;top:330px;text-align:center}
-  .end img{height:120px;filter:brightness(0);margin-bottom:60px;animation:pop .9s .2s both}
+  .end img{height:110px;margin-bottom:60px;animation:pop .9s .2s both}
   .end .big{font-size:104px}
   /* Bottom: the customers running past, and the QR code - always there */
   #refs{position:absolute;left:0;right:0;top:1480px;height:190px;border-top:2px solid rgba(11,18,32,.07)}
@@ -286,7 +286,7 @@ export async function GET(req: Request) {
 </style></head>
 <body>
 <div id="c">
-  <div id="top"><img src="/logo.png" alt="Nextview360"><span>Virtuelle 360°-tours</span></div>
+  <div id="top"><img src="/logo.png" alt="Nextview360"><span>Nextview360 Tour</span></div>
   <div id="scene"></div>
   <div id="refs"><div class="lbl">Har hjulpet blandt andre</div><div class="rail"><div class="run" id="run"></div></div></div>
   <div id="cta"><div><b>Skal jeres sted også kunne ses?</b><span>Scan og se, hvad en tour kan gøre for jer</span></div>${qr}</div>
@@ -313,7 +313,7 @@ export async function GET(req: Request) {
   var pre=[];for(var q=0;q<W.length;q++){var pi2=new Image();pi2.src=W[q].src;if(pi2.decode)pi2.decode().catch(function(){});pre.push(pi2)}
   var scenes=[
     // 1. The question (the film's opening)
-    [9,function(s){var b=bg('bgimg',W.length?W[0].src:pic());b.style.backgroundPosition='57% center';s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
+    [9,function(s){var b=bg('bgimg','/skaerm/hook.jpg');s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
     // 2. The penny drops: a MacBook walking through real tours, one place after another
     [W.length*7+2,function(s){if(!W.length)return false;s.className+=' walk';
       var who=el('div','who');s.appendChild(who);
