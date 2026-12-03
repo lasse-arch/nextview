@@ -3,23 +3,21 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { getAppBaseUrl } from "@/lib/email-oauth";
 import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
-import { guideStops } from "@/app/arpo/tour-lab/tours/places";
 
 /*
- * "Showroom-skærmen": the page for the Samsung OM55B in the showroom window (its URL Launcher) - one address, no login.
- * It plays our customers' tours on their own (Matterport's guided tour, looping) between big selling slides, with a QR
- * code to the website - read from the street, through the glass, without anyone touching it.
+ * "Showroom-skærmen": the page for the Samsung OM55B standing in the showroom window (its URL Launcher app opens it) -
+ * one address, no login. The screen's browser can't run the 3D tours, so it plays an animated story instead, read
+ * from the street through the glass: the question every customer has ("what does it look like?"), a phone walking
+ * around in a real tour, the places we've made tours for, how it works, and a QR code to the website. The customers'
+ * logos run along the bottom the whole time.
  *
  * Public and read-only: only tours that are published AND marked "Kan sendes som eksempel" (the customer has agreed to
- * them being shown to others), the number of live customers, nothing else. Plain HTML with a little JavaScript (no
- * framework) so the screen's own browser (Tizen) runs it for days: it reloads itself every 6 hours and when the
- * network comes back. Each address may open it a limited number of times a minute.
+ * them being shown to others) - their name, logo and pictures - and the number of live customers, nothing else. Plain
+ * HTML with a little JavaScript (no framework) so the screen's own browser (Tizen) runs it for days: it reloads itself
+ * every 6 hours and when the network comes back. Each address may open it a limited number of times a minute.
  *
- * Each tour runs in our own engine with "Vis mig rundt" playing by itself (?rundvisning) - so it shows walking around,
- * the menu, the place cards and the guide - and never counts in the customer's numbers (?skaerm). Beside it, a box
- * names the tour's features one at a time. ?visning=matterport shows Matterport's own player instead (lighter).
- *
- * ?tours=slug,slug picks the tours (still only showcase ones), ?tid=90 the seconds per tour.
+ * Drawn on a fixed 1080x1920 canvas scaled to the screen (standing); lying down, the same canvas sits in the middle.
+ * ?tours=slug,slug picks the tours (still only showcase ones).
  */
 export const dynamic = "force-dynamic";
 
@@ -35,7 +33,7 @@ function tooMany(ip: string): boolean {
   return ++a.n > 20;
 }
 
-const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+type ShowTour = { title: string; images: string[]; logo: string | null };
 
 export async function GET(req: Request) {
   const h = await headers();
@@ -43,55 +41,30 @@ export async function GET(req: Request) {
   if (tooMany(ip)) return new Response("Prøv igen om lidt.", { status: 429 });
 
   const q = new URL(req.url).searchParams;
-  const wanted = (q.get("tours") ?? "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]{1,80}$/.test(s)).slice(0, 20);
-  const seconds = Math.min(300, Math.max(30, Number(q.get("tid")) || 75));
+  const wanted = (q.get("tours") ?? "").split(",").map((s) => s.trim()).filter((s) => /^[a-z0-9-]{1,80}$/.test(s)).slice(0, 30);
 
   const rows = await prisma.tour.findMany({
     where: { published: true, showcase: true, ...(wanted.length ? { slug: { in: wanted } } : {}) },
-    select: { slug: true, name: true, config: true },
+    select: { name: true, config: true },
     orderBy: { name: "asc" },
-    take: 20,
+    take: 30,
   });
-  const tours = rows
-    .map((t) => {
-      const c = t.config as unknown as TourConfig;
-      // The model: the setup's own, else the first Matterport link in it (?m=…) - never a bare word that happens to be 11 letters.
-      const modelId = c?.modelId && /^[a-zA-Z0-9]{11}$/.test(c.modelId) ? c.modelId : (JSON.stringify(c ?? {}).match(/[?&]m=([a-zA-Z0-9]{11})\b/)?.[1] ?? null);
-      if (!modelId) return null;
-      // Only tours that can show themselves: "Vis mig rundt" with stops (the screen has no touch - a menu would just wait).
-      if (!c || !(guideStops(c, null).length || (c.guides ?? []).some((g) => guideStops(c, g.id).length))) return null;
-      // Its own pictures (not logos or icons) for the slides - else Matterport's own picture of the model.
-      const text = JSON.stringify(c ?? {});
-      const own = [...text.matchAll(/"((?:\/tours\/|https:\/\/)[^"\s]+\.(?:jpe?g|webp|png))"/g)].map((m) => m[1]).filter((u) => !/logo|favicon|icon/i.test(u));
-      const thumb = `https://my.matterport.com/api/v2/player/models/${modelId}/thumb?width=1600&dpr=1`;
-      const logo = typeof c?.logo === "string" && /^(\/tours\/|https:\/\/)/.test(c.logo) ? c.logo : null;
-      return { title: c?.title || t.name, modelId, slug: t.slug, images: [...new Set([...own.slice(0, 4), thumb])], logo };
-    })
-    .filter((t): t is { title: string; modelId: string; slug: string; images: string[]; logo: string | null } => Boolean(t));
-  const engine = q.get("visning") !== "matterport";
+  const tours: ShowTour[] = rows.map((t) => {
+    const c = (t.config ?? {}) as unknown as TourConfig;
+    const text = JSON.stringify(c);
+    const modelId = c.modelId && /^[a-zA-Z0-9]{11}$/.test(c.modelId) ? c.modelId : (text.match(/[?&]m=([a-zA-Z0-9]{11})\b/)?.[1] ?? null);
+    // Its own pictures (not logos or icons) - and Matterport's own wide picture of the model, which the phone pans across.
+    const own = [...text.matchAll(/"((?:\/tours\/|https:\/\/)[^"\s]+\.(?:jpe?g|webp|png))"/g)].map((m) => m[1]).filter((u) => !/logo|favicon|icon/i.test(u));
+    const thumb = modelId ? [`https://my.matterport.com/api/v2/player/models/${modelId}/thumb?width=1600&dpr=1`] : [];
+    const logo = typeof c.logo === "string" && /^(\/tours\/|https:\/\/)/.test(c.logo) ? c.logo : null;
+    return { title: c.title || t.name, images: [...new Set([...thumb, ...own.slice(0, 4)])], logo };
+  });
   const liveCustomers = await prisma.deal.count({ where: { stage: "LIVE", churnedAt: null } }).catch(() => 0);
+  const live = liveCustomers >= 20 ? `${Math.floor(liveCustomers / 10) * 10}+` : liveCustomers >= 5 ? `${liveCustomers}` : "";
 
   const site = `${getAppBaseUrl().replace(/\/+$/, "")}/?utm_source=showroom&utm_medium=skaerm`;
   const qr = await QRCode.toString(site, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0b1220", light: "#ffffff" } });
-  const roundDown = (n: number) => (n >= 20 ? `${Math.floor(n / 10) * 10}+` : n >= 5 ? `${n}` : "");
-  const slides = [
-    ["Lad kunderne gå rundt hos jer", "før de kommer."],
-    ["Virtuelle 360°-tours", "til skoler, hoteller, butikker og erhverv."],
-    ["Det, du ser på skærmen,", "er en rigtig tour - lavet af os."],
-    ...(roundDown(liveCustomers) ? [[`${roundDown(liveCustomers)} steder`, "viser sig allerede frem med Nextview360."]] : []),
-    ["Vi filmer, bygger og hjælper", "- I får en tour, der sælger."],
-  ];
-  // What a tour from us can do - named one at a time beside the tour.
-  const features = [
-    ["Gå rundt i 360°", "Hele stedet, rum for rum - som at være der."],
-    ["Vis mig rundt", "Touren viser selv vej og fortæller undervejs."],
-    ["Menu med alle steder", "Ét tryk, og man står i det rum, man vil se."],
-    ["Stedkort med tekst og fotos", "Det vigtigste om hvert sted, lige hvor man står."],
-    ["Book og kontakt i touren", "Gæsten tager kontakt, mens lysten er der."],
-    ["På flere sprog", "Dansk, engelsk, tysk og flere."],
-    ["Besøgstal hver måned", "I kan se, hvad gæsterne kigger på."],
-  ];
-  const data = JSON.stringify({ tours, slides, seconds, features, engine }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ tours: tours.filter((t) => t.images.length), refs: tours, live }).replace(/</g, "\\u003c");
 
   const html = `<!doctype html>
 <html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -99,162 +72,155 @@ export async function GET(req: Request) {
 <meta name="robots" content="noindex">
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
-  html,body{width:100%;height:100%;overflow:hidden;background:#0b1220;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;cursor:none;-webkit-user-select:none;user-select:none}
-  /* The tour in its own frame - our words beside it, never on top of the tour's own menu and cards. */
-  #stage{position:absolute;left:0;top:0;bottom:0;right:34vw;background:#000;overflow:hidden}
-  #stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;opacity:0;transition:opacity 1.2s}
-  #stage iframe.on{opacity:1}
-  #stage .pics{position:absolute;inset:0;overflow:hidden;background:#0b1220}
-  #stage .pics div{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:0;transition:opacity 1.2s}
-  #stage .pics div.on{opacity:1;animation:kb 8s ease-out both}
-  .live{position:absolute;left:1.6vw;top:2.4vh;display:flex;align-items:center;gap:.8vw;font-size:2.1vh;font-weight:600;background:rgba(11,18,32,.72);padding:1vh 1.4vw;border-radius:99px;pointer-events:none;z-index:3}
-  .live i{width:1.3vh;height:1.3vh;border-radius:50%;background:#34c759;animation:p 2s infinite}
-  @keyframes p{0%{opacity:1}50%{opacity:.35}100%{opacity:1}}
-  #panel{position:absolute;top:0;right:0;bottom:0;width:34vw;padding:4.5vh 2.6vw;display:flex;flex-direction:column;gap:3vh;background:radial-gradient(120% 70% at 100% 0%,#1e3a8a 0%,#0b1220 62%)}
-  .logo{height:5vh;width:auto;align-self:flex-start;filter:brightness(0) invert(1)}
-  .kicker{font-size:2vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7cc4ff;margin-bottom:1vh}
-  .h1{font-size:5.6vh;line-height:1.05;font-weight:800;letter-spacing:-.02em}
-  .h2{font-size:3.2vh;line-height:1.2;font-weight:600;color:#cbd5e1;margin-top:1vh}
-  .fade{transition:opacity .8s}
-  .feat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:2vh;padding:2.2vh 1.6vw;transition:opacity .8s}
-  .feat .k{font-size:1.8vh;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7cc4ff}
-  .feat .t{font-size:3.4vh;font-weight:800;margin-top:.8vh;line-height:1.1}
-  .feat .d{font-size:2.3vh;color:#cbd5e1;margin-top:.6vh;line-height:1.3}
-  .feat .dots{display:flex;gap:.5vw;margin-top:1.4vh}.feat .dots i{width:1vh;height:1vh;border-radius:50%;background:rgba(255,255,255,.25)}.feat .dots i.on{background:#7cc4ff}
-  .grow{flex:1}
-  .qr{background:#fff;color:#0b1220;border-radius:2.2vh;padding:2vh;display:flex;align-items:center;gap:1.4vw}
-  .qr svg{width:16vh;height:16vh;display:block;flex:none}
-  .qr b{display:block;font-size:2.8vh;line-height:1.15;font-weight:800}
-  .qr span{display:block;font-size:2.1vh;color:#475569;margin-top:.8vh}
-  .qr .short{display:none}
-  /* Slides between the tours: animated - pictures from the tours slowly zooming, words sliding in. */
-  #slide{position:absolute;inset:0;overflow:hidden;background:#0b1220;opacity:0;transition:opacity 1s;pointer-events:none;z-index:5}
-  #slide.on{opacity:1}
-  #slide .bg{position:absolute;inset:-4%;background-size:cover;background-position:center;opacity:.55;animation:kb 14s ease-out both}
-  #slide .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(11,18,32,.95) 0%,rgba(11,18,32,.75) 45%,rgba(11,18,32,.2) 100%)}
-  #slide .txt{position:absolute;left:7vw;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;max-width:62vw}
-  #slide .big{font-size:10vh;line-height:1.02;font-weight:800;letter-spacing:-.03em;animation:up 1s .2s both}
-  #slide .small{font-size:5vh;line-height:1.15;font-weight:600;color:#c7d7f0;margin-top:2.4vh;animation:up 1s .7s both}
-  #slide .site{position:absolute;left:7vw;bottom:6vh;font-size:3.2vh;font-weight:700;color:#7cc4ff;animation:up 1s 1.2s both}
-  #slide .logo2{position:absolute;right:5vw;bottom:5vh;height:6vh;filter:brightness(0) invert(1);opacity:.9;animation:up 1s 1.4s both}
-  #slide .mont{position:absolute;inset:0;padding:7vh 5vw;display:flex;flex-direction:column}
-  #slide .mont h2{font-size:6.4vh;font-weight:800;letter-spacing:-.02em;animation:up .9s .1s both}
-  #slide .mont p{font-size:3vh;color:#c7d7f0;margin-top:1vh;animation:up .9s .3s both}
-  #slide .cards{flex:1;display:flex;gap:2vw;margin-top:4vh}
-  #slide .card{flex:1;position:relative;border-radius:2.4vh;overflow:hidden;background:#111a2e;animation:pop .9s both}
-  #slide .card .im{position:absolute;inset:0;background-size:cover;background-position:center;animation:kb 14s ease-out both}
-  #slide .card .cap{position:absolute;left:0;right:0;bottom:0;padding:5vh 1.4vw 2vh;background:linear-gradient(0deg,rgba(11,18,32,.92),rgba(11,18,32,0))}
-  #slide .card .cap img{height:4.4vh;max-width:70%;object-fit:contain;display:block;margin-bottom:1vh}
-  #slide .card .cap b{font-size:2.6vh;line-height:1.2;font-weight:700}
-  @keyframes kb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.14) translate(-2%,-1.5%)}}
-  @keyframes up{from{opacity:0;transform:translateY(4vh)}to{opacity:1;transform:none}}
-  @keyframes pop{from{opacity:0;transform:translateY(6vh) scale(.96)}to{opacity:1;transform:none}}
-  @media (orientation:portrait){
-    /* Standing (the showroom window): the tour on top, our words and the QR always at the bottom - slides cover only the tour. */
-    #stage{right:0;bottom:40vh}
-    .live{top:6.2vh;left:2vw;font-size:1.7vh}
-    #panel{top:60vh;width:100%;padding:2.4vh 5vw 2.6vh;gap:1.6vh;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto minmax(0,1fr);align-items:start}
-    .logo{grid-column:1/3;height:3vh}
-    #msg{grid-column:1/3}
-    .kicker{font-size:1.5vh;margin-bottom:.5vh}
-    .h1{font-size:3.3vh}.h2{font-size:2.1vh;margin-top:.5vh}
-    .feat{grid-column:1;grid-row:3;align-self:stretch;overflow:hidden;padding:1.6vh 3vw;display:flex;flex-direction:column;justify-content:center}
-    .feat .k{font-size:1.4vh}.feat .t{font-size:2.6vh}.feat .d{font-size:1.8vh}
-    .grow{display:none}
-    .qr{grid-column:2;grid-row:3;align-self:start;flex-direction:column;justify-content:flex-start;text-align:center;gap:.8vh;padding:1.4vh 1.6vw;max-width:26vw}
-    .qr svg{width:11vh;height:11vh}.qr b{font-size:1.8vh}.qr .long{display:none}.qr .short{display:block}.qr span{display:none}
-    #slide{bottom:40vh}
-    #slide .txt{left:6vw;right:6vw;max-width:none}
-    #slide .big{font-size:6.4vh}#slide .small{font-size:3.4vh}
-    #slide .site{display:none}
-    #slide .logo2{height:4vh;right:6vw;bottom:3vh}
-    #slide .mont{padding:4vh 5vw}
-    #slide .mont h2{font-size:4.6vh}#slide .mont p{font-size:2.2vh}
-    #slide .cards{flex-wrap:wrap;gap:1.6vh 3vw;margin-top:2.6vh}
-    #slide .card{flex:1 1 44%}
-    #slide .card .cap b{font-size:2.1vh}#slide .card .cap img{height:3.4vh}
-  }
+  html,body{width:100%;height:100%;overflow:hidden;background:#060b16;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;cursor:none;-webkit-user-select:none;user-select:none}
+  #c{position:absolute;left:50%;top:50%;width:1080px;height:1920px;margin:-960px 0 0 -540px;overflow:hidden;background:radial-gradient(120% 60% at 100% 0%,#1e3a8a 0%,#0b1220 55%,#060b16 100%)}
+  .abs{position:absolute;left:0;top:0;right:0;bottom:0}
+  /* Top: who we are */
+  #top{position:absolute;left:64px;right:64px;top:56px;height:70px;display:flex;align-items:center;justify-content:space-between;z-index:4}
+  #top img{height:58px;filter:brightness(0) invert(1)}
+  #top span{font-size:26px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7cc4ff}
+  /* The scenes */
+  #scene{position:absolute;left:0;right:0;top:160px;height:1300px;overflow:hidden}
+  .sc{position:absolute;left:0;top:0;right:0;bottom:0;opacity:0;transition:opacity .9s}
+  .sc.on{opacity:1}
+  .bgimg{position:absolute;left:-6%;top:-6%;right:-6%;bottom:-6%;background-size:cover;background-position:center;animation:kb 11s ease-out both}
+  .veil{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(6,11,22,.15) 0%,rgba(6,11,22,.35) 40%,rgba(6,11,22,.96) 100%)}
+  .txt{position:absolute;left:72px;right:72px;bottom:90px}
+  .k{font-size:30px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7cc4ff;animation:up .8s .2s both}
+  .big{font-size:96px;line-height:1.02;font-weight:800;letter-spacing:-.03em;margin-top:18px;animation:up .9s .4s both}
+  .big em{font-style:normal;color:#7cc4ff}
+  .small{font-size:44px;line-height:1.22;font-weight:600;color:#c7d7f0;margin-top:26px;animation:up .9s 1.1s both}
+  .late{animation-delay:3.2s}
+  /* The phone: a real tour picture panning like someone turning around in 360° */
+  .phone{position:absolute;left:50%;top:60px;width:430px;height:860px;margin-left:-215px;border-radius:64px;background:#000;border:14px solid #1b2436;box-shadow:0 40px 120px rgba(0,0,0,.6),0 0 0 2px #2d3a55;overflow:hidden;animation:pop 1s .2s both}
+  .phone .pan{position:absolute;left:0;top:0;bottom:0;width:300%;background-size:cover;background-position:center;animation:pan 9s ease-in-out 1s both}
+  .phone .notch{position:absolute;left:50%;top:14px;width:130px;height:34px;margin-left:-65px;border-radius:20px;background:#000;z-index:2}
+  .chip{position:absolute;z-index:2;padding:12px 22px;border-radius:99px;font-size:24px;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  .chip.menu{right:20px;top:64px;background:#fff;color:#0b1220;animation:pop .6s 2.2s both}
+  .chip.guide{left:50%;bottom:40px;margin-left:-120px;width:240px;text-align:center;background:#2563eb;color:#fff;animation:pop .6s 3s both}
+  .chip.card{left:20px;right:20px;bottom:120px;padding:20px 22px;border-radius:26px;background:rgba(255,255,255,.95);color:#0b1220;font-size:24px;font-weight:600;animation:pop .6s 4.4s both}
+  .chip.card b{display:block;font-size:28px;font-weight:800;margin-bottom:4px}
+  .finger{position:absolute;z-index:3;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.35);border:4px solid rgba(255,255,255,.85);left:60%;top:46%;animation:swipe 3.4s 1s ease-in-out 2 both}
+  .phone-txt{position:absolute;left:72px;right:72px;top:960px;text-align:center}
+  .phone-txt .big{font-size:76px}
+  .phone-txt .small{font-size:40px}
+  /* The places we've made tours for: a wall of pictures popping in */
+  .wall{position:absolute;left:40px;right:40px;top:40px;height:880px}
+  .tile{position:absolute;border-radius:30px;overflow:hidden;background:#111a2e;box-shadow:0 20px 50px rgba(0,0,0,.45);animation:pop .8s both}
+  .tile .im{position:absolute;left:-5%;top:-5%;right:-5%;bottom:-5%;background-size:cover;background-position:center;animation:kb 12s ease-out both}
+  .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:50px 22px 18px;background:linear-gradient(0deg,rgba(6,11,22,.92),rgba(6,11,22,0));font-size:26px;font-weight:800;line-height:1.15}
+  .wall-txt{position:absolute;left:72px;right:72px;top:960px}
+  .wall-txt .big{font-size:80px}
+  /* One customer up close */
+  .spot .badge{position:absolute;left:72px;top:60px;display:flex;align-items:center;padding:16px 26px;border-radius:99px;background:rgba(6,11,22,.75);font-size:30px;font-weight:700;animation:pop .7s .6s both}
+  .spot .badge i{width:18px;height:18px;border-radius:50%;background:#34c759;margin-right:16px;animation:blink 2s infinite}
+  .spot .lg{height:130px;max-width:460px;object-fit:contain;object-position:left center;display:block;margin-bottom:34px;filter:brightness(0) invert(1) drop-shadow(0 4px 20px rgba(0,0,0,.5));animation:pop .8s .3s both}
+  /* How it works */
+  .steps{position:absolute;left:72px;right:72px;top:330px}
+  .step{display:flex;align-items:center;margin-bottom:64px;animation:right .8s both}
+  .step .n{flex:none;width:150px;height:150px;border-radius:44px;background:#2563eb;display:flex;align-items:center;justify-content:center;font-size:76px;margin-right:44px;box-shadow:0 18px 50px rgba(37,99,235,.45)}
+  .step b{display:block;font-size:58px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+  .step span{display:block;font-size:36px;color:#c7d7f0;margin-top:10px;line-height:1.25}
+  .head{position:absolute;left:72px;right:72px;top:80px}
+  .head .big{font-size:84px}
+  /* What the tour can do */
+  .feats{position:absolute;left:72px;right:72px;top:380px}
+  .feat{display:flex;align-items:center;font-size:52px;font-weight:700;margin-bottom:46px;animation:right .7s both}
+  .feat i{flex:none;width:76px;height:76px;border-radius:50%;background:#34c759;margin-right:34px;position:relative}
+  .feat i:after{content:"";position:absolute;left:24px;top:14px;width:20px;height:36px;border:solid #fff;border-width:0 9px 9px 0;transform:rotate(45deg)}
+  /* The count */
+  .count{position:absolute;left:0;right:0;top:300px;text-align:center}
+  .count .num{font-size:330px;line-height:1;font-weight:900;letter-spacing:-.05em;background:linear-gradient(180deg,#fff,#7cc4ff);-webkit-background-clip:text;background-clip:text;color:transparent;animation:pop 1s .2s both}
+  .count .small{font-size:56px;margin:30px 90px 0}
+  /* The ask */
+  .ask{position:absolute;left:72px;right:72px;top:300px;text-align:center}
+  .ask .big{font-size:120px}
+  .arrow{position:absolute;left:50%;top:1000px;width:120px;height:120px;margin-left:-60px;border:solid #7cc4ff;border-width:0 22px 22px 0;transform:rotate(45deg);animation:bounce 1.2s 1.6s infinite both}
+  /* Bottom: the customers running past, and the QR code - always there */
+  #refs{position:absolute;left:0;right:0;top:1480px;height:190px;border-top:2px solid rgba(255,255,255,.08)}
+  #refs .lbl{position:absolute;left:72px;top:26px;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#7cc4ff}
+  #refs .rail{position:absolute;left:0;right:0;top:76px;height:96px;overflow:hidden}
+  #refs .run{position:absolute;left:0;top:0;height:96px;white-space:nowrap;animation:run linear infinite}
+  #refs .r{display:inline-block;vertical-align:top;height:96px;margin-right:22px;padding:0 34px;border-radius:24px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);color:#fff;font-size:30px;font-weight:800;line-height:92px}
+  /* Every logo as the same white silhouette - they come in every colour, and must all read on the dark band. */
+  #refs .r img{height:60px;max-width:240px;margin-top:16px;object-fit:contain;display:block;filter:brightness(0) invert(1)}
+  #cta{position:absolute;left:56px;right:56px;top:1690px;height:200px;border-radius:40px;background:#fff;color:#0b1220;display:flex;align-items:center;padding:0 26px 0 50px}
+  #cta div{flex:1}
+  #cta b{display:block;font-size:50px;line-height:1.05;font-weight:900;letter-spacing:-.02em}
+  #cta span{display:block;font-size:30px;color:#475569;margin-top:10px;font-weight:600}
+  #cta svg{flex:none;width:164px;height:164px;display:block}
+  @keyframes kb{from{transform:scale(1.02)}to{transform:scale(1.14) translate(-2%,-1.5%)}}
+  @keyframes up{from{opacity:0;transform:translateY(50px)}to{opacity:1;transform:none}}
+  @keyframes right{from{opacity:0;transform:translateX(-80px)}to{opacity:1;transform:none}}
+  @keyframes pop{from{opacity:0;transform:translateY(60px) scale(.94)}to{opacity:1;transform:none}}
+  @keyframes pan{from{transform:translateX(0)}to{transform:translateX(-66.66%)}}
+  @keyframes swipe{0%{opacity:0;transform:translateX(0)}15%{opacity:1}70%{opacity:1;transform:translateX(-170px)}100%{opacity:0;transform:translateX(-170px)}}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+  @keyframes bounce{0%,100%{transform:translateY(0) rotate(45deg)}50%{transform:translateY(40px) rotate(45deg)}}
+  @keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 </style></head>
 <body>
-<div id="stage"><div class="live" id="live" style="display:none"><i></i><span id="liveText">Rigtig kundetour</span></div></div>
-<div id="panel">
-  <img class="logo" src="/logo.png" alt="Nextview360">
-  <div class="fade" id="msg"><div class="kicker" id="kicker">Virtuelle 360°-tours</div><div class="h1" id="h1"></div><div class="h2" id="h2"></div></div>
-  <div class="feat" id="feat"><div class="k">Det kan touren</div><div class="t" id="fT"></div><div class="d" id="fD"></div><div class="dots" id="fDots"></div></div>
-  <div class="grow"></div>
-  <div class="qr">${qr}<div><b class="long">Scan og få en tour til jeres sted</b><b class="short">Scan og få en tour</b><span>nextview360.dk</span></div></div>
+<div id="c">
+  <div id="top"><img src="/logo.png" alt="Nextview360"><span>Virtuelle 360°-tours</span></div>
+  <div id="scene"></div>
+  <div id="refs"><div class="lbl">Har hjulpet blandt andre</div><div class="rail"><div class="run" id="run"></div></div></div>
+  <div id="cta"><div><b>Skal jeres sted også kunne ses?</b><span>Scan og se, hvad en tour kan gøre for jer</span></div>${qr}</div>
 </div>
-<div id="slide"></div>
 <script>
 (function(){
   var D=${data};
-  var stage=document.getElementById('stage'), slide=document.getElementById('slide');
-  var msg=document.getElementById('msg'), h1=document.getElementById('h1'), h2=document.getElementById('h2'), kicker=document.getElementById('kicker');
-  var live=document.getElementById('live'), liveText=document.getElementById('liveText');
-  var t=0, s=0, m=0;
-  function setMsg(a,b){msg.style.opacity=0;setTimeout(function(){h1.textContent=a;h2.textContent=b||'';msg.style.opacity=1},800)}
-  function src(tour){return D.engine?'/t/'+encodeURIComponent(tour.slug)+'?skaerm=1&rundvisning&afspil=1&sprog=da':'https://my.matterport.com/show/?m='+tour.modelId+'&play=1&qs=1&ts=2&lp=1&title=0&brand=0&help=0&hr=0&gt=0&search=0&mt=0&f=0&vr=0&dh=1&nozoom=1'}
-  var fT=document.getElementById('fT'), fD=document.getElementById('fD'), fDots=document.getElementById('fDots'), feat=document.getElementById('feat'), fi=0;
-  for(var i=0;i<D.features.length;i++){fDots.appendChild(document.createElement('i'))}
-  function nextFeature(){var n=fi%D.features.length, x=D.features[n];feat.style.opacity=0;setTimeout(function(){fT.textContent=x[0];fD.textContent=x[1];var d=fDots.children;for(var j=0;j<d.length;j++){d[j].className=j===n?'on':''}feat.style.opacity=1},800);fi++}
-  nextFeature(); setInterval(nextFeature,7000);
-  // A screen whose browser can't run the 3D tour (no WebGL, or it never gets ready): the tour's own pictures instead,
-  // turning slowly - never a "Gør touren klar" that just stays.
-  var no3d=(function(){try{var c=document.createElement('canvas');return !(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return true}})();
-  function pictures(tour){
-    var w=el('div','pics');var list=tour.images.length?tour.images:[];var k=0;
-    function next(){if(!w.parentNode)return;var d=bg(list[k%list.length]);d.className='on';w.appendChild(d);k++;while(w.children.length>2)w.removeChild(w.firstChild);setTimeout(next,7000)}
-    if(list.length)setTimeout(next,0);
-    return w;
-  }
-  function stuck(f){try{var d=f.contentDocument;return !d||!d.body||!!d.querySelector('.hv-vent,.hv-holder')||!d.querySelector('iframe')}catch(e){return true}}
-  function showTour(){
-    if(!D.tours.length){showSlide(true);return}
-    var tour=D.tours[t%D.tours.length]; t++;
-    var old=stage.querySelector('iframe,.pics');
-    if(no3d){var p=pictures(tour);stage.appendChild(p);if(old&&old.parentNode)setTimeout(function(){old.parentNode&&old.parentNode.removeChild(old)},1200);}
-    else{
-    var f=document.createElement('iframe');
-    f.setAttribute('allow','xr-spatial-tracking; fullscreen; autoplay');
-    f.src=src(tour);
-    stage.appendChild(f);
-    setTimeout(function(){f.className='on'},2500);
-    setTimeout(function(){if(old&&old.parentNode)old.parentNode.removeChild(old)},4000);
-    // Still not ready after 30 seconds (the engine's own page only - Matterport's can't be looked into): pictures, and
-    // from then on always pictures on this screen.
-    if(D.engine)setTimeout(function(){if(f.parentNode&&stuck(f))setTimeout(function(){if(f.parentNode&&stuck(f)){no3d=true;var p=pictures(tour);stage.appendChild(p);setTimeout(function(){f.parentNode&&f.parentNode.removeChild(f)},1200)}},5000)},30000);
-    }
-    slide.className='';
-    live.style.display='flex'; liveText.textContent='Rigtig kundetour: '+tour.title;
-    var sl=D.slides[m%D.slides.length]; m++;
-    setMsg(sl[0],sl[1]);
-    var half=setTimeout(function(){var x=D.slides[m%D.slides.length];m++;setMsg(x[0],x[1])},D.seconds*500);
-    setTimeout(function(){clearTimeout(half);showSlide(false)},D.seconds*1000);
-  }
+  var C=document.getElementById('c'), scene=document.getElementById('scene');
+  // One fixed canvas, scaled to whatever the screen reports.
+  function fit(){var s=Math.min(window.innerWidth/1080,window.innerHeight/1920);C.style.transform='scale('+s+')'}
+  fit(); window.addEventListener('resize',fit);
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e}
-  function bg(url){var e=el('div','bg');e.style.backgroundImage='url("'+url.replace(/"/g,'')+'")';return e}
-  var pic=0;
-  function anyPicture(){var all=[];for(var i=0;i<D.tours.length;i++){all=all.concat(D.tours[i].images)}return all.length?all[(pic++)%all.length]:null}
-  // Every other slide: the tours themselves - cards with their pictures, logos and names.
-  function montage(){
-    var w=el('div','mont');w.appendChild(el('h2','','Rigtige tours - lavet af os'));w.appendChild(el('p','','Et udpluk af stederne, der viser sig frem med Nextview360.'));
-    var cards=el('div','cards');var n=Math.min(4,D.tours.length);
-    for(var i=0;i<n;i++){var tr=D.tours[(s+i)%D.tours.length];var c=el('div','card');c.style.animationDelay=(0.4+i*0.25)+'s';var im=el('div','im');im.style.backgroundImage='url("'+tr.images[i%tr.images.length].replace(/"/g,'')+'")';im.style.animationDelay=(i*0.5)+'s';c.appendChild(im);var cap=el('div','cap');if(tr.logo){var lg=document.createElement('img');lg.src=tr.logo;cap.appendChild(lg)}cap.appendChild(el('b','',tr.title));c.appendChild(cap);cards.appendChild(c)}
-    w.appendChild(cards);return w;
+  function url(u){return 'url("'+String(u).replace(/["\\\\]/g,'')+'")'}
+  function bg(cls,u){var e=el('div',cls);if(u)e.style.backgroundImage=url(u);return e}
+  function delay(e,s){e.style.animationDelay=s+'s';return e}
+  var T=D.tours, ti=0, pi=0;
+  function tour(){var t=T[ti%T.length];ti++;return t}
+  function pic(){var all=[];for(var i=0;i<T.length;i++)all=all.concat(T[i].images);return all.length?all[(pi++)%all.length]:null}
+  function words(box,k,big,small,lateSmall){if(k)box.appendChild(el('div','k',k));var b=el('div','big');b.innerHTML=big;box.appendChild(b);if(small){var s=el('div','small'+(lateSmall?' late':''),small);box.appendChild(s)}return box}
+
+  // The story, told again and again. Each scene: [seconds, build()].
+  var scenes=[
+    // 1. The question every customer asks
+    [9,function(s){s.appendChild(bg('bgimg',pic()));s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Inden de kommer','Hvordan ser der <em>ud</em> hos jer?','Det spørger jeres kunder sig selv om - på mobilen, før de vælger.',false))}],
+    // 2. The penny drops: a phone walking around in a real tour
+    [11,function(s){if(!T.length)return false;var t=tour();var p=el('div','phone');p.appendChild(el('div','notch'));p.appendChild(bg('pan',t.images[0]));p.appendChild(el('div','chip menu','Menu'));var c=el('div','chip card');c.appendChild(el('b','',t.title));c.appendChild(document.createTextNode('Tryk og gå videre til næste rum'));p.appendChild(c);p.appendChild(el('div','chip guide','Vis mig rundt'));p.appendChild(el('div','finger'));s.appendChild(p);s.appendChild(words(el('div','phone-txt'),'','Nu kan de <em>gå rundt</em> hos jer','- i 360°, når som helst, hvor som helst.',true))}],
+    // 3. Places that already do it
+    [10,function(s){if(T.length<2)return false;var w=el('div','wall');var n=Math.min(6,T.length);var pos=n>=6?[[0,0,48,32],[52,0,48,32],[0,34,48,32],[52,34,48,32],[0,68,48,32],[52,68,48,32]]:n>=4?[[0,0,48,48],[52,0,48,48],[0,52,48,48],[52,52,48,48]]:[[0,0,100,48],[0,52,48,48],[52,52,48,48]];for(var i=0;i<pos.length&&i<n;i++){var t=tour();var tl=delay(el('div','tile'),.2+i*.3);var p=pos[i];tl.style.left=p[0]+'%';tl.style.top=p[1]+'%';tl.style.width=p[2]+'%';tl.style.height=p[3]+'%';tl.appendChild(bg('im',t.images[i%t.images.length]));tl.appendChild(el('div','cap',t.title));w.appendChild(tl)}s.appendChild(w);s.appendChild(words(el('div','wall-txt'),'Lavet af os','Skoler, hoteller, fitness, butikker og erhverv',null))}],
+    // 4. How it works
+    [10,function(s){s.appendChild(words(el('div','head'),'Sådan gør vi','Vi klarer det hele',null));var st=el('div','steps');var x=[['1','Vi kommer og scanner','Hele stedet på få timer.'],['2','Vi bygger touren','Menu, tekster, billeder og sprog.'],['3','I får flere henvendelser','Kunderne har set det hele, før de ringer.']];for(var i=0;i<x.length;i++){var r=delay(el('div','step'),1+i*1.2);r.appendChild(el('div','n',x[i][0]));var d=el('div');d.appendChild(el('b','',x[i][1]));d.appendChild(el('span','',x[i][2]));r.appendChild(d);st.appendChild(r)}s.appendChild(st)}],
+    // 5. One customer up close
+    [9,function(s){if(!T.length)return false;var t=tour();s.className+=' spot';s.appendChild(bg('bgimg',t.images[t.images.length>1?1:0]));s.appendChild(el('div','veil'));var b=el('div','badge');b.appendChild(el('i'));b.appendChild(document.createTextNode('Online nu'));s.appendChild(b);var tx=el('div','txt');if(t.logo){var l=document.createElement('img');l.className='lg';l.src=t.logo;tx.appendChild(l)}s.appendChild(words(tx,'Kunde hos os',t.title.replace(/[&<>]/g,''),'Gæsterne går rundt hos dem hver dag.',false))}],
+    // 6. What the tour can do
+    [10,function(s){s.appendChild(words(el('div','head'),'Det kan touren','Mere end bare 360°',null));var f=el('div','feats');var x=['Vis mig rundt - touren viser selv vej','Menu med alle rum','Tekst og fotos, hvor man står','Book og kontakt direkte','Dansk, engelsk, tysk og flere','Besøgstal hver måned'];for(var i=0;i<x.length;i++){var r=delay(el('div','feat'),.8+i*.6);r.appendChild(el('i'));r.appendChild(document.createTextNode(x[i]));f.appendChild(r)}s.appendChild(f)}],
+    // 7. How many already do it
+    [8,function(s){if(!D.live)return false;var c=el('div','count');var n=el('div','num','0');c.appendChild(n);c.appendChild(el('div','small','steder viser sig allerede frem med en tour fra os'));s.appendChild(c);var end=parseInt(D.live,10),plus=D.live.indexOf('+')>0?'+':'',i=0;var iv=setInterval(function(){i++;n.textContent=Math.round(end*Math.min(1,i/40))+(i>=40?plus:'');if(i>=40)clearInterval(iv)},40)}],
+    // 8. The ask
+    [8,function(s){if(pic())s.appendChild(bg('bgimg',pic()));s.appendChild(el('div','veil'));var a=words(el('div','ask'),'Jeres tur','Skal jeres sted <em>også</em> kunne ses?','Scan koden herunder.',false);s.appendChild(a);s.appendChild(el('div','arrow'))}]
+  ];
+
+  var n=0, cur=null;
+  function next(){
+    var sc=scenes[n%scenes.length]; n++;
+    var s=el('div','sc');
+    if(sc[1](s)===false)return next();
+    scene.appendChild(s);
+    setTimeout(function(){s.className+=' on'},30);
+    var old=cur; cur=s;
+    if(old){old.className=old.className.replace(' on','');setTimeout(function(){old.parentNode&&old.parentNode.removeChild(old)},1000)}
+    setTimeout(next,sc[0]*1000);
   }
-  function words(sl){
-    var f=document.createDocumentFragment();var p=anyPicture();if(p)f.appendChild(bg(p));f.appendChild(el('div','veil'));
-    var tx=el('div','txt');tx.appendChild(el('div','big',sl[0]));tx.appendChild(el('div','small',sl[1]));f.appendChild(tx);
-    f.appendChild(el('div','site','nextview360.dk'));var lg=document.createElement('img');lg.className='logo2';lg.src='/logo.png';f.appendChild(lg);return f;
-  }
-  function showSlide(only){
-    slide.innerHTML='';
-    if(D.tours.length>1&&s%2===1){slide.appendChild(montage())}else{slide.appendChild(words(D.slides[Math.floor(s/2)%D.slides.length]))}
-    s++;
-    slide.className='on';
-    setTimeout(only?function(){showSlide(true)}:showTour,13000);
-  }
-  showTour();
+  next();
+
+  // The customers along the bottom: logos (or names), twice, so the line never ends.
+  var run=document.getElementById('run');
+  function refs(){var f=document.createDocumentFragment();for(var i=0;i<D.refs.length;i++){var r=el('span','r');var t=D.refs[i];if(t.logo){var im=document.createElement('img');im.src=t.logo;im.alt=t.title;r.appendChild(im)}else{r.textContent=t.title}f.appendChild(r)}return f}
+  if(D.refs.length){run.appendChild(refs());run.appendChild(refs());run.style.animationDuration=Math.max(20,D.refs.length*4)+'s'}
+  else document.getElementById('refs').style.display='none';
+
   // Days on end on a screen: a fresh page every 6 hours, and when the network is back after being gone.
   setTimeout(function(){location.reload()},6*3600*1000);
   var wasOff=false;
