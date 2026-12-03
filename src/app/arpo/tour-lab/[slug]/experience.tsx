@@ -38,6 +38,7 @@ import { FLOAT_DOCK_CSS, FloatDock } from "./float-dock";
 import { TEAM_CSS, TeamSheet, teamIdOf } from "./team";
 import { withPeople } from "../tours/people";
 import { FULLSCREEN_BUTTON_CSS, FULLSCREEN_CSS, FullscreenButton, FullscreenOnUse } from "./fullscreen-on-use";
+import { SHARE_CSS, ShareButton } from "./share-button";
 import { CONTACT_CSS, CONTACT_HREF, ContactForm } from "./contact-form";
 import { DAY_CSS, DayBar, DaySheet } from "./day";
 import { SHOP_CSS, ShopSheet } from "./shop";
@@ -581,7 +582,7 @@ function TourExperience({
     if (new URLSearchParams(location.search).has("skaerm") && !document.getElementById("skaerm-css")) {
       const st = document.createElement("style");
       st.id = "skaerm-css";
-      st.textContent = ".hv-menuknap,.sp-menuknap,.ls,.gd-ctrl,.gd-mere,.fd-dock,.bm-knap,.hv-menu-slor,.gd-selv{display:none!important}";
+      st.textContent = ".hv-del,.hv-menuknap,.sp-menuknap,.ls,.gd-ctrl,.gd-mere,.fd-dock,.bm-knap,.hv-menu-slor,.gd-selv{display:none!important}";
       document.head.appendChild(st);
     }
     tracking.demo = demo?.token ?? ""; // a showcase to a new customer is counted on its own (flushEvents)
@@ -3569,7 +3570,7 @@ function TourExperience({
       {[...new Set([...fontHrefs(T.font, [400, 600, 700, 800, 900]), ...(T.fontHeading ? fontHrefs(T.fontHeading, [500, 600]) : [])])].map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}
-      <style>{CSS + LITE_CSS + TOUR_LOGO_CSS + CONTACT_CSS + STORIES_CSS + LIGHTBOX_CSS + DESIGNS_CSS + LINKS_CSS + GUIDE_CSS + ONBOARDING_CSS + MENU_HINT_CSS + INFO_CSS + STAGING_CSS + (T.staging?.some((i) => i.kind === "treasure") ? CONTEST_CSS : "") + (T.inUse?.length ? IN_USE_CSS : "") + (T.lineDays ? LINE_DAY_CSS : "") + (T.yearWheel ? YEARWHEEL_CSS : "") + (T.schedule ? SCHEDULE_CSS : "") + MAP_CSS + (T.sitePlan?.overlay ? SITE_PLAN_CSS + SITE_PLAN_360_CSS : "") + ROUTE_CSS + MEASURES_CSS + CARDS_CSS + DAY_CSS + (T.events ? EVENTS_CSS : "") + (T.classes ? CLASSES_CSS : "") + (T.contact?.hours?.length ? HOURS_CSS : "") + (T.boxes?.length ? BOXES_CSS : "") + (T.invite ? INVITE_CSS : "") + RICH_TEXT_CSS + (T.shop || T.points.some((p) => p.shop) ? SHOP_CSS : "") + SIMPLE_CSS + BENTO_CSS + LOGO_RIGHT_CSS + LANG_CSS + WEATHER_CSS + COMMUTE_CSS + FEATURES_CSS + FINDER_CSS + FULLSCREEN_BUTTON_CSS + (T.design?.menu === "float" ? FLOAT_DOCK_CSS : "") + (T.team?.people.length ? TEAM_CSS : "") + (T.design?.menu === "glass" ? GLASS_MENU_CSS : "") + (review ? FEEDBACK_CSS : "")}</style>
+      <style>{CSS + LITE_CSS + TOUR_LOGO_CSS + CONTACT_CSS + STORIES_CSS + LIGHTBOX_CSS + DESIGNS_CSS + LINKS_CSS + GUIDE_CSS + ONBOARDING_CSS + MENU_HINT_CSS + INFO_CSS + STAGING_CSS + (T.staging?.some((i) => i.kind === "treasure") ? CONTEST_CSS : "") + (T.inUse?.length ? IN_USE_CSS : "") + (T.lineDays ? LINE_DAY_CSS : "") + (T.yearWheel ? YEARWHEEL_CSS : "") + (T.schedule ? SCHEDULE_CSS : "") + MAP_CSS + (T.sitePlan?.overlay ? SITE_PLAN_CSS + SITE_PLAN_360_CSS : "") + ROUTE_CSS + MEASURES_CSS + CARDS_CSS + DAY_CSS + (T.events ? EVENTS_CSS : "") + (T.classes ? CLASSES_CSS : "") + (T.contact?.hours?.length ? HOURS_CSS : "") + (T.boxes?.length ? BOXES_CSS : "") + (T.invite ? INVITE_CSS : "") + RICH_TEXT_CSS + (T.shop || T.points.some((p) => p.shop) ? SHOP_CSS : "") + SIMPLE_CSS + BENTO_CSS + LOGO_RIGHT_CSS + LANG_CSS + WEATHER_CSS + COMMUTE_CSS + FEATURES_CSS + FINDER_CSS + FULLSCREEN_BUTTON_CSS + SHARE_CSS + (T.design?.menu === "float" ? FLOAT_DOCK_CSS : "") + (T.team?.people.length ? TEAM_CSS : "") + (T.design?.menu === "glass" ? GLASS_MENU_CSS : "") + (review ? FEEDBACK_CSS : "")}</style>
       {/* The tour's own design on top (written by Claude or by hand under Avanceret). */}
       {T.customCss && <style>{T.customCss.replace(/<\/?style/gi, "")}</style>}
 
@@ -4486,6 +4487,7 @@ function TourExperience({
       )}
       {/* Full screen, in the top right corner by the menu button - only while the tour itself is up (not the welcome, a cover or an open menu). */}
       {T.fullscreenButton !== false && !welcome && !(cover && T.cover) && !menuOpen && <FullscreenButton onToggle={(on) => track("fullscreen", { on: on ? 1 : 0 })} />}
+      {T.shareButton !== false && !(cover && T.cover) && !intro && <ShareButton slug={savedTour.slug} title={T.title || T.brand} url={T.shareUrl} onShare={(how) => track("share", { kind: how })} />}
       {/* The fixed button on the right edge (e.g. "Tilmeld dig som elev") - not over the welcome, the menu, a guided tour or En linje på. */}
       {sideCtas(T).length > 0 && !welcome && !(cover && T.cover) && !menuOpen && guideAt == null && !route && !lineRun && !linePicker && dayAt == null && (
         <div className="hv-sidectas">

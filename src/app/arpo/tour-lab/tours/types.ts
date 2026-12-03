@@ -1157,6 +1157,10 @@ export type TourConfig = {
   menuDim?: false;
   /** A small full-screen button in the top right corner, left of the menu button (where the browser can do full screen - not an iPhone) - false: none. */
   fullscreenButton?: false;
+  /** "Del" in the bottom right corner (share the tour / copy its link) - false: none. */
+  shareButton?: false;
+  /** The address "Del" shares - e.g. the customer's page with the tour. Left out: the page the tour sits on when the browser tells it, else the tour's own address. */
+  shareUrl?: string;
   /**
    * More languages than Danish ("en", "de" … - see LANGUAGES in i18n.ts): the
    * visitor gets a language button, and a link can pick one with ?sprog=en.

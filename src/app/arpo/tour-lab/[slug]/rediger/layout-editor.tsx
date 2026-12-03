@@ -152,6 +152,17 @@ export function LayoutEditor({ config, edit, onTab, preview }: { config: TourCon
             title="Fuldskærmsknap"
             hint="En lille knap øverst til højre ved menuen, der sætter touren i fuld skærm. Den lægger sig aldrig oven på andre knapper. Vises ikke på iPhone, som ikke kan det."
           />
+          <Toggle
+            on={config.shareButton !== false}
+            onChange={(on) => edit((d) => void (d.shareButton = on ? undefined : false))}
+            title="Del-knap"
+            hint="Nederst til højre: på mobil åbner telefonens deling (SMS, Messenger …), på computer kopieres linket. Den flytter sig, når menuen er åben i højre side."
+          />
+          {config.shareButton !== false && (
+            <Field title="Link til deling (valgfrit)" hint="Fx kundens side med touren. Tomt: siden touren ligger på, hvis browseren fortæller den - ellers tourens egen adresse på tour.nextview360.dk.">
+              <input className={input} placeholder="https://kunden.dk/virtuel-tur" value={config.shareUrl ?? ""} onChange={(e) => edit((d) => void (d.shareUrl = e.target.value.trim() || undefined))} />
+            </Field>
+          )}
           <button type="button" className={more} onClick={() => onTab("menu")}>
             Menupunkter og grupper under Menu →
           </button>

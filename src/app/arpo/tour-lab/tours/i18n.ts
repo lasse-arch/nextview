@@ -30,6 +30,10 @@ export const langName = (code: string) => LANGUAGES.find((l) => l.code === code)
 
 /** The engine's own words, as written in the code - `{x}` is filled in at runtime and must stay in a translation. */
 export const UI_STRINGS = [
+  "Del",
+  "Del touren",
+  "Link kopieret",
+  "Kopiér linket",
   "Se tiderne",
   "Skjul tiderne",
   "Køb billet",
