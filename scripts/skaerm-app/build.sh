@@ -7,5 +7,5 @@ out=../../public/skaerm/app
 rm -f "$out/skaerm.wgt"
 zip -q -X "$out/skaerm.wgt" config.xml index.html icon.png
 size=$(wc -c < "$out/skaerm.wgt" | tr -d ' ')
-printf '<?xml version="1.0" encoding="UTF-8"?>\n<widget>\n  <ver>1.0.1</ver>\n  <size>%s</size>\n  <widgetname>skaerm</widgetname>\n  <webtype>tizen</webtype>\n</widget>\n' "$size" > "$out/sssp_config.xml"
+printf '<?xml version="1.0" encoding="UTF-8"?>\n<widget>\n  <ver>1.0.2</ver>\n  <size>%s</size>\n  <widgetname>skaerm</widgetname>\n  <webtype>tizen</webtype>\n</widget>\n' "$size" > "$out/sssp_config.xml"
 echo "skaerm.wgt: $size bytes"
