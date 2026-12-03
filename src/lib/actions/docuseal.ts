@@ -1,5 +1,6 @@
 "use server";
 
+import { hasSigned } from "@/lib/deal-archive";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -77,6 +78,9 @@ export async function buildAndSendContract(
     if (deal.contractStatus === "SIGNED") {
       throw new Error("Kontrakten er allerede underskrevet og kan ikke ændres herfra.");
     }
+    // Moved on by hand (signed on paper, or before Arpo knew): a new main contract would overwrite the agreement and
+    // send the deal back to "Kontrakt sendt" - new products go as a tillægskontrakt instead.
+    if (hasSigned(deal)) throw new Error("Kunden har allerede en aftale (dealen er længere end Kontrakt sendt). Nye produkter sendes som tillægskontrakt under Tillæg.");
     if (!deal.cvrNumber) throw new Error("Udfyld CVR-nummer før kontrakten kan sendes.");
     const nameProblem = contactNameProblem(deal.contactName);
     if (nameProblem || !deal.contactName) throw new Error(nameProblem ?? "Dealen mangler et kontaktpersonnavn.");

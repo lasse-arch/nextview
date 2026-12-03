@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { addOnSoldValue } from "@/lib/add-on-revenue";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { findDuplicatePairsForBatch } from "@/lib/duplicates";
@@ -48,7 +49,7 @@ export default async function DealsPage({
       where,
       orderBy,
       // Only what the list shows of the owner - never a colleague's e-mail, phone or rates in the browser.
-      include: { owner: { select: { id: true, name: true, lastName: true, disabledAt: true, avatarUrl: true } }, importBatch: true },
+      include: { owner: { select: { id: true, name: true, lastName: true, disabledAt: true, avatarUrl: true } }, importBatch: true, addOns: { where: { contractStatus: "SIGNED" }, select: { saleAmount: true, bindingMonths: true, establishmentFee: true } } },
     }),
     prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
     prisma.importBatch.findMany({ orderBy: { createdAt: "desc" } }),
@@ -79,6 +80,8 @@ export default async function DealsPage({
     saleAmount: d.saleAmount,
     bindingMonths: d.bindingMonths,
     establishmentFee: d.establishmentFee,
+    // Signed tillægskontrakter count in what the customer is worth, like the main contract.
+    addOnValue: d.addOns.reduce((s, a) => s + addOnSoldValue(a), 0),
     stage: d.stage,
     isChurned: Boolean(d.churnedAt),
     hasMeetingDate: Boolean(d.meetingDate),

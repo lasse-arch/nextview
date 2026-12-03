@@ -1,5 +1,6 @@
 "use server";
 
+import { hasSigned } from "@/lib/deal-archive";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -39,7 +40,7 @@ export async function buildAndSendAddOn(dealId: string, products: ContractProduc
     const sender = await requireUser();
     if (!(await isDocuSealConfigured())) throw new Error("DocuSeal er ikke konfigureret eller er slået fra under Indstillinger.");
     const deal = await prisma.deal.findUniqueOrThrow({ where: { id: String(dealId) }, include: { owner: true } });
-    if (deal.contractStatus !== "SIGNED") throw new Error("Et produkt kan tilføjes, når kundens første kontrakt er underskrevet. Send den almindelige kontrakt først.");
+    if (!hasSigned(deal)) throw new Error("Et produkt kan tilføjes, når kundens første kontrakt er underskrevet. Send den almindelige kontrakt først.");
     if (deal.churnedAt) throw new Error("Kunden er stoppet - genaktivér dealen først.");
     if (!deal.cvrNumber) throw new Error("Udfyld CVR-nummer før kontrakten kan sendes.");
     const nameProblem = contactNameProblem(deal.contactName);

@@ -18,6 +18,8 @@ export type BoardDeal = {
   saleAmount: number | null;
   bindingMonths: number | null;
   establishmentFee: number | null;
+  /** Signed tillægskontrakter: their monthly price over their binding + setup fee. */
+  addOnValue?: number;
   stage: DealStage;
   isChurned: boolean;
   /** Already has a mødedato - moving it to Møde booket then just keeps that date. */
@@ -291,7 +293,7 @@ export function DealsBoard({ initialDeals, isAdmin }: { initialDeals: BoardDeal[
 
       <div className="flex gap-3 overflow-x-auto pb-4">
         {columns.map(({ stage, deals: colDeals }) => {
-          const total = colDeals.reduce((sum, d) => sum + totalContractValue(d) + (d.establishmentFee ?? 0), 0);
+          const total = colDeals.reduce((sum, d) => sum + totalContractValue(d) + (d.establishmentFee ?? 0) + (d.addOnValue ?? 0), 0);
           const managed = stage !== "CHURNED_VIRTUAL" && CONTRACT_MANAGED_STAGES.includes(stage);
           return (
             <div
@@ -345,7 +347,7 @@ export function DealsBoard({ initialDeals, isAdmin }: { initialDeals: BoardDeal[
                         <span className="truncate">{deal.ownerName}</span>
                       </span>
                       <span className="money flex-shrink-0 font-medium text-slate-700">
-                        {formatDKK(totalContractValue(deal) + (deal.establishmentFee ?? 0))}
+                        {formatDKK(totalContractValue(deal) + (deal.establishmentFee ?? 0) + (deal.addOnValue ?? 0))}
                       </span>
                     </div>
                     <button

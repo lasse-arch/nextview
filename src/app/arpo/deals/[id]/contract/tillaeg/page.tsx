@@ -1,3 +1,4 @@
+import { hasSigned } from "@/lib/deal-archive";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
@@ -19,7 +20,7 @@ export default async function AddOnContractPage({ params, searchParams }: { para
   const { ret } = await searchParams;
   const deal = await prisma.deal.findUnique({ where: { id }, include: { addOns: { where: { contractStatus: "SIGNED" }, select: { soldProduct: true, saleAmount: true } } } });
   if (!deal) notFound();
-  if (deal.contractStatus !== "SIGNED") redirect(`/arpo/deals/${deal.id}`);
+  if (!hasSigned(deal)) redirect(`/arpo/deals/${deal.id}`);
 
   // "Ret og send igen": a tillægskontrakt sent but not signed yet - its terms to start from. Only the deal's seller, the
   // one who sent it, or an admin (as for withdrawing it); sending the corrected one withdraws it (actions/add-ons.ts).

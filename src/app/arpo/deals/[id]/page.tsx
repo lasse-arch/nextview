@@ -211,6 +211,8 @@ export default async function DealDetailPage({
   ).sort((a, b) => dealName(a).localeCompare(dealName(b), "da"));
 
   if (!deal) notFound();
+  // Signed in Arpo, or moved past "Kontrakt sendt" by hand (signed on paper): new products go as a tillægskontrakt, never a new main contract.
+  const signedDeal = hasSigned(deal);
   // The deal's own commission, and one per signed tillægskontrakt (a new sale).
   const ownCommission = deal.commissions.find((c) => !c.addOnId) ?? null;
   const addOnCommissions = deal.commissions.filter((c) => c.addOnId);
@@ -689,7 +691,7 @@ export default async function DealDetailPage({
               {(deal.contractStatus === "SENT" || deal.contractStatus === "VIEWED") && deal.docusealSubmissionId && (currentUser?.role === "ADMIN" || currentUser?.id === deal.ownerId) && (
                 <SigningLinkButtons dealId={deal.id} />
               )}
-              {deal.contractStatus !== "SIGNED" && (
+              {!signedDeal && (
                 <SendContractButton
                   dealId={deal.id}
                   isEdit={deal.contractStatus === "SENT" || deal.contractStatus === "VIEWED"}
@@ -705,10 +707,10 @@ export default async function DealDetailPage({
                 </p>
               )}
             </div>
-            {(deal.contractStatus === "SIGNED" || deal.addOns.length > 0) && (
+            {(signedDeal || deal.addOns.length > 0) && (
               <AddOnsSection
                 dealId={deal.id}
-                canAdd={deal.contractStatus === "SIGNED" && !deal.churnedAt}
+                canAdd={signedDeal && !deal.churnedAt}
                 isAdmin={currentUser?.role === "ADMIN"}
                 canEdit={currentUser?.role === "ADMIN" || currentUser?.id === deal.ownerId}
                 currentUserId={currentUser?.id ?? null}
