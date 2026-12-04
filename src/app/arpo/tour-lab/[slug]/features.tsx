@@ -838,7 +838,7 @@ export function FeatureTour({ T, onClose, onEvent, demo }: { T: TourConfig; onCl
             </button>
           )}
           {demo && at === all.length - 1 && <DemoContactCard demo={demo} onContact={(how) => onEvent("demo_contact", { label: how })} />}
-          {!demo && at === all.length - 1 && <p className="ft-sidst">{tr("Er der noget, I vil have ændret? Tryk \"Giv feedback\" i touren, og skriv det dér, hvor I står.")}</p>}
+          {!demo && at === all.length - 1 && <p className="ft-sidst">{tr("Er der noget, I vil have ændret? Tryk \"Giv feedback\" i touren, og skriv det dér, hvor I står. Tekster retter I under \"Tekst-feedback\".")}</p>}
         </div>
         <div className="ft-dots" aria-hidden>
           {all.map((x, i) => (
