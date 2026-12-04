@@ -183,6 +183,17 @@ export async function downloadCompletedPdf(submissionId: string): Promise<ArrayB
   return res.arrayBuffer();
 }
 
+/** The signed PDF, but only once everyone has signed (null before) - for archiving copies (lib/contract-archive.ts). */
+export async function downloadFullySignedPdf(submissionId: string): Promise<Buffer | null> {
+  const submission = await getSubmission(submissionId);
+  if (submission.status !== "completed") return null;
+  const documentUrl = findSignedDocumentUrl(submission);
+  if (!documentUrl) return null;
+  const res = await fetch(documentUrl);
+  if (!res.ok) throw new Error(`DocuSeal: kunne ikke downloade underskrevet PDF (${res.status})`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
 /**
  * Archives an in-progress (not yet completed) submission - used when
  * resending an edited, still-unsigned contract, so the customer can't sign

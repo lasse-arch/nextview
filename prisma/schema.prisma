@@ -628,6 +628,9 @@ model Deal {
   contractSentAt       DateTime?
   contractViewedAt     DateTime?
   contractSignedAt     DateTime?
+  /// When the fully signed PDF was copied to Google Drev / to R2 outside Vercel (lib/contract-archive.ts).
+  driveArchivedAt      DateTime?
+  offsiteAt            DateTime?
 
   dineroContactGuid String?
 
@@ -875,6 +878,9 @@ model StandaloneContract {
   contractSentAt       DateTime?
   contractViewedAt     DateTime?
   contractSignedAt     DateTime?
+  /// When the fully signed PDF was copied to Google Drev / to R2 outside Vercel (lib/contract-archive.ts).
+  driveArchivedAt      DateTime?
+  offsiteAt            DateTime?
 
   createdBy   User   @relation(fields: [createdById], references: [id])
   createdById String
@@ -2570,6 +2576,9 @@ model ContractAddOn {
   sentById             String
   viewedAt             DateTime?
   signedAt             DateTime?
+  /// When the fully signed PDF was copied to Google Drev / to R2 outside Vercel (lib/contract-archive.ts).
+  driveArchivedAt      DateTime?
+  offsiteAt            DateTime?
 
   /// When the product went live - billing of its monthly price starts here, for its own binding period.
   liveAt DateTime?

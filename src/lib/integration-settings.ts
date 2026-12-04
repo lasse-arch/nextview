@@ -48,9 +48,11 @@ export type SettingValueKey = "MATTERPORT_SDK_KEY" | "TOUR_PROTOTYPE_GA4_ID" | "
  * Arpo's own bookkeeping, not settings anyone types in: what the DocuSeal
  * webhook last received (lib/docuseal-webhook-log.ts) and when waiting
  * contracts were last checked with DocuSeal (lib/contract-sync.ts), how the
- * last backup copy to R2 went and when a restore was last tested (lib/backup.ts).
+ * last backup copy to R2 went, how far the tours' files are copied there
+ * (lib/offsite-files.ts), how the signed contracts' copies are doing
+ * (lib/contract-archive.ts) and when a restore was last tested (lib/backup.ts).
  */
-export type InternalStateKey = "DOCUSEAL_WEBHOOK_LOG" | "CONTRACT_SYNC_AT" | "BACKUP_OFFSITE" | "RESTORE_TEST_AT";
+export type InternalStateKey = "DOCUSEAL_WEBHOOK_LOG" | "CONTRACT_SYNC_AT" | "BACKUP_OFFSITE" | "RESTORE_TEST_AT" | "FILES_OFFSITE" | "CONTRACTS_ARCHIVE";
 
 export async function getInternalState(key: InternalStateKey): Promise<string | null> {
   const setting = await prisma.integrationSetting.findUnique({ where: { key } });

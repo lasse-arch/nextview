@@ -3,9 +3,10 @@ import { elevenLabsKey } from "@/lib/elevenlabs";
 import { prisma } from "@/lib/db";
 import { backups, lastRestoreTest, offsiteStatus } from "@/lib/backup";
 import { offsiteReady } from "@/lib/offsite-backup";
+import { filesOffsiteStatus } from "@/lib/offsite-files";
 import { isDineroConfigured, pingDinero } from "@/lib/dinero";
 import { isDocuSealConfigured } from "@/lib/docuseal";
-import { getSettingValue, isDineroTestMode } from "@/lib/integration-settings";
+import { getInternalState, getSettingValue, isDineroTestMode } from "@/lib/integration-settings";
 import { getValidAccessToken } from "@/lib/google-calendar";
 import { WELCOME_MAIL_SENDER } from "@/lib/welcome-mail";
 import { cloudflareReady, PAGES_PROJECT } from "@/lib/tour-publish";
@@ -47,7 +48,7 @@ const ago = (d: Date) => {
 
 export async function healthChecks(): Promise<CheckGroup[]> {
   const site = (process.env.APP_BASE_URL || "https://nextview360.dk").replace(/\/+$/, "");
-  const [db, web, tours, explore, gmail, resend, eleven, dinero, docuseal, bs, backup, offsite, restore, matterport, ai, gemini, sms] = await Promise.all([
+  const [db, web, tours, explore, gmail, resend, eleven, dinero, docuseal, bs, backup, offsite, files, contracts, restore, matterport, ai, gemini, sms] = await Promise.all([
     timed("Database", async () => {
       const t = Date.now();
       await prisma.$queryRawUnsafe("SELECT 1");
@@ -128,6 +129,32 @@ export async function healthChecks(): Promise<CheckGroup[]> {
       if (!last.ok) return { status: "down", detail: `Seneste kopi fejlede: ${last.detail}` };
       return hours >= 30 ? { status: "down", detail: `Seneste kopi ${ago(new Date(last.at))}` } : { status: "ok", detail: `Seneste kopi ${ago(new Date(last.at))}, læst tilbage og tjekket` };
     }),
+    // The tours' files (Vercel Blob) copied to the same R2 bucket, a few times a day (lib/offsite-files.ts).
+    timed("Filer uden for Vercel", async () => {
+      if (!process.env.BLOB_READ_WRITE_TOKEN) return { status: "off", detail: "Ingen filer i Vercel Blob" };
+      if (!offsiteReady()) return { status: "warn", detail: "Ikke sat op: R2_BACKUP_* i Vercel" };
+      const s = await filesOffsiteStatus();
+      if (!s) return { status: "warn", detail: "Sat op - venter på første kørsel (hver 3. time)" };
+      const hours = (Date.now() - new Date(s.at).getTime()) / 3600_000;
+      const gb = (s.bytes / 1024 ** 3).toLocaleString("da-DK", { maximumFractionDigits: 1 });
+      const base = `${s.copied.toLocaleString("da-DK")} filer (${gb} GB) kopieret, senest ${ago(new Date(s.at))}`;
+      if (s.error) return { status: "down", detail: `${base} - fejl: ${s.error}` };
+      if (hours > 8) return { status: "down", detail: `Har ikke kørt siden ${ago(new Date(s.at))}` };
+      return { status: s.pending ? "warn" : "ok", detail: s.pending ? `${base} - ${s.pending.toLocaleString("da-DK")} mangler endnu` : base };
+    }),
+    // Every fully signed contract copied to Drev and R2 - outside DocuSeal (lib/contract-archive.ts).
+    timed("Kontrakter uden for DocuSeal", async () => {
+      const raw = await getInternalState("CONTRACTS_ARCHIVE");
+      if (!raw) return { status: "warn", detail: "Venter på første kørsel (hver 3. time)" };
+      const s = JSON.parse(raw) as { at: string; done: number; waiting: number; missing: number; error: string | null };
+      const hours = (Date.now() - new Date(s.at).getTime()) / 3600_000;
+      if (s.error) return { status: "down", detail: `Fejl: ${s.error}` };
+      if (hours > 8) return { status: "down", detail: `Har ikke kørt siden ${ago(new Date(s.at))}` };
+      const left = s.missing - s.waiting;
+      return left > 0
+        ? { status: "warn", detail: `${left} kontrakter mangler stadig en kopi - tages ved næste kørsel` }
+        : { status: "ok", detail: `Alle underskrevne kontrakter har deres kopier${s.waiting ? ` (${s.waiting} venter på sidste underskrift)` : ""}, tjekket ${ago(new Date(s.at))}` };
+    }),
     // A full restore into an empty database, by hand, every quarter (docs/sikkerhed.md).
     timed("Gendannelsestest", async () => {
       const at = await lastRestoreTest();
@@ -151,7 +178,7 @@ export async function healthChecks(): Promise<CheckGroup[]> {
     ),
   ]);
   return [
-    { title: "Drift", checks: [db, web, tours, explore, backup, offsite, restore] },
+    { title: "Drift", checks: [db, web, tours, explore, backup, offsite, files, contracts, restore] },
     { title: "Integrationer", checks: [gmail, resend, eleven, dinero, docuseal, bs, matterport, ai, gemini, sms] },
   ];
 }

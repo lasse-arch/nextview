@@ -88,3 +88,13 @@ export async function uploadPdfToDrive(
   if (!res.ok) throw new Error(`Google Drev-fejl ved upload (${res.status}): ${await res.text()}`);
   return res.json();
 }
+
+/** Whether a file with one of these names is already in the folder (so a copy isn't made twice). */
+export async function driveFileExists(account: EmailAccount, folderId: string, names: string[]): Promise<boolean> {
+  const accessToken = await getValidAccessToken(account);
+  const quote = (s: string) => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  const query = `'${quote(folderId)}' in parents and trashed=false and (${names.map((n) => `name='${quote(n)}'`).join(" or ")})`;
+  const res = await fetch(`${DRIVE_API_BASE}/files?q=${encodeURIComponent(query)}&fields=files(id)&pageSize=1`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!res.ok) throw new Error(`Google Drev-fejl ved søgning (${res.status})`);
+  return ((await res.json()) as { files: unknown[] }).files.length > 0;
+}
