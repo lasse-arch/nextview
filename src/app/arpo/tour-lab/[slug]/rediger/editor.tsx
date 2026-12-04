@@ -31,7 +31,7 @@ import { EconomyPanel, type TourEconomy } from "./economy";
 import { AssignmentGroup, type Assignment } from "./assignment";
 import { DEFAULT_EMBED, SharePanel, SitePreview, type EmbedSize } from "./share";
 import { Choice, Field, FilesContext, Group, Icon, input, logoTone, outsideFiles, PanoZoom, shrinkPhoto, Toggle, UploadButton, uploadToTour, withProtocol, type PreviewApi } from "./ui";
-import { fetchSiteFavicon, hostTourFiles } from "@/lib/actions/tour-files";
+import { cleanFaviconAction, fetchSiteFavicon, hostTourFiles } from "@/lib/actions/tour-files";
 import { placeLogo, type LogoFix } from "../../tours/logo-place";
 import { AiMemoryPanel } from "./memory";
 import { WeatherEditor } from "./weather-editor";
@@ -883,6 +883,7 @@ export function TourEditor({
                     <UploadButton accept="image/png,image/svg+xml,image/x-icon,image/webp" onDone={(url) => edit((d) => void (d.favicon = url))} />
                   </div>
                   <SiteFavicon slug={slug} config={config} onDone={(url) => edit((d) => void (d.favicon = url))} />
+                  {config.favicon && <CleanFavicon slug={slug} url={config.favicon} onDone={(url) => edit((d) => void (d.favicon = url))} />}
                 </Field>
                 <Field title={`Logostørrelse: ${config.logoSize ?? 46} px`}>
                   <input type="range" min={28} max={120} className="w-full accent-[#0071e3]" value={config.logoSize ?? 46} onChange={(e) => edit((d) => void (d.logoSize = Number(e.target.value)))} />
@@ -2550,6 +2551,32 @@ class SafeArea extends Component<{ onUndo: () => void; children: React.ReactNode
 }
 
 /** "maps.google.dk" -> "https://maps.google.dk" - a link without https:// would point inside Arpo. */
+
+/** "Fjern baggrund": the favicon without the solid square around its mark. */
+function CleanFavicon({ slug, url, onDone }: { slug: string; url: string; onDone: (url: string) => void }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <div className="mt-1.5 flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        className="rounded-xl bg-white px-3 py-2 text-[13px] font-medium text-[#0071e3] ring-1 ring-black/[.06] hover:bg-[#0071e3]/5 disabled:opacity-50"
+        onClick={() =>
+          start(async () => {
+            setMsg(null);
+            const r = await cleanFaviconAction(slug, url);
+            if (r.ok) onDone(r.url);
+            setMsg(r.ok ? "Baggrunden er fjernet ✓ - husk Gem" : r.error);
+          })
+        }
+      >
+        {pending ? "Fjerner…" : "Fjern baggrund"}
+      </button>
+      {msg && <span className="text-[12px] text-[#8e8e93]">{msg}</span>}
+    </div>
+  );
+}
 
 /** "Hent fra hjemmesiden": the customer's own favicon, from the site the tour's main button leads to (or one typed in). */
 function SiteFavicon({ slug, config, onDone }: { slug: string; config: TourConfig; onDone: (url: string) => void }) {

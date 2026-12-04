@@ -25,6 +25,7 @@ import { darker } from "@/app/arpo/tour-lab/tours/contrast";
 import { pageAsText, readUnits, type LiveUnit } from "@/lib/availability/live";
 import { hostFiles, hostNewFiles } from "@/lib/tour-files";
 import { bytesOf, measureLogo, withMeasuredLogo, type LogoFix } from "@/lib/logo-fix";
+import { withCleanFavicon } from "@/lib/favicon-fix";
 import { cropPhoto, type PhotoCrop } from "@/lib/photo-crop";
 import { withPanoZoom } from "@/lib/pano-zoom";
 import { claudeCostUsd } from "@/lib/claude-cost";
@@ -321,6 +322,8 @@ async function claudeEdits(key: string, who: { name: string; kind: string }, con
   let edited = hosted?.config ?? ({ ...(next as unknown as TourConfig), slug: config.slug } as TourConfig);
   // A new logo: measured, not guessed (its background, and an empty edge cut away).
   if (edited.logo && edited.logo !== config.logo) edited = (await withMeasuredLogo(config.slug, edited).catch(() => ({ config: edited }))).config;
+  // A new favicon: always without its solid background (a round mark on a square becomes just the mark).
+  if (edited.favicon && edited.favicon !== config.favicon) edited = await withCleanFavicon(config.slug, edited).catch(() => edited);
   // 360° photos (a stop's, the drone's, a card's): zoomed out on computer and phone as far as their pixels need, so they're sharp.
   edited = await withPanoZoom(edited).catch(() => edited);
   const note = hosted?.failed.length ? `\n\n⚠️ ${hosted.failed.join("\n⚠️ ")}\nUpload filen selv (fx logoet under Design), så den ligger hos os.` : "";
@@ -836,7 +839,7 @@ export async function createTourFromWebsite(input: NewTourInput & { plan?: TourP
 
 Udfyld ud fra kundens hjemmeside nedenfor, efter drejebogen:
 - Find først ud af, hvordan kunden sælger sig selv til sine egne kunder: deres vigtigste salgsargumenter, hvem de taler til, og de ord, de selv bruger. Byg så touren til at vise netop de argumenter frem - menupunkternes navne, velkomst, stedkort, historier, chips og "Din plads venter" skal sige det, kunden selv siger, og funktionerne vælges efter, hvad der beviser deres argumenter bedst (fx fællesskab → historier og "Sådan ser en dag ud"; faciliteter → stedkort i de rum; ledige pladser/priser → live data og booking). Nævn i reply kort, hvilke argumenter du har bygget touren op om.
-- brand, title, subtitle, logo (en logo-kandidat fra hjemmesiden; logoOnLight hvis logoet er mørkt - logoets baggrund, placering og størrelse på velkomsten måles bagefter, så sæt ikke logoAlignTiles/logoSizeTiles/logoBgTiles selv), favicon (hjemmesidens favicon, gerne apple-touch-icon), colors og font/fontHeading så touren ligner hjemmesiden (rød tråd).
+- brand, title, subtitle, logo (en logo-kandidat fra hjemmesiden; logoOnLight hvis logoet er mørkt - logoets baggrund, placering og størrelse på velkomsten måles bagefter, så sæt ikke logoAlignTiles/logoSizeTiles/logoBgTiles selv), favicon (hjemmesidens favicon, gerne apple-touch-icon - en ensfarvet baggrund omkring ikonet fjernes automatisk bagefter, så sæt bare kundens ikon), colors og font/fontHeading så touren ligner hjemmesiden (rød tråd).
 - start: scanpunkt 1, medmindre brugeren har sagt andet (det rettes i editoren under Scanpunkter).
 - menu: kundens handlinger og grupper efter drejebogen. Rummene vælges bagefter i editoren ved at stå i dem - lav tomme grupper med gode navne, som brugeren fylder.
 - cta og contact: hjemmesidens vigtigste handling(er) og kontaktoplysninger. linkOpen: popup for booking.
@@ -928,7 +931,7 @@ Steder i touren skrives som https://my.matterport.com/show/?m=${model.id}&ss=<sc
   const hosted = await hostFiles(slug, built);
   // The logo measured, not guessed: the background that suits it, and an empty edge around it cut away.
   const measured = await withMeasuredLogo(slug, hosted.config).catch(() => ({ config: hosted.config, note: null }));
-  hosted.config = measured.config;
+  hosted.config = await withCleanFavicon(slug, measured.config).catch(() => measured.config);
   const config = hosted.config as unknown as Prisma.InputJsonValue;
   // The customer's tour was given to a developer: the new tour is theirs, with the same deadline.
   const given = input.dealId ? await prisma.deal.findUnique({ where: { id: input.dealId }, select: { tourAssigneeId: true, tourDeadline: true } }) : null;
