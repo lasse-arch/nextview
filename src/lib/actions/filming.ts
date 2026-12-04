@@ -9,6 +9,7 @@ import { sendFilmingInvite, type FilmingInput } from "@/lib/filming-invite";
 import { annualRefilming } from "@/lib/refilming";
 import { logActivity } from "@/lib/activity";
 import { dealName } from "@/lib/labels";
+import { cancelCalendarEvent } from "@/lib/google-calendar";
 
 export type BookFilmingResult = { ok: true; sentTo: string[] } | { ok: false; error: string };
 
@@ -63,6 +64,54 @@ export async function bookFilming(dealId: string, input: FilmingInput): Promise<
   await sendCrewBookingMails({ dealId, kind: "Optagelse", start: r.start, durationMinutes: r.durationMinutes, crewIds: r.crew.map((c) => c.id), bookerId: user.id, drone: deal.filmingDrone, brief: deal.filmingBrief, taskKey: dealId });
   revalidatePath(`/arpo/deals/${dealId}`);
   return { ok: true, sentTo: r.sentTo };
+}
+
+/**
+ * "Afmeld filming": the booked filming is called off - the invitation is
+ * cancelled in the organizer's Google Calendar (Google tells the customer and
+ * the crew), the day is cleared in Arpo, so it's gone from "Mine filmninger",
+ * and a deal on "Booket filmning dag" goes back to "Kontrakt underskrevet".
+ * If Google can't be reached it's still called off here, and the note says to
+ * cancel the invitation by hand.
+ */
+export async function cancelFilming(dealId: string): Promise<{ ok: true; calendar: boolean } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const deal = await prisma.deal.findUnique({ where: { id: String(dealId) } });
+  if (!deal?.filmingAt) return { ok: false, error: "Der er ingen booket filming at afmelde." };
+  let calendar = !deal.filmingEventId;
+  if (deal.filmingEventId) {
+    const [organizerId, eventId] = deal.filmingEventId.split(":");
+    const account = organizerId && eventId ? await prisma.emailAccount.findUnique({ where: { userId_provider: { userId: organizerId, provider: "GOOGLE" } } }) : null;
+    if (account) {
+      calendar = await cancelCalendarEvent(account, eventId).then(
+        () => true,
+        (err: unknown) => (console.error("[filming] aflysning i Google fejlede", err instanceof Error ? err.message : err), false)
+      );
+    }
+  }
+  await prisma.deal.update({
+    where: { id: deal.id },
+    data: {
+      filmingAt: null,
+      filmingDurationMinutes: null,
+      filmingCrewIds: null,
+      filmingEventId: null,
+      ...(deal.stage === "FILMING_BOOKED" ? { stage: "CONTRACT_SIGNED" as const } : {}),
+    },
+  });
+  const { date, time } = formatFilmingDate(deal.filmingAt);
+  await prisma.note.create({
+    data: {
+      dealId: deal.id,
+      authorId: user.id,
+      kind: "MANUAL",
+      body: `Optagelsen ${date} kl. ${time} er afmeldt af ${user.name}.${calendar ? (deal.filmingEventId ? " Invitationen er aflyst i Google Kalender." : "") : " Invitationen kunne ikke aflyses automatisk - aflys den i Google Kalender."}`,
+    },
+  });
+  await logActivity({ type: "DEAL_FILMING_CANCELLED", message: `${user.name} afmeldte optagelsen hos ${dealName(deal)} ${date} kl. ${time}`, actorId: user.id, dealId: deal.id });
+  revalidatePath(`/arpo/deals/${deal.id}`);
+  revalidatePath("/arpo/filmninger");
+  return { ok: true, calendar };
 }
 
 /**
