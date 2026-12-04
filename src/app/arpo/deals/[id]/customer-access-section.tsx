@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { createCustomerInviteLink, grantCustomerAccess, shareAccessWithChain, revokeCustomerInviteLink, renameCustomerLogin, resendCustomerLogin, revokeCustomerAccess, setCustomerLoginRole, setCustomersMayInvite } from "@/lib/actions/customer-access";
+import { createCustomerInviteLink, grantCustomerAccess, shareAccessWithChain, revokeCustomerInviteLink, renameCustomerLogin, changeCustomerLoginEmail, resendCustomerLogin, revokeCustomerAccess, setCustomerLoginRole, setCustomersMayInvite } from "@/lib/actions/customer-access";
 import { ROLE_NAMES } from "@/lib/customer-roles";
 import type { CustomerRole } from "@prisma/client";
 import { useToast } from "@/components/toast";
@@ -120,19 +120,26 @@ export function CustomerAccessSection({
               <div className="min-w-0 basis-full">
                 {renaming === a.id ? (
                   <form
-                    className="flex items-center gap-1.5"
+                    className="flex flex-wrap items-center gap-1.5"
                     onSubmit={(e) => {
                       e.preventDefault();
-                      const value = new FormData(e.currentTarget).get("name") as string;
+                      const f = new FormData(e.currentTarget);
+                      const name = String(f.get("name") ?? "");
+                      const email = String(f.get("email") ?? "").trim().toLowerCase();
+                      const emailChanged = email !== a.email;
+                      if (emailChanged && !confirm(`Skift e-mail fra ${a.email} til ${email}?\n\n${a.email} bliver logget ud, og gamle login-links holder op med at virke. Tryk "Send link igen" bagefter, så ${email} får et link.`)) return;
                       start(async () => {
-                        const r = await renameCustomerLogin(dealId, a.id, value);
-                        showToast(r.ok ? "Navnet er ændret" : r.error);
-                        if (r.ok) setRenaming(null);
+                        const n = name.trim() !== (a.name ?? "") ? await renameCustomerLogin(dealId, a.id, name) : ({ ok: true } as const);
+                        if (!n.ok) return showToast(n.error);
+                        const m = emailChanged ? await changeCustomerLoginEmail(dealId, a.id, email) : ({ ok: true } as const);
+                        if (!m.ok) return showToast(m.error);
+                        showToast(emailChanged ? `E-mailen er nu ${email}` : "Gemt");
+                        setRenaming(null);
                       });
                     }}
                   >
-                    <input name="name" autoFocus defaultValue={a.name ?? ""} placeholder="Navn" className="w-48 rounded-md border border-slate-300 px-2 py-1 text-sm" onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
-                    <span className="truncate text-slate-500">· {a.email}</span>
+                    <input name="name" autoFocus defaultValue={a.name ?? ""} placeholder="Navn" aria-label="Navn" className="w-44 rounded-md border border-slate-300 px-2 py-1 text-sm" onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
+                    <input name="email" type="email" required defaultValue={a.email} placeholder="E-mail" aria-label="E-mail" className="w-60 rounded-md border border-slate-300 px-2 py-1 text-sm" onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
                     <button type="submit" disabled={pending} className="rounded-md bg-slate-900 px-2 py-1 text-xs font-medium text-white">
                       Gem
                     </button>
@@ -146,8 +153,8 @@ export function CustomerAccessSection({
                       {a.name ?? a.email}
                       {a.name && <span className="block break-all text-xs font-normal text-slate-500">{a.email}</span>}
                     </p>
-                    <button type="button" onClick={() => setRenaming(a.id)} className="flex-none text-xs text-slate-500 hover:text-slate-900" title="Ret navn">
-                      ✎ Ret navn
+                    <button type="button" onClick={() => setRenaming(a.id)} className="flex-none text-xs text-slate-500 hover:text-slate-900" title="Ret navn eller e-mail">
+                      ✎ Ret navn/e-mail
                     </button>
                   </div>
                 )}
