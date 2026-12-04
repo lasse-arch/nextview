@@ -9,8 +9,9 @@ import type { TourConfig } from "../../tours/types";
 import type { AiNote } from "@/lib/tour-check";
 import { Choice, Group, input, Toggle, type PreviewApi } from "./ui";
 import { PublishWithoutReview } from "./cloudflare";
+import { hasTourText, replaceTourText } from "../../tours/text-spots";
 
-const TOPIC_NAMES: Record<string, string> = { menu: "Menuen", funktioner: "Funktioner", design: "Design", andet: "Andet" };
+const TOPIC_NAMES: Record<string, string> = { menu: "Menuen", funktioner: "Funktioner", design: "Design", andet: "Andet", tekst: "Tekst" };
 
 /** What nextviewAI is asked, for one note from the customer. */
 function askFor(f: Feedback): string {
@@ -88,6 +89,8 @@ export function FeedbackPanel({
 
   const url = token && typeof window !== "undefined" ? reviewUrl(token, location.origin, slug) : null;
   const shown = (items ?? []).filter((f) => filter === "all" || f.status === filter);
+  /** The customer's open text corrections whose old words are still in the tour - "Ret alle" does them in one go. */
+  const openTexts = (items ?? []).filter((f) => f.status !== "done" && f.topic === "tekst" && f.oldText && hasTourText(config, f.oldText));
   const open = (items ?? []).filter((f) => f.status === "open").length;
   /** "Tjek touren": run before the first review mail - and on its own. */
   const [check, setCheck] = useState<SavedCheck | null>(null);
@@ -411,6 +414,22 @@ export function FeedbackPanel({
         )}
         {doneNote && <p className={`rounded-lg px-3 py-2 text-[13px] ${doneNote.error ? "bg-[#ff3b30]/10 text-[#d70015]" : "bg-[#34c759]/10 text-[#1d7a35]"}`}>{doneNote.text}</p>}
         {items && shown.length === 0 && <p className="text-[13px] text-[#8e8e93]">{filter === "open" ? "Intet åbent. Send linket til kunden for at få feedback." : "Intet her."}</p>}
+        {openTexts.length > 1 && (
+          <button
+            type="button"
+            disabled={pending}
+            className="w-full rounded-xl bg-[#34c759] py-2 text-[13px] font-semibold text-white disabled:opacity-50"
+            onClick={() => {
+              if (!confirm(`Ret alle ${openTexts.length} tekster i touren, som kunden har skrevet dem? Husk at gemme bagefter.`)) return;
+              onApply(openTexts.reduce((c, f) => replaceTourText(c, f.oldText!, f.text), config));
+              start(async () => {
+                for (const f of openTexts) await markDone(f.id, "done", { text: "Teksten er rettet." });
+              });
+            }}
+          >
+            Ret alle {openTexts.length} tekster i touren
+          </button>
+        )}
         <ul className="space-y-3">
           {shown.map((f) => (
             <li key={f.id} className={`overflow-hidden rounded-xl bg-white ring-1 ring-black/[.06] ${f.status === "done" ? "opacity-80" : ""}`}>
@@ -422,10 +441,23 @@ export function FeedbackPanel({
               )}
               <div className="space-y-1.5 p-3">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  {f.topic && <span className="rounded-full bg-[#5856d6]/10 px-2 py-0.5 font-semibold text-[#5856d6]">Generelt · {TOPIC_NAMES[f.topic] ?? f.topic}</span>}
+                  {f.topic === "tekst" ? (
+                    <span className="rounded-full bg-[#ff9500]/15 px-2 py-0.5 font-semibold text-[#c93400]">Tekst</span>
+                  ) : (
+                    f.topic && <span className="rounded-full bg-[#5856d6]/10 px-2 py-0.5 font-semibold text-[#5856d6]">Generelt · {TOPIC_NAMES[f.topic] ?? f.topic}</span>
+                  )}
                   <span className="text-[#8e8e93]">{[f.author, f.room ?? (f.ss ? `scan ${f.ss}` : null), when(f.at)].filter(Boolean).join(" · ")}</span>
                 </div>
-                <p className="whitespace-pre-wrap text-[14px] leading-snug">{f.text}</p>
+                {f.topic === "tekst" && f.oldText ? (
+                  <div className="space-y-1 text-[14px] leading-snug">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8e8e93]">Nuværende tekst</p>
+                    <p className="whitespace-pre-wrap text-[#6e6e73] line-through decoration-[#ff3b30]/50">{f.oldText}</p>
+                    <p className="pt-1 text-[11px] font-semibold uppercase tracking-wide text-[#8e8e93]">Ny tekst</p>
+                    <p className="whitespace-pre-wrap">{f.text}</p>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap text-[14px] leading-snug">{f.text}</p>
+                )}
                 {f.device && <p className="truncate text-[11px] text-[#c7c7cc]" title={f.device}>{f.device}</p>}
                 {f.answer && solving?.id !== f.id && (
                   <div className="rounded-lg bg-[#34c759]/[.08] px-2.5 py-2">
@@ -516,7 +548,24 @@ export function FeedbackPanel({
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2 pt-0.5">
-                  {f.status !== "done" && (
+                  {f.status !== "done" && f.topic === "tekst" && f.oldText && (
+                    hasTourText(config, f.oldText) ? (
+                      <button
+                        type="button"
+                        disabled={pending}
+                        className="rounded-full bg-[#34c759] px-3 py-1 text-[12px] font-semibold text-white disabled:opacity-50"
+                        onClick={() => {
+                          onApply(replaceTourText(config, f.oldText!, f.text));
+                          start(() => markDone(f.id, "done", { text: "Teksten er rettet." }));
+                        }}
+                      >
+                        Ret teksten i touren
+                      </button>
+                    ) : (
+                      <span className="self-center text-[12px] text-[#8e8e93]">Teksten står der ikke længere</span>
+                    )
+                  )}
+                  {f.status !== "done" && f.topic !== "tekst" && (
                     <button
                       type="button"
                       disabled={ai?.busy}

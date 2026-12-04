@@ -65,6 +65,12 @@ export async function getUnreadNewsCount(userId: string, newsReadAt: Date | null
 const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screenshotUrl: string }[] = [
   {
     minutesAgo: 0,
+    title: "Tekst-feedback i kundegennemsynet",
+    body: "Når kunden åbner gennemsyns-linket, er der nu en knap \"Tekst-feedback\" ved siden af \"Giv feedback\". Den viser alle tourens tekster samlet efter hvor de står - velkomsten, menuen, stedkort, Vis mig rundt og så videre - med \"Nuværende tekst\" og et felt til den nye. \"Vis hvor\" flyver touren hen til stedet, og der er søgning, så lange tours er nemme at komme igennem. Kunden sender alle rettelser på én gang, og det de har skrevet, bliver gemt, til de sender.\n\nI editorens Feedback-fane står hver rettelse som nuværende og ny tekst, og \"Ret teksten i touren\" (eller \"Ret alle tekster i touren\") skifter teksten alle steder, den står. Husk at gemme bagefter.",
+    screenshotUrl: "/news/tekst-feedback.png",
+  },
+  {
+    minutesAgo: 0,
     title: "Giv nextviewAI rapporter - den bruger tallene",
     body: "Under Generator → Spørg er der nu \"Rapporter\". Sæt et link ind til en rapport eller undersøgelse - en side, en PDF eller et delt Google Drive-link - eller upload PDF'en. nextviewAI læser den én gang og gemmer noter med alle de vigtige tal, fx fra CompanYoungs \"Unges valg af efterskole 2025\".\n\nTallene bliver brugt i Spørg nextviewAI, i mødeforberedelser, på opkaldskort og i \"Spørg videre\" - når de passer til kunden - og nextviewAI nævner altid rapporten, når den bruger et tal fra den. Tryk på en rapport for at se noterne.",
     screenshotUrl: "/news/rapporter.png",
