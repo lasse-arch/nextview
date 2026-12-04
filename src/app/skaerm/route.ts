@@ -203,8 +203,8 @@ export async function GET(req: Request) {
   /* Vis mig rundt: the tour telling the place, stop by stop (Halvorsminde from the air, then inside) */
   .dev.g{height:760px}
   .gz{position:absolute;left:-40px;top:0;width:1081px;height:760px;background-size:100% 100%;transform-origin:0 0;will-change:transform;transition:transform 2.2s cubic-bezier(.45,0,.2,1)}
-  .dev.g .rm,.dev.g .rm img{height:760px}
-  .dev.g .rm img{width:3411px;transition:transform 6s cubic-bezier(.3,0,.6,1)}
+  .dev.g .rm{height:760px;transition:opacity .9s}
+  .dev.g .rm img{height:760px;width:1363px;transition:transform 3.6s linear}
   .gbar{position:absolute;left:24px;right:24px;top:22px;display:flex;align-items:center;padding:14px 20px;border-radius:22px;background:rgba(10,15,25,.78);color:#fff;font-size:24px;font-weight:800}
   .gbar .play{flex:none;width:0;height:0;border:solid transparent;border-width:12px 0 12px 18px;border-left-color:#e8532a;margin-right:16px}
   .gbar .segs{flex:1;display:flex;margin-left:20px}
@@ -404,6 +404,9 @@ export async function GET(req: Request) {
 
   // The story, told again and again. Each scene: [seconds, build()].
   var W=D.walk;
+  // Vis mig rundt at Halvorsminde: each stop shows the very room it tells about (pictures from the tour's own scans).
+  var gkeep=[], GS=[['Her bor du','4-mandsværelse','Her bor fire elever sammen.','vaerelse'],['Din hverdag','Spisesalen','Her spiser hele skolen sammen.','spisesal'],['Din hverdag','Fællesrummet','Her samles alle på skolen.','faellesrum'],['Din hverdag','Foredragssalen','Her holdes foredragene.','foredrag'],['Sport og bevægelse','Hallen','Her dyrker man sport.','hallen'],['Sport og bevægelse','Fitness','Her træner man.','fitness']];
+  for(var g=0;g<GS.length;g++){GS[g][3]='/skaerm/guide/'+GS[g][3]+'.jpg';var gi=new Image();gi.src=GS[g][3];if(gi.decode)gi.decode().catch(function(){});gkeep.push(gi)}
   // Fetch and unpack every panorama at once, so stepping into the next place never waits for a picture.
   var pre=[];for(var q=0;q<W.length;q++){var pi2=new Image();pi2.src=W[q].src;if(pi2.decode)pi2.decode().catch(function(){});pre.push(pi2)}
   // The same for the wall of places: all its pictures ready before it glides in.
@@ -464,21 +467,24 @@ export async function GET(req: Request) {
       setTimeout(function(){tap(function(){hit.className='it hit'})},5500);
       setTimeout(function(){mp.style.transform='translate3d(100%,0,0)';fg.style.opacity='0';dim.style.opacity='0';rm.style.opacity='1'},6300);
       setTimeout(function(){ri.style.transform='translate3d(-2400px,0,0)';chip.style.opacity='1';chip.style.transform='none'},6500)}],
-    // 3b. Vis mig rundt: one story through the whole place - the tour flies from stop to stop and tells about each
-    [19,function(s){var M=D.menu;if(!M)return false;s.appendChild(words(el('div','head'),'Vis mig rundt','Guidet <em>hele vejen</em>',null));
+    // 3b. Vis mig rundt: one story through the whole place - from the air into each room, and it always shows what it tells about
+    [24,function(s){var M=D.menu;if(!M)return false;s.appendChild(words(el('div','head'),'Vis mig rundt','Guidet <em>hele vejen</em>',null));
       var dv=el('div','dev g');var gz=bg('gz','/skaerm/hook-tour.jpg');dv.appendChild(gz);
-      var rm=el('div','rm');var ri=document.createElement('img');ri.src='/skaerm/walk/halvorsminde-efterskole-og-halvor-fri-fagskole.jpg';ri.style.transform='translate3d(-1100px,0,0)';rm.appendChild(ri);dv.appendChild(rm);
-      var ST=[['Her bor du','4-mandsværelse',.442,.482,'Her bor fire elever sammen.'],['Din hverdag','Fællesrummet',null,null,'Her samles alle på skolen.'],['Din hverdag','Foredragssalen',.543,.453,'Her holdes foredragene.'],['Værkstederne','GastroFabrikken',.514,.547,'Her laver man mad.'],['Sport og bevægelse','Fitness',.346,.547,'Her træner man.']];
-      var bar=el('div','gbar');bar.appendChild(el('i','play'));var lab=el('span','','Vis mig rundt');bar.appendChild(lab);var segs=el('div','segs');var fills=[];for(var i=0;i<ST.length;i++){var sg=el('i');var f=el('b');sg.appendChild(f);fills.push(f);segs.appendChild(sg)}bar.appendChild(segs);dv.appendChild(bar);
-      var card=el('div','gcard out');dv.appendChild(card);s.appendChild(dv);
-      var tx=el('div','g-txt');var sm=el('div','small','Touren tager jeres kunder i hånden og viser alle jeres faciliteter og muligheder på én gang, med speak.');tx.appendChild(sm);s.appendChild(tx);
-      function fly(x,y,z){gz.style.transform='translate3d('+(540-x*1081*z)+'px,'+(380-y*760*z)+'px,0) scale('+z+')'}
-      var k=0;function stop(){if(k>=ST.length)return;var st=ST[k];card.className='gcard out';
-        if(st[2]==null){rm.style.opacity='1';setTimeout(function(){ri.style.transform='translate3d(-1600px,0,0)'},100)}else{rm.style.opacity='0';fly(st[2],st[3],2.3)}
-        lab.textContent='Stop '+(k+1)+' af '+ST.length;fills[k].style.width='100%';
-        setTimeout(function(){card.innerHTML='';card.appendChild(el('div','gk',st[0]));card.appendChild(el('b','',st[1]));var sy=el('div','say');var wv=el('div','wv');for(var i=0;i<12;i++){var b=el('i');b.style.animationDelay=(i*.08)+'s';wv.appendChild(b)}sy.appendChild(wv);sy.appendChild(document.createTextNode(st[4]));card.appendChild(sy);card.className='gcard'},1500);
-        k++;setTimeout(stop,3300)}
-      setTimeout(stop,1600)}],
+      var bar=el('div','gbar');bar.appendChild(el('i','play'));var lab=el('span','','Vis mig rundt');bar.appendChild(lab);var segs=el('div','segs');var fills=[];for(var i=0;i<GS.length;i++){var sg=el('i');var f=el('b');sg.appendChild(f);fills.push(f);segs.appendChild(sg)}bar.appendChild(segs);
+      var card=el('div','gcard out');dv.appendChild(bar);dv.appendChild(card);s.appendChild(dv);
+      var tx=el('div','g-txt');tx.appendChild(el('div','small','Touren tager jeres kunder i hånden og viser alle jeres faciliteter og muligheder på én gang, med speak.'));s.appendChild(tx);
+      var k=0,room=null;
+      function stop(){if(k>=GS.length)return;var st=GS[k];card.className='gcard out';
+        // The room the story is about, coming in over the last one and turning slowly.
+        var rm=el('div','rm');var im=document.createElement('img');im.src=st[3];rm.appendChild(im);dv.insertBefore(rm,bar);
+        setTimeout(function(){rm.style.opacity='1';im.style.transform='translate3d(-363px,0,0)'},40);
+        var old=room;room=rm;if(old)setTimeout(function(){old.parentNode&&old.parentNode.removeChild(old)},1200);
+        lab.textContent='Stop '+(k+1)+' af '+GS.length;fills[k].style.width='100%';
+        setTimeout(function(){card.innerHTML='';card.appendChild(el('div','gk',st[0]));card.appendChild(el('b','',st[1]));var sy=el('div','say');var wv=el('div','wv');for(var i=0;i<12;i++){var b=el('i');b.style.animationDelay=(i*.08)+'s';wv.appendChild(b)}sy.appendChild(wv);sy.appendChild(document.createTextNode(st[2]));card.appendChild(sy);card.className='gcard'},700);
+        k++;setTimeout(stop,3400)}
+      // First from the air down to where the story starts (the rooms are in the long building in the middle).
+      setTimeout(function(){gz.style.transform='translate3d('+(540-.442*1081*2.3)+'px,'+(380-.482*760*2.3)+'px,0) scale(2.3)'},700);
+      setTimeout(stop,2600)}],
     // 4. Places that already do it
     [13,function(s){var L=D.wall;if(L.length<3)return false;var w=el('div','wall');var cols=[[],[],[]];for(var i=0;i<L.length;i++)cols[i%3].push(L[i]);
       for(var c=0;c<3;c++){var items=cols[c];if(!items.length)continue;
