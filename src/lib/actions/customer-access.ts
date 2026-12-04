@@ -84,6 +84,38 @@ export async function renameCustomerLogin(dealId: string, accountId: string, nam
   return { ok: true };
 }
 
+/**
+ * A login's e-mail changed (a typo, or a new address at the customer) - for
+ * one with access to this deal. The person behind the old address is logged
+ * out everywhere and their unused login links stop working; the new address
+ * gets a link when "Send link igen" is pressed.
+ */
+export async function changeCustomerLoginEmail(dealId: string, accountId: string, emailRaw: string): Promise<Result> {
+  const user = await requireAdmin();
+  const link = await prisma.customerAccountDeal.findUnique({ where: { accountId_dealId: { accountId, dealId } }, include: { account: { select: { email: true } } } });
+  if (!link) return { ok: false, error: "Den e-mail har ikke adgang til kunden." };
+  const email = normalizeEmail(String(emailRaw ?? ""));
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Skriv en gyldig e-mail." };
+  const old = link.account.email;
+  if (email === old) return { ok: true };
+  const taken = await prisma.customerAccount.findUnique({ where: { email }, select: { id: true } });
+  if (taken) return { ok: false, error: `${email} har allerede et login. Fjern det ene først, eller giv ${email} adgang her.` };
+  try {
+    await prisma.$transaction([
+      prisma.customerAccount.update({ where: { id: accountId }, data: { email, sessionVersion: { increment: 1 } } }),
+      prisma.customerLoginToken.deleteMany({ where: { accountId, usedAt: null } }),
+    ]);
+  } catch (err) {
+    if ((err as { code?: string }).code === "P2002") return { ok: false, error: `${email} har allerede et login.` };
+    throw err;
+  }
+  await prisma.note.create({ data: { dealId, authorId: user.id, kind: "MANUAL", body: `E-mail på kundelogin ændret fra ${old} til ${email}. Gamle login-links og sessioner er stoppet.` } });
+  await logActivity({ type: "DEAL_UPDATED", message: `E-mail på kundelogin ændret fra ${old} til ${email}`, actorId: user.id, dealId });
+  revalidatePath(`/arpo/deals/${dealId}`);
+  revalidatePath("/arpo/kunder", "layout");
+  return { ok: true };
+}
+
 /** Takes the access to this deal away; a login with no deals left is deleted (and is logged out at once). */
 export async function revokeCustomerAccess(dealId: string, accountId: string): Promise<Result> {
   const user = await requireAdmin();
