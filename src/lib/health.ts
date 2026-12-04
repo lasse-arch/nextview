@@ -1,7 +1,8 @@
 import "server-only";
 import { elevenLabsKey } from "@/lib/elevenlabs";
 import { prisma } from "@/lib/db";
-import { backups } from "@/lib/backup";
+import { backups, lastRestoreTest, offsiteStatus } from "@/lib/backup";
+import { offsiteReady } from "@/lib/offsite-backup";
 import { isDineroConfigured, pingDinero } from "@/lib/dinero";
 import { isDocuSealConfigured } from "@/lib/docuseal";
 import { getSettingValue, isDineroTestMode } from "@/lib/integration-settings";
@@ -46,7 +47,7 @@ const ago = (d: Date) => {
 
 export async function healthChecks(): Promise<CheckGroup[]> {
   const site = (process.env.APP_BASE_URL || "https://nextview360.dk").replace(/\/+$/, "");
-  const [db, web, tours, explore, gmail, resend, dinero, docuseal, bs, backup, matterport, ai, gemini, sms] = await Promise.all([
+  const [db, web, tours, explore, gmail, resend, eleven, dinero, docuseal, bs, backup, offsite, restore, matterport, ai, gemini, sms] = await Promise.all([
     timed("Database", async () => {
       const t = Date.now();
       await prisma.$queryRawUnsafe("SELECT 1");
@@ -118,6 +119,22 @@ export async function healthChecks(): Promise<CheckGroup[]> {
       const own = Boolean(process.env.BACKUP_KEY);
       return { status: hours >= 30 ? "down" : own ? "ok" : "warn", detail: `Seneste ${ago(newest.uploadedAt)} (${Math.round(newest.size / 1024 / 1024)} MB)${own ? "" : " - krypteret med AUTH_SECRET: sæt en egen BACKUP_KEY i Vercel"}` };
     }),
+    // The copy outside Vercel (Cloudflare R2, own account) - so a break-in at Vercel can't take the backups with it.
+    timed("Backup uden for Vercel", async () => {
+      if (!offsiteReady()) return { status: "warn", detail: "Ikke sat op: R2_BACKUP_* i Vercel (Cloudflare R2 på en separat konto)" };
+      const last = await offsiteStatus();
+      if (!last) return { status: "warn", detail: "Sat op - venter på første backup" };
+      const hours = (Date.now() - new Date(last.at).getTime()) / 3600_000;
+      if (!last.ok) return { status: "down", detail: `Seneste kopi fejlede: ${last.detail}` };
+      return hours >= 30 ? { status: "down", detail: `Seneste kopi ${ago(new Date(last.at))}` } : { status: "ok", detail: `Seneste kopi ${ago(new Date(last.at))}, læst tilbage og tjekket` };
+    }),
+    // A full restore into an empty database, by hand, every quarter (docs/sikkerhed.md).
+    timed("Gendannelsestest", async () => {
+      const at = await lastRestoreTest();
+      if (!at) return { status: "warn", detail: "Aldrig testet - læg en backup tilbage i en tom database (docs/sikkerhed.md)" };
+      const days = (Date.now() - at.getTime()) / 86400_000;
+      return { status: days > 100 ? "warn" : "ok", detail: `Sidst testet ${ago(at)}${days > 100 ? " - tid til kvartalets test" : ""}` };
+    }),
     timed("Matterport", async () => ((await getSettingValue("MATTERPORT_SDK_KEY")) ? { status: "ok", detail: "SDK-nøgle sat" } : { status: "warn", detail: "Ingen SDK-nøgle - tourene bruger Matterports almindelige visning" })),
     timed("nextviewAI", async () => (process.env.ANTHROPIC_API_KEY ? { status: "ok", detail: "Nøgle sat i Vercel" } : { status: "off", detail: "Ingen ANTHROPIC_API_KEY i Vercel" })),
     timed("AI-billeder (Gemini)", async () => {
@@ -134,8 +151,8 @@ export async function healthChecks(): Promise<CheckGroup[]> {
     ),
   ]);
   return [
-    { title: "Drift", checks: [db, web, tours, explore, backup] },
-    { title: "Integrationer", checks: [gmail, resend, dinero, docuseal, bs, matterport, ai, gemini, sms] },
+    { title: "Drift", checks: [db, web, tours, explore, backup, offsite, restore] },
+    { title: "Integrationer", checks: [gmail, resend, eleven, dinero, docuseal, bs, matterport, ai, gemini, sms] },
   ];
 }
 
@@ -186,6 +203,12 @@ export async function liteModeShare(): Promise<{ lite: number; noGpu: number; sl
 }
 
 export type TourVisits = { slug: string; name: string; now: number; day: number; week: number; month: number };
+
+/** What the browsers reported against Arpo's Content-Security-Policy (lib/csp.ts) the last 30 days, most first. */
+export async function cspReports() {
+  const since = new Date(Date.now() - 30 * 86400_000);
+  return prisma.cspReport.findMany({ where: { lastAt: { gte: since } }, orderBy: { count: "desc" }, take: 30 });
+}
 
 /** Visitors on the tours that are out there: right now (last 5 min.), the last day, 7 and 30 days - one visit = one browser tab. */
 export async function tourVisits(): Promise<{ total: Omit<TourVisits, "slug" | "name">; tours: TourVisits[] }> {

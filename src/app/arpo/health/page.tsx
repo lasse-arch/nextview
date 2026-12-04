@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { healthChecks, liteModeShare, tourSpeed, tourVisits, type Status } from "@/lib/health";
+import { cspReports, healthChecks, liteModeShare, tourSpeed, tourVisits, type Status } from "@/lib/health";
 import { AutoRefresh } from "./auto-refresh";
-import { BackupNow } from "./backup-now";
+import { ENFORCE } from "@/lib/csp";
+import { BackupNow, RestoreTested } from "./backup-now";
 
 /*
  * Health: is everything working, and how many are looking at the tours -
@@ -20,7 +21,7 @@ export default async function HealthPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/api/auth/session-ended?next=/arpo");
   if (user.role !== "ADMIN") redirect("/arpo");
-  const [groups, visits, speed, lite] = await Promise.all([healthChecks(), tourVisits(), tourSpeed().catch(() => null), liteModeShare().catch(() => null)]);
+  const [groups, visits, speed, lite, csp] = await Promise.all([healthChecks(), tourVisits(), tourSpeed().catch(() => null), liteModeShare().catch(() => null), cspReports().catch(() => [])]);
   const checks = groups.flatMap((g) => g.checks);
   const down = checks.filter((c) => c.status === "down");
   const warn = checks.filter((c) => c.status === "warn");
@@ -159,6 +160,7 @@ export default async function HealthPage() {
                   <p className="truncate text-xs text-slate-500">{c.detail}</p>
                 </div>
                 {c.name === "Natlig backup" && <BackupNow />}
+                {c.name === "Gendannelsestest" && <RestoreTested />}
                 <span className="shrink-0 text-xs text-slate-400">
                   {WORD[c.status]}
                   {c.ms != null && c.status !== "off" ? ` · ${c.ms} ms` : ""}
@@ -168,6 +170,29 @@ export default async function HealthPage() {
           </ul>
         </section>
       ))}
+
+      <section>
+        <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[.08em] text-slate-400">Indholdspolitik (CSP){ENFORCE ? "" : " - testtilstand"}</h2>
+        {csp.length ? (
+          <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            {csp.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 px-4 py-2.5 text-[13px]">
+                <span className="w-32 shrink-0 text-xs text-slate-500">{r.directive}</span>
+                <span className="min-w-0 flex-1 truncate font-medium text-slate-900">{r.blocked}</span>
+                <span className="hidden min-w-0 max-w-[40%] truncate text-xs text-slate-400 sm:block">{r.page}</span>
+                <span className="w-12 shrink-0 text-right tabular-nums text-slate-900">{num(r.count)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13px] text-slate-600">Ingen blokeringer de sidste 30 dage.</p>
+        )}
+        <p className="mt-2 text-xs text-slate-400">
+          {ENFORCE
+            ? "Det browserne har blokeret på Arpo, /kunde og login. Noget her fra normal brug betyder, at en adresse mangler i src/lib/csp.ts."
+            : "Det browserne ville have blokeret på Arpo, /kunde og login - intet blokeres endnu. Når listen kun viser ting, vi ikke selv bruger, slås politikken til for alvor."}
+        </p>
+      </section>
     </div>
   );
 }

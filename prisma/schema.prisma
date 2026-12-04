@@ -2587,3 +2587,22 @@ model ContractAddOn {
   /// The monthly price once its binding is over (each renewal) - null = the same as saleAmount.
   renewalAmount            Int?
 }
+
+/// What the browsers report when Arpo's Content-Security-Policy (src/lib/csp.ts) blocks - or, while it's
+/// in test mode (Report-Only), would block - something. One row per kind of block, counted; no URLs with
+/// paths or queries, no IPs, nothing about who saw it. Shown on Health.
+model CspReport {
+  id        String   @id @default(cuid())
+  /// The rule that was broken, e.g. script-src-elem.
+  directive String
+  /// What was blocked: an origin (https://example.com) or a keyword (inline, eval, data, blob).
+  blocked   String
+  /// The page it happened on, with ids replaced by ":id".
+  page      String
+  count     Int      @default(1)
+  firstAt   DateTime @default(now())
+  lastAt    DateTime @default(now())
+
+  @@unique([directive, blocked, page])
+  @@index([lastAt])
+}

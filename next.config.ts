@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
         source: "/(.*)",
         headers: [
           { key: "X-Frame-Options", value: "DENY" },
+          // Enforced everywhere: no plugins, no <base> pointing elsewhere (src/lib/csp.ts BASE_CSP). Arpo, /kunde and
+          // /login get the full policy on top, from src/proxy.ts.
+          { key: "Content-Security-Policy", value: "object-src 'none'; base-uri 'self'" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Strict-Transport-Security", value: "max-age=31536000" },
@@ -52,7 +55,7 @@ const nextConfig: NextConfig = {
         source: "/matterport/:path*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors *" },
+          { key: "Content-Security-Policy", value: "frame-ancestors *; object-src 'none'; base-uri 'self'" },
         ],
       },
       {
@@ -70,7 +73,7 @@ const nextConfig: NextConfig = {
       {
         // Published tours are made to be embedded on customers' websites.
         source: "/t/:slug",
-        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }],
+        headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *; object-src 'none'; base-uri 'self'" }],
       },
       // The website's pages (public/site, public/web) may be found on Google - login, Arpo (/arpo) and the customers' pages (/kunde) on the same address never.
       ...(SITE_HOST
@@ -83,7 +86,7 @@ const nextConfig: NextConfig = {
           )
         : []),
       // The same tours on the short tour address (lib/public-urls.ts).
-      ...(TOUR_HOST ? [{ source: "/:slug", has: [{ type: "host" as const, value: TOUR_HOST }], headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *" }] }] : []),
+      ...(TOUR_HOST ? [{ source: "/:slug", has: [{ type: "host" as const, value: TOUR_HOST }], headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *; object-src 'none'; base-uri 'self'" }] }] : []),
       {
         // The review link opens in a window on the customer's own page (/kunde → Rettelser), same address.
         source: "/p/:token",

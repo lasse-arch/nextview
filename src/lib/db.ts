@@ -2,13 +2,15 @@ import "server-only";
 import { PrismaClient } from "@prisma/client";
 
 /**
- * Our hosted Postgres (Prisma Postgres, free plan) has a low hard cap on
- * concurrent connections, and Prisma's default per-client pool size
- * (`num_cpus * 2 + 1`) blows straight past it under any real concurrency -
- * that's what caused the "too many connections for role" crashes on
- * /deals. `DATABASE_URL` is managed by the Vercel integration and can't be
+ * The database is Neon (EU, Frankfurt, paid plan). Each serverless instance
+ * keeps to one connection: with Prisma's default per-client pool size
+ * (`num_cpus * 2 + 1`) many warm instances together blew past the database's
+ * connection cap - that's what caused the "too many connections for role"
+ * crashes on /deals. `DATABASE_URL` is managed by the Vercel integration and can't be
  * edited directly in the dashboard, so the limit is appended here instead,
- * in code, rather than in the env var itself.
+ * in code, rather than in the env var itself. (The cap came from our earlier
+ * Postgres host; with Neon's pooled connection string it could go up, but one
+ * per instance has been stable, so it stays until there's a reason.)
  */
 function withConnectionLimit(url: string, limit = 1): string {
   if (/[?&]connection_limit=/.test(url)) return url;
