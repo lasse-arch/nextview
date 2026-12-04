@@ -518,6 +518,7 @@ export default async function DealDetailPage({
                 soldProduct={deal.soldProduct}
                 bindingMonths={deal.bindingMonths}
                 saleAmount={deal.saleAmount}
+                renewalAmount={deal.renewalAmount}
                 soldAt={deal.soldAt}
                 establishmentFee={deal.establishmentFee}
                 liveAt={deal.liveAt}
@@ -547,7 +548,7 @@ export default async function DealDetailPage({
                     {[
                       ["Solgt til (produkt/ydelse)", a.soldProduct || "–", false],
                       ["Binding (måneder)", String(a.bindingMonths), false],
-                      ["Månedspris (DKK)", formatDKK(a.saleAmount), true],
+                      ["Månedspris (DKK)", a.renewalAmount != null ? `${formatDKK(a.saleAmount)}, ved forlængelse ${formatDKK(a.renewalAmount)}` : formatDKK(a.saleAmount), true],
                       ["Underskrevet", formatDate(a.signedAt), false],
                       ["Etableringspris (DKK)", `${formatDKK(a.establishmentFee)}${a.establishmentFee > 0 && a.establishmentOnApproval ? " (faktureres ved levering)" : ""}`, true],
                       ["Live dato (afleveret)", formatDate(a.liveAt), false],

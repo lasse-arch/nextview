@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { addOnBillingAt, addOnPending, addOnSoldValue, addOnStop, signedAddOnsForRevenue } from "@/lib/add-on-revenue";
 import { getSettingValue } from "@/lib/integration-settings";
+import { monthlyPriceOn } from "@/lib/contract-term";
 import {
   ASSUMPTION_KEYS,
   FLAT_SEASON,
@@ -103,6 +104,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
         contractSentAt: true,
         contractSignedAt: true,
         saleAmount: true,
+        renewalAmount: true,
         establishmentFee: true,
         billingStartDate: true,
         contractEndDate: true,
@@ -285,7 +287,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
       establishment: sold.reduce((s, d) => s + (d.establishmentFee ?? 0), 0) + addOnsSold.reduce((s, a) => s + a.establishmentFee, 0),
       soldValue: sold.reduce((s, d) => s + (d.establishmentFee ?? 0) + (d.saleAmount ?? 0) * Math.max(1, d.bindingMonths ?? 1), 0) + addOnsSold.reduce((s, a) => s + addOnSoldValue(a), 0),
       customers: billing.length,
-      mrr: billing.reduce((s, d) => s + (d.saleAmount ?? 0), 0) + addOnsBilling.reduce((s, a) => s + a.saleAmount, 0),
+      mrr: billing.reduce((s, d) => s + monthlyPriceOn(d, new Date(Math.min(mEnd.getTime() - 1, now.getTime()))), 0) + addOnsBilling.reduce((s, a) => s + a.saleAmount, 0),
       invoiced: invoices
         .filter((v) => v.scheduledDate >= mStart && v.scheduledDate < mEnd)
         .reduce((s, v) => s + (v.creditedFull ? 0 : v.amount - (v.creditedAmount ?? 0)), 0),
@@ -306,7 +308,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
     monthsOfData,
     today: {
       customers: liveNow.length,
-      mrr: liveNow.reduce((s, d) => s + (d.saleAmount ?? 0), 0) + addOns.filter((a) => addOnBillingAt(a, now)).reduce((s, a) => s + a.saleAmount, 0),
+      mrr: liveNow.reduce((s, d) => s + monthlyPriceOn(d, now), 0) + addOns.filter((a) => addOnBillingAt(a, now)).reduce((s, a) => s + a.saleAmount, 0),
       pipeline: start.length - liveNow.length - addOns.filter((a) => addOnBillingAt(a, now) || addOnPending(a, now)).length,
       open: open.length,
     },

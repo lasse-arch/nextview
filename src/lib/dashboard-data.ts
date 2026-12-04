@@ -3,6 +3,7 @@ import { addOnContractedValue, addOnSoldValue, addOnStop, signedAddOnsForRevenue
 import { startOfMonth, subMonths, isWithinInterval, endOfMonth, format } from "date-fns";
 import { da } from "date-fns/locale";
 import { totalContractValue, contractedContractValue } from "@/lib/labels";
+import { monthlyPriceOn } from "@/lib/contract-term";
 
 const PIPELINE_STAGES = [
   "LEAD",
@@ -101,7 +102,7 @@ export async function getDashboardData(ownerId?: string, period?: { from: Date; 
       name: d.displayName || d.companyName,
       stage: d.stage,
       churned: Boolean(d.churnedAt),
-      mrr: d.saleAmount ?? 0,
+      mrr: d.churnedAt ? d.saleAmount ?? 0 : monthlyPriceOn(d, now),
       bindingMonths: d.bindingMonths ?? 0,
       contractValue: contractedContractValue(d, now),
       establishmentFee: d.establishmentFee ?? 0,

@@ -217,6 +217,28 @@ export function ContractBuilderForm({
             </p>
           </div>
         )}
+        {/* The monthly price once the binding is over - the same as now unless changed (e.g. 1.200 kr., then 900 kr.). */}
+        {products.autoRenew !== false && monthlyTotal > 0 && (
+          <div>
+            <NumberField
+              label="Månedlig pris ved forlængelse (DKK)"
+              value={products.renewalPrice ?? monthlyTotal}
+              onChange={(renewalPrice) => setProducts((p) => ({ ...p, renewalPrice }))}
+            />
+            <p className="mt-1 text-xs text-slate-500">
+              {(products.renewalPrice ?? monthlyTotal) === monthlyTotal ? (
+                "Samme månedlige pris som i bindingsperioden."
+              ) : (
+                <>
+                  {`${formatDKK(monthlyTotal)} om måneden i bindingen, derefter ${formatDKK(products.renewalPrice ?? 0)} om måneden. `}
+                  <button type="button" className="font-medium text-blue-600 hover:underline" onClick={() => setProducts((p) => ({ ...p, renewalPrice: undefined }))}>
+                    Brug samme pris
+                  </button>
+                </>
+              )}
+            </p>
+          </div>
+        )}
         <div className="col-span-2">
           <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Yderligere betingelser (fritekst, valgfri)</label>
           <textarea
@@ -350,6 +372,12 @@ export function ContractBuilderForm({
             <dt className="text-slate-600">Samlet månedlig pris</dt>
             <dd className="money font-medium text-slate-900">{formatDKK(monthlyTotal)}</dd>
           </div>
+          {products.autoRenew !== false && monthlyTotal > 0 && products.renewalPrice != null && products.renewalPrice !== monthlyTotal && (
+            <div className="flex justify-between">
+              <dt className="text-slate-600">Månedlig pris ved forlængelse</dt>
+              <dd className="money font-medium text-slate-900">{formatDKK(products.renewalPrice)}</dd>
+            </div>
+          )}
         </dl>
       </div>
 

@@ -89,6 +89,9 @@ export type ContractProducts = {
   /** Section 3: each automatic renewal's length in months, when it isn't as long as the binding period (e.g. 36 months'
    * binding, then 12 months at a time). Missing or the same as the binding = as before. (Deal.renewalMonths) */
   renewalMonths?: number;
+  /** Section 3: the total monthly price (excl. VAT) once the binding period is over, when it isn't the same as during
+   * the binding (e.g. 1.200 kr. a month for 36 months, then 900 kr.). Missing or the same = as before. (Deal.renewalAmount) */
+  renewalPrice?: number;
   /** One more person who gets the contract to read (a PDF from the seller's Gmail) - only the contact person signs. */
   reviewer?: { name: string; email: string } | null;
 };
@@ -304,6 +307,28 @@ export function recurringLineItems(
 /** The wording of a renewal of its own length (section 3) - approved by Lasse 2026-12-01. */
 export const RENEWAL_TEXT_APPROVED = true;
 
+/** The wording of a renewal price of its own (section 3) - waits for Lasse's "godkendt"; until then such a contract can't be sent. */
+export const RENEWAL_PRICE_TEXT_APPROVED = false;
+
+/** The monthly price after the binding period, when the contract has one that differs from the binding's - else null
+ * (the same price runs on). Only for a contract that renews itself and has a monthly price at all. */
+export function renewalPriceOf(products: ContractProducts): number | null {
+  if (products.autoRenew === false || products.renewalPrice == null) return null;
+  const monthly = computeMonthlyTotal(products);
+  if (monthly <= 0 || products.renewalPrice === monthly) return null;
+  return products.renewalPrice;
+}
+
+/** What's wrong with the renewal price, if anything. */
+export function renewalPriceProblem(products: ContractProducts): string | null {
+  const v = products.renewalPrice;
+  if (v == null || products.autoRenew === false) return null;
+  if (!Number.isInteger(v) || v < 0 || v > 10_000_000) return "Angiv en gyldig månedlig pris ved forlængelse.";
+  if (renewalPriceOf(products) != null && !RENEWAL_PRICE_TEXT_APPROVED)
+    return "Teksten om en anden pris ved forlængelse venter på godkendelse - send med samme pris indtil da.";
+  return null;
+}
+
 /** Each renewal's own length, when the contract has one that differs from the binding - else null (renews for the binding's length). */
 export function renewalOf(products: Pick<ContractProducts, "autoRenew" | "renewalMonths" | "bindingMonths">): number | null {
   if (products.autoRenew === false || !products.renewalMonths || products.renewalMonths === products.bindingMonths) return null;
@@ -332,6 +357,8 @@ export type ContractHtmlData = {
   noticeMonths: number;
   /** Each renewal's length when it differs from the binding period - null: as long as the binding (the usual text). */
   renewalMonths: number | null;
+  /** The monthly price after the binding period, formatted, when it differs - null: the same price runs on. */
+  renewalPrice: string | null;
   /** How many of the 4 products are selected - drives singular/plural wording ("the service" vs "the services"). */
   selectedCount: number;
   /** There's a filming in it (the tour or a drone shoot) - then the late-cancellation fee is in section 4. */
@@ -406,6 +433,7 @@ export function buildContractHtmlData(deal: DealForContract, products: ContractP
     bindingMonths: products.bindingMonths,
     noticeMonths: products.noticeMonths,
     renewalMonths: renewalOf(products),
+    renewalPrice: renewalPriceOf(products) != null ? formatDKK(renewalPriceOf(products)) : null,
     selectedCount,
     includesFilming: Boolean(products.nextviewTour.selected || products.droneOptagelse.selected),
   };

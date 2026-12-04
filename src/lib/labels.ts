@@ -266,11 +266,14 @@ export function contractedMonths(
   return bindingMonths + (Math.floor((elapsed - bindingMonths) / renewal) + 1) * renewal;
 }
 
-/** Total contracted value: contractedMonths (see above) times the monthly price. */
+/** Total contracted value: contractedMonths (see above) at the monthly price - the binding's price for the binding
+ * period, and the renewal price (renewalAmount) for the months after it, when the contract has one of its own. */
 export function contractedContractValue(
   deal: {
     saleAmount: number | null;
+    renewalAmount?: number | null;
     bindingMonths: number | null;
+    renewalMonths?: number | null;
     billingStartDate: Date | null;
     liveAt: Date | null;
     churnedAt: Date | null;
@@ -278,7 +281,10 @@ export function contractedContractValue(
   },
   now: Date
 ): number {
-  return (deal.saleAmount ?? 0) * contractedMonths(deal, now);
+  const months = contractedMonths(deal, now);
+  if (deal.renewalAmount == null) return (deal.saleAmount ?? 0) * months;
+  const binding = Math.min(months, deal.bindingMonths ?? months);
+  return (deal.saleAmount ?? 0) * binding + deal.renewalAmount * (months - binding);
 }
 
 export function formatDKK(amount: number | null | undefined): string {
