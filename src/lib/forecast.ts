@@ -95,6 +95,8 @@ export type StartCustomer = {
   endsAt: string | null;
   /** When its binding runs out - it can't stop before (null = it can). */
   boundUntil?: string | null;
+  /** Its monthly price once the binding has run out, when the contract has one of its own (null = `monthly` runs on). */
+  after?: number | null;
 };
 /** An open deal (a meeting held, follow-up, contract out) - weighted by how likely it is to be signed. */
 export type OpenDeal = { monthly: number; establishment: number; chance: number };
@@ -213,6 +215,8 @@ export function forecastYear(input: ForecastInput): MonthResult[] {
     to: c.endsAt ? monthIndex(new Date(c.endsAt)) : Infinity,
     known: Boolean(c.endsAt),
     free: c.boundUntil ? monthIndex(new Date(c.boundUntil)) : startIdx,
+    after: c.after ?? null,
+    afterFrom: c.boundUntil && c.after != null ? monthIndex(new Date(c.boundUntil)) : Infinity,
   }));
   const wear = (months: number) => Math.pow(1 - monthlyChurn, Math.max(0, months));
 
@@ -226,7 +230,7 @@ export function forecastYear(input: ForecastInput): MonthResult[] {
       if (c.from > idx || c.to < idx) continue;
       const w = c.known ? 1 : wear(idx - Math.max(startIdx, c.free));
       customers += w;
-      mrr += w * c.monthly;
+      mrr += w * (idx >= c.afterFrom && c.after != null ? c.after : c.monthly);
       if (c.from === idx) startingNow += w * c.monthly;
     }
     // New customers, cohort by cohort: bound for `binding` months, then the churn rate.

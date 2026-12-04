@@ -115,6 +115,19 @@ export function LockedContractFields({
         />
       </div>
       <div>
+        <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Månedspris ved forlængelse (DKK)</label>
+        <input
+          name="renewalAmount"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="Samme som månedsprisen"
+          defaultValue={renewalAmount ?? ""}
+          className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
+        />
+        <p className="mt-1 text-xs text-slate-500">Faktureres, når bindingen er slut. Tom = samme pris.</p>
+      </div>
+      <div>
         <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Solgt dato</label>
         <input
           name="soldAt"

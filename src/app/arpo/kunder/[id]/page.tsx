@@ -278,6 +278,7 @@ export default async function CustomerOverviewPage({ params }: { params: Promise
               rows={[
                 ["Produkt", deal.soldProduct],
                 ["Månedspris", billing && deal.saleAmount != null ? <span className="money">{formatDKK(deal.saleAmount)}</span> : null],
+                ["Ved forlængelse", billing && deal.renewalAmount != null ? <span className="money">{formatDKK(deal.renewalAmount)} pr. md.</span> : null],
                 ["Etablering", billing && deal.establishmentFee != null ? <span className="money">{formatDKK(deal.establishmentFee)}</span> : null],
                 ["Binding", deal.bindingMonths ? `${deal.bindingMonths} måneder` : null],
                 ["Underskrevet", deal.contractSignedAt ? d(deal.contractSignedAt) : null],

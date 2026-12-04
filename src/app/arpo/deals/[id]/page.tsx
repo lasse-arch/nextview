@@ -748,6 +748,7 @@ export default async function DealDetailPage({
                   soldProduct: a.soldProduct,
                   status: a.contractStatus,
                   saleAmount: a.saleAmount,
+                  renewalAmount: a.renewalAmount,
                   establishmentFee: a.establishmentFee,
                   bindingMonths: a.bindingMonths,
                   autoRenew: a.autoRenew,

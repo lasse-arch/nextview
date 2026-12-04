@@ -114,9 +114,15 @@ export function computePeriodAmounts(
   const contractEnd = addMonths(billingStartDate, bindingMonths);
   // A period never straddles the binding's end (computeBillingPeriods splits there), so a period is either inside the
   // binding (its price) or after it (the renewal price, when the contract has one of its own).
-  const amounts = periods.map((p) =>
-    accruedAmount(p.startDate, p.endDate, renewalMonthlyRate != null && p.startDate >= contractEnd ? renewalMonthlyRate : monthlyRate)
-  );
+  // The binding covers [billingStartDate, contractEnd): its last period ends on contractEnd itself (computeBillingPeriods
+  // splits there, inclusive), and that day is part of the reconciled binding total below - so the first period after
+  // it, which starts the day after, is accrued from contractEnd, or that one day would never be billed.
+  const firstAfter = periods.findIndex((p) => p.startDate >= contractEnd);
+  const amounts = periods.map((p, i) => {
+    const after = p.startDate >= contractEnd;
+    const from = i === firstAfter && p.startDate > contractEnd ? contractEnd : p.startDate;
+    return accruedAmount(from, p.endDate, after && renewalMonthlyRate != null ? renewalMonthlyRate : monthlyRate);
+  });
 
   const originalIndexes = periods.flatMap((p, i) => (p.startDate < contractEnd ? [i] : []));
   if (originalIndexes.length > 0) {

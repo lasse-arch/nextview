@@ -11,6 +11,8 @@ type AddOn = {
   soldProduct: string;
   status: "NONE" | "SENT" | "VIEWED" | "SIGNED" | "DECLINED" | "VOIDED";
   saleAmount: number;
+  /** The monthly price after its binding, when it has one of its own. */
+  renewalAmount: number | null;
   establishmentFee: number;
   bindingMonths: number;
   autoRenew: boolean;
@@ -105,7 +107,7 @@ function AddOnCard({ dealId, addOn: a, canEdit, isAdmin }: { dealId: string; add
         <div>
           <p className="font-medium text-slate-900">{a.soldProduct}</p>
           <p className="text-xs text-slate-500">
-            {formatDKK(a.saleAmount)} pr. md., {a.bindingMonths} mdr. binding{a.establishmentFee > 0 ? `, etablering ${formatDKK(a.establishmentFee)}` : ""}
+            {formatDKK(a.saleAmount)} pr. md., {a.bindingMonths} mdr. binding{a.renewalAmount != null ? `, derefter ${formatDKK(a.renewalAmount)} pr. md.` : ""}{a.establishmentFee > 0 ? `, etablering ${formatDKK(a.establishmentFee)}` : ""}
           </p>
         </div>
         <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>{s.text}</span>

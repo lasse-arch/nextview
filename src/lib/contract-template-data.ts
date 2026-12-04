@@ -323,7 +323,7 @@ export function renewalPriceOf(products: ContractProducts): number | null {
 export function renewalPriceProblem(products: ContractProducts): string | null {
   const v = products.renewalPrice;
   if (v == null || products.autoRenew === false) return null;
-  if (!Number.isInteger(v) || v < 0 || v > 10_000_000) return "Angiv en gyldig månedlig pris ved forlængelse.";
+  if (!Number.isInteger(v) || v < 1 || v > 10_000_000) return "Angiv en gyldig månedlig pris ved forlængelse (mindst 1 kr.).";
   if (renewalPriceOf(products) != null && !RENEWAL_PRICE_TEXT_APPROVED)
     return "Teksten om en anden pris ved forlængelse venter på godkendelse - send med samme pris indtil da.";
   return null;

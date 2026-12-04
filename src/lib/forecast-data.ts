@@ -240,7 +240,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
         liveFrom = expected < now ? new Date(now.getTime() + 14 * DAY) : expected;
       }
       const boundUntil = d.bindingMonths ? new Date(liveFrom.getFullYear(), liveFrom.getMonth() + d.bindingMonths, liveFrom.getDate()) : null;
-      return { monthly: d.saleAmount!, liveFrom: liveFrom.toISOString(), endsAt: d.contractEndDate ? d.contractEndDate.toISOString() : null, boundUntil: boundUntil ? boundUntil.toISOString() : null };
+      return { monthly: d.saleAmount!, after: d.renewalAmount, liveFrom: liveFrom.toISOString(), endsAt: d.contractEndDate ? d.contractEndDate.toISOString() : null, boundUntil: boundUntil ? boundUntil.toISOString() : null };
     });
 
   // Tillægskontrakter: billed from their own live date, for their own binding, until they stop.
@@ -252,7 +252,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
       liveFrom = a.liveAt ?? (expected < now ? new Date(now.getTime() + 14 * DAY) : expected);
     }
     const stop = addOnStop(a);
-    start.push({ monthly: a.saleAmount, liveFrom: liveFrom.toISOString(), endsAt: stop ? stop.toISOString() : null, boundUntil: new Date(liveFrom.getFullYear(), liveFrom.getMonth() + a.bindingMonths, liveFrom.getDate()).toISOString() });
+    start.push({ monthly: a.saleAmount, after: a.renewalAmount, liveFrom: liveFrom.toISOString(), endsAt: stop ? stop.toISOString() : null, boundUntil: new Date(liveFrom.getFullYear(), liveFrom.getMonth() + a.bindingMonths, liveFrom.getDate()).toISOString() });
   }
 
   // Open deals still in play: a meeting held, a follow-up, a contract out - recent ones only.

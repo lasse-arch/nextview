@@ -10,7 +10,8 @@ import { recalcCommission } from "@/lib/commission-service";
 import { sendContractSignedNotification } from "@/lib/notification-service";
 import { createDeliveryTasksForSignedContract } from "@/lib/task-automation";
 import { contactNameProblem } from "@/lib/contact-name";
-import { renewalOf, renewalPriceProblem, RENEWAL_TEXT_APPROVED,
+import { syncFixedTermEnd } from "@/lib/fixed-term";
+import { renewalOf, renewalPriceOf, renewalPriceProblem, RENEWAL_TEXT_APPROVED,
   buildContractHtmlData,
   computeMonthlyTotal,
   computeSetupTotal,
@@ -183,6 +184,7 @@ export async function linkStandaloneContractToDeal(
     };
     const newStage = stageForStatus[contract.contractStatus] ?? deal.stage;
 
+    const linkedProducts = contract.contractProducts ? (contract.contractProducts as unknown as ContractProducts) : null;
     await prisma.deal.update({
       where: { id: dealId },
       data: {
@@ -203,6 +205,10 @@ export async function linkStandaloneContractToDeal(
         establishmentFee: contract.establishmentFee,
         noticePeriodMonths: contract.noticePeriodMonths,
         additionalTerms: contract.additionalTerms,
+        // Section 3 as the contract says it (renews or not, each renewal's length and price) - only in its products.
+        ...(linkedProducts
+          ? { autoRenew: linkedProducts.autoRenew !== false, renewalMonths: renewalOf(linkedProducts), renewalAmount: renewalPriceOf(linkedProducts) }
+          : {}),
         contractProducts: contract.contractProducts ?? undefined,
         ...((contract.contractProducts as unknown as ContractProducts | null)?.establishmentOnApproval
           ? { establishmentAwaitingApproval: true }
@@ -211,6 +217,9 @@ export async function linkStandaloneContractToDeal(
         ...leadInboxExitData(newStage),
       },
     });
+
+    // A contract that ends with its binding: its end date and the seller's reminder (as when sent from the deal).
+    await syncFixedTermEnd(dealId).catch(() => {});
 
     if (contract.contractStatus === "SIGNED" && contract.contractProducts) {
       const products = contract.contractProducts as unknown as ContractProducts;
