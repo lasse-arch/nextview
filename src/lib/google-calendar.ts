@@ -80,6 +80,19 @@ export type CalendarEventInput = {
   online?: boolean;
 };
 
+/**
+ * Cancels an invitation in the organizer's calendar - Google sends every guest
+ * its usual cancellation. An event that's already gone counts as cancelled.
+ */
+export async function cancelCalendarEvent(account: EmailAccount, eventId: string): Promise<void> {
+  const accessToken = await getValidAccessToken(account);
+  const res = await fetch(`${CALENDAR_API_BASE}/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=all`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok && res.status !== 404 && res.status !== 410) throw new Error(`Google Kalender svarede ${res.status}`);
+}
+
 export async function upsertCalendarEvent(account: EmailAccount, input: CalendarEventInput): Promise<string> {
   const accessToken = await getValidAccessToken(account);
   const uniqueEmails = [...new Set(input.attendeeEmails.filter((email): email is string => Boolean(email)).map((e) => e.trim()))];

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { bookFilming } from "@/lib/actions/filming";
+import { bookFilming, cancelFilming } from "@/lib/actions/filming";
 import { crewDay } from "@/lib/actions/availability";
 import { useToast } from "@/components/toast";
 
@@ -36,6 +36,7 @@ export function BookFilmingButton({
   const [open, setOpen] = useState(false);
   // The filming's day is over: a new booking sends a new invitation and leaves the old one as it was.
   const [past] = useState(() => Boolean(currentFilmingAtIso && currentFilmingAtIso.slice(0, 10) < today()));
+  const booked = Boolean(currentFilmingAtIso && !past);
   const [startLocal, setStartLocal] = useState(currentFilmingAtIso && !past ? currentFilmingAtIso.slice(0, 16) : "");
   const [hours, setHours] = useState(currentHours ?? 2);
   const [crew, setCrew] = useState<string[]>(currentCrewIds.length ? currentCrewIds : defaultCrewIds);
@@ -71,7 +72,7 @@ export function BookFilmingButton({
         extraEmails: extra,
       });
       if (result.ok) {
-        showToast(`Optagelse booket - invitation sendt til ${result.sentTo.join(", ")}.`);
+        showToast(booked ? `Filming rettet - opdatering sendt til ${result.sentTo.join(", ")}.` : `Optagelse booket - invitation sendt til ${result.sentTo.join(", ")}.`);
         setOpen(false);
         router.refresh();
       } else {
@@ -80,8 +81,23 @@ export function BookFilmingButton({
     });
   }
 
+  function cancel() {
+    if (!confirm("Afmeld filmingen? Invitationen aflyses, så kunden og dem der skulle filme får besked fra Google Kalender.")) return;
+    startTransition(async () => {
+      const r = await cancelFilming(dealId);
+      if (r.ok) {
+        showToast(r.calendar ? "Filmingen er afmeldt, og invitationen er aflyst." : "Filmingen er afmeldt i Arpo - aflys invitationen i Google Kalender.");
+        setOpen(false);
+        router.refresh();
+      } else {
+        showToast(r.error);
+      }
+    });
+  }
+
   const label = "block text-[11px] font-semibold uppercase tracking-wide text-slate-500";
-  const input = "mt-1.5 w-full rounded-md border border-slate-300 px-3 py-2.5 text-base";
+  // min-w-0 + appearance-none: iOS gives a date field its own width, which otherwise runs out of the box.
+  const input = "mt-1.5 block w-full min-w-0 max-w-full appearance-none rounded-md border border-slate-300 px-3 py-2.5 text-base";
 
   return (
     <div className="relative inline-block shrink-0">
@@ -93,7 +109,25 @@ export function BookFilmingButton({
         🎬 {currentFilmingAtIso && !past ? "Ret filming" : past ? "Book ny filming" : "Book filming"}
       </button>
       {open && (
-        <div className="fixed inset-x-4 top-20 z-30 max-h-[80vh] overflow-y-auto rounded-lg border border-rose-200 bg-white p-4 shadow-lg sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible">
+        <div className="fixed inset-x-4 top-20 z-30 max-h-[80vh] overflow-y-auto overflow-x-hidden rounded-lg border border-rose-200 bg-white p-4 shadow-lg sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible">
+          {booked && (
+            <div className="mb-3 flex items-center gap-3 rounded-md bg-rose-50 px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-700">Booket</p>
+                <p className="text-sm text-slate-800">
+                  {new Date(currentFilmingAtIso!).toLocaleString("da-DK", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={cancel}
+                disabled={pending}
+                className="shrink-0 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+              >
+                Afmeld filming
+              </button>
+            </div>
+          )}
           <label className={label}>Starttidspunkt</label>
           <input
             type="datetime-local"
@@ -147,7 +181,7 @@ export function BookFilmingButton({
               disabled={pending}
               className="flex-1 rounded-md bg-rose-600 py-2.5 text-sm font-medium text-white hover:bg-rose-700 disabled:opacity-50"
             >
-              {pending ? "Sender…" : "Book og send invitation"}
+              {pending ? "Sender…" : booked ? "Gem og send opdatering" : "Book og send invitation"}
             </button>
             <button
               type="button"
