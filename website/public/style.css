@@ -68,7 +68,7 @@ h3 { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; font-weight: 7
 /* Header */
 .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 50; background: rgba(255,255,255,.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .topbar .wrap { display: flex; align-items: center; gap: 28px; min-height: 76px; max-width: 1360px; }
-.logo img { width: 142px; height: auto; }
+.logo img { width: 163px; height: auto; }
 .nav { display: flex; gap: 6px; margin-left: auto; align-items: center; }
 .nav > a, .nav .dd > button { font: 600 15px var(--font); color: var(--ink); text-decoration: none; padding: 10px 12px; border-radius: 8px; background: none; border: 0; cursor: pointer; }
 .nav > a:hover, .nav .dd > button:hover, .nav a[aria-current="page"] { background: var(--soft); }
@@ -85,7 +85,7 @@ h3 { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; font-weight: 7
 .menu-toggle { display: none; margin-left: auto; font: 700 14px var(--font); background: var(--navy); color: #fff; border: 0; border-radius: 8px; padding: 11px 16px; cursor: pointer; }
 @media (max-width: 1080px) {
   .topbar .wrap { min-height: 64px; }
-  .logo img { width: 120px; }
+  .logo img { width: 138px; }
   .menu-toggle { display: inline-block; }
   .top-cta { display: none; }
   .nav { display: none; position: absolute; top: 100%; left: 0; right: 0; flex-direction: column; align-items: stretch; background: #fff; border-bottom: 1px solid var(--line); padding: 8px var(--gutter) 20px; gap: 0; max-height: calc(100vh - 64px); overflow: auto; }
@@ -276,7 +276,7 @@ h3 { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; font-weight: 7
 /* Footer */
 .foot { background: var(--navy); color: #B7BFD6; padding-block: 64px 28px; margin-top: 14px; font-size: 15px; }
 .foot .grid { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 32px; }
-.foot img { width: 150px; margin-bottom: 18px; }
+.foot img { width: 172px; margin-bottom: 18px; }
 .foot h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #fff; font-weight: 700; margin-bottom: 14px; }
 .foot ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .foot a { text-decoration: none; }
