@@ -18,6 +18,18 @@ export function periodEndAt(start: Date, bindingMonths: number, renewalMonths: n
   return addMonths(start, bindingMonths + (k - 1) * renewal);
 }
 
+/**
+ * The monthly price running on a given day: the contract's price during the binding period, then the renewal price
+ * when the contract has one of its own (renewalAmount) - from the day the binding period ends.
+ */
+export function monthlyPriceOn(
+  d: { saleAmount: number | null; renewalAmount?: number | null; billingStartDate: Date | null; bindingMonths: number | null },
+  on: Date
+): number {
+  if (d.renewalAmount != null && d.billingStartDate && d.bindingMonths && on >= addMonths(d.billingStartDate, d.bindingMonths)) return d.renewalAmount;
+  return d.saleAmount ?? 0;
+}
+
 export type ContractTerm =
   | { kind: "not-started" }
   | { kind: "ends"; end: Date; noticeGivenAt: Date | null }

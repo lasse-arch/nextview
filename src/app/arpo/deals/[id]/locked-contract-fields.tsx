@@ -15,6 +15,7 @@ export function LockedContractFields({
   soldProduct,
   bindingMonths,
   saleAmount,
+  renewalAmount = null,
   soldAt,
   establishmentFee,
   liveAt,
@@ -23,6 +24,8 @@ export function LockedContractFields({
   soldProduct: string | null;
   bindingMonths: number | null;
   saleAmount: number | null;
+  /** The monthly price after the binding, when the contract has one of its own. */
+  renewalAmount?: number | null;
   soldAt: Date | null;
   establishmentFee: number | null;
   liveAt: Date | null;
@@ -43,6 +46,7 @@ export function LockedContractFields({
         <div>
           <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Månedspris (DKK)</label>
           <p className="money mt-1 text-sm text-slate-700">{formatDKK(saleAmount)}</p>
+          {renewalAmount != null && <p className="money text-xs text-slate-500">Ved forlængelse: {formatDKK(renewalAmount)}</p>}
         </div>
         <div>
           <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Solgt dato</label>

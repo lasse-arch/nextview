@@ -78,6 +78,8 @@ type DueLine = { quarterIndex: number; amount: number; scheduledDate: Date };
 function computeDueLines(
   deal: {
     saleAmount: number | null;
+    /** The monthly price after the binding (null: the same price runs on). */
+    renewalAmount: number | null;
     bindingMonths: number | null;
     establishmentFee: number | null;
     billingStartDate: Date | null;
@@ -138,7 +140,7 @@ function computeDueLines(
 
   const periods = computeBillingPeriods(deal.billingStartDate, deal.bindingMonths, until);
   // saleAmount is the monthly fee; computePeriodAmounts wants the contract's total value for the binding period.
-  const amounts = computePeriodAmounts(totalContractValue(deal), periods, deal.billingStartDate, deal.bindingMonths);
+  const amounts = computePeriodAmounts(totalContractValue(deal), periods, deal.billingStartDate, deal.bindingMonths, deal.renewalAmount);
 
   // firstRelevantIndex is the first period that hasn't ended yet and starts
   // at or after the system's real invoicing floor; anything before it is
@@ -638,6 +640,7 @@ type DealWithInvoices = DraftableDeal & {
   parentDealId: string | null;
   currentTermNumber: number;
   saleAmount: number | null;
+  renewalAmount: number | null;
   bindingMonths: number | null;
   establishmentFee: number | null;
   billingStartDate: Date | null;
@@ -668,6 +671,7 @@ type AddOnForBilling = {
   soldProduct: string;
   products: unknown;
   saleAmount: number;
+  renewalAmount: number | null;
   establishmentFee: number;
   bindingMonths: number;
   autoRenew: boolean;
@@ -696,6 +700,7 @@ function addOnDueLines(
   return computeDueLines(
     {
       saleAmount: addOn.saleAmount,
+      renewalAmount: addOn.renewalAmount,
       bindingMonths: addOn.bindingMonths,
       establishmentFee: addOn.establishmentFee,
       billingStartDate: addOn.liveAt,
@@ -1259,7 +1264,7 @@ export async function listRecurringPeriodsForDeal(dealId: string): Promise<Invoi
   const contractEnd = addMonths(deal.billingStartDate, deal.bindingMonths);
   const until = deal.contractEndDate ?? maxDate([contractEnd, addMonths(now, ROLLING_HORIZON_MONTHS)]);
   const periods = computeBillingPeriods(deal.billingStartDate, deal.bindingMonths, until);
-  const amounts = computePeriodAmounts(totalContractValue(deal), periods, deal.billingStartDate, deal.bindingMonths);
+  const amounts = computePeriodAmounts(totalContractValue(deal), periods, deal.billingStartDate, deal.bindingMonths, deal.renewalAmount);
   const termInvoices = deal.invoices.filter((inv) => inv.termNumber === deal.currentTermNumber && !inv.addOnId);
 
   return periods

@@ -11,6 +11,7 @@ import {
 } from "date-fns";
 import { da } from "date-fns/locale";
 import { totalContractValue, contractedContractValue, dealName } from "@/lib/labels";
+import { monthlyPriceOn } from "@/lib/contract-term";
 
 const PIPELINE_STAGES = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW"] as const;
 const RISK_WINDOWS = [30, 60, 90] as const;
@@ -18,6 +19,7 @@ const RISK_WINDOWS = [30, 60, 90] as const;
 type DealForGrowth = {
   stage: string;
   saleAmount: number | null;
+  renewalAmount: number | null;
   bindingMonths: number | null;
   establishmentFee: number | null;
   billingStartDate: Date | null;
@@ -30,6 +32,11 @@ type DealForGrowth = {
 
 function monthlyRate(deal: { saleAmount: number | null }): number {
   return deal.saleAmount ?? 0;
+}
+
+/** What the deal is billed a month today - its renewal price once the binding is over, when it has one. */
+function monthlyNow(deal: DealForGrowth): number {
+  return monthlyPriceOn(deal, new Date());
 }
 
 function isBillable(deal: DealForGrowth): boolean {
@@ -100,7 +107,7 @@ export async function getGrowthDashboardData() {
   // Tillægskontrakter: billed ones count in MRR, signed-not-live ones in the pipeline (add-on-revenue.ts).
   const billingAddOns = addOns.filter((a) => addOnBillingAt(a, now));
   const pendingAddOns = addOns.filter((a) => addOnPending(a, now));
-  const activeMRR = activeDeals.reduce((sum, d) => sum + monthlyRate(d), 0) + billingAddOns.reduce((sum, a) => sum + a.saleAmount, 0);
+  const activeMRR = activeDeals.reduce((sum, d) => sum + monthlyNow(d), 0) + billingAddOns.reduce((sum, a) => sum + a.saleAmount, 0);
   const pipelineMRR = pipelineDeals.reduce((sum, d) => sum + monthlyRate(d), 0) + pendingAddOns.reduce((sum, a) => sum + a.saleAmount, 0);
   const totalMRR = activeMRR + pipelineMRR;
   const arr = activeMRR * 12;
@@ -122,7 +129,7 @@ export async function getGrowthDashboardData() {
     return {
       days,
       count: atRisk.length,
-      mrr: atRisk.reduce((sum, d) => sum + monthlyRate(d), 0) + addOnsAtRisk.reduce((sum, a) => sum + a.saleAmount, 0),
+      mrr: atRisk.reduce((sum, d) => sum + monthlyNow(d), 0) + addOnsAtRisk.reduce((sum, a) => sum + a.saleAmount, 0),
     };
   });
 

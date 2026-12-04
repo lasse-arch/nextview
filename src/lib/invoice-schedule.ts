@@ -99,18 +99,25 @@ function accruedAmount(startDate: Date, endDate: Date, monthlyRate: number): num
  * the original binding term can end up a few kroner off the exact contract
  * total from independent day-fraction roundings (the very first period,
  * and one truncated right at the binding term's end) - absorbed into the
- * last such period so that sum still reconciles exactly.
+ * last such period so that sum still reconciles exactly. Periods after the binding use the renewal price, when the
+ * contract has one of its own (renewalMonthlyRate).
  */
 export function computePeriodAmounts(
   totalAmount: number,
   periods: BillingPeriod[],
   billingStartDate: Date,
-  bindingMonths: number
+  bindingMonths: number,
+  /** The monthly price once the binding is over (Deal.renewalAmount) - null/undefined: the binding's price runs on. */
+  renewalMonthlyRate?: number | null
 ): number[] {
   const monthlyRate = totalAmount / bindingMonths;
-  const amounts = periods.map((p) => accruedAmount(p.startDate, p.endDate, monthlyRate));
-
   const contractEnd = addMonths(billingStartDate, bindingMonths);
+  // A period never straddles the binding's end (computeBillingPeriods splits there), so a period is either inside the
+  // binding (its price) or after it (the renewal price, when the contract has one of its own).
+  const amounts = periods.map((p) =>
+    accruedAmount(p.startDate, p.endDate, renewalMonthlyRate != null && p.startDate >= contractEnd ? renewalMonthlyRate : monthlyRate)
+  );
+
   const originalIndexes = periods.flatMap((p, i) => (p.startDate < contractEnd ? [i] : []));
   if (originalIndexes.length > 0) {
     const allocated = originalIndexes.reduce((sum, i) => sum + amounts[i], 0);

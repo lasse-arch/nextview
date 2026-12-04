@@ -86,8 +86,10 @@ export async function getGoalsForDashboard(viewer: { id: string; role: string })
     select: {
       ownerId: true,
       saleAmount: true,
+      renewalAmount: true,
       establishmentFee: true,
       bindingMonths: true,
+      renewalMonths: true,
       billingStartDate: true,
       liveAt: true,
       churnedAt: true,

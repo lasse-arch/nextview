@@ -47,7 +47,7 @@ function termOn(start: Date, bindingMonths: number, renewalMonths: number | null
  * on `on` (from the start of billing, or - never delivered - the whole binding from `on`).
  */
 function partsFor(
-  p: { addOnId: string | null; product: string; saleAmount: number | null; bindingMonths: number | null; renewalMonths?: number | null; establishmentFee: number | null; billingStart: Date | null; autoRenew: boolean; termNumber: number },
+  p: { addOnId: string | null; product: string; saleAmount: number | null; renewalAmount?: number | null; bindingMonths: number | null; renewalMonths?: number | null; establishmentFee: number | null; billingStart: Date | null; autoRenew: boolean; termNumber: number },
   invoices: { quarterIndex: number; status: string }[],
   on: Date
 ): SettlementPart[] {
@@ -63,7 +63,7 @@ function partsFor(
   const periods = computeBillingPeriods(start, p.bindingMonths, end);
   // Priced exactly like the normal run (same periods, same numbers), so nothing differs from what would have come.
   const termStart = term.start;
-  const amounts = computePeriodAmounts(p.saleAmount * p.bindingMonths, periods, start, p.bindingMonths);
+  const amounts = computePeriodAmounts(p.saleAmount * p.bindingMonths, periods, start, p.bindingMonths, p.renewalAmount);
   const open = periods.map((x, i) => ({ ...x, amount: amounts[i] })).filter((x) => !handled.has(x.index) && x.startDate >= INVOICING_FLOOR && x.endDate >= termStart);
   for (const x of open)
     parts.push({ addOnId: p.addOnId, product: p.product, kind: "binding", quarterIndex: x.index, termNumber: p.termNumber, amount: x.amount, from: x.startDate, to: x.endDate });
@@ -84,6 +84,7 @@ export async function finalSettlementParts(dealId: string, on: Date): Promise<Se
       addOnId: null,
       product: deal.soldProduct ?? "Aftalen",
       saleAmount: deal.saleAmount,
+      renewalAmount: deal.renewalAmount,
       bindingMonths: deal.bindingMonths,
       renewalMonths: deal.renewalMonths,
       establishmentFee: deal.establishmentFee,
@@ -98,7 +99,7 @@ export async function finalSettlementParts(dealId: string, on: Date): Promise<Se
     if (a.endDate && a.endDate < on) continue;
     parts.push(
       ...partsFor(
-        { addOnId: a.id, product: a.soldProduct, saleAmount: a.saleAmount, bindingMonths: a.bindingMonths, renewalMonths: a.renewalMonths, establishmentFee: a.establishmentFee, billingStart: a.liveAt, autoRenew: a.autoRenew, termNumber: 1 },
+        { addOnId: a.id, product: a.soldProduct, saleAmount: a.saleAmount, renewalAmount: a.renewalAmount, bindingMonths: a.bindingMonths, renewalMonths: a.renewalMonths, establishmentFee: a.establishmentFee, billingStart: a.liveAt, autoRenew: a.autoRenew, termNumber: 1 },
         a.invoices,
         on
       )

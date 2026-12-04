@@ -581,6 +581,9 @@ model Deal {
   establishmentFee  Int?
   /// Section 3: how long each automatic renewal is, in months - null = as long as the binding period (the default).
   renewalMonths     Int?
+  /// Section 3: the total monthly price once the binding period is over (each renewal) - null = the same as saleAmount.
+  /// Invoicing uses it for every period after the binding (lib/invoice-schedule.ts).
+  renewalAmount     Int?
   currentTermNumber Int     @default(1)
   /// Free-text terms entered on the contract-builder page when the contract was sent.
   additionalTerms   String?
@@ -2579,4 +2582,6 @@ model ContractAddOn {
   @@index([dealId])
   /// How long each automatic renewal is (months) - null = as long as its binding.
   renewalMonths            Int?
+  /// The monthly price once its binding is over (each renewal) - null = the same as saleAmount.
+  renewalAmount            Int?
 }

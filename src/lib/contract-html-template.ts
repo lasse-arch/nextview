@@ -61,6 +61,9 @@ type Labels = {
   /** Section 3 when each renewal has its own length ({n} = months). */
   section3BodyRenewal: string;
   renewalLabel: string;
+  /** Section 3 when the price changes after the binding period ({price} = the monthly price). */
+  section3RenewalPrice: string;
+  renewalPriceLabel: string;
   bindingLabel: string;
   noticeLabel: string;
   monthsSuffix: string;
@@ -184,6 +187,8 @@ const LABELS: Record<ContractLanguage, Labels> = {
     section3BodyRenewal:
       "Aftalen træder i kraft ved underskrift af begge parter. Bindingsperioden starter, når det/de valgte produkt(er) er leveret til kunden. Efter bindingsperioden forlænges aftalen automatisk med {n} måneder ad gangen, medmindre den opsiges skriftligt med det opsigelsesvarsel, der står herunder, til udgangen af den løbende periode.",
     renewalLabel: "Forlængelse",
+    section3RenewalPrice: "Når bindingsperioden er udløbet, er den samlede månedlige pris {price} ekskl. moms i hver forlængelse.",
+    renewalPriceLabel: "Månedlig pris ved forlængelse (eks. moms)",
     bindingLabel: "Bindingsperiode",
     noticeLabel: "Opsigelsesvarsel",
     monthsSuffix: "måneder",
@@ -359,6 +364,8 @@ const LABELS: Record<ContractLanguage, Labels> = {
     section3BodyRenewal:
       "This agreement takes effect once signed by both parties. The binding period begins once the selected product(s) have been delivered to the Customer. After the binding period, the agreement is automatically renewed for {n} months at a time, unless it is terminated in writing with the notice period stated below, effective at the end of the current period.",
     renewalLabel: "Renewal",
+    section3RenewalPrice: "Once the binding period has expired, the total monthly price is {price} excl. VAT in each renewal period.",
+    renewalPriceLabel: "Monthly price on renewal (excl. VAT)",
     bindingLabel: "Binding period",
     noticeLabel: "Notice period",
     monthsSuffix: "months",
@@ -689,8 +696,10 @@ export function buildContractHtml(data: ContractHtmlData, language: ContractLang
   <div class="section">
     <p class="section-title">${esc(t.section3Title)}</p>
     <p>${esc(!data.autoRenew ? t.section3BodyFixed : data.renewalMonths ? t.section3BodyRenewal.replace("{n}", String(data.renewalMonths)) : t.section3Body)}</p>
+    ${data.autoRenew && data.renewalPrice ? `<p>${esc(t.section3RenewalPrice.replace("{price}", data.renewalPrice))}</p>` : ""}
     ${fieldRow(t.bindingLabel, `${data.bindingMonths} ${t.monthsSuffix}`)}
     ${data.autoRenew && data.renewalMonths ? fieldRow(t.renewalLabel, `${data.renewalMonths} ${t.monthsSuffix}`) : ""}
+    ${data.autoRenew && data.renewalPrice ? fieldRow(t.renewalPriceLabel, data.renewalPrice) : ""}
     ${data.autoRenew ? fieldRow(t.noticeLabel, `${data.noticeMonths} ${t.monthsSuffix}`) : ""}
   </div>
 

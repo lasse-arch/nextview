@@ -13,6 +13,8 @@ export type AddOnForRevenue = {
   dealId: string;
   soldProduct: string;
   saleAmount: number;
+  /** The monthly price after its binding (null: the same price runs on). */
+  renewalAmount: number | null;
   establishmentFee: number;
   bindingMonths: number;
   renewalMonths: number | null;
@@ -38,6 +40,7 @@ export function signedAddOnsForRevenue(where: { sentById?: string; dealOwnerId?:
       dealId: true,
       soldProduct: true,
       saleAmount: true,
+      renewalAmount: true,
       establishmentFee: true,
       bindingMonths: true,
       renewalMonths: true,
@@ -82,14 +85,16 @@ export function addOnPending(a: AddOnForRevenue, now: Date): boolean {
   return !a.deal.churnedAt && (!a.liveAt || a.liveAt > now);
 }
 
-/** Its sold value: the setup fee plus the monthly price over the months it's contracted for (labels.ts contractedMonths). */
+/** Its sold value: the setup fee plus the monthly price (the renewal price after the binding, if it has one) over the months it's contracted for (labels.ts contractedMonths). */
 export function addOnContractedValue(a: AddOnForRevenue, now: Date): number {
   const stop = addOnStop(a);
   const months = contractedMonths(
     { bindingMonths: a.bindingMonths, renewalMonths: a.renewalMonths, billingStartDate: a.liveAt, liveAt: a.liveAt, churnedAt: stop && stop <= now ? stop : null, contractEndDate: stop },
     now
   );
-  return a.establishmentFee + a.saleAmount * months;
+  // The binding's months at its price, the months after it at the renewal price (when it has one of its own).
+  const binding = Math.min(months, a.bindingMonths);
+  return a.establishmentFee + a.saleAmount * binding + (a.renewalAmount ?? a.saleAmount) * (months - binding);
 }
 
 /** Its full value as sold: setup fee + monthly price x binding. */

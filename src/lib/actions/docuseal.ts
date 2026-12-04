@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { isDocuSealConfigured, createAndSendSubmission, cancelDocuSealSubmission, customerSigningLink, resendCustomerSigningMail } from "@/lib/docuseal";
 import { lookupCvrNumber } from "@/lib/cvr";
 import { syncContract } from "@/lib/contract-sync";
-import { renewalOf, RENEWAL_TEXT_APPROVED,
+import { renewalOf, renewalPriceOf, renewalPriceProblem, RENEWAL_TEXT_APPROVED,
   buildContractHtmlData,
   computeMonthlyTotal,
   computeSetupTotal,
@@ -98,6 +98,8 @@ export async function buildAndSendContract(
     }
     if (products.renewalMonths != null && (!Number.isInteger(products.renewalMonths) || products.renewalMonths <= 0 || products.renewalMonths > 120)) throw new Error("Angiv en gyldig forlængelse (1-120 måneder).");
     if (renewalOf(products) && !RENEWAL_TEXT_APPROVED) throw new Error("Teksten om en forlængelse, der er kortere end bindingen, venter på godkendelse - send med samme forlængelse som bindingen indtil da.");
+    const renewalPriceErr = renewalPriceProblem(products);
+    if (renewalPriceErr) throw new Error(renewalPriceErr);
     if (!products.noticeMonths || products.noticeMonths <= 0) {
       throw new Error("Angiv et gyldigt opsigelsesvarsel.");
     }
@@ -159,6 +161,7 @@ export async function buildAndSendContract(
         establishmentFee: computeSetupTotal(products),
         bindingMonths: products.bindingMonths,
         renewalMonths: renewalOf(products),
+        renewalAmount: renewalPriceOf(products),
         noticePeriodMonths: products.noticeMonths,
         additionalTerms: products.additionalTerms || null,
         establishmentAwaitingApproval: Boolean(products.establishmentOnApproval),
@@ -304,7 +307,8 @@ function contractSummary(products: ContractProducts): string {
   const setup = computeSetupTotal(products);
   const mrr = computeMonthlyTotal(products);
   const value = setup + totalContractValue({ saleAmount: mrr, bindingMonths: products.bindingMonths });
-  return `(Etablering: ${n(setup)}, MRR: ${n(mrr)}, Binding: ${products.bindingMonths} måneder, Kontraktværdi: ${n(value)})`;
+  const after = renewalPriceOf(products);
+  return `(Etablering: ${n(setup)}, MRR: ${n(mrr)}, Binding: ${products.bindingMonths} måneder, Kontraktværdi: ${n(value)}${after != null ? `, MRR ved forlængelse: ${n(after)}` : ""})`;
 }
 
 /** Only the deal's seller and admins - the signing link lets whoever has it sign as the customer. */
