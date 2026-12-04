@@ -5,6 +5,7 @@ import { requireTour } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { blobReady, copyToTour, DB_MAX, hostFiles, storeTourFile } from "@/lib/tour-files";
 import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
+import { cleanFavicon } from "@/lib/favicon-fix";
 
 
 /** Copies every file the setup takes from other sites to us; the editor puts the new setup in its draft. */
@@ -67,7 +68,9 @@ export async function fetchSiteFavicon(slug: string, site: string): Promise<{ ok
     const candidates = [...icons.map((i) => i.url), new URL("/favicon.ico", res.url).toString()];
     for (const url of candidates) {
       try {
-        return { ok: true, url: await copyToTour(slug, url) };
+        // Without its solid background (a round mark on a square looks like a sticker in the tab).
+        const copied = await copyToTour(slug, url);
+        return { ok: true, url: (await cleanFavicon(slug, copied).catch(() => null)) ?? copied };
       } catch {
         // try the next one
       }
@@ -76,6 +79,18 @@ export async function fetchSiteFavicon(slug: string, site: string): Promise<{ ok
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/** "Fjern baggrund" on the favicon: the icon without its solid background (a new file - the editor puts it in its draft). */
+export async function cleanFaviconAction(slug: string, url: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  await requireTour(slug);
+  const src = String(url ?? "").trim();
+  if (!/^(https:\/\/|\/api\/tour-files\/[\w-]+$)/.test(src)) return { ok: false, error: "Faviconet skal ligge hos os eller på en https-adresse." };
+  // Only this tour's own file from the database (another tour's is not read through here).
+  const db = /^\/api\/tour-files\/([\w-]+)$/.exec(src);
+  if (db && !(await prisma.tourFile.findFirst({ where: { id: db[1], tourSlug: slug }, select: { id: true } }))) return { ok: false, error: "Filen hører ikke til denne tour." };
+  const clean = await cleanFavicon(slug, src).catch(() => null);
+  return clean ? { ok: true, url: clean } : { ok: false, error: "Der var ingen ensfarvet baggrund at fjerne (eller ikonet kunne ikke læses)." };
 }
 
 /** "Hent fra en kortside": an aerial-photo map page on lovable.app, read and copied into this tour (the editor puts it in its draft). */
