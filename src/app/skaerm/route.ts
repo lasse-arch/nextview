@@ -315,7 +315,7 @@ export async function GET(req: Request) {
   var pre=[];for(var q=0;q<W.length;q++){var pi2=new Image();pi2.src=W[q].src;if(pi2.decode)pi2.decode().catch(function(){});pre.push(pi2)}
   var scenes=[
     // 1. The question (the film's opening)
-    [9,function(s){var b=bg('bgimg','/skaerm/hook.jpg');s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
+    [9,function(s){var b=bg('bgimg','/skaerm/hook-drone.jpg');s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
     // 2. The penny drops: a MacBook walking through real tours, one place after another
     [W.length*7+2,function(s){if(!W.length)return false;s.className+=' walk';
       var who=el('div','who');s.appendChild(who);
@@ -369,19 +369,25 @@ export async function GET(req: Request) {
     if(sc[1](s)===false)return next();
     scene.appendChild(s);
     setTimeout(function(){s.className+=' on'},30);
+    // The old scene stays whole underneath while the new one fades in on top - two half-faded scenes let the light background through (a blink).
     var old=cur; cur=s;
-    if(old){old.className=old.className.replace(' on','');setTimeout(function(){old.parentNode&&old.parentNode.removeChild(old)},1000)}
+    if(old)setTimeout(function(){old.parentNode&&old.parentNode.removeChild(old)},1000);
     setTimeout(next,sc[0]*1000);
   }
-  next();
+  // The first picture fetched and unpacked before the story starts (kept, so it stays unpacked for every round).
+  var hookPic=new Image(), storyOn=false;
+  function start(){if(storyOn)return;storyOn=true;next()}
+  hookPic.src='/skaerm/hook-drone.jpg';
+  if(hookPic.decode)hookPic.decode().then(start,start);else{hookPic.onload=start;hookPic.onerror=start}
+  setTimeout(start,4000);
 
   // The customers along the bottom: logos (or names), twice, so the line never ends.
   var run=document.getElementById('run');
   function pill(t){var r=el('span','r');if(t.logo){var im=document.createElement('img');im.src=t.logo;im.alt='';if(t.bg)im.style.background=t.bg;r.appendChild(im)}r.appendChild(document.createTextNode(t.title));return r}
   if(D.refs.length){
-    var next=0,started=false;
+    var nextRef=0,refsOn=false;
     // Enough names to fill the width and one more coming in from the right.
-    var fill=function(){while(run.offsetWidth<1080*1.6){run.appendChild(pill(D.refs[next]));next=(next+1)%D.refs.length}};
+    var fill=function(){while(run.offsetWidth<1080*1.6){run.appendChild(pill(D.refs[nextRef]));nextRef=(nextRef+1)%D.refs.length}};
     var step=function(){
       var first=run.firstChild;if(!first){return}
       var w=first.offsetWidth+22;
@@ -391,7 +397,7 @@ export async function GET(req: Request) {
         run.style.transition='none';run.removeChild(first);fill();run.style.transform='translate3d(0,0,0)';
         void run.offsetWidth;setTimeout(step,2300)},950)};
     // Every logo loaded and decoded first, so nothing changes size or costs a frame while it moves.
-    var go=function(){if(started)return;started=true;fill();setTimeout(step,2300)};
+    var go=function(){if(refsOn)return;refsOn=true;fill();setTimeout(step,2300)};
     var left=D.refs.length,one=function(){if(--left<=0)go()};
     D.refs.forEach(function(t){if(!t.logo){one();return}var im=new Image();im.src=t.logo;var p=im.decode?im.decode():null;if(p)p.then(one,one);else{im.onload=one;im.onerror=one}});
     fill();setTimeout(go,6000)}
