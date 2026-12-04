@@ -200,6 +200,25 @@ export async function GET(req: Request) {
   @keyframes breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.035);opacity:.7}}
   @keyframes coreIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
   @keyframes bub{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+  /* Vis mig rundt: the tour telling the place, stop by stop (Halvorsminde from the air, then inside) */
+  .dev.g{height:760px}
+  .gz{position:absolute;left:-40px;top:0;width:1081px;height:760px;background-size:100% 100%;transform-origin:0 0;will-change:transform;transition:transform 2.2s cubic-bezier(.45,0,.2,1)}
+  .dev.g .rm,.dev.g .rm img{height:760px}
+  .dev.g .rm img{width:3411px;transition:transform 6s cubic-bezier(.3,0,.6,1)}
+  .gbar{position:absolute;left:24px;right:24px;top:22px;display:flex;align-items:center;padding:14px 20px;border-radius:22px;background:rgba(10,15,25,.78);color:#fff;font-size:24px;font-weight:800}
+  .gbar .play{flex:none;width:0;height:0;border:solid transparent;border-width:12px 0 12px 18px;border-left-color:#e8532a;margin-right:16px}
+  .gbar .segs{flex:1;display:flex;margin-left:20px}
+  .gbar .segs i{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.25);margin-left:8px;overflow:hidden;position:relative}
+  .gbar .segs i b{position:absolute;left:0;top:0;bottom:0;width:0;background:#e8532a;transition:width 2.8s linear}
+  .gcard{position:absolute;left:24px;right:24px;bottom:24px;padding:22px 26px;border-radius:26px;background:#fff;box-shadow:0 14px 40px rgba(0,0,0,.35);transition:opacity .35s,transform .35s}
+  .gcard.out{opacity:0;transform:translateY(16px)}
+  .gcard .gk{font-size:20px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#e8532a}
+  .gcard b{display:block;font-size:40px;font-weight:800;margin-top:4px}
+  .gcard .say{display:flex;align-items:center;margin-top:10px;font-size:25px;font-weight:600;color:#475569}
+  .gcard .say .wv{display:flex;align-items:flex-end;height:30px;margin-right:16px}
+  .gcard .say .wv i{width:5px;margin-right:4px;border-radius:3px;background:#e8532a;animation:wave 1s infinite ease-in-out both}
+  .g-txt{position:absolute;left:72px;right:72px;top:1090px}
+  .g-txt .small{margin-top:0}
   /* A menu, as in a real tour: Halvorsminde's, opened and used */
   .dev{position:absolute;left:40px;right:40px;top:300px;height:960px;border-radius:36px;overflow:hidden;background:#111;box-shadow:0 30px 70px rgba(15,35,80,.3)}
   .dev .drone{position:absolute;left:0;top:0;right:0;bottom:0;background-size:cover;background-position:20% 30%}
@@ -445,6 +464,21 @@ export async function GET(req: Request) {
       setTimeout(function(){tap(function(){hit.className='it hit'})},5500);
       setTimeout(function(){mp.style.transform='translate3d(100%,0,0)';fg.style.opacity='0';dim.style.opacity='0';rm.style.opacity='1'},6300);
       setTimeout(function(){ri.style.transform='translate3d(-2400px,0,0)';chip.style.opacity='1';chip.style.transform='none'},6500)}],
+    // 3b. Vis mig rundt: one story through the whole place - the tour flies from stop to stop and tells about each
+    [19,function(s){var M=D.menu;if(!M)return false;s.appendChild(words(el('div','head'),'Vis mig rundt','Guidet <em>hele vejen</em>',null));
+      var dv=el('div','dev g');var gz=bg('gz','/skaerm/hook-tour.jpg');dv.appendChild(gz);
+      var rm=el('div','rm');var ri=document.createElement('img');ri.src='/skaerm/walk/halvorsminde-efterskole-og-halvor-fri-fagskole.jpg';ri.style.transform='translate3d(-1100px,0,0)';rm.appendChild(ri);dv.appendChild(rm);
+      var ST=[['Her bor du','4-mandsværelse',.442,.482,'Her bor fire elever sammen.'],['Din hverdag','Fællesrummet',null,null,'Her samles alle på skolen.'],['Din hverdag','Foredragssalen',.543,.453,'Her holdes foredragene.'],['Værkstederne','GastroFabrikken',.514,.547,'Her laver man mad.'],['Sport og bevægelse','Fitness',.346,.547,'Her træner man.']];
+      var bar=el('div','gbar');bar.appendChild(el('i','play'));var lab=el('span','','Vis mig rundt');bar.appendChild(lab);var segs=el('div','segs');var fills=[];for(var i=0;i<ST.length;i++){var sg=el('i');var f=el('b');sg.appendChild(f);fills.push(f);segs.appendChild(sg)}bar.appendChild(segs);dv.appendChild(bar);
+      var card=el('div','gcard out');dv.appendChild(card);s.appendChild(dv);
+      var tx=el('div','g-txt');var sm=el('div','small','Touren tager jeres kunder i hånden og viser alle jeres faciliteter og muligheder på én gang, med speak.');tx.appendChild(sm);s.appendChild(tx);
+      function fly(x,y,z){gz.style.transform='translate3d('+(540-x*1081*z)+'px,'+(380-y*760*z)+'px,0) scale('+z+')'}
+      var k=0;function stop(){if(k>=ST.length)return;var st=ST[k];card.className='gcard out';
+        if(st[2]==null){rm.style.opacity='1';setTimeout(function(){ri.style.transform='translate3d(-1600px,0,0)'},100)}else{rm.style.opacity='0';fly(st[2],st[3],2.3)}
+        lab.textContent='Stop '+(k+1)+' af '+ST.length;fills[k].style.width='100%';
+        setTimeout(function(){card.innerHTML='';card.appendChild(el('div','gk',st[0]));card.appendChild(el('b','',st[1]));var sy=el('div','say');var wv=el('div','wv');for(var i=0;i<12;i++){var b=el('i');b.style.animationDelay=(i*.08)+'s';wv.appendChild(b)}sy.appendChild(wv);sy.appendChild(document.createTextNode(st[4]));card.appendChild(sy);card.className='gcard'},1500);
+        k++;setTimeout(stop,3300)}
+      setTimeout(stop,1600)}],
     // 4. Places that already do it
     [13,function(s){var L=D.wall;if(L.length<3)return false;var w=el('div','wall');var cols=[[],[],[]];for(var i=0;i<L.length;i++)cols[i%3].push(L[i]);
       for(var c=0;c<3;c++){var items=cols[c];if(!items.length)continue;
