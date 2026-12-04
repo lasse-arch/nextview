@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiUrl } from "../tours/api";
+import { TEXT_FEEDBACK_CSS, TextFeedback } from "./text-feedback";
 
 /*
  * Kundegennemsyn: on the review link (/p/<token>) the tour gets a "Giv
@@ -19,6 +20,8 @@ type Note = {
   href: string | null;
   room: string | null;
   topic?: string | null;
+  /** Tekst-feedback: the text as it was (`text` is the new one). */
+  oldText?: string | null;
   status: string;
 };
 
@@ -44,7 +47,9 @@ export function FeedbackLayer({
   shot: () => Promise<string | null>;
   onGo: (href: string) => void;
 }) {
-  const [step, setStep] = useState<null | "write" | "list" | "approve">(null);
+  const [step, setStep] = useState<null | "write" | "list" | "approve" | "tekst">(null);
+  /** Left "Tekst-feedback" with "Vis hvor": a button brings them back to the list. */
+  const [textsAway, setTextsAway] = useState(false);
   /** "Godkend touren": done already (by them or us), and the name they sign with. */
   const [approved, setApproved] = useState<string | null>(null);
   /** The notes-only link (reviewNoteToken) can't approve - the button is left out. */
@@ -166,6 +171,10 @@ export function FeedbackLayer({
           <button type="button" className="fb-main" onClick={open}>
             Giv feedback
           </button>
+          <button type="button" className="fb-tekster" onClick={() => setStep("tekst")}>
+            <span className="fb-wide">Tekst-feedback</span>
+            <span className="fb-narrow">Tekster</span>
+          </button>
           {approved ? (
             <span className="fb-ok">Godkendt ✓</span>
           ) : mayApprove ? (
@@ -178,7 +187,14 @@ export function FeedbackLayer({
             className="fb-list"
             onClick={() => setStep(step === "list" ? null : "list")}
           >
-            {notes.length ? `${notes.length} indtil nu` : "Ingen endnu"}
+            {notes.length ? (
+              <>
+                {notes.length}
+                <span className="fb-wide"> indtil nu</span>
+              </>
+            ) : (
+              "Ingen endnu"
+            )}
           </button>
           <button
             type="button"
@@ -240,6 +256,37 @@ export function FeedbackLayer({
         </div>
       )}
 
+      {step === "tekst" && (
+        <TextFeedback
+          token={token}
+          sent={notes.filter((n) => n.topic === "tekst" && n.oldText).map((n) => ({ oldText: n.oldText!, text: n.text, status: n.status }))}
+          onClose={() => setStep(null)}
+          onGo={(href) => {
+            setStep(null);
+            setTextsAway(true);
+            onGo(href);
+          }}
+          onSent={(count) => {
+            setStep(null);
+            setMsg(`Tak! Vi har fået ${count} ${count === 1 ? "tekst" : "tekster"}.`);
+            setTimeout(() => setMsg(null), 3500);
+            load();
+          }}
+        />
+      )}
+      {textsAway && step !== "tekst" && (
+        <button
+          type="button"
+          className="tf-back"
+          onClick={() => {
+            setTextsAway(false);
+            setStep("tekst");
+          }}
+        >
+          ‹ Tilbage til teksterne
+        </button>
+      )}
+
       {step === "approve" && (
         <div className="fb-sheet" role="dialog" aria-label="Godkend touren">
           <div className="fb-card">
@@ -285,9 +332,17 @@ export function FeedbackLayer({
                 {n.status === "done" && (
                   <span className="fb-k fb-loest">✓ Løst</span>
                 )}
-                <p>{n.text}</p>
+                {n.topic === "tekst" && n.oldText ? (
+                  <p>
+                    <s className="fb-old">{n.oldText}</s>
+                    <br />
+                    {n.text}
+                  </p>
+                ) : (
+                  <p>{n.text}</p>
+                )}
                 <small>
-                  {n.topic ? `Om ${TOPICS.find(([t]) => t === n.topic)?.[1].toLowerCase() ?? n.topic}` : n.room}
+                  {n.topic === "tekst" ? `Tekst${n.room ? `: ${n.room}` : ""}` : n.topic ? `Om ${TOPICS.find(([t]) => t === n.topic)?.[1].toLowerCase() ?? n.topic}` : n.room}
                   {n.href && (
                     <button
                       type="button"
@@ -316,6 +371,9 @@ export const FEEDBACK_CSS = `
 .fb-tag{padding:0 8px 0 10px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#ffcc00}
 .fb-bar button{white-space:nowrap;border:0;border-radius:999px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;padding:8px 14px}
 .fb-main{background:#ffcc00;color:#1d1d1f}
+.fb-tekster{background:#fff;color:#1d1d1f}
+.fb-old{color:#8e8e93}
+.fb-narrow{display:none}
 .fb-list{background:rgba(255,255,255,.12);color:#fff}
 .fb-godkend{background:#34c759;color:#fff}
 .fb-ok{padding:8px 12px;font-size:13px;font-weight:700;color:#7ee29a;white-space:nowrap}
@@ -352,6 +410,10 @@ export const FEEDBACK_CSS = `
 @media (max-width:760px){
   .fb-bar{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .fb-bar .fb-tag{display:none}
+  .fb-bar .fb-wide{display:none}
+  .fb-bar .fb-narrow{display:inline}
+  .fb-bar{gap:4px;max-width:calc(100% - 16px)}
+  .fb-bar button{padding:8px 11px}
   .hv:has(.hv-story-play) .fb-bar{top:auto}
   .hv:has(.hv-st-m) .fb-bar{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
   .fb-panel{top:auto;bottom:130px;max-height:60%}
@@ -359,4 +421,4 @@ export const FEEDBACK_CSS = `
   .hv-guiding .fb-bar{top:calc(30px + env(safe-area-inset-top,0px));bottom:auto}
   .hv-guiding .fb-panel{top:calc(84px + env(safe-area-inset-top,0px));bottom:auto}
 }
-`;
+` + TEXT_FEEDBACK_CSS;

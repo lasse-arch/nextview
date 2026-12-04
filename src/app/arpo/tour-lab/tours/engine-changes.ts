@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-04", kind: "ny", text: "Kundegennemsyn: knappen \"Tekst-feedback\" viser alle tourens tekster samlet efter hvor de står (velkomsten, menuen, stedkort, Vis mig rundt …) med \"Nuværende tekst\" og et felt til den nye, \"Vis hvor\" og søgning. Rettelserne sendes samlet og kan rettes i touren med ét tryk i editorens Feedback-fane." },
   { date: "2026-12-03", kind: "rettelse", text: "Del-knappen ser selv efter, om noget ligger, hvor den står (rumvælgeren, en bjælke, et kort, en anden knap), og stiller sig ovenover - i alle tours og alle layouts, også med menuen åben." },
   { date: "2026-12-03", kind: "ny", text: "Velkomstfliser med personfotos: \"Tonet i flisens farve\" - på mobil står ansigtet frit foroven, og bunden glider over i flisens farve, hvor teksten står; på computer står personen i højre side, og teksten på farven til venstre. Teksten kan altid læses, også på lyse fotos. nextviewAI bruger det selv på portrætter." },
   { date: "2026-12-03", kind: "ny", text: "Del på iPhone og Android åbner telefonens egen deling med det samme (AirDrop, Beskeder, WhatsApp, Kopiér …). Vores egen del-menu bruges kun, hvor telefonen ikke kan." },
