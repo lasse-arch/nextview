@@ -11,6 +11,6 @@ export async function GET(request: NextRequest) {
   }
 
   const result = await createBackup();
-  // The URL stays out of the response - the file is encrypted, but there's no reason to hand it out.
-  return NextResponse.json(result.ok ? { ...result, url: undefined } : result, { status: result.ok ? 200 : 500 });
+  // A failed copy to R2 also shows as a failed cron run in Vercel. The URL stays out of the response - the file is encrypted, but there's no reason to hand it out.
+  return NextResponse.json(result.ok ? { ...result, url: undefined } : result, { status: result.ok && (result.offsite === "ok" || result.offsite === "off") ? 200 : 500 });
 }

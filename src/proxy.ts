@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { arpoCsp, cspCovers, ENFORCE } from "@/lib/csp";
 import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 import { prisma } from "@/lib/db";
@@ -155,7 +156,19 @@ export async function proxy(request: NextRequest) {
   const fwd = new Headers(request.headers);
   fwd.delete(VIEW_AS_GET_HEADER);
   if (request.cookies.has(VIEW_AS_COOKIE) && (request.method === "GET" || request.method === "HEAD")) fwd.set(VIEW_AS_GET_HEADER, "1");
-  return NextResponse.next({ request: { headers: fwd } });
+
+  // Content-Security-Policy on Arpo, /kunde and /login (lib/csp.ts): a new nonce per request, given to Next.js on the
+  // request (it puts it on its own scripts) and to the browser on the answer.
+  if (!cspCovers(pathname)) return NextResponse.next({ request: { headers: fwd } });
+  const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
+  const policy = arpoCsp(nonce);
+  const header = ENFORCE ? "Content-Security-Policy" : "Content-Security-Policy-Report-Only";
+  fwd.set("x-nonce", nonce);
+  fwd.set(header, policy);
+  const res = NextResponse.next({ request: { headers: fwd } });
+  res.headers.set(header, policy);
+  res.headers.set("Reporting-Endpoints", 'csp="/api/csp-report"');
+  return res;
 }
 
 /**

@@ -1,15 +1,22 @@
 import "server-only";
-import { createCipheriv, createHash, randomBytes } from "node:crypto";
-import { gzipSync } from "node:zlib";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { del, list, put } from "@vercel/blob";
 import { prisma } from "@/lib/db";
+import { getInternalState, setInternalState } from "@/lib/integration-settings";
+import { offsiteReady, putOffsite } from "@/lib/offsite-backup";
 
 /*
- * Arpo's own nightly backup - independent of the database provider (Prisma
- * Postgres' free plan keeps none). Every table, every row, as JSON lines,
- * gzipped and encrypted (AES-256-GCM) before it leaves the server, then put
- * in Vercel Blob. The newest KEEP are kept. scripts/restore-backup.ts puts a
- * backup back into an empty database.
+ * Arpo's own nightly backup - on top of Neon's (paid plan) point-in-time
+ * restore, and independent of it: if the Neon account itself is lost or
+ * broken into, this still has everything. Every table, every row, as JSON
+ * lines, gzipped and encrypted (AES-256-GCM) before it leaves the server.
+ * Each file is opened again and counted before it's stored (a backup that
+ * can't be opened is caught the same night), then put in Vercel Blob - the
+ * newest KEEP are kept - and a copy goes to Cloudflare R2 on an account of
+ * its own (lib/offsite-backup.ts). scripts/restore-backup.ts puts a backup
+ * back into an empty database; that is tested every quarter (Health shows
+ * when it was last done).
  *
  * The key is BACKUP_KEY, or AUTH_SECRET when that isn't set - the file says
  * which. Keep a copy of the key outside Vercel (a password manager): without
@@ -56,12 +63,47 @@ async function dump(): Promise<{ text: string; tables: number; rows: number }> {
   return { text: lines.join("\n"), tables: tables.length, rows };
 }
 
-export type BackupResult = { ok: true; url: string; size: number; tables: number; rows: number; ms: number } | { ok: false; error: string };
+export type BackupResult =
+  | { ok: true; url: string; size: number; tables: number; rows: number; ms: number; offsite: "ok" | "off" | string }
+  | { ok: false; error: string };
 
-/** The backup file itself: the whole database, packed and encrypted. */
+/** Opens a backup file again (with the key from the environment) and checks it holds what was dumped. */
+function verify(file: Buffer, tables: number, rows: number): void {
+  if (!file.subarray(0, 8).equals(MAGIC)) throw new Error("Backupfilen har ikke det rigtige format.");
+  const key = backupKey(file[8] === 1 ? "BACKUP_KEY" : "AUTH_SECRET");
+  if (!key) throw new Error("Nøglen til at åbne backuppen mangler.");
+  const decipher = createDecipheriv("aes-256-gcm", key, file.subarray(9, 21));
+  decipher.setAuthTag(file.subarray(file.length - 16));
+  const text = gunzipSync(Buffer.concat([decipher.update(file.subarray(21, file.length - 16)), decipher.final()])).toString();
+  const lines = text ? text.split("\n").length : 0;
+  if (lines !== tables + rows) throw new Error(`Backuppen kunne åbnes, men har ${lines} linjer i stedet for ${tables + rows}.`);
+}
+
+/** The backup file itself: the whole database, packed, encrypted - and checked that it opens again. */
 export async function backupFile() {
   const { text, tables, rows } = await dump();
-  return { file: encrypt(gzipSync(Buffer.from(text))), tables, rows };
+  const file = encrypt(gzipSync(Buffer.from(text)));
+  verify(file, tables, rows);
+  return { file, tables, rows };
+}
+
+/** How the last copy to R2 went - for Health. */
+export type OffsiteStatus = { at: string; ok: boolean; detail: string };
+
+export async function offsiteStatus(): Promise<OffsiteStatus | null> {
+  const raw = await getInternalState("BACKUP_OFFSITE");
+  try {
+    return raw ? (JSON.parse(raw) as OffsiteStatus) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** When a backup was last put back into an empty database and checked by hand (Health's "Gendannelsestest"). */
+export async function lastRestoreTest(): Promise<Date | null> {
+  const raw = await getInternalState("RESTORE_TEST_AT");
+  const at = raw ? new Date(raw) : null;
+  return at && !Number.isNaN(at.getTime()) ? at : null;
 }
 
 /**
@@ -85,7 +127,15 @@ export async function createBackup(): Promise<BackupResult> {
     const blob = await put(`backups/arpo-${stamp}.bak`, file, { access, token, contentType: "application/octet-stream", addRandomSuffix: true });
     const all = await backups();
     if (all.length > KEEP) await del(all.slice(KEEP).map((b) => b.url), { token });
-    return { ok: true, url: blob.url, size: file.length, tables, rows, ms: Date.now() - started };
+    let offsite = "off";
+    if (offsiteReady()) {
+      offsite = await putOffsite(`arpo/arpo-${stamp}-${randomBytes(4).toString("hex")}.bak`, file).then(
+        () => "ok",
+        (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 200)
+      );
+      await setInternalState("BACKUP_OFFSITE", JSON.stringify({ at: new Date().toISOString(), ok: offsite === "ok", detail: offsite } satisfies OffsiteStatus));
+    }
+    return { ok: true, url: blob.url, size: file.length, tables, rows, ms: Date.now() - started, offsite };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
