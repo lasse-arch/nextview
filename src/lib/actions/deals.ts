@@ -220,6 +220,17 @@ async function updateDealInner(
           return raw ? Math.round(parseFloat(raw)) : null;
         })()
       : existing.saleAmount;
+  // The monthly price after the binding (section 3) - empty, or the same as the price, means the same price runs on.
+  const renewalAmount =
+    canEditContractFields && formData.has("renewalAmount")
+      ? (() => {
+          const raw = String(formData.get("renewalAmount") || "").trim();
+          if (!raw) return null;
+          const v = Math.round(parseFloat(raw));
+          if (!Number.isFinite(v) || v < 1 || v > 10_000_000) throw new Error("Angiv en gyldig månedlig pris ved forlængelse - eller lad feltet stå tomt.");
+          return v === saleAmount ? null : v;
+        })()
+      : existing.renewalAmount;
   const soldAt =
     canEditContractFields && formData.has("soldAt")
       ? (() => {
@@ -321,6 +332,7 @@ async function updateDealInner(
       soldProduct,
       bindingMonths,
       saleAmount,
+      renewalAmount,
       soldAt,
       establishmentFee,
       liveAt,

@@ -58,6 +58,7 @@ export async function breakEvenRows(sellerId?: string): Promise<{ rows: BreakEve
           companyName: true,
           displayName: true,
           saleAmount: true,
+          renewalAmount: true,
           establishmentFee: true,
           bindingMonths: true,
           billingStartDate: true,
@@ -80,7 +81,11 @@ export async function breakEvenRows(sellerId?: string): Promise<{ rows: BreakEve
     const start = d.billingStartDate ?? d.liveAt ?? null;
     const end = d.churnedAt && d.churnedAt < now ? d.churnedAt : now;
     const elapsed = start ? Math.max(0, (end.getTime() - start.getTime()) / (DAYS_PER_MONTH * 86_400_000)) : 0;
-    const resultNow = start ? Math.round(establishment + net * Math.floor(elapsed) - upfront) : -upfront;
+    // The months after the binding at the renewal price, when the contract has one of its own.
+    const months = Math.floor(elapsed);
+    const inBinding = Math.min(months, bindingMonths);
+    const netAfter = (d.renewalAmount ?? monthly) - settings.monthlyCost;
+    const resultNow = start ? Math.round(establishment + net * inBinding + netAfter * (months - inBinding) - upfront) : -upfront;
     const resultOverBinding = Math.round(establishment + net * bindingMonths - upfront);
     const status: BreakEvenRow["status"] =
       d.churnedAt && resultNow < 0 ? "lost" : !start ? "not-started" : breakEvenMonths == null ? "never" : resultNow >= 0 ? "plus" : "paying-back";
