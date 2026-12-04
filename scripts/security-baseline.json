@@ -92,8 +92,8 @@
     "src/lib/tour-publish.ts:137",
     "src/lib/weather.ts:47",
     "src/lib/weather.ts:242",
-    "src/lib/offsite-backup.ts:68",
-    "src/lib/offsite-backup.ts:71"
+    "src/lib/offsite-files.ts:55",
+    "src/lib/r2.ts:54"
   ],
   "sql": [
     "src/lib/arpo-report.ts:72 [SHOWN]",

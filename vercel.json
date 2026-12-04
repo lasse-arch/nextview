@@ -34,6 +34,10 @@
       "schedule": "15 2 * * *"
     },
     {
+      "path": "/api/cron/files-offsite",
+      "schedule": "40 */3 * * *"
+    },
+    {
       "path": "/api/cron/contract-status",
       "schedule": "45 9 * * *"
     },

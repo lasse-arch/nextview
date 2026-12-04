@@ -13,15 +13,7 @@ import {
   contractProductsToDealItems,
   type ContractProducts,
 } from "@/lib/contract-template-data";
-import {
-  archiveSignedContractToDrive,
-  findArchivingGoogleAccount,
-} from "@/lib/contract-drive-archive";
-import {
-  findOrCreateContractsFolder,
-  uploadPdfToDrive,
-} from "@/lib/google-drive";
-import { isIntegrationEnabled } from "@/lib/integration-settings";
+import { archiveContractNow } from "@/lib/contract-archive";
 import {
   createDeliveryTasksForSignedContract,
   completeContractFollowUpTasks,
@@ -122,34 +114,8 @@ async function handleStandaloneEvent(
       });
       await logActivity({ type: "CONTRACT_SIGNED", message: `${name} underskrev kontrakten (uden deal)` });
     }
-    if (type === "submission.completed") {
-      try {
-        if (
-          (await isIntegrationEnabled("GOOGLE_DRIVE")) &&
-          contract.docusealSubmissionId
-        ) {
-          const account = await findArchivingGoogleAccount();
-          if (account) {
-            const pdf = await downloadCompletedPdf(
-              contract.docusealSubmissionId,
-            );
-            const folderId = await findOrCreateContractsFolder(account);
-            const fileName = `${contract.displayName || contract.companyName} - underskrevet kontrakt.pdf`;
-            await uploadPdfToDrive(
-              account,
-              folderId,
-              fileName,
-              Buffer.from(pdf),
-            );
-          }
-        }
-      } catch (err) {
-        console.error(
-          `Google Drev-arkivering fejlede for standalone-kontrakt ${contract.id}:`,
-          err,
-        );
-      }
-    }
+    // Every signature in: copies in Drev and in R2 (lib/contract-archive.ts - the sweep tries again if this fails).
+    if (type === "submission.completed") await archiveContractNow("standalone", contract.id);
   } else if (type === "form.declined") {
     await prisma.standaloneContract.update({
       where: { id: contract.id },
@@ -182,6 +148,8 @@ async function handleAddOnEvent(
   } else if ((type === "form.completed" && isCustomer) || type === "submission.completed") {
     // Claimed once - the webhook comes both when the customer signs and when the whole contract is done.
     const claimed = await prisma.contractAddOn.updateMany({ where: { id: addOn.id, signedAt: null }, data: { contractStatus: "SIGNED", signedAt: changedAt } });
+    // Copies in Drev and R2 once everyone has signed (before that it waits - the sweep every few hours takes it later).
+    if (type === "submission.completed") await archiveContractNow("addon", addOn.id);
     if (claimed.count !== 1) return;
     const products = addOn.products as ContractProducts;
     const items = contractProductsToDealItems(products);
@@ -350,11 +318,7 @@ export async function handleDocuSealEvent(
     await markSigned();
     // Only now (both submitters done) is the fully-signed PDF actually
     // available to download - best-effort, must never fail the webhook.
-    try {
-      await archiveSignedContractToDrive(deal.id);
-    } catch (err) {
-      console.error(`Google Drev-arkivering fejlede for deal ${deal.id}:`, err);
-    }
+    await archiveContractNow("deal", deal.id);
   } else if (type === "form.declined") {
     await prisma.deal.update({
       where: { id: deal.id },

@@ -10,7 +10,12 @@ Ingen nøgler, adgangskoder eller værdier her - kun navne og fremgangsmåder. H
 | --- | --- | --- |
 | Neon (betalt plan) | Neon, EU/Frankfurt | Point-in-time restore af hele databasen. Første valg ved en fejl i data. |
 | Natlig backup | Vercel Blob (privat store) | Alle tabeller, krypteret (AES-256-GCM, `BACKUP_KEY`), 30 nætter. Åbnes og tælles efter, inden den gemmes. |
-| Kopi uden for Vercel | Cloudflare R2 på en **separat konto** | Samme fil hver nat, læst tilbage og sammenlignet. Arpo sletter aldrig noget dér. |
+| Kopi uden for Vercel | Cloudflare R2 på en **separat konto** | Samme fil hver nat, tjekket med R2's kontrolsum. Arpo sletter aldrig noget dér. |
+| Tourenes filer | R2 (`files/`) | Billeder, videoer og lyd fra Vercel Blob. Kun nye filer, hver 3. time. |
+| Underskrevne kontrakter | Google Drev + R2 (`contracts/`) | Hovedkontrakter, kontrakter uden deal og tillægskontrakter. Med det samme, når alle har skrevet under, og ellers ved næste kørsel hver 3. time. |
+| Ansættelseskontrakter | Databasen (+ Drev) | Gemt hos medarbejderen i Arpo, så de er med i den natlige backup. |
+
+Deals, salg, fakturaer, kunder og alt andet i Arpo ligger i databasen og er med i den natlige backup.
 
 ### Sæt R2-kopien op (én gang)
 
@@ -26,7 +31,7 @@ Ingen nøgler, adgangskoder eller værdier her - kun navne og fremgangsmåder. H
    - `R2_BACKUP_SECRET_ACCESS_KEY`
    - `R2_BACKUP_BUCKET` = `arpo-backup`
    - `R2_BACKUP_EU` = `1`
-6. Health → "Tag backup nu". Linjen "Backup uden for Vercel" skal blive grøn.
+6. Health → "Tag backup nu". Linjen "Backup uden for Vercel" skal blive grøn, og inden for 3 timer også "Filer uden for Vercel" og "Kontrakter uden for DocuSeal".
 
 `BACKUP_KEY` skal også ligge i password manageren. Uden den kan ingen backup åbnes.
 
@@ -41,6 +46,18 @@ En backup, der aldrig er lagt tilbage, er ikke en backup.
 5. Tjek stikprøver: antal deals, kunder og tours svarer til Arpo; åbn et par rækker.
 6. Slet test-databasen igen.
 7. Health → "Gendannelsestest" → "Markér som testet". Health bliver gul efter 100 dage.
+
+### Hvis tourenes filer er væk (Vercel Blob)
+
+1. Opret et nyt Blob-lager i Vercel.
+2. Kør `scripts/restore-files.ts`. Det står øverst i filen, hvordan.
+   - Filerne lægges tilbage fra R2 med samme stier.
+   - Adresserne i databasen rettes til det nye lager.
+   - Prøv først med `--dry-run`.
+3. Sæt det nye `BLOB_READ_WRITE_TOKEN` i Vercel.
+4. Tryk "Opdater alle udgivne tours".
+
+De udgivne tours på tour.nextview360.dk har deres egne kopier og virker hele tiden.
 
 ## 2. Ekstern overvågning
 
