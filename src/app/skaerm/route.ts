@@ -137,6 +137,11 @@ export async function GET(req: Request) {
   .veil{position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(245,248,252,0) 0%,rgba(245,248,252,.1) 35%,rgba(245,248,252,.88) 62%,#f5f8fc 80%)}
   .veil.soft{background:linear-gradient(180deg,rgba(245,248,252,.93) 0%,rgba(245,248,252,.8) 55%,rgba(245,248,252,.6) 100%)}
   .txt{position:absolute;left:72px;right:72px;bottom:90px}
+  /* The first scene: the real tour (Halvorsminde from the air, with its points and menu) across the top, the words under it. */
+  .shot{position:absolute;left:0;right:0;top:0;height:720px;overflow:hidden}
+  .shot .im{position:absolute;inset:0;background-size:cover;background-position:center 35%;animation:shotIn 9s ease-out both}
+  .shot::after{content:"";position:absolute;left:0;right:0;bottom:0;height:150px;background:linear-gradient(180deg,rgba(245,248,252,0),#f5f8fc)}
+  @keyframes shotIn{from{transform:scale(1.06)}to{transform:scale(1)}}
   .k{font-size:30px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb;animation:up .8s .2s both}
   .big{font-size:96px;line-height:1.02;font-weight:800;letter-spacing:-.03em;margin-top:18px;animation:up .9s .4s both}
   .big em{font-style:normal;color:#2563eb}
@@ -315,7 +320,7 @@ export async function GET(req: Request) {
   var pre=[];for(var q=0;q<W.length;q++){var pi2=new Image();pi2.src=W[q].src;if(pi2.decode)pi2.decode().catch(function(){});pre.push(pi2)}
   var scenes=[
     // 1. The question (the film's opening)
-    [9,function(s){var b=bg('bgimg','/skaerm/hook-drone.jpg');s.appendChild(b);s.appendChild(el('div','veil'));s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
+    [9,function(s){var sh=el('div','shot');sh.appendChild(bg('im','/skaerm/hook-tour.jpg'));s.appendChild(sh);s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
     // 2. The penny drops: a MacBook walking through real tours, one place after another
     [W.length*7+2,function(s){if(!W.length)return false;s.className+=' walk';
       var who=el('div','who');s.appendChild(who);
@@ -377,7 +382,7 @@ export async function GET(req: Request) {
   // The first picture fetched and unpacked before the story starts (kept, so it stays unpacked for every round).
   var hookPic=new Image(), storyOn=false;
   function start(){if(storyOn)return;storyOn=true;next()}
-  hookPic.src='/skaerm/hook-drone.jpg';
+  hookPic.src='/skaerm/hook-tour.jpg';
   if(hookPic.decode)hookPic.decode().then(start,start);else{hookPic.onload=start;hookPic.onerror=start}
   setTimeout(start,4000);
 
