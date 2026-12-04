@@ -307,8 +307,8 @@ export function recurringLineItems(
 /** The wording of a renewal of its own length (section 3) - approved by Lasse 2026-12-01. */
 export const RENEWAL_TEXT_APPROVED = true;
 
-/** The wording of a renewal price of its own (section 3) - waits for Lasse's "godkendt"; until then such a contract can't be sent. */
-export const RENEWAL_PRICE_TEXT_APPROVED = false;
+/** The wording of a renewal price of its own (section 3) - approved by Lasse 2026-12-04. */
+export const RENEWAL_PRICE_TEXT_APPROVED = true;
 
 /** The monthly price after the binding period, when the contract has one that differs from the binding's - else null
  * (the same price runs on). Only for a contract that renews itself and has a monthly price at all. */
