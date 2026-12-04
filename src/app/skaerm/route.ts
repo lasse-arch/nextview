@@ -264,8 +264,11 @@ export async function GET(req: Request) {
   #refs{position:absolute;left:0;right:0;top:1480px;height:190px;border-top:2px solid rgba(11,18,32,.07)}
   #refs .lbl{position:absolute;left:72px;top:26px;font-size:26px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#2563eb}
   #refs .rail{position:absolute;left:0;right:0;top:76px;height:96px;overflow:hidden}
-  #refs .run{position:absolute;left:0;top:0;height:96px;white-space:nowrap;animation:run linear infinite}
-  #refs .r{display:inline-block;vertical-align:top;height:96px;margin-right:22px;padding:0 28px 0 18px;border-radius:24px;background:#fff;border:2px solid #e2e8f0;box-shadow:0 6px 18px rgba(15,35,80,.06);color:#0b1220;font-size:26px;font-weight:800;line-height:92px;white-space:nowrap}
+  #refs .run{position:absolute;left:0;top:0;height:96px;white-space:nowrap;animation:run linear infinite paused;will-change:transform}
+  #refs .run.go{animation-play-state:running}
+  /* Each name is its own small GPU layer: the whole strip as one layer is far wider than a TV's GPU can hold, so it
+     was redrawn while moving and stuttered. */
+  #refs .r{display:inline-block;vertical-align:top;height:96px;margin-right:22px;padding:0 28px 0 18px;border-radius:24px;background:#fff;border:2px solid #e2e8f0;color:#0b1220;font-size:26px;font-weight:800;line-height:92px;white-space:nowrap;transform:translateZ(0);backface-visibility:hidden}
   /* The logo in its own colours on its own background (as in Arpo's tour list), and the name beside it - not every
      logo is known. */
   #refs .r img{display:inline-block;vertical-align:middle;height:64px;width:auto;min-width:64px;max-width:170px;padding:8px 12px;margin:-4px 16px 0 0;border-radius:16px;background:#0b1220;object-fit:contain}
@@ -282,7 +285,7 @@ export async function GET(req: Request) {
   @keyframes swipe{0%{opacity:0;transform:translateX(0)}15%{opacity:1}70%{opacity:1;transform:translateX(-170px)}100%{opacity:0;transform:translateX(-170px)}}
   @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
   @keyframes bounce{0%,100%{transform:translateY(0) rotate(45deg)}50%{transform:translateY(40px) rotate(45deg)}}
-  @keyframes run{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+  @keyframes run{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
 </style></head>
 <body>
 <div id="c">
@@ -376,7 +379,14 @@ export async function GET(req: Request) {
   // The customers along the bottom: logos (or names), twice, so the line never ends.
   var run=document.getElementById('run');
   function refs(){var f=document.createDocumentFragment();for(var i=0;i<D.refs.length;i++){var r=el('span','r');var t=D.refs[i];if(t.logo){var im=document.createElement('img');im.src=t.logo;im.alt='';if(t.bg)im.style.background=t.bg;r.appendChild(im)}r.appendChild(document.createTextNode(t.title));f.appendChild(r)}return f}
-  if(D.refs.length){run.appendChild(refs());run.appendChild(refs());run.style.animationDuration=Math.max(20,D.refs.length*4)+'s'}
+  if(D.refs.length){run.appendChild(refs());run.appendChild(refs());run.style.animationDuration=Math.max(20,D.refs.length*4)+'s';
+    // Start only when every logo is loaded and decoded: a logo arriving mid-run changes the strip's width (a jump) and
+    // decoding it costs a frame.
+    var ims=run.getElementsByTagName('img'),left=ims.length,started=false;
+    var go=function(){if(!started){started=true;run.className+=' go'}};
+    var one=function(){if(--left<=0)go()};
+    for(var k=0;k<ims.length;k++){var im=ims[k];var p=im.decode?im.decode():null;if(p)p.then(one,one);else if(im.complete)one();else{im.onload=one;im.onerror=one}}
+    if(!ims.length)go();setTimeout(go,6000)}
   else document.getElementById('refs').style.display='none';
 
   // Days on end on a screen: a fresh page every 6 hours, and when the network is back after being gone.
