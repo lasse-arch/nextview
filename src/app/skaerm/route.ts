@@ -80,7 +80,7 @@ export async function GET(req: Request) {
   });
   const pick = wanted.length ? wanted : FEATURED;
   const shown = (t: (typeof rows)[number]) => t.published && (pick.includes(t.slug) || (!wanted.length && t.showcase));
-  const all: (ShowTour & { slug: string; show: boolean; order: number })[] = rows.map((t) => {
+  const all: (ShowTour & { slug: string; show: boolean; order: number; main: string; published: boolean })[] = rows.map((t) => {
     const c = (t.config ?? {}) as unknown as TourConfig;
     const text = JSON.stringify(c);
     const modelId = c.modelId && /^[a-zA-Z0-9]{11}$/.test(c.modelId) ? c.modelId : (text.match(/[?&]m=([a-zA-Z0-9]{11})\b/)?.[1] ?? null);
@@ -92,7 +92,7 @@ export async function GET(req: Request) {
     // The logo's own background, as in Arpo's tour list: light for logos made for it, else the tour's main colour.
     const main = typeof c.colors?.main === "string" && /^#[0-9a-fA-F]{3,8}$/.test(c.colors.main) ? c.colors.main : "#0b1220";
     const bg = c.logoOnLight ? "#f5f5f7" : main;
-    return { slug: t.slug, title: c.title || t.name, images, logo, bg, show: shown(t), order: order < 0 ? 99 : order };
+    return { slug: t.slug, title: c.title || t.name, images, logo, bg, main, published: t.published, show: shown(t), order: order < 0 ? 99 : order };
   });
   const tours: ShowTour[] = all.filter((t) => t.show && t.images.length).sort((a, b) => a.order - b.order).map(({ title, images, logo }) => ({ title, images, logo }));
   // One card per logo (several tours of one customer share it).
@@ -112,9 +112,21 @@ export async function GET(req: Request) {
     return t ? [{ ...w, src: `/skaerm/walk/${w.slug}.jpg`, title: t.title, logo: t.logo }] : [];
   });
 
+  // The wall of places: every published customer tour (one per scan), the owner's pick first - smaller pictures, as
+  // they're shown small and many at once.
+  const seenPic = new Set<string>();
+  const wall = all
+    .filter((t) => t.published && t.logo && t.images.length && !/(^|-)(test|demo|kopi)(-|$)/.test(t.slug) && !seenPic.has(t.images[0]) && seenPic.add(t.images[0]))
+    .sort((a, b) => a.order - b.order)
+    .slice(0, 24)
+    .map((t) => ({ title: t.title, img: t.images[0].replace("width=1600", "width=720") }));
+  // The menu example: Halvorsminde's own menu, in its colours.
+  const hm = all.find((t) => t.slug === "halvorsminde-efterskole-og-halvor-fri-fagskole" && t.show);
+  const menu = hm ? { logo: hm.logo, main: hm.main } : null;
+
   const site = `${getAppBaseUrl().replace(/\/+$/, "")}/?utm_source=showroom&utm_medium=skaerm`;
   const qr = await QRCode.toString(site, { type: "svg", margin: 0, errorCorrectionLevel: "M", color: { dark: "#0b1220", light: "#ffffff" } });
-  const data = JSON.stringify({ tours, refs, walk }).replace(/</g, "\\u003c");
+  const data = JSON.stringify({ tours, refs, walk, wall, menu }).replace(/</g, "\\u003c");
 
   const html = `<!doctype html>
 <html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -154,12 +166,69 @@ export async function GET(req: Request) {
   .chip.card b{display:block;font-size:28px;font-weight:800;margin-bottom:4px}
   .finger{position:absolute;z-index:3;width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.35);border:4px solid rgba(255,255,255,.85);left:60%;top:46%;animation:swipe 3.4s 1s ease-in-out 2 both}
   /* The places we've made tours for: a wall of pictures popping in */
-  .wall{position:absolute;left:40px;right:40px;top:40px;height:880px}
-  .tile{position:absolute;border-radius:30px;overflow:hidden;background:#e2e8f0;box-shadow:0 20px 50px rgba(15,35,80,.18);animation:pop .8s both}
-  .tile .im{position:absolute;left:-5%;top:-5%;right:-5%;bottom:-5%;background-size:cover;background-position:center;animation:kb 12s ease-out both}
-  .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:50px 22px 18px;background:linear-gradient(0deg,rgba(6,11,22,.85),rgba(6,11,22,0));color:#fff;font-size:26px;font-weight:800;line-height:1.15}
-  .wall-txt{position:absolute;left:72px;right:72px;top:960px}
+  .wall{position:absolute;left:30px;right:30px;top:0;height:930px;overflow:hidden}
+  .wall:after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(180deg,rgba(245,248,252,0),#f5f8fc)}
+  .wall:before{content:"";position:absolute;left:0;right:0;top:0;height:60px;z-index:1;background:linear-gradient(0deg,rgba(245,248,252,0),#f5f8fc)}
+  /* Three columns gliding slowly (one moving layer each - every picture fetched and unpacked before, so nothing stutters) */
+  .wcol{position:absolute;top:0;bottom:0;width:32.4%;overflow:hidden}
+  .strip{position:absolute;left:0;right:0;top:0;will-change:transform;animation:wup linear infinite}
+  .strip.dn{animation-name:wdn}
+  .tile{position:relative;height:300px;margin-bottom:20px;border-radius:26px;overflow:hidden;background:#e2e8f0}
+  .tile .im{position:absolute;left:0;top:0;right:0;bottom:0;background-size:cover;background-position:center}
+  .tile .cap{position:absolute;left:0;right:0;bottom:0;padding:44px 18px 16px;background:linear-gradient(0deg,rgba(6,11,22,.85),rgba(6,11,22,0));color:#fff;font-size:23px;font-weight:800;line-height:1.15}
+  @keyframes wup{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-50%,0)}}
+  @keyframes wdn{from{transform:translate3d(0,-50%,0)}to{transform:translate3d(0,0,0)}}
+  .wall-txt{position:absolute;left:72px;right:72px;top:950px}
   .wall-txt .big{font-size:80px}
+  /* What the tour can do: the website's rings, the real tour in the middle, the features popping out around it */
+  .sc.navy{left:24px;right:24px;border-radius:44px;overflow:hidden;background:radial-gradient(60% 45% at 50% 56%,#2a3961 0%,#121d3b 70%)}
+  .navy .head .k{color:#7fb0ff}
+  .navy .head .big{color:#fff}
+  .navy .head .big em{color:#7fb0ff}
+  .orb{position:absolute;left:50%;top:740px;width:0;height:0}
+  .orb .ring{position:absolute;border-radius:50%;border:2px solid rgba(174,184,211,.16);animation:breathe 6s ease-in-out infinite}
+  .orb .r0{width:560px;height:560px;margin:-280px 0 0 -280px}
+  .orb .r1{width:780px;height:780px;margin:-390px 0 0 -390px;border-color:rgba(174,184,211,.12);animation-delay:.6s}
+  .orb .r2{width:1000px;height:1000px;margin:-500px 0 0 -500px;border-color:rgba(174,184,211,.09);animation-delay:1.2s}
+  .orb .r3{width:1240px;height:1240px;margin:-620px 0 0 -620px;border-color:rgba(174,184,211,.06);animation-delay:1.8s}
+  .core{position:absolute;width:430px;height:430px;margin:-215px 0 0 -215px;border-radius:50%;overflow:hidden;border:8px solid #fff;box-shadow:0 0 0 14px rgba(255,255,255,.12),0 30px 80px rgba(0,0,0,.45);animation:coreIn 1s .3s both}
+  .core .im{position:absolute;left:0;top:0;right:0;bottom:0;background-size:auto 100%;background-position:52% 50%}
+  .bub{position:absolute;width:350px;margin:-50px 0 0 -175px;display:flex;align-items:center;padding:16px 20px;border-radius:24px;background:#fff;box-shadow:0 16px 40px rgba(0,0,0,.35);animation:bub .7s cubic-bezier(.3,1.4,.5,1) both}
+  .bub i{flex:none;width:58px;height:58px;border-radius:50%;margin-right:16px;color:#fff;font-style:normal;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .bub b{display:block;font-size:27px;line-height:1.1;font-weight:800;color:#0b1220}
+  .bub span{display:block;font-size:20px;line-height:1.2;font-weight:600;color:#64748b;margin-top:4px}
+  @keyframes breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.035);opacity:.7}}
+  @keyframes coreIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+  @keyframes bub{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+  /* A menu, as in a real tour: Halvorsminde's, opened and used */
+  .dev{position:absolute;left:40px;right:40px;top:300px;height:960px;border-radius:36px;overflow:hidden;background:#111;box-shadow:0 30px 70px rgba(15,35,80,.3)}
+  .dev .drone{position:absolute;left:0;top:0;right:0;bottom:0;background-size:cover;background-position:20% 30%}
+  .dev .dim{position:absolute;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;transition:opacity .6s}
+  .dev .rm{position:absolute;left:0;top:0;right:0;height:960px;overflow:hidden;opacity:0;transition:opacity 1s}
+  .dev .rm img{position:absolute;left:0;top:0;height:960px;width:4308px;will-change:transform;transition:transform 7s cubic-bezier(.3,0,.6,1)}
+  .dev .rchip{position:absolute;left:28px;top:28px;padding:14px 26px;border-radius:99px;background:rgba(10,15,25,.75);color:#fff;font-size:30px;font-weight:800;opacity:0;transform:translateY(-20px);transition:opacity .5s,transform .5s}
+  .mp{position:absolute;right:0;top:0;bottom:0;width:560px;background:#f7f7f5;transform:translate3d(100%,0,0);transition:transform .7s cubic-bezier(.3,0,.2,1);box-shadow:-10px 0 40px rgba(0,0,0,.3)}
+  .mp .mh{padding:42px 30px 30px;text-align:center;color:#fff}
+  .mp .mh img{height:104px;display:block;margin:0 auto 18px}
+  .mp .mh b{display:block;font-size:30px;font-weight:800;letter-spacing:.1em;line-height:1.3}
+  .mp .mh span{display:block;font-size:16px;font-weight:700;letter-spacing:.16em;margin-top:8px;opacity:.85}
+  .mp .ob{margin:16px 24px 0;padding:18px 24px 18px 66px;border-radius:20px;background:#e8532a;color:#fff;position:relative}
+  .mp .ob:before{content:"";position:absolute;left:28px;top:50%;margin-top:-13px;border:solid transparent;border-width:13px 0 13px 20px;border-left-color:#fff}
+  .mp .ob b{display:block;font-size:27px;font-weight:800}
+  .mp .ob span{display:block;font-size:20px;opacity:.9;margin-top:3px}
+  .mp .row{position:relative;margin-top:14px;padding:22px 30px;font-size:29px;border-top:1px solid #e4e4e0;color:#1f2937}
+  .mp .row:after{content:"+";position:absolute;right:30px;top:18px;font-size:34px;color:#555}
+  .mp .row.plain:after{content:none}
+  .mp .row.open{color:#e8532a}
+  .mp .row.open:after{content:"–";color:#e8532a}
+  .mp .row + .row{margin-top:0}
+  .mp .sub{overflow:hidden;max-height:0;transition:max-height .6s ease}
+  .mp .sub.open{max-height:400px}
+  .mp .it{padding:13px 30px 13px 52px;font-size:26px;color:#4b5563;transition:background .3s,color .3s}
+  .mp .it.hit{background:#fde3da;color:#e8532a;font-weight:700}
+  .finger{position:absolute;left:520px;top:1100px;width:86px;height:86px;margin:-43px 0 0 -43px;border-radius:50%;background:rgba(255,255,255,.55);border:4px solid #fff;box-shadow:0 8px 24px rgba(0,0,0,.35);transition:left 1s cubic-bezier(.4,0,.2,1),top 1s cubic-bezier(.4,0,.2,1),opacity .4s,transform .15s}
+  .finger.tap{transform:scale(.78)}
+  .finger.tap:after{content:"";position:absolute;left:-4px;top:-4px;right:-4px;bottom:-4px;border-radius:50%;animation:ring .7s ease-out}
   /* One customer up close */
   /* How it works */
   .steps{position:absolute;left:72px;right:72px;top:330px}
@@ -318,6 +387,8 @@ export async function GET(req: Request) {
   var W=D.walk;
   // Fetch and unpack every panorama at once, so stepping into the next place never waits for a picture.
   var pre=[];for(var q=0;q<W.length;q++){var pi2=new Image();pi2.src=W[q].src;if(pi2.decode)pi2.decode().catch(function(){});pre.push(pi2)}
+  // The same for the wall of places: all its pictures ready before it glides in.
+  for(var q2=0;q2<D.wall.length;q2++){var wi=new Image();wi.src=D.wall[q2].img;if(wi.decode)wi.decode().catch(function(){});pre.push(wi)}
   var scenes=[
     // 1. The question (the film's opening)
     [9,function(s){var sh=el('div','shot');sh.appendChild(bg('im','/skaerm/hook-tour.jpg'));s.appendChild(sh);s.appendChild(words(el('div','txt'),'Før de står i døren','Lever jeres hjemmeside op til <em>jeres sted</em>?','For mange virksomheder viser den ikke, hvad kunderne møder ude hos jer.',false))}],
@@ -353,14 +424,47 @@ export async function GET(req: Request) {
         setTimeout(function(){pw.className='pw go';pw.style.transform='translateX('+(-x1)+'px)'},900);
         k++;setTimeout(show,7000)}
       setTimeout(show,500)}],
+    // 3. A menu, as in a real tour: Halvorsminde's opened, a place picked - and you're standing in it
+    [13,function(s){var M=D.menu;if(!M)return false;s.appendChild(words(el('div','head'),'Eksempel på en menu','Alt er <em>ét tryk</em> væk',null));
+      var dv=el('div','dev');dv.appendChild(bg('drone','/skaerm/hook-tour.jpg'));var dim=el('div','dim');dv.appendChild(dim);
+      var rm=el('div','rm');var ri=document.createElement('img');ri.src='/skaerm/walk/halvorsminde-efterskole-og-halvor-fri-fagskole.jpg';ri.style.transform='translate3d(-1535px,0,0)';rm.appendChild(ri);dv.appendChild(rm);var chip=el('div','rchip','Fællesrummet');dv.appendChild(chip);
+      var mp=el('div','mp');var mh=el('div','mh');mh.style.background=M.main;if(M.logo){var lg=document.createElement('img');lg.src=M.logo;mh.appendChild(lg)}mh.appendChild(el('b','','HALVORSMINDE'));mh.appendChild(el('span','','EFTERSKOLE OG FRI FAGSKOLE'));mp.appendChild(mh);
+      function ob(t,u){var x=el('div','ob');x.appendChild(el('b','',t));x.appendChild(el('span','',u));mp.appendChild(x)}
+      ob('Vis mig rundt','6 steder, ca. 1 min');ob('Linjefagene','9 steder, ca. 2 min');
+      var r0=el('div','row plain','Velkommen til Halvorsminde');mp.appendChild(r0);mp.appendChild(el('div','row','Her bor du'));
+      var hv=el('div','row','Din hverdag');mp.appendChild(hv);var sub=el('div','sub');var its=['Spisesalen','Fællesrummet','Foredragssalen','Dramasalen'];var hit=null;
+      for(var i=0;i<its.length;i++){var it=el('div','it',its[i]);if(i===1)hit=it;sub.appendChild(it)}mp.appendChild(sub);mp.appendChild(el('div','row','Skoledagen'));
+      dv.appendChild(mp);var fg=el('div','finger');dv.appendChild(fg);s.appendChild(dv);
+      // The finger goes to a row of the menu (measured where it is now) and taps it.
+      function at(e){fg.style.left=(dv.offsetWidth-560+e.offsetLeft+190)+'px';fg.style.top=(e.offsetTop+e.offsetHeight/2+(e.parentNode===sub?sub.offsetTop:0))+'px'}
+      function tap(f){fg.className='finger tap';setTimeout(function(){fg.className='finger';f()},180)}
+      setTimeout(function(){mp.style.transform='translate3d(0,0,0)';dim.style.opacity='.45'},900);
+      setTimeout(function(){at(hv)},2000);
+      setTimeout(function(){tap(function(){hv.className='row open';sub.className='sub open'})},3200);
+      setTimeout(function(){at(hit)},4300);
+      setTimeout(function(){tap(function(){hit.className='it hit'})},5500);
+      setTimeout(function(){mp.style.transform='translate3d(100%,0,0)';fg.style.opacity='0';dim.style.opacity='0';rm.style.opacity='1'},6300);
+      setTimeout(function(){ri.style.transform='translate3d(-2400px,0,0)';chip.style.opacity='1';chip.style.transform='none'},6500)}],
     // 4. Places that already do it
-    [10,function(s){if(T.length<2)return false;var w=el('div','wall');var n=Math.min(6,T.length);var pos=n>=6?[[0,0,48,32],[52,0,48,32],[0,34,48,32],[52,34,48,32],[0,68,48,32],[52,68,48,32]]:n>=4?[[0,0,48,48],[52,0,48,48],[0,52,48,48],[52,52,48,48]]:[[0,0,100,48],[0,52,48,48],[52,52,48,48]];for(var i=0;i<pos.length&&i<n;i++){var t=tour();var tl=delay(el('div','tile'),.2+i*.3);var p=pos[i];tl.style.left=p[0]+'%';tl.style.top=p[1]+'%';tl.style.width=p[2]+'%';tl.style.height=p[3]+'%';tl.appendChild(bg('im',t.images[0]));tl.appendChild(el('div','cap',t.title));w.appendChild(tl)}s.appendChild(w);s.appendChild(words(el('div','wall-txt'),'Lavet af os','Online nu hos rigtige kunder',null))}],
+    [13,function(s){var L=D.wall;if(L.length<3)return false;var w=el('div','wall');var cols=[[],[],[]];for(var i=0;i<L.length;i++)cols[i%3].push(L[i]);
+      for(var c=0;c<3;c++){var items=cols[c];if(!items.length)continue;
+        // Enough pictures to more than fill the column, then all of them twice, so the line glides on without an end.
+        var seq=[];while(seq.length*320<1000||seq.length<items.length)seq=seq.concat(items);seq=seq.concat(seq);
+        var col=el('div','wcol');col.style.left=(c*33.8)+'%';var strip=el('div','strip'+(c===1?' dn':''));
+        for(var j=0;j<seq.length;j++){var tl=el('div','tile');tl.appendChild(bg('im',seq[j].img));tl.appendChild(el('div','cap',seq[j].title));strip.appendChild(tl)}
+        strip.style.animationDuration=(seq.length/2*5.5)+'s';strip.style.animationDelay=(-c*2.2)+'s';col.appendChild(strip);w.appendChild(col)}
+      s.appendChild(w);s.appendChild(words(el('div','wall-txt'),'Lavet af os','Online nu hos rigtige kunder',null))}],
     // 5. Every kind of place (the film's turning list)
     [10,function(s){s.appendChild(words(el('div','head'),'Til alle slags steder','Hvad er jeres?',null));var wh=el('div','wheel');var col=el('div','col');var x=['Efterskole','Restaurant','Fitnesscenter','Hotel','Showroom','Camping','Butik','Oplevelsespark','Konferencecenter','Depotrum','Friskole','Museum','Feriecenter','Selskabslokale'];for(var i=0;i<x.length;i++)col.appendChild(el('div','w',x[i]));wh.appendChild(col);s.appendChild(wh);var i2=0;function turn(){if(i2>=x.length)return;var ws=col.children;for(var j=0;j<ws.length;j++)ws[j].className=j===i2?'w on':'w';col.style.transform='translateY('+(300-i2*100)+'px)';i2++;setTimeout(turn,650)}turn()}],
     // 6. How it works
     [10,function(s){s.appendChild(words(el('div','head'),'Sådan gør vi','Vi står for hele processen',null));var st=el('div','steps');var x=[['1','Vi kommer ud','Og scanner hele stedet.'],['2','Vi producerer indholdet','Menu, tekster, billeder og sprog.'],['3','I får en tour, der sælger','Kunderne har set det hele, før de ringer.']];for(var i=0;i<x.length;i++){var r=delay(el('div','step'),1+i*1.2);r.appendChild(el('div','n',x[i][0]));var d=el('div');d.appendChild(el('b','',x[i][1]));d.appendChild(el('span','',x[i][2]));r.appendChild(d);st.appendChild(r)}s.appendChild(st)}],
     // 7. What the tour can do
-    [10,function(s){s.appendChild(words(el('div','head'),'Det kan touren','Mere end bare 360°',null));var f=el('div','feats');var x=['Vis mig rundt','Menu med alle rum','Tekst og fotos, hvor man står','Book og kontakt direkte','Dansk, engelsk, tysk og flere','Besøgstal hver måned'];for(var i=0;i<x.length;i++){var r=delay(el('div','feat'),.8+i*.6);r.appendChild(el('i'));r.appendChild(document.createTextNode(x[i]));f.appendChild(r)}s.appendChild(f)}],
+    [14,function(s){s.className+=' navy';s.appendChild(words(el('div','head'),'Mere end en rundvisning','Bygget til at <em>sælge</em>',null));
+      var o=el('div','orb');for(var r=0;r<4;r++)o.appendChild(el('i','ring r'+r));var core=el('div','core');core.appendChild(bg('im','/skaerm/hook-tour.jpg'));o.appendChild(core);
+      var F=[['Vis mig rundt','Fortalt med speak','#e8532a'],['Knapper der sælger','Book, bliv elev, køb nu','#2563eb'],['Menu med alle rum','Alt er ét tryk væk','#0f766e'],['Flere sprog','Dansk, engelsk, tysk','#7c3aed'],['Live data','Ledige pladser og priser','#16a34a'],['Kort fra luften','Tryk på et sted','#d97706'],['Se hvad der virker','Besøg og bookinger','#db2777'],['Vi forbedrer den','Hver eneste måned','#0891b2']];
+      var P=[[-300,-330],[300,-330],[-330,-90],[330,-90],[-330,150],[330,150],[-300,390],[300,390]];
+      for(var i=0;i<F.length;i++){var b=delay(el('div','bub'),1.3+i*.85);b.style.left=P[i][0]+'px';b.style.top=P[i][1]+'px';var ic=el('i','',(i<9?'0':'')+(i+1));ic.style.background=F[i][2];b.appendChild(ic);var d=el('div');d.appendChild(el('b','',F[i][0]));d.appendChild(el('span','',F[i][1]));b.appendChild(d);o.appendChild(b)}
+      s.appendChild(o)}],
     // 8. How many already do it
     [7,function(s){var c=el('div','count');var n=el('div','num','0');c.appendChild(n);c.appendChild(el('div','small','viser allerede deres virksomhed frem med Nextview360'));s.appendChild(c);var i=0;var iv=setInterval(function(){i++;n.textContent=Math.round(100*Math.min(1,i/40))+(i>=40?'+':'');if(i>=40)clearInterval(iv)},40)}],
     // 9. The film's last words, and the ask
