@@ -47,7 +47,7 @@ export function FeedbackLayer({
   shot: () => Promise<string | null>;
   onGo: (href: string) => void;
 }) {
-  const [step, setStep] = useState<null | "write" | "list" | "approve" | "tekst">(null);
+  const [step, setStep] = useState<null | "write" | "list" | "approve" | "tekst" | "hjaelp">(null);
   /** Left "Tekst-feedback" with "Vis hvor": a button brings them back to the list. */
   const [textsAway, setTextsAway] = useState(false);
   /** "Godkend touren": done already (by them or us), and the name they sign with. */
@@ -78,6 +78,14 @@ export function FeedbackLayer({
     try {
       sessionStorage.setItem("fb-small", v ? "1" : "0");
     } catch {}
+    // The first time the bar is opened (in this browser): how to give feedback.
+    if (!v) {
+      try {
+        if (localStorage.getItem("fb-hjaelp")) return;
+        localStorage.setItem("fb-hjaelp", "1");
+      } catch {}
+      setStep("hjaelp");
+    }
   };
 
   const load = () =>
@@ -196,6 +204,9 @@ export function FeedbackLayer({
               "Ingen endnu"
             )}
           </button>
+          <button type="button" className="fb-hjaelp" aria-label="Sådan giver I feedback" title="Sådan giver I feedback" onClick={() => setStep(step === "hjaelp" ? null : "hjaelp")}>
+            ?
+          </button>
           <button
             type="button"
             className="fb-fold"
@@ -287,6 +298,42 @@ export function FeedbackLayer({
         </button>
       )}
 
+      {step === "hjaelp" && (
+        <div className="fb-sheet" role="dialog" aria-label="Sådan giver I feedback" onClick={(e) => e.target === e.currentTarget && setStep(null)}>
+          <div className="fb-card">
+            <div className="fb-head">
+              <b>Sådan giver I feedback</b>
+              <button type="button" aria-label="Luk" onClick={() => setStep(null)}>
+                ×
+              </button>
+            </div>
+            <ol className="fb-trin">
+              <li>
+                <span className="fb-trin-k fb-main">Giv feedback</span>
+                <p>Gå hen til det sted i touren, det handler om, og tryk Giv feedback. Skriv, hvad der skal ændres - vi kan se, hvor I står, og får et billede af det, I ser. Handler det om noget generelt, så vælg Menuen, Funktioner, Design eller Andet.</p>
+              </li>
+              <li>
+                <span className="fb-trin-k fb-tekster">Tekst-feedback</span>
+                <p>Her står alle tourens tekster samlet, efter hvor de står. Skriv den nye tekst under dem, I vil have ændret, og lad resten stå. Vis hvor viser jer stedet i touren. Til sidst sender I alle rettelser på én gang - det, I skriver, bliver gemt imens.</p>
+              </li>
+              <li>
+                <span className="fb-trin-k fb-list">{notes.length ? `${notes.length} indtil nu` : "Ingen endnu"}</span>
+                <p>Her ser I det, der er skrevet indtil nu, og hvad vi har rettet.</p>
+              </li>
+              {mayApprove && (
+                <li>
+                  <span className="fb-trin-k fb-godkend">Godkend</span>
+                  <p>Når alt er, som det skal være, trykker I Godkend. Så gør vi touren klar til jer.</p>
+                </li>
+              )}
+            </ol>
+            <button type="button" className="fb-send" onClick={() => setStep(null)}>
+              Forstået
+            </button>
+          </div>
+        </div>
+      )}
+
       {step === "approve" && (
         <div className="fb-sheet" role="dialog" aria-label="Godkend touren">
           <div className="fb-card">
@@ -374,6 +421,13 @@ export const FEEDBACK_CSS = `
 .fb-tekster{background:#fff;color:#1d1d1f}
 .fb-old{color:#8e8e93}
 .fb-narrow{display:none}
+.fb-bar .fb-hjaelp{width:32px;height:32px;padding:0;background:rgba(255,255,255,.12);color:#fff;font-size:15px}
+.fb-trin{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.fb-trin li{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.fb-trin p{margin:0;font-size:14px;line-height:1.45;color:#3a3a3c}
+.fb-trin-k{display:inline-block;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+.fb-trin-k.fb-tekster{box-shadow:inset 0 0 0 1.5px #d2d2d7}
+.fb-trin-k.fb-list{background:#3a3a3c;color:#fff}
 .fb-list{background:rgba(255,255,255,.12);color:#fff}
 .fb-godkend{background:#34c759;color:#fff}
 .fb-ok{padding:8px 12px;font-size:13px;font-weight:700;color:#7ee29a;white-space:nowrap}
@@ -414,6 +468,7 @@ export const FEEDBACK_CSS = `
   .fb-bar .fb-narrow{display:inline}
   .fb-bar{gap:4px;max-width:calc(100% - 16px)}
   .fb-bar button{padding:8px 11px}
+  .fb-bar .fb-hjaelp{width:30px;height:30px;padding:0}
   .hv:has(.hv-story-play) .fb-bar{top:auto}
   .hv:has(.hv-st-m) .fb-bar{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
   .fb-panel{top:auto;bottom:130px;max-height:60%}

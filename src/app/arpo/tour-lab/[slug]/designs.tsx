@@ -70,7 +70,7 @@ export function welcomeFilmClass(v: NonNullable<TourConfig["welcome"]>["video"])
  * when the visitor comes back to the page. Still not let start (power
  * saving): the photo behind it stays.
  */
-function useSilentAutoplay(onPlaying: () => void) {
+function useSilentAutoplay(onPlaying: () => void, hold?: { current: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   const playing = useRef(onPlaying);
   useEffect(() => {
@@ -86,6 +86,7 @@ function useSilentAutoplay(onPlaying: () => void) {
     v.setAttribute("muted", "");
     v.setAttribute("playsinline", "");
     const go = () => {
+      if (hold?.current) return;
       if (v.paused && document.visibilityState === "visible") void v.play().catch(() => {});
     };
     go();
@@ -97,19 +98,106 @@ function useSilentAutoplay(onPlaying: () => void) {
       v.removeEventListener("loadeddata", go);
       document.removeEventListener("visibilitychange", go);
     };
-  }, []);
+  }, [hold]);
   return ref;
 }
 
-export function WelcomeFilm({ film }: { film: { src: string; srcMobile?: string } }) {
+/**
+ * A film that can't keep up (an old computer or graphics card, or a slow line):
+ * it stalls for more than a second, stops moving, or drops a quarter of its
+ * frames. Checked while it plays; `onWeak` once.
+ */
+function watchFilm(v: HTMLVideoElement, onWeak: () => void): () => void {
+  let done = false;
+  let waitingSince = 0;
+  let lastTime = -1;
+  let stuck = 0;
+  let base: { dropped: number; total: number } | null = null;
+  const weak = () => {
+    if (done) return;
+    done = true;
+    onWeak();
+  };
+  const onWaiting = () => {
+    if (!waitingSince) waitingSince = performance.now();
+  };
+  const onPlaying = () => void (waitingSince = 0);
+  v.addEventListener("waiting", onWaiting);
+  v.addEventListener("stalled", onWaiting);
+  v.addEventListener("playing", onPlaying);
+  const timer = window.setInterval(() => {
+    if (document.visibilityState !== "visible" || v.readyState === 0) return;
+    // Waiting for data for over a second after it had started: the "2 seconds and stops".
+    if (waitingSince && v.currentTime > 0 && performance.now() - waitingSince > 1200) return weak();
+    if (v.paused) return;
+    // Not moving although it plays.
+    stuck = v.currentTime === lastTime ? stuck + 1 : 0;
+    lastTime = v.currentTime;
+    if (stuck >= 3) return weak();
+    // Frames the computer couldn't draw in time (counted from the second second - the first can stutter anywhere).
+    const q = v.getVideoPlaybackQuality?.();
+    if (!q || v.currentTime < 1) return;
+    if (!base) base = { dropped: q.droppedVideoFrames, total: q.totalVideoFrames };
+    const total = q.totalVideoFrames - base.total;
+    if (total >= 90 && (q.droppedVideoFrames - base.dropped) / total > 0.25) weak();
+  }, 500);
+  return () => {
+    done = true;
+    window.clearInterval(timer);
+    v.removeEventListener("waiting", onWaiting);
+    v.removeEventListener("stalled", onWaiting);
+    v.removeEventListener("playing", onPlaying);
+  };
+}
+
+/** Back to the film's first picture (just after 0, so every browser draws it). */
+function toStart(v: HTMLVideoElement) {
+  if (v.currentTime > 0.2) v.currentTime = 0.05;
+}
+
+/**
+ * A silent background film (the cover's, or behind the welcome tiles). On a
+ * computer that can't play it smoothly ("Let tilstand", or it stutters while
+ * it plays) it shows the film's first picture instead, still, with a slow zoom
+ * - never a film that runs two seconds and stops.
+ */
+function BgFilm({ film, className, lite, onWeak }: { film: { src: string; srcMobile?: string }; className: string; lite?: boolean; onWeak?: () => void }) {
   const [on, setOn] = useState(false);
-  const [saveData] = useState(() => typeof navigator !== "undefined" && Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
-  const video = useSilentAutoplay(() => setOn(true));
-  if (saveData) return null;
+  const [weak, setWeak] = useState(false);
+  const still = Boolean(lite) || weak;
+  const hold = useRef(still);
+  /** Held from the start (Let tilstand known already): it never starts by itself. */
+  const [heldAtStart] = useState(still);
+  const video = useSilentAutoplay(() => setOn(true), hold);
+  const weakRef = useRef(onWeak);
+  useEffect(() => {
+    weakRef.current = onWeak;
+  });
+  useEffect(() => {
+    hold.current = still;
+    const v = video.current;
+    if (!v) return;
+    if (!still) {
+      return watchFilm(v, () => {
+        setWeak(true);
+        weakRef.current?.();
+      });
+    }
+    // The first picture, held: shown as soon as it is there.
+    v.pause();
+    const show = () => {
+      toStart(v);
+      setOn(true);
+    };
+    if (v.readyState >= 2) show();
+    else v.addEventListener("loadeddata", show, { once: true });
+    toStart(v);
+    return () => v.removeEventListener("loadeddata", show);
+  }, [still, video]);
   return (
     <video
-      className={`dz-film wel-film ${on ? "kører" : ""}`}
-      autoPlay
+      className={`dz-film ${className} ${on ? "kører" : ""} ${still ? "dz-still" : ""}`}
+      autoPlay={!heldAtStart}
       muted
       loop
       playsInline
@@ -124,6 +212,12 @@ export function WelcomeFilm({ film }: { film: { src: string; srcMobile?: string 
   );
 }
 
+export function WelcomeFilm({ film, lite, onWeak }: { film: { src: string; srcMobile?: string }; lite?: boolean; onWeak?: () => void }) {
+  const [saveData] = useState(() => typeof navigator !== "undefined" && Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
+  if (saveData) return null;
+  return <BgFilm film={film} className="wel-film" lite={lite} onWeak={onWeak} />;
+}
+
 /** The cover welcome: the place's own photo (or film), its name, and where you'd like to sit. */
 export function CoverWelcome({
   T,
@@ -133,9 +227,15 @@ export function CoverWelcome({
   onCta,
   waiting,
   instant,
+  lite,
+  onWeak,
 }: {
   T: TourConfig;
   waiting?: boolean;
+  /** "Let tilstand": the film's first picture instead of the film. */
+  lite?: boolean;
+  /** The film stutters here - the tour turns on Let tilstand. */
+  onWeak?: () => void;
   /** Shown from the first picture - no fade in over what's behind. */
   instant?: boolean;
   onEnter: () => void;
@@ -145,8 +245,6 @@ export function CoverWelcome({
 }) {
   const tr = useT();
   const C = T.cover!;
-  const [filmOn, setFilmOn] = useState(false);
-  const filmRef = useSilentAutoplay(() => setFilmOn(true));
   const film = C.video?.src ? C.video : null;
   // No film for visitors saving data - the photo instead (motion turned off is handled in the CSS).
   const [saveData] = useState(() => typeof navigator !== "undefined" && Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
@@ -154,20 +252,7 @@ export function CoverWelcome({
     <div className={`dz-cover ${instant ? "dz-cover-nu" : ""} ${film && !saveData ? "dz-cover-film" : ""} ${T.places?.length ? "" : "dz-cover-ene"}`} style={{ "--cover": `url(${C.image})`, "--cover-m": `url(${C.imageMobile ?? C.image})` } as React.CSSProperties}>
       {film && !saveData && (
         // Silent, looping, behind everything: it fades in over the photo once it actually plays.
-        <video
-          className={`dz-film ${filmOn ? "kører" : ""}`}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          aria-hidden
-          onPlaying={() => setFilmOn(true)}
-          ref={filmRef}
-        >
-          {film.srcMobile && <source src={film.srcMobile} media="(max-width: 760px)" type={filmType(film.srcMobile)} />}
-          <source src={film.src} type={filmType(film.src)} />
-        </video>
+        <BgFilm film={film} className="" lite={lite} onWeak={onWeak} />
       )}
       <div className="dz-cover-text">
         <TourLogo T={T} className="dz-cover-logo" />
@@ -482,7 +567,10 @@ export const DESIGNS_CSS = `
 .dz-film{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:0;transition:opacity .8s ease;pointer-events:none}
 .dz-film.kører{opacity:1}
 .dz-cover-film::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(100deg,rgba(12,9,6,.82) 0%,rgba(12,9,6,.55) 38%,rgba(12,9,6,.05) 70%),linear-gradient(180deg,rgba(12,9,6,0) 55%,rgba(12,9,6,.6))}
-@media (prefers-reduced-motion:reduce){.dz-film{display:none}}
+/* Let tilstand: the film's first picture, held, drifting slowly closer. */
+.dz-film.dz-still{animation:dzStill 28s ease-in-out infinite alternate;will-change:transform}
+@keyframes dzStill{from{transform:scale(1)}to{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.dz-film:not(.dz-still){display:none}.dz-film.dz-still{animation:none}}
 /* A low frame (the tour in a box on a website, ~420 px): smaller, the text cut short - the buttons always in view. */
 @media (max-width:760px) and (max-height:600px){
   .dz-cover{padding:16px 16px 14px;overflow-y:auto}

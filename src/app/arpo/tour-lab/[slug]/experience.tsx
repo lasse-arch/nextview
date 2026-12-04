@@ -1140,6 +1140,13 @@ function TourExperience({
   /** "Let tilstand" (lite-mode.ts): a computer that struggles with the 3D gets a lighter tour - set once, never back. */
   const [lite, setLite] = useState(false);
   const liteRef = useRef(false);
+  /** Let tilstand from now on (counted once, with why). */
+  const turnOnLite = (why: string) => {
+    if (liteRef.current) return;
+    liteRef.current = true;
+    setLite(true);
+    track("lite_mode", { label: why });
+  };
   const [, rerender] = useState(0);
   const mobile = useRef(false);
   /** The open point, for the name-declutter loop (which runs outside React). */
@@ -2796,19 +2803,12 @@ function TourExperience({
    */
   useEffect(() => {
     if (liteRef.current) return;
-    const turnOnLite = (why: string) => {
-      if (liteRef.current) return;
-      liteRef.current = true;
-      setLite(true);
-      track("lite_mode", { label: why });
-    };
     const first = window.setTimeout(() => softwareRendering() && turnOnLite("Ingen grafikacceleration"), 0);
     const stop = phase === "tour" ? watchSlowFrames(() => turnOnLite("Langsom grafik")) : () => {};
     return () => {
       window.clearTimeout(first);
       stop();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- watched while the visitor is in the tour
   }, [phase]);
   /* "En linje på" turning at a moment: a touch, drag, scroll or key in the 3D tour stops it at once - the view is the visitor's. */
   const lineOn = Boolean(lineRun && !lineRun.end);
@@ -3850,7 +3850,7 @@ function TourExperience({
       {welcome && T.welcome && T.design?.welcome === "simple" && <SimpleWelcome T={T} onChoose={chooseWelcome} />}
       {welcome && T.welcome && T.design?.welcome !== "simple" && (
         <div className={`hv-wel ${welcomeFilmClass(T.welcome.video)}`} role="dialog" aria-modal="true" aria-label={T.welcome.title}>
-          {T.welcome.video?.src && <WelcomeFilm film={T.welcome.video} />}
+          {T.welcome.video?.src && <WelcomeFilm film={T.welcome.video} lite={lite} onWeak={() => turnOnLite("Video hakker")} />}
           <div className="hv-wel-grid">
             <div className={`hv-wel-main ${T.logoOnLight ? "hv-light" : ""}`}>
               <TourLogo T={T} />
@@ -4180,6 +4180,8 @@ function TourExperience({
       {cover && T.cover && (
         <CoverWelcome
           T={T}
+          lite={lite}
+          onWeak={() => turnOnLite("Video hakker")}
           instant={startsCovered}
           waiting={coverWaiting}
           onEnter={() => {
@@ -4426,7 +4428,12 @@ function TourExperience({
             const w = Math.min(fr.clientWidth, 1400);
             return sdk.Renderer.takeScreenShot({ width: w, height: Math.round((w * fr.clientHeight) / fr.clientWidth) }, { mattertags: false, sweeps: false }).catch(() => null);
           }}
-          onGo={(href) => menuGo(room ?? "", "feedback", href)}
+          onGo={(href) => {
+            // From the welcome tiles or the cover too: they close, so the spot is seen (not still behind the tiles).
+            setWelcome(false);
+            setCover(false);
+            void menuGo(room ?? "", "feedback", href);
+          }}
         />
       )}
       {shopFor && (
