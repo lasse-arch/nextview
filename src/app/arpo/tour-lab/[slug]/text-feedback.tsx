@@ -230,6 +230,5 @@ export const TEXT_FEEDBACK_CSS = `
 @media (max-width:760px){
   .tf-sheet{padding:0}
   .tf-card{width:100%;height:100%;border-radius:0;padding-top:env(safe-area-inset-top,0px)}
-  .tf-back{bottom:calc(140px + env(safe-area-inset-bottom,0px))}
 }
 `;

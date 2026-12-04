@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-04", kind: "rettelse", text: "Kundegennemsyn på mobil: feedback-bjælken er en værktøjslinje helt nederst, og touren gør plads til den, så den aldrig står oven på kategorierne, menuen eller kortene." },
   { date: "2026-12-04", kind: "hastighed", text: "Baggrundsfilm (forside og velkomst): på en computer, der ikke kan følge med (Let tilstand, eller filmen går i stå, står stille eller taber mange billeder), står filmens første billede stille med en langsom zoom i stedet - aldrig en film, der kører to sekunder og stopper. Tæller som Let tilstand (\"Video hakker\")." },
   { date: "2026-12-04", kind: "ny", text: "Kundegennemsyn: \"Sådan giver I feedback\" vises første gang feedback-bjælken åbnes, og under \"?\" i bjælken - Giv feedback, Tekst-feedback, listen og Godkend forklaret." },
   { date: "2026-12-04", kind: "rettelse", text: "Kundegennemsyn: \"Vis hvor\" og \"Gå hertil\" lukker velkomstfliserne og forsiden, så man ser stedet i stedet for fliserne." },

@@ -39,7 +39,10 @@ export function FeedbackLayer({
   view,
   shot,
   onGo,
+  onBar,
 }: {
+  /** The bar is open (not folded into the tab) - on a phone the tour makes room for it at the bottom. */
+  onBar?: (open: boolean) => void;
   token: string;
   /** Where the visitor stands and looks now (null before they're in the tour). */
   view: () => Promise<ReviewView | null>;
@@ -73,6 +76,9 @@ export function FeedbackLayer({
       return true;
     }
   });
+  useEffect(() => {
+    onBar?.(!small);
+  }, [small, onBar]);
   const fold = (v: boolean) => {
     setSmall(v);
     try {
@@ -462,18 +468,16 @@ export const FEEDBACK_CSS = `
 /* While a story plays, its progress bars own the top of the screen - the bar steps down below them. */
 .hv:has(.hv-story-play) .fb-bar{top:86px}
 @media (max-width:760px){
-  .fb-bar{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  /* On a phone the open bar is a toolbar along the bottom edge, and the tour makes room for it - nothing of the tour (its menu, the overview's boxes, cards) is under it. */
+  .hv.hv-fb-aaben{bottom:calc(56px + env(safe-area-inset-bottom,0px))}
+  .fb-bar{position:fixed;top:auto;left:0;right:0;bottom:0;translate:none;z-index:60;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));border-radius:0;background:#141618;box-shadow:0 -6px 18px rgba(0,0,0,.25)}
+  .hv:has(.hv-story-play) .fb-bar{top:auto}
   .fb-bar .fb-tag{display:none}
   .fb-bar .fb-wide{display:none}
   .fb-bar .fb-narrow{display:inline}
-  .fb-bar{gap:4px;max-width:calc(100% - 16px)}
   .fb-bar button{padding:8px 11px}
   .fb-bar .fb-hjaelp{width:30px;height:30px;padding:0}
-  .hv:has(.hv-story-play) .fb-bar{top:auto}
-  .hv:has(.hv-st-m) .fb-bar{bottom:calc(182px + env(safe-area-inset-bottom,0px))}
-  .fb-panel{top:auto;bottom:130px;max-height:60%}
-  /* "Vis mig rundt" has its card at the bottom: an opened bar goes to the top instead, under the progress bars. */
-  .hv-guiding .fb-bar{top:calc(30px + env(safe-area-inset-top,0px));bottom:auto}
-  .hv-guiding .fb-panel{top:calc(84px + env(safe-area-inset-top,0px));bottom:auto}
+  .fb-panel{top:auto;bottom:12px;max-height:70%}
+  .tf-back{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 }
 ` + TEXT_FEEDBACK_CSS;
