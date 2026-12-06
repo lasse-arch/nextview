@@ -1,0 +1,73 @@
+import "server-only";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+/*
+ * The site engine's renderer (site-engine/, built by `npm run build:renderer`
+ * in vercel-build): a small, self-contained bundle with the engine's pages and
+ * blocks and its content contract. Arpo hands it a site, it hands back pages -
+ * the preview in Arpo and the published files come from the same code, so
+ * what you see is what goes live. It is loaded from the deployment's own files
+ * (next.config.ts traces them in), never from anywhere else.
+ */
+
+export type SiteContent = { id: string; domain: string; pages: { slug: string; title: string }[]; business: { name: string } } & Record<string, unknown>;
+export type CheckResult = { ok: true; site: SiteContent } | { ok: false; issues: { path: string; message: string }[] };
+type Renderer = {
+  render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string }) => Promise<Response>;
+  check: (raw: unknown) => CheckResult;
+  plan: (site: SiteContent) => { pages: string[]; extra: string[]; fonts: string[] };
+};
+
+export const RENDERER_DIR = path.join(process.cwd(), "site-engine", "dist-renderer");
+
+let loaded: Promise<Renderer> | null = null;
+export function renderer(): Promise<Renderer> {
+  loaded ??= import(/* webpackIgnore: true */ /* turbopackIgnore: true */ pathToFileURL(path.join(RENDERER_DIR, "server", "entry.mjs")).href).catch((err: unknown) => {
+    loaded = null;
+    throw new Error(`Hjemmesidemotoren er ikke bygget (${err instanceof Error ? err.message : "ukendt fejl"}).`);
+  }) as Promise<Renderer>;
+  return loaded;
+}
+
+/** The engine's shared files (stylesheet, scripts) a published site needs - written by site-engine/scripts/renderer-files.mjs. */
+export async function sharedFiles(): Promise<{ path: string; type: string }[]> {
+  const raw = JSON.parse(await readFile(path.join(RENDERER_DIR, "files.json"), "utf8")) as { shared: { path: string; type: string }[] };
+  return raw.shared;
+}
+
+const CLIENT = path.join(RENDERER_DIR, "client");
+const TYPES: Record<string, string> = { css: "text/css; charset=utf-8", js: "application/javascript; charset=utf-8", woff2: "font/woff2" };
+/** One of the engine's own files (/_astro/…, /fonts/…), or null - nothing outside those two folders. */
+export async function engineFile(rel: string): Promise<{ body: Buffer; type: string } | null> {
+  if (!/^(_astro|fonts)\/[A-Za-z0-9._-]+$/.test(rel) || rel.includes("..")) return null;
+  const type = TYPES[rel.split(".").pop() ?? ""];
+  if (!type) return null;
+  const body = await readFile(path.join(CLIENT, rel)).catch(() => null);
+  return body ? { body, type } : null;
+}
+
+const MEDIA_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", gif: "image/gif", ico: "image/x-icon", mp4: "video/mp4", webm: "video/webm", pdf: "application/pdf" };
+/**
+ * One of a site's own files (logo, pictures), addressed as /site/<rel> in its
+ * content: kept with the engine in site-engine/sites/<slug>/public. Only plain
+ * file names under that folder, and only picture/video/PDF types.
+ */
+export async function siteMedia(slug: string, rel: string): Promise<{ body: Buffer; type: string } | null> {
+  if (!/^[a-z0-9-]{2,60}$/.test(slug) || !/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)*\.[a-z0-9]+$/.test(rel) || rel.split("/").some((p) => p.startsWith("."))) return null;
+  const type = MEDIA_TYPES[rel.split(".").pop()!.toLowerCase()];
+  if (!type) return null;
+  const root = path.join(process.cwd(), "site-engine", "sites", slug, "public");
+  const file = path.join(root, rel);
+  if (!file.startsWith(root + path.sep)) return null;
+  const body = await readFile(file).catch(() => null);
+  return body ? { body, type } : null;
+}
+
+/** Every /site/… file a site's content points at (in any text value). */
+export function mediaIn(content: unknown): string[] {
+  const found = new Set<string>(["icon.png"]);
+  for (const m of JSON.stringify(content).matchAll(/"\/site\/([^"?#\\]+)"/g)) found.add(m[1]);
+  return [...found];
+}

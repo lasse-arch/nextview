@@ -276,14 +276,14 @@ model Invoice {
 
   /// "Hæv aftalen og fakturér resten": part of the final invoice when an agreement is terminated for non-payment -
   /// the rest of the binding (and a setup fee not yet invoiced), one Dinero invoice for all of it.
-  finalSettlement  Boolean   @default(false)
+  finalSettlement    Boolean   @default(false)
   /// Handed to debt collection (inkasso) - set on every unpaid invoice of the customer when it's terminated.
-  debtCollectionAt DateTime?
+  debtCollectionAt   DateTime?
   /// Betalingspåmindelser (lib/dunning.ts): how far the invoice has come - 1 a personal reminder, 2 and 3 Dinero's
   /// reminders, 4 the last personal reminder, 5 handed to an admin (close and send to debt collection) - and when.
-  dunningStep  Int       @default(0)
-  dunningAt    DateTime?
-  dunningError String?
+  dunningStep        Int       @default(0)
+  dunningAt          DateTime?
+  dunningError       String?
   /// The tracking ids of the two personal reminders (DealEmail.trackingId) - so the deal shows whether they were opened.
   dunningFirstMailId String?
   dunningLastMailId  String?
@@ -292,91 +292,92 @@ model Invoice {
 }
 
 model User {
-  seoAudits SeoAudit[]
+  seoAudits           SeoAudit[]
+  sitesCreated        Site[]
   customerInviteLinks CustomerInviteLink[]
-  callBriefs        CallBrief[]
-  id                String              @id @default(cuid())
-  name              String
-  email             String              @unique
-  passwordHash      String
-  role              Role                @default(SALES)
+  callBriefs          CallBrief[]
+  id                  String               @id @default(cuid())
+  name                String
+  email               String               @unique
+  passwordHash        String
+  role                Role                 @default(SALES)
   /// More roles on top of `role` - e.g. one who both films and builds tours. Never ADMIN (that is only `role`).
-  extraRoles        Role[]              @default([])
+  extraRoles          Role[]               @default([])
   /// Deactivated (left the company): no login, and every session ends at once. Null = active.
-  disabledAt        DateTime?
+  disabledAt          DateTime?
   /// Bumped to end every session of this user (new password, deactivation, "Log ud overalt") - sessions carry the number they were made with.
-  sessionVersion    Int                 @default(0)
+  sessionVersion      Int                  @default(0)
   /// Tours given to this person to build (developers).
-  assignedTours     Tour[]              @relation("TourAssignee")
+  assignedTours       Tour[]               @relation("TourAssignee")
   /// Customers whose tour is given to this person to build before it exists (developers).
-  dealsToBuild      Deal[]              @relation("DealTourAssignee")
-  isCommissionBased Boolean             @default(true)
+  dealsToBuild        Deal[]               @relation("DealTourAssignee")
+  isCommissionBased   Boolean              @default(true)
   /// Leadgeneration's "N nye tilføjet siden sidst": when this user last had
   /// the page open, and the start of the visit before that (what's counted
   /// from). A new visit only begins after a 30-minute gap, so refreshes
   /// within one visit don't reset the count.
   /// Last "Log ind med Google" - an admin can only turn on "Kræv
   /// Google-login" after logging in with Google themselves, proving it works.
-  lastGoogleLoginAt DateTime?
-  leadgenSeenAt     DateTime?
-  leadgenBaselineAt DateTime?
+  lastGoogleLoginAt   DateTime?
+  leadgenSeenAt       DateTime?
+  leadgenBaselineAt   DateTime?
   /// Gates Stats (/stats) and the invoicing pages (Fakturaer, Betalingsstatus
   /// under Indstillinger) - per-user, not role-based, since some sellers
   /// should stay out of billing-adjacent pages without needing a whole
   /// separate role. Defaults true so adding this never silently locks
   /// anyone out - an admin opts someone out explicitly per person.
-  canAccessBilling  Boolean             @default(true)
-  commissionRate    Float               @default(10)
-  payoutFrequency   CommissionFrequency @default(MONTHLY)
+  canAccessBilling    Boolean              @default(true)
+  commissionRate      Float                @default(10)
+  payoutFrequency     CommissionFrequency  @default(MONTHLY)
   /// Profile picture as a data URL (small, resized client-side before upload).
-  avatarUrl         String?
+  avatarUrl           String?
   /// Shown as the seller's contact phone on generated contracts.
-  phone             String?
+  phone               String?
   /// Shown together with `name` as the seller's full name on generated contracts.
-  lastName          String?
+  lastName            String?
   /// Updated (throttled - see touchLastActive in auth.ts) whenever the user
   /// makes an authenticated request, not just at login - sessions last 30
   /// days, so "last login" would barely ever change and say very little
   /// about who's actually using the CRM day to day.
-  lastActiveAt      DateTime?
-  createdAt         DateTime            @default(now())
+  lastActiveAt        DateTime?
+  createdAt           DateTime             @default(now())
   /// When this user last opened /nyheder - posts created after this are
   /// counted as unread for the little badge on the news icon. Null means
   /// "never opened it", so every post ever made counts as unread.
-  newsReadAt        DateTime?
+  newsReadAt          DateTime?
   /// When this user last opened the notifications (the bell by Nyheder) -
   /// notifications changed after this count as unread.
   notificationsSeenAt DateTime?
 
-  deals               Deal[]               @relation("DealOwner")
-  notes               Note[]
-  importBatches       ImportBatch[]
-  commissions         Commission[]
-  addOnsSent          ContractAddOn[]     @relation("AddOnSentBy")
-  emailAccounts       EmailAccount[]
-  goals               Goal[]               @relation("GoalOwner")
-  createdGoals        Goal[]               @relation("GoalCreatedBy")
-  standaloneContracts StandaloneContract[]
-  tasksAssigned       Task[]               @relation("TaskAssignee")
-  tasksCreated        Task[]               @relation("TaskCreatedBy")
-  taskComments        TaskComment[]
-  activityEvents      ActivityEvent[]
-  leadFilters         LeadFilter[]
-  leadImportLists     LeadImportList[]
-  watchedUrls         WatchedUrl[]
-  emailTemplates      EmailTemplate[]
-  callLists           CallList[]
-  newsPosts           NewsPost[]
-  bsDeliveriesCreated BsDelivery[]         @relation("BsDeliveryCreatedBy")
-  bsReturnImports     BsReturnImport[]     @relation("BsReturnImportCreatedBy")
-  timeEntries         TimeEntry[]
-  timeEntriesCreated  TimeEntry[]          @relation("TimeEntryCreatedBy")
+  deals                       Deal[]               @relation("DealOwner")
+  notes                       Note[]
+  importBatches               ImportBatch[]
+  commissions                 Commission[]
+  addOnsSent                  ContractAddOn[]      @relation("AddOnSentBy")
+  emailAccounts               EmailAccount[]
+  goals                       Goal[]               @relation("GoalOwner")
+  createdGoals                Goal[]               @relation("GoalCreatedBy")
+  standaloneContracts         StandaloneContract[]
+  tasksAssigned               Task[]               @relation("TaskAssignee")
+  tasksCreated                Task[]               @relation("TaskCreatedBy")
+  taskComments                TaskComment[]
+  activityEvents              ActivityEvent[]
+  leadFilters                 LeadFilter[]
+  leadImportLists             LeadImportList[]
+  watchedUrls                 WatchedUrl[]
+  emailTemplates              EmailTemplate[]
+  callLists                   CallList[]
+  newsPosts                   NewsPost[]
+  bsDeliveriesCreated         BsDelivery[]         @relation("BsDeliveryCreatedBy")
+  bsReturnImports             BsReturnImport[]     @relation("BsReturnImportCreatedBy")
+  timeEntries                 TimeEntry[]
+  timeEntriesCreated          TimeEntry[]          @relation("TimeEntryCreatedBy")
   /// "Husk faktura for din provisionsperiode" closed for the period starting then (ISO) - shown again next period.
   commissionReminderHiddenFor String?
   /// HR: their employment (one per person) and the people they lead.
-  employee            Employee?            @relation("EmployeeUser")
-  leads               Employee[]           @relation("EmployeeManager")
-  filmerAvailability FilmerAvailability[] @relation("FilmerAvailability")
+  employee                    Employee?            @relation("EmployeeUser")
+  leads                       Employee[]           @relation("EmployeeManager")
+  filmerAvailability          FilmerAvailability[] @relation("FilmerAvailability")
 }
 
 /// One entry per notable thing that happened in the CRM (deal created,
@@ -489,39 +490,40 @@ model ImportBatch {
 
 model Deal {
   customerInviteLinks CustomerInviteLink[]
-  callBriefs CallBrief[]
-  seoAudits  SeoAudit[]
-  id           String  @id @default(cuid())
+  callBriefs          CallBrief[]
+  seoAudits           SeoAudit[]
+  sites               Site[]
+  id                  String               @id @default(cuid())
   /// The developer who builds this customer's tour - given before the tour exists; carried onto the tour when it's made.
-  tourAssigneeId String?
-  tourAssignee   User?     @relation("DealTourAssignee", fields: [tourAssigneeId], references: [id], onDelete: SetNull)
-  tourDeadline   DateTime? @db.Date
-  companyName  String
+  tourAssigneeId      String?
+  tourAssignee        User?                @relation("DealTourAssignee", fields: [tourAssigneeId], references: [id], onDelete: SetNull)
+  tourDeadline        DateTime?            @db.Date
+  companyName         String
   /// Kaldenavn - shown instead of companyName wherever the deal appears, for
   /// when the CVR-registered legal name differs from what the customer is
   /// actually known as.
-  displayName  String?
-  cvrNumber    String?
+  displayName         String?
+  cvrNumber           String?
   /// Who sent the contract (to sign) - the signing mail is sent again from their Gmail.
-  contractSentById String?
+  contractSentById    String?
   /// The P-nummer when the deal is one workplace of a company (e.g. one hotel of a chain, found by
   /// Leadgeneration searching P-enheder) - the company's CVR stays in cvrNumber.
-  pNumber      String?
-  address      String?
+  pNumber             String?
+  address             String?
   /// Geocoded from address (Danish addresses only, via DAWA) - filled in lazily
   /// the first time the customer map needs it, then cached here.
-  latitude     Float?
-  longitude    Float?
-  contactName  String?
-  contactEmail String?
-  contactPhone String?
+  latitude            Float?
+  longitude           Float?
+  contactName         String?
+  contactEmail        String?
+  contactPhone        String?
   /// Where invoices should be sent, if different from contactEmail (e.g. an accounting inbox).
-  invoiceEmail String?
+  invoiceEmail        String?
   /// The lead's own website/source link - captured automatically when added
   /// via Ringeliste from a pasted URL, and editable there too.
-  websiteUrl   String?
+  websiteUrl          String?
   /// The customer's industry (see src/lib/industries.ts) - for "Online kunder", where sellers find a tour to show. Null = guessed from the name.
-  industry     String?
+  industry            String?
 
   owner   User   @relation("DealOwner", fields: [ownerId], references: [id])
   ownerId String
@@ -569,7 +571,7 @@ model Deal {
   bindingMonths Int?
   /// The contract renews itself after the binding period (as most do) - or, when false ("Forlænges automatisk" off
   /// on the contract), ends there: contractEndDate is then the binding period's end (lib/fixed-term.ts).
-  autoRenew     Boolean @default(true)
+  autoRenew     Boolean   @default(true)
   saleAmount    Int?
   soldAt        DateTime?
   filmedAt      DateTime?
@@ -723,37 +725,37 @@ model Deal {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  notes            Note[]
-  emails           EmailMessage[]
+  notes              Note[]
+  emails             EmailMessage[]
   /// The deal's own commission (addOnId null) and one per signed tillægskontrakt.
-  commissions      Commission[]
-  invoices         Invoice[]
-  addOns           ContractAddOn[]
-  items            DealItem[]
-  contractEvents   ContractEvent[]
-  tasks            Task[]
-  reports          CustomerReport[]
-  activityEvents   ActivityEvent[]
-  timeEntries      TimeEntry[]
-  tours            Tour[]
+  commissions        Commission[]
+  invoices           Invoice[]
+  addOns             ContractAddOn[]
+  items              DealItem[]
+  contractEvents     ContractEvent[]
+  tasks              Task[]
+  reports            CustomerReport[]
+  activityEvents     ActivityEvent[]
+  timeEntries        TimeEntry[]
+  tours              Tour[]
   /// Customer logins (nextview360.dk/kunde) that may see this deal.
-  customerAccounts CustomerAccountDeal[]
+  customerAccounts   CustomerAccountDeal[]
   /// The customer's owners may invite their own people (Brugere on /kunde). Turned off per customer in Arpo.
-  customersMayInvite Boolean @default(true)
-  systemMails      SystemMail[]
+  customersMayInvite Boolean               @default(true)
+  systemMails        SystemMail[]
   /// Showcase tours sent to this customer (the SMS from Arpo) - and what they looked at.
-  demoLinks        TourDemoLink[]
+  demoLinks          TourDemoLink[]
+  siteLogo           SiteLogo?
+  followUpMeetings   FollowUpMeeting[]
+  /// Why the customer stopped, when reported with "Meld kunden stoppet" (Konkurs, Lukket/ophørt, Andet) - churnedAt is
+  /// the day it stopped. Cleared when the customer is reactivated.
+  stopReason         String?
+  /// Betalingspåmindelser paused for this customer (e.g. a payment plan agreed) - nothing is sent while set.
+  dunningPaused      Boolean               @default(false)
 
   @@index([inLeadInbox, stage])
   @@index([tourAssigneeId])
   @@index([pNumber])
-  siteLogo                SiteLogo?
-  followUpMeetings FollowUpMeeting[]
-  /// Why the customer stopped, when reported with "Meld kunden stoppet" (Konkurs, Lukket/ophørt, Andet) - churnedAt is
-  /// the day it stopped. Cleared when the customer is reactivated.
-  stopReason       String?
-  /// Betalingspåmindelser paused for this customer (e.g. a payment plan agreed) - nothing is sent while set.
-  dunningPaused Boolean @default(false)
 }
 
 /// How many "mandetimer" (man-hours) the team has spent on a customer, one
@@ -1109,7 +1111,7 @@ model LeadFilter {
   /// How many matches a single run pulls from the CVR register - a single
   /// ES query either way, so raising this doesn't add extra round-trips,
   /// just a bigger page (see MAX_LEAD_FILTER_RESULTS for the hard cap).
-  maxResults Int @default(50)
+  maxResults          Int     @default(50)
   /// Search the register's production units (P-enheder) instead of companies: each workplace with
   /// its own address and P-nummer, so a chain's hotel in Aalborg counts as in Aalborg even when the
   /// company is registered in Copenhagen. Founding dates don't apply to P-units.
@@ -1433,74 +1435,73 @@ model TourStoryImage {
 /// one JSON document (the tour engine's TourConfig); every save also keeps a
 /// copy in TourVersion, so a change can always be undone.
 model Tour {
-  id               String            @id @default(cuid())
+  id                String            @id @default(cuid())
   /// The address: /tour-lab/<slug> in Arpo, /t/<slug> when published.
-  slug             String            @unique
-  name             String
+  slug              String            @unique
+  name              String
   /// Shown to anyone at /t/<slug> (and in an iframe on the customer's site) - off until it's ready.
-  published        Boolean           @default(false)
+  published         Boolean           @default(false)
   /// Addresses the tour had before its pretty-URL was changed - they redirect to the new one, so iframes already on customers' sites keep working.
   /// The editor's autosaved, not yet saved changes - never shown in the tour, only offered back in the editor.
-  draft            Json?
-  draftAt          DateTime?
-  draftByName      String?
-  oldSlugs         String[]          @default([])
+  draft             Json?
+  draftAt           DateTime?
+  draftByName       String?
+  oldSlugs          String[]          @default([])
   /// Which numbers the customer gets to see (see ReportShare in tour-stats.ts) - null = the defaults.
-  share            Json?
+  share             Json?
   /// The customer's own link to their report: /r/<shareToken>.
-  shareToken       String?           @unique
+  shareToken        String?           @unique
   /// "Kan sendes som eksempel": the sellers may send this tour to new customers (the SMS from Arpo) - off until chosen,
   /// as it shows one customer's tour to others.
-  showcase         Boolean           @default(false)
+  showcase          Boolean           @default(false)
   /// "Kundegennemsyn": the secret link /p/<reviewToken> where the customer
   /// looks around and leaves feedback in the tour. Null = switched off.
-  reviewToken      String?           @unique
+  reviewToken       String?           @unique
   /// A second review link that can only write notes ("Rettelser"), never approve - for those who may not approve (a customer's staff without the right, our developers).
-  reviewNoteToken  String?           @unique
+  reviewNoteToken   String?           @unique
   /// "Send samlet til gennemgang": tours sent to the same customer in one mail share this id - reminders and
   /// "Jeres rettelser er lavet" then go out as one mail for them all too. Null = sent on its own.
-  reviewBatch      String?
+  reviewBatch       String?
   /// "Send til gennemgang": when the customer was sent the review mail, the last reminder and how many,
   /// and when the tour was approved - by the customer (in the tour or their page) or by us.
-  reviewSentAt     DateTime?
-  reviewRemindedAt DateTime?
-  reviewReminders  Int               @default(0)
-  reviewApprovedAt DateTime?
+  reviewSentAt      DateTime?
+  reviewRemindedAt  DateTime?
+  reviewReminders   Int               @default(0)
+  reviewApprovedAt  DateTime?
   /// The customer on the review link (not the team): first and last visit since the review mail, and how many visits
   /// (a new one after 10 minutes away). Reset when the tour is sent for review anew.
   reviewFirstSeenAt DateTime?
   reviewLastSeenAt  DateTime?
-  reviewSeen        Int       @default(0)
-  reviewApprovedBy String?
+  reviewSeen        Int               @default(0)
+  reviewApprovedBy  String?
   /// Who the review mail (and its customer page) goes to, when not the deal's contact - e.g. the one who
   /// knows the place, while the director signed the contract. Reminders and "rettelser lavet" go there too.
-  reviewEmail      String?
-  reviewName       String?
+  reviewEmail       String?
+  reviewName        String?
   /// A second person who gets the review mails and the customer page too (e.g. the director and the head of house).
-  reviewEmail2     String?
-  reviewName2      String?
+  reviewEmail2      String?
+  reviewName2       String?
   /// The last "Tjek touren" before review: { at, items, ai, done } - shown again when the editor is opened, its suggestions can be run again.
-  reviewCheck      Json?
-  dealId           String?
-  deal             Deal?             @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  config           Json
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  versions         TourVersion[]
+  reviewCheck       Json?
+  dealId            String?
+  deal              Deal?             @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  config            Json
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  versions          TourVersion[]
   /// Versions published as plain files on Cloudflare (tour.nextview360.dk).
-  publications     TourPublication[]
+  publications      TourPublication[]
   /// The publication that is live on Cloudflare now - null = not out there.
-  liveVersion      Int?
+  liveVersion       Int?
+  /// Visits are counted from here: set when the tour is first published (or reset by hand in Resultater), so our own looks before don't count.
+  statsSince        DateTime?
+  /// The developer the tour is given to - a developer only sees (and may change) the tours given to them; admins see all.
+  assignedToId      String?
+  assignedTo        User?             @relation("TourAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  /// When it should be done (a day) - shown to the developer and in the tour list.
+  deadline          DateTime?         @db.Date
 
   @@index([dealId])
-  /// Visits are counted from here: set when the tour is first published (or reset by hand in Resultater), so our own looks before don't count.
-  statsSince DateTime?
-  /// The developer the tour is given to - a developer only sees (and may change) the tours given to them; admins see all.
-  assignedToId String?
-  assignedTo   User?     @relation("TourAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
-  /// When it should be done (a day) - shown to the developer and in the tour list.
-  deadline     DateTime? @db.Date
-
   @@index([reviewBatch])
   @@index([assignedToId])
 }
@@ -1702,31 +1703,31 @@ model TourScanCheck {
 /// suggestion or a bug, where in the tour (the view, to go back to), and a
 /// picture of the view with a mark where they pointed.
 model TourFeedback {
-  id        String   @id @default(cuid())
-  tourSlug  String
+  id         String    @id @default(cuid())
+  tourSlug   String
   /// "forslag" or "fejl".
-  kind      String
-  text      String
-  author    String?
+  kind       String
+  text       String
+  author     String?
   /// The view: a link to the scan point and direction, to fly back to it.
-  href      String?
-  ss        Int?
-  room      String?
-  image     String?
-  device    String?
+  href       String?
+  ss         Int?
+  room       String?
+  image      String?
+  device     String?
   /// "open" or "done".
-  status    String   @default("open")
+  status     String    @default("open")
   /// What we did about it (written by the team when it was solved, or by nextviewAI when its change was approved).
-  answer    String?
-  answerBy  String?
+  answer     String?
+  answerBy   String?
   answeredAt DateTime?
   /// When the customer was told it's done (in the "Jeres rettelser er lavet" mail) - each one is told once.
   reportedAt DateTime?
   /// General feedback, not at a spot: "menu", "funktioner", "design", "andet" or "tekst" (null = at the spot in href).
-  topic     String?
+  topic      String?
   /// Tekst-feedback (topic "tekst"): the text as it stood in the tour - `text` is the new one the customer wrote, `room` where it stands.
-  oldText   String?
-  createdAt DateTime @default(now())
+  oldText    String?
+  createdAt  DateTime  @default(now())
 
   @@index([tourSlug, createdAt])
 }
@@ -1805,21 +1806,21 @@ model SiteInquiry {
 /// a link on e-mail. Kept apart from User on purpose: customers never turn up
 /// among Arpo's users, sellers or commission, and can't open anything in Arpo.
 model CustomerAccount {
-  id            String                @id @default(cuid())
-  email         String                @unique
-  name          String?
-  createdAt     DateTime              @default(now())
-  lastLoginAt   DateTime?
+  id             String                @id @default(cuid())
+  email          String                @unique
+  name           String?
+  createdAt      DateTime              @default(now())
+  lastLoginAt    DateTime?
   /// Last time they had their customer page open (updated at most every 10 minutes).
-  lastSeenAt    DateTime?
+  lastSeenAt     DateTime?
   /// Who gave the access, for the deal page.
-  invitedByName String?
-  deals         CustomerAccountDeal[]
-  tokens        CustomerLoginToken[]
-  logins        CustomerLogin[]
-  mails         SystemMail[]
+  invitedByName  String?
+  deals          CustomerAccountDeal[]
+  tokens         CustomerLoginToken[]
+  logins         CustomerLogin[]
+  mails          SystemMail[]
   /// Bumped when the customer logs out - every session made before it (on any device) stops working.
-  sessionVersion Int @default(0)
+  sessionVersion Int                   @default(0)
 }
 
 /// Every time a customer logged in on nextview360.dk/login - for the customer overview in Arpo.
@@ -2201,7 +2202,6 @@ model CallBrief {
   @@index([createdAt])
 }
 
-
 // ---------------------------------------------------------------------------
 // HR (src/lib/hr.ts, /arpo/hr and /arpo/mig). No CPR numbers and no bank
 // accounts here - they live only in the payroll system. Working time is kept
@@ -2249,60 +2249,60 @@ enum AbsenceStatus {
 }
 
 model Employee {
-  id            String         @id @default(cuid())
-  user          User           @relation("EmployeeUser", fields: [userId], references: [id])
-  userId        String         @unique
-  kind          EmploymentKind
-  title         String
+  id                   String             @id @default(cuid())
+  user                 User               @relation("EmployeeUser", fields: [userId], references: [id])
+  userId               String             @unique
+  kind                 EmploymentKind
+  title                String
   /// Approves their hours and absence (sees neither their pay nor anyone else's).
-  manager       User?          @relation("EmployeeManager", fields: [managerId], references: [id])
-  managerId     String?
-  startDate     DateTime       @db.Date
+  manager              User?              @relation("EmployeeManager", fields: [managerId], references: [id])
+  managerId            String?
+  startDate            DateTime           @db.Date
   /// Last day of work - after it, the person is no longer active.
-  endDate       DateTime?      @db.Date
-  probationEnd  DateTime?      @db.Date
+  endDate              DateTime?          @db.Date
+  probationEnd         DateTime?          @db.Date
   /// The agreed hours a week, in minutes (37 h = 2220).
-  weeklyMinutes Int            @default(2220)
+  weeklyMinutes        Int                @default(2220)
   /// The days they work (1 = Monday … 7 = Sunday) - the week's hours are spread evenly on them.
-  workDays      Int[]          @default([1, 2, 3, 4, 5])
+  workDays             Int[]              @default([1, 2, 3, 4, 5])
   /// "Efter behov" (hourly paid, no fixed hours): at least `flexMinMinutes` per `flexMinPer` ("week" or "month"), and
   /// work can fall on any day of the week. weeklyMinutes is then that minimum as a week's share, workDays every day.
-  flexHours      Boolean        @default(false)
-  flexMinMinutes Int?
-  flexMinPer     String?
+  flexHours            Boolean            @default(false)
+  flexMinMinutes       Int?
+  flexMinPer           String?
   /// Their number in the payroll system.
-  payrollNumber String?
+  payrollNumber        String?
   /// Holiday days carried over into the holiday year that began `vacationCarryFrom` (set by an admin).
-  vacationCarryDays Float      @default(0)
-  vacationCarryFrom DateTime?  @db.Date
-  note          String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  pay           PayTerms[]
-  days          WorkDay[]
-  dayChanges    WorkDayChange[]
-  weeks         WorkWeek[]
-  absences      Absence[]
-  tasks         HrTask[]
-  trips         Trip[]
-  documents     EmployeeDocument[]
-  terms         ContractTerm[]
+  vacationCarryDays    Float              @default(0)
+  vacationCarryFrom    DateTime?          @db.Date
+  note                 String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+  pay                  PayTerms[]
+  days                 WorkDay[]
+  dayChanges           WorkDayChange[]
+  weeks                WorkWeek[]
+  absences             Absence[]
+  tasks                HrTask[]
+  trips                Trip[]
+  documents            EmployeeDocument[]
+  terms                ContractTerm[]
   /// Notice given (opsigelse): when, and by whom ("employer" or "employee") - the last day is endDate.
-  noticeGivenAt DateTime?      @db.Date
-  noticeBy      String?
+  noticeGivenAt        DateTime?          @db.Date
+  noticeBy             String?
   /// HR data cleared 5 years after the employment ended (lib/hr-retention.ts) - only the name and dates are kept.
-  anonymizedAt  DateTime?
+  anonymizedAt         DateTime?
   /// The contract has the 120-days rule (funktionærloven § 5, stk. 2) - HR then counts the sick days and warns.
-  rule120       Boolean        @default(false)
+  rule120              Boolean            @default(false)
   /// For the kørselsregnskab: where trips start or end from home, and the number plates of the cars they drive (comma-separated).
-  homeAddress   String?
-  carPlates     String?
+  homeAddress          String?
+  carPlates            String?
   /// Their own e-mail - where the contract goes before they have a work account (Google, @nextview360.dk).
-  privateEmail  String?
+  privateEmail         String?
   /// The work, in a few words - stands in the employment contract (§ 3).
-  duties        String?
+  duties               String?
   /// The employment contract sent for signing through DocuSeal (lib/employment-contract.ts).
-  contractSubmissionId String?   @unique
+  contractSubmissionId String?            @unique
   contractSentAt       DateTime?
   contractViewedAt     DateTime?
   contractSignedAt     DateTime?
@@ -2485,7 +2485,6 @@ model HrAccessLog {
   @@index([employeeId, at])
 }
 
-
 /// A new filming on a customer who already has their tour (Genoptagelse) - booked on the deal, with its own brief.
 /// `annual`: it uses the contract's "1 årlig genoptagelse pr. lokation" for that contract year (lib/refilming.ts).
 model Refilming {
@@ -2508,7 +2507,6 @@ model Refilming {
   @@index([dealId, at])
 }
 
-
 /// A step when someone starts ("start") or leaves ("stop") - e.g. the contract signed, the equipment back.
 model HrTask {
   id         String    @id @default(cuid())
@@ -2522,7 +2520,6 @@ model HrTask {
 
   @@index([employeeId, phase])
 }
-
 
 /// One trip in the employee's own car for work (kørselsregnskab) - paid tax-free at Skattestyrelsen's rate
 /// (lib/hr.ts mileageRate) when approved. Date, from, to (and stops), purpose and km are what the rules require;
@@ -2560,14 +2557,14 @@ model ContractAddOn {
   dealId String
 
   /// Exactly what was entered in the contract builder (ContractProducts with only the added product(s)).
-  products         Json
-  soldProduct      String
+  products                Json
+  soldProduct             String
   /// Monthly price and the one-off setup fee of the added product(s).
-  saleAmount       Int
-  establishmentFee Int     @default(0)
-  bindingMonths    Int
-  noticePeriodMonths Int
-  autoRenew        Boolean @default(true)
+  saleAmount              Int
+  establishmentFee        Int     @default(0)
+  bindingMonths           Int
+  noticePeriodMonths      Int
+  autoRenew               Boolean @default(true)
   /// The setup fee waits until the product is live (agreed in the contract) instead of 2 days after signing.
   establishmentOnApproval Boolean @default(false)
 
@@ -2583,20 +2580,20 @@ model ContractAddOn {
   offsiteAt            DateTime?
 
   /// When the product went live - billing of its monthly price starts here, for its own binding period.
-  liveAt DateTime?
+  liveAt  DateTime?
   /// Billing ends here (set when it's given notice or ends with its binding); null = it rolls on.
   endDate DateTime?
 
-  invoices   Invoice[]
-  commission Commission?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  invoices      Invoice[]
+  commission    Commission?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  /// How long each automatic renewal is (months) - null = as long as its binding.
+  renewalMonths Int?
+  /// The monthly price once its binding is over (each renewal) - null = the same as saleAmount.
+  renewalAmount Int?
 
   @@index([dealId])
-  /// How long each automatic renewal is (months) - null = as long as its binding.
-  renewalMonths            Int?
-  /// The monthly price once its binding is over (each renewal) - null = the same as saleAmount.
-  renewalAmount            Int?
 }
 
 /// What the browsers report when Arpo's Content-Security-Policy (src/lib/csp.ts) blocks - or, while it's
@@ -2621,25 +2618,25 @@ model CspReport {
 // SEO/GEO analysis of a website (src/lib/seo-audit): kept under the customer
 // (deal) when there is one; shown in /kunde only once shared or sent.
 model SeoAudit {
-  id          String    @id @default(cuid())
-  url         String
-  host        String
+  id             String    @id @default(cuid())
+  url            String
+  host           String
   /// RUNNING | DONE | FAILED
-  status      String    @default("RUNNING")
-  error       String?
-  deal        Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  dealId      String?
-  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdById String?
+  status         String    @default("RUNNING")
+  error          String?
+  deal           Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  dealId         String?
+  createdBy      User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById    String?
   /// Scores (lib/seo-audit/checks.ts)
-  scores      Json?
+  scores         Json?
   /// What the team asked ("Hvad vil I vide?")
-  question    String?
+  question       String?
   /// Site facts, pages, findings, AI searches and recommendations - may reach the customer (the PDF)
-  result      Json?
+  result         Json?
   /// nextviewAI's assessment for the team only (can we make a difference, the pitch) - never in the PDF, the mail or /kunde
-  internal    Json?
-  summary     String?
+  internal       Json?
+  summary        String?
   /// The extended analysis ("Udvidet", lib/seo-audit/deep.ts): every point in depth - customer-safe like result
   deep           Json?
   /// RUNNING | DONE | FAILED (null = never started)
@@ -2648,13 +2645,86 @@ model SeoAudit {
   deepStartedAt  DateTime?
   deepFinishedAt DateTime?
   /// Visible to the customer in /kunde from this time
-  sharedAt    DateTime?
-  sentAt      DateTime?
-  sentTo      String?
-  createdAt   DateTime  @default(now())
-  finishedAt  DateTime?
+  sharedAt       DateTime?
+  sentAt         DateTime?
+  sentTo         String?
+  createdAt      DateTime  @default(now())
+  finishedAt     DateTime?
 
   @@index([dealId, createdAt])
   @@index([createdAt])
   @@index([createdById, createdAt])
+}
+
+/// A website on the engine (site-engine/): its content lives here as versions, the engine renders it
+/// (site-engine/dist-renderer, lib/sites/renderer.ts) and publishing puts a version out on Cloudflare
+/// (lib/sites/publish.ts). nextview360.dk is site #0.
+model Site {
+  id          String          @id @default(cuid())
+  /// Short name in addresses: the Cloudflare project is nv-site-<slug>, the site's own files are in site-engine/sites/<slug>/public.
+  slug        String          @unique
+  name        String
+  /// The customer it is for - null for our own site.
+  dealId      String?
+  deal        Deal?           @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  /// The version that is out on Cloudflare - null until the first publication.
+  liveVersion Int?
+  liveAt      DateTime?
+  /// Where the published site can be seen (Cloudflare's address until the customer's own domain points to it).
+  liveUrl     String?
+  createdById String?
+  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  versions    SiteVersion[]
+  leads       SiteLead[]
+  stats       SiteDailyStat[]
+}
+
+/// Every save of a site's content is a version: who, why and when - and any one can be shown, published or restored.
+/// `content` has been checked against the engine's contract (site-engine/src/schema.ts) before it is saved.
+model SiteVersion {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  number        Int
+  content       Json
+  note          String?
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  /// Set when this version went out (the newest such is Site.liveVersion unless one went back).
+  publishedAt   DateTime?
+
+  @@unique([siteId, number])
+}
+
+/// A message from a form on a customer's site (the mini-CRM): stays here with the site, shown in Arpo and to the customer.
+model SiteLead {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  phone     String?
+  company   String?
+  interest  String?
+  message   String?
+  /// The page it was sent from (path only).
+  page      String?
+  /// NEW, CONTACTED, WON, LOST.
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+
+  @@index([siteId, createdAt])
+}
+
+/// Cookieless counting: page views per site, day and page - no cookies, no addresses, nothing that points to a person.
+model SiteDailyStat {
+  siteId String
+  site   Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  day    DateTime @db.Date
+  path   String
+  views  Int      @default(0)
+
+  @@id([siteId, day, path])
 }
