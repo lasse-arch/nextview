@@ -237,6 +237,10 @@ export const siteSchema = z.object({
       googleAds: z.string().regex(/^AW-\d{6,12}$/).optional(),
       metaPixel: z.string().regex(/^\d{8,20}$/).optional(),
       linkedin: z.string().regex(/^\d{4,12}$/).optional(),
+      /** Google Search Console's ownership check (the content of its google-site-verification meta tag) - a meta tag only, no script. */
+      googleVerification: z.string().regex(/^[A-Za-z0-9_-]{20,80}$/).optional(),
+      /** Bing Webmaster Tools' ownership check (msvalidate.01) - a meta tag only. */
+      bingVerification: z.string().regex(/^[A-Fa-f0-9]{32}$/).optional(),
     })
     .default({}),
   /** The call button on phones (sticky at the bottom) and in the top bar. */
