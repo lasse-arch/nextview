@@ -54,6 +54,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   });
   const [page, setPage] = useState("");
   const [openBlock, setOpenBlock] = useState<number | null>(null);
+  /** A suggestion from Resultater handed to nextviewAI for the block it points at. */
+  const [ask, setAsk] = useState<string>("");
   const [device, setDevice] = useState<"mobil" | "computer">("computer");
   const [shown, setShown] = useState<number | null>(null);
   const [pane, setPane] = useState<"nav" | "stage" | "preview">("stage");
@@ -206,6 +208,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     setTab(stage as Tab);
     if (at?.page !== undefined) setPage(at.page);
     if (at?.block !== undefined) setOpenBlock(at.block);
+    setAsk(at?.ask ?? "");
     setPane("stage");
   };
 
@@ -359,10 +362,10 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
           <div className={`${pane === "stage" ? "flex" : "hidden md:flex"} min-h-0 w-full flex-none flex-col md:w-[420px]`}>
             <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-24 pt-3">
               <h2 className="px-1 text-[22px] font-semibold tracking-tight">{stageName}</h2>
-              {tab === "strategi" && <StrategyStage s={strategy} set={editStrategy} />}
+              {tab === "strategi" && <StrategyStage s={strategy} set={editStrategy} domain={content.domain} />}
               {tab === "struktur" && <StructureStage c={content} edit={edit} onPage={(slug) => (setPage(slug), setOpenBlock(null), setTab("indhold"))} />}
               {tab === "design" && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
-              {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} />}
+              {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} />}
               {tab === "saerpraeg" && (
                 <QualityStage
                   findings={flow.findings}

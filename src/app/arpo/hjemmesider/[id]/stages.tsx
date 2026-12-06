@@ -1,19 +1,20 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { FONTS, pageLabel, type SiteContent, type SitePage, type SiteTheme } from "@/lib/sites/content";
 import { contrast, PRESETS, themeFromBrand } from "@/lib/sites/design-presets";
 import { blockName, type Finding } from "@/lib/sites/distinct";
 import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites/strategy";
 import { BlockForm, TEMPLATES } from "./block-form";
-import { ImageField } from "./media";
+import { ImageField, MediaContext } from "./media";
+import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
 
 /* The Website-builder's stages, in the flow's order: strategy, structure, design, content, særpræg. */
 
 export type Edit = (fn: (d: SiteContent) => void) => void;
 export type EditStrategy = (fn: (s: Strategy) => void) => void;
-export type Go = (stage: string, at?: { page?: string; block?: number }) => void;
+export type Go = (stage: string, at?: { page?: string; block?: number; ask?: string }) => void;
 
 const slugify = (s: string) =>
   s
@@ -32,10 +33,11 @@ export const FONT_CSS = FONTS.map((f) => `@font-face{font-family:"nv ${f}";font-
 
 /* ---------- 1. Strategy ---------- */
 
-export function StrategyStage({ s, set }: { s: Strategy; set: EditStrategy }) {
+export function StrategyStage({ s, set, domain = "" }: { s: Strategy; set: EditStrategy; domain?: string }) {
   return (
     <>
       <Intro>Først hvad siden skal kunne - ikke hvordan den ser ud. Det, der står her, holder særpræg-tjekket siden op imod: hovedhandlingen skal findes, det særlige skal stå på forsiden, og de fravalgte ord må ikke bruges.</Intro>
+      <FromWebsite s={s} set={set} domain={domain} />
       <Group title="Formål">
         <Field title="Hvad skal siden opnå for kunden?" hint="Gerne målbart: &quot;10 fremvisninger om måneden&quot;, &quot;færre opkald om åbningstider&quot;.">
           <Area value={s.goal} onChange={(v) => set((d) => void (d.goal = v))} />
@@ -423,7 +425,7 @@ function Contrast({ t }: { t: SiteTheme }) {
 
 /* ---------- 4. Content ---------- */
 
-export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, seenOf }: { c: SiteContent; edit: Edit; page: string; setPage: (s: string) => void; openBlock: number | null; setOpenBlock: (n: number | null) => void; seenOf: (slug: string) => number[] | null }) {
+export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, seenOf, ask = "" }: { c: SiteContent; edit: Edit; page: string; setPage: (s: string) => void; openBlock: number | null; setOpenBlock: (n: number | null) => void; seenOf: (slug: string) => number[] | null; ask?: string }) {
   const [adding, setAdding] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   // Sent here from a suggestion or a finding ("Gå til"): bring the open block into view.
@@ -510,7 +512,8 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
                   <IconBtn d={ICONS.trash} title="Slet" danger disabled={p.blocks.length === 1} onClick={() => confirm(`Slet blokken "${blockName(bl.type)}"?`) && (edit((d) => void d.pages[pi].blocks.splice(i, 1)), setOpenBlock(null))} />
                 </div>
                 {openBlock === i && (
-                  <div className="border-t border-black/[.06] p-3">
+                  <div className="space-y-3 border-t border-black/[.06] p-3">
+                    <WriteWithAi key={`${pi}-${i}-${ask}`} c={c} page={pi} block={i} initialAsk={ask} onWritten={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb as typeof bl))} />
                     <BlockForm block={bl} onChange={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb))} />
                   </div>
                 )}
@@ -592,7 +595,8 @@ export function QualityStage({ findings, s, set, go, contract, onContract, check
           <ul className="space-y-1 text-[12px] text-[#b3261e]">
             {contract.map((x, i) => (
               <li key={i}>
-                <code>{x.path || "(roden)"}</code>: {x.message}
+                {x.path ? <span className="font-medium">{x.path}: </span> : null}
+                {x.message}
               </li>
             ))}
           </ul>
@@ -623,4 +627,115 @@ function FindingRow({ f, go }: { f: Finding; go: Go }) {
 
 export function Intro({ children }: { children: React.ReactNode }) {
   return <p className="px-1 text-[13px] leading-snug text-[#6e6e73]">{children}</p>;
+}
+
+/**
+ * nextviewAI writes the open block's texts from the strategy and the særpræg rules (only text - links,
+ * pictures and the kind of block stay). The result goes into the draft at once and can be undone;
+ * what it lacked to write well comes back as questions for the customer.
+ */
+function WriteWithAi({ c, page, block, initialAsk = "", onWritten }: { c: SiteContent; page: number; block: number; initialAsk?: string; onWritten: (b: unknown) => void }) {
+  const { siteId } = useContext(MediaContext);
+  const [ask, setAsk] = useState(initialAsk);
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ note: string; missing: string[]; before: unknown } | { error: string } | null>(null);
+  async function run() {
+    setBusy(true);
+    setRes(null);
+    const before = structuredClone(c.pages[page].blocks[block]);
+    const r = await writeSiteBlock(siteId, { content: JSON.stringify(c), page, block, ask }).catch(() => ({ ok: false as const, error: "Kunne ikke få fat i nextviewAI." }));
+    setBusy(false);
+    if (!r.ok) return setRes({ error: r.error });
+    onWritten(r.block);
+    setRes({ note: r.note, missing: r.missing, before });
+  }
+  return (
+    <div className="space-y-2 rounded-xl bg-[#f5f8ff] p-2.5 ring-1 ring-[#0071e3]/15">
+      <div className="flex gap-1.5">
+        <input className={`${input} bg-white py-1.5 text-[13px]`} value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => e.key === "Enter" && !busy && run()} placeholder="Hvad skal nextviewAI gøre? (valgfrit, fx kortere)" aria-label="Ønske til nextviewAI" />
+        <button type="button" className={`${blueBtn} flex-none whitespace-nowrap`} disabled={busy} onClick={run}>
+          {busy ? "Skriver…" : "Skriv med AI"}
+        </button>
+      </div>
+      {res && "error" in res && <p className="text-[12px] text-[#b3261e]">{res.error}</p>}
+      {res && "note" in res && (
+        <div className="space-y-1 text-[12px] leading-snug text-[#3a3a3c]">
+          <div className="flex items-start justify-between gap-2">
+            <span>{res.note}</span>
+            <button type="button" className="flex-none text-[#0071e3] hover:underline" onClick={() => (onWritten(res.before), setRes(null))}>
+              Fortryd
+            </button>
+          </div>
+          {res.missing.length > 0 && (
+            <div className="rounded-lg bg-white p-2 ring-1 ring-black/[.05]">
+              <span className="font-medium">Spørg kunden:</span>
+              <ul className="ml-4 list-disc">
+                {res.missing.map((m, i) => (
+                  <li key={i}>{m}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * "Hent fra kundens hjemmeside": nextviewAI reads the customer's current site and suggests the strategy -
+ * only into fields that are still empty, so nothing written by hand is lost - and what to ask the customer.
+ */
+function FromWebsite({ s, set, domain }: { s: Strategy; set: EditStrategy; domain: string }) {
+  const { siteId } = useContext(MediaContext);
+  const [url, setUrl] = useState(domain);
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ filled: string[]; questions: string[] } | { error: string } | null>(null);
+  async function run() {
+    setBusy(true);
+    setRes(null);
+    const r = await suggestStrategy(siteId, url).catch(() => ({ ok: false as const, error: "Kunne ikke få fat i nextviewAI." }));
+    setBusy(false);
+    if (!r.ok) return setRes({ error: r.error });
+    const g = r.strategy;
+    // Only fields still empty, and only what nextviewAI actually found. (Decided from what is shown now: the update itself runs later.)
+    const fills: [string, (d: Strategy) => boolean, (d: Strategy) => void, boolean][] = [
+      ["målgruppe", (d) => !d.audience.trim(), (d) => (d.audience = g.audience), Boolean(g.audience.trim())],
+      ["hovedhandling", (d) => !d.mainAction, (d) => (d.mainAction = g.mainAction), Boolean(g.mainAction)],
+      ["detaljer", (d) => !d.mainActionNote.trim(), (d) => (d.mainActionNote = g.mainActionNote), Boolean(g.mainActionNote.trim())],
+      ["det særlige", (d) => !d.special.some((x) => x.trim()), (d) => (d.special = g.special), g.special.length > 0],
+      ["beviser", (d) => !d.proof.trim(), (d) => (d.proof = g.proof), Boolean(g.proof.trim())],
+      ["stemme", (d) => !d.voice.trim(), (d) => (d.voice = g.voice), Boolean(g.voice.trim())],
+      ["søgeord", (d) => !d.keywords.some((x) => x.trim()), (d) => (d.keywords = g.keywords), g.keywords.length > 0],
+    ];
+    const filled = fills.filter(([, empty, , found]) => found && empty(s)).map(([name]) => name);
+    set((d) => fills.forEach(([, empty, put, found]) => found && empty(d) && put(d)));
+    setRes({ filled, questions: g.questions });
+  }
+  return (
+    <Group title="Hent fra kundens hjemmeside" hint="nextviewAI læser kundens nuværende side og udfylder kun de felter, der er tomme - ud fra det, der står der. Tjek det, og spørg kunden om resten.">
+      <div className="flex gap-1.5">
+        <input className={input} value={url} onChange={(e) => setUrl(e.target.value)} placeholder="kundens-side.dk" aria-label="Kundens nuværende hjemmeside" />
+        <button type="button" className={`${blueBtn} flex-none whitespace-nowrap`} disabled={busy || !url.trim()} onClick={run}>
+          {busy ? "Læser…" : "Hent"}
+        </button>
+      </div>
+      {res && "error" in res && <p className="text-[12px] text-[#b3261e]">{res.error}</p>}
+      {res && "filled" in res && (
+        <div className="space-y-1.5 text-[13px] leading-snug text-[#3a3a3c]">
+          <p>{res.filled.length ? `Udfyldt: ${res.filled.join(", ")}.` : "Alle felterne var udfyldt i forvejen - intet er ændret."}</p>
+          {res.questions.length > 0 && (
+            <div className="rounded-lg bg-[#f9f9fb] p-2 ring-1 ring-black/[.05]">
+              <span className="font-medium">Spørg kunden:</span>
+              <ul className="ml-4 list-disc">
+                {res.questions.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </Group>
+  );
 }
