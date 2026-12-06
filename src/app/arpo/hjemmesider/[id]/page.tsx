@@ -5,6 +5,7 @@ import { pagesReady } from "@/lib/cloudflare-pages";
 import type { SiteContent } from "@/lib/sites/content";
 import { strategyOf } from "@/lib/sites/strategy";
 import { siteFiles } from "@/lib/sites/files";
+import { siteResults } from "@/lib/sites/results";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -15,14 +16,9 @@ export const metadata = { title: "Website-builder" };
  * Admins only.
  */
 
-/** Messages from the site's forms, and page views per page the last 30 days. */
-async function numbers(siteId: string) {
-  const since = new Date(Date.now() - 30 * 86_400_000);
-  return Promise.all([
-    prisma.siteLead.findMany({ where: { siteId }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } }),
-    prisma.siteDailyStat.groupBy({ by: ["path"], where: { siteId, day: { gte: since } }, _sum: { views: true }, orderBy: { _sum: { views: "desc" } }, take: 20 }),
-  ]);
-}
+/** Messages from the site's forms, newest first. */
+const leadsOf = (siteId: string) =>
+  prisma.siteLead.findMany({ where: { siteId }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } });
 
 export default async function SitePage({ params }: { params: Promise<{ id: string }> }) {
   if (!(await guardSiteAdmin())) redirect("/arpo");
@@ -44,7 +40,8 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
   });
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
-  const [[leads, stats], files] = await Promise.all([numbers(id), siteFiles(id)]);
+  const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
+  const [leads, files, results] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null]);
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
 
   return (
@@ -57,7 +54,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
       draft={site.draft && site.draftAt ? { at: site.draftAt.toISOString(), by: site.draftByName } : null}
       canPublish={pagesReady()}
       leads={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
-      visits={stats.map((x) => ({ path: x.path, views: x._sum.views ?? 0 }))}
+      results={results}
       files={files}
     />
   );

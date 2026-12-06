@@ -15,7 +15,10 @@ import Steps from "./blocks/Steps.astro";
 import Pricing from "./blocks/Pricing.astro";
 import Text from "./blocks/Text.astro";
 const COMPONENTS = { hero: Hero, facts: Facts, services: Services, textImage: TextImage, team: Team, news: News, faq: Faq, contact: Contact, signup: Signup, cta: Cta, steps: Steps, pricing: Pricing, text: Text } as const;
-const { block } = Astro.props as { block: Block };
+const { block, index } = Astro.props as { block: Block; index?: number };
 const C = COMPONENTS[block.type];
 ---
-{block.anchor && block.type !== "contact" && block.type !== "signup" && block.type !== "cta" && block.type !== "text" ? <div id={block.anchor}><C block={block as never} /></div> : <C block={block as never} />}
+{/* data-b: the block's number on the page, so the site can count (without cookies) how far down visitors get and what they use. It is display:contents (engine.css) - it changes nothing on the page. */}
+<div data-b={index}>
+  {block.anchor && block.type !== "contact" && block.type !== "signup" && block.type !== "cta" && block.type !== "text" ? <div id={block.anchor}><C block={block as never} /></div> : <C block={block as never} />}
+</div>

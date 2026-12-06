@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FONTS, pageLabel, type SiteContent, type SitePage, type SiteTheme } from "@/lib/sites/content";
 import { contrast, PRESETS, themeFromBrand } from "@/lib/sites/design-presets";
 import { blockName, type Finding } from "@/lib/sites/distinct";
@@ -423,10 +423,16 @@ function Contrast({ t }: { t: SiteTheme }) {
 
 /* ---------- 4. Content ---------- */
 
-export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock }: { c: SiteContent; edit: Edit; page: string; setPage: (s: string) => void; openBlock: number | null; setOpenBlock: (n: number | null) => void }) {
+export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, seenOf }: { c: SiteContent; edit: Edit; page: string; setPage: (s: string) => void; openBlock: number | null; setOpenBlock: (n: number | null) => void; seenOf: (slug: string) => number[] | null }) {
   const [adding, setAdding] = useState(false);
+  const list = useRef<HTMLDivElement>(null);
+  // Sent here from a suggestion or a finding ("Gå til"): bring the open block into view.
+  useEffect(() => {
+    if (openBlock !== null) list.current?.querySelector(`[data-block="${openBlock}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [openBlock, page]);
   const pi = Math.max(0, c.pages.findIndex((p) => p.slug === page));
   const p = c.pages[pi];
+  const seen = p ? seenOf(p.slug) : null;
   const b = c.business;
   const setB = (fn: (x: SiteContent["business"]) => void) => edit((d) => fn(d.business));
   const move = (i: number, dir: number) => {
@@ -438,7 +444,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock }
   };
   return (
     <>
-      <Intro>Virksomheden og hver sides blokke. Skriv som kunden taler, og brug deres egne billeder, tal og navne - det er det, der gør siden til deres.</Intro>
+      <Intro>Virksomheden og hver sides blokke. Skriv som kunden taler, og brug deres egne billeder, tal og navne - det er det, der gør siden til deres. Når siden er live, står der på hver blok, hvor mange der når til den.</Intro>
       <Group title="Virksomheden">
         <Fold title={<span className="text-[#1d1d1f]">{b.name || "Navn og kontakt"}</span>}>
           <div className="grid grid-cols-2 gap-2">
@@ -482,9 +488,9 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock }
                 </option>
               ))}
             </select>}>
-          <div className="space-y-1.5">
+          <div ref={list} className="space-y-1.5">
             {p.blocks.map((bl, i) => (
-              <div key={i} className={`rounded-xl ring-1 ${openBlock === i ? "ring-[#0071e3]" : "ring-black/[.06]"}`}>
+              <div key={i} data-block={i} className={`scroll-mt-4 rounded-xl ring-1 ${openBlock === i ? "ring-[#0071e3]" : "ring-black/[.06]"}`}>
                 <div className="flex items-center gap-2 px-3 py-2">
                   <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpenBlock(openBlock === i ? null : i)}>
                     <span className="flex h-6 w-6 flex-none items-center justify-center rounded-md bg-[#f2f2f7] text-[12px] font-semibold text-[#6e6e73]">{i + 1}</span>
@@ -492,6 +498,11 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock }
                       <span className="block text-[14px] font-medium">{blockName(bl.type)}</span>
                       <span className="block truncate text-[12px] text-[#8e8e93]">{typeof bl.title === "string" && bl.title ? bl.title.replace(/\*/g, "") : "Uden overskrift"}</span>
                     </span>
+                    {seen && (
+                      <span title={`${seen[i]}% af besøgene på siden når hertil (de sidste 30 dage)`} className={`ml-auto flex-none rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums ${seen[i] >= 60 ? "bg-[#34c759]/15 text-[#1e7a36]" : seen[i] >= 30 ? "bg-[#ff9500]/15 text-[#8a5300]" : "bg-[#ff3b30]/10 text-[#b3261e]"}`}>
+                        Set {seen[i]}%
+                      </span>
+                    )}
                   </button>
                   <IconBtn d={ICONS.up} title="Flyt op" disabled={i === 0} onClick={() => move(i, -1)} />
                   <IconBtn d={ICONS.down} title="Flyt ned" disabled={i === p.blocks.length - 1} onClick={() => move(i, 1)} />

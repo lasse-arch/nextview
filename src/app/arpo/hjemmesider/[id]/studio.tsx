@@ -9,6 +9,8 @@ import { flowOf, STAGES, type FlowStage } from "@/lib/sites/flow";
 import type { Strategy } from "@/lib/sites/strategy";
 import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
 import { MediaContext, type SiteFile } from "./media";
+import { ResultsView, type Lead } from "./results-view";
+import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 /*
@@ -22,7 +24,6 @@ import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
  */
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
-type Lead = { id: string; name: string; email: string; phone: string | null; company: string | null; interest: string | null; message: string | null; page: string | null; createdAt: string };
 type Props = {
   site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null };
   versions: Version[];
@@ -31,16 +32,16 @@ type Props = {
   draft: { at: string; by: string | null } | null;
   canPublish: boolean;
   leads: Lead[];
-  visits: { path: string; views: number }[];
+  results: SiteResults | null;
   files: SiteFile[];
 };
-type Tab = FlowStage | "henvendelser";
+type Tab = FlowStage | "resultater";
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, visits, files: initialFiles }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, files: initialFiles }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -190,6 +191,17 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
 
   const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft }), [content, strategy, site.liveVersion, latest.number, hasDraft]);
 
+  /** Per block on a page: how many of its visitors saw it (%), from the live site - only while the page's blocks are as they are live. */
+  const seenOf = useCallback(
+    (slug: string): number[] | null => {
+      const live = results?.pages.find((p) => p.slug === slug);
+      const now = content.pages.find((p) => p.slug === slug);
+      if (!live || !now || live.views < 20 || live.blocks.join() !== now.blocks.map((b) => b.type).join()) return null;
+      return live.seen.map((n) => Math.round((n / live.views) * 100));
+    },
+    [results, content.pages]
+  );
+
   const go: Go = (stage, at) => {
     setTab(stage as Tab);
     if (at?.page !== undefined) setPage(at.page);
@@ -236,7 +248,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "henvendelser" ? "Henvendelser" : STAGES.find(([s]) => s === tab)?.[1];
+  const stageName = tab === "resultater" ? "Resultater" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
     <MediaContext.Provider value={media}>
@@ -327,12 +339,12 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               );
             })}
             <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Efter lancering</div>
-            <button type="button" onClick={() => (setTab("henvendelser"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "henvendelser" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+            <button type="button" onClick={() => (setTab("resultater"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "resultater" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
               <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                <Icon d={ICONS.henvendelser} className="h-[14px] w-[14px]" />
+                <Icon d={ICONS.resultater} className="h-[14px] w-[14px]" />
               </span>
-              <span className="flex-1">Henvendelser</span>
-              {leads.length > 0 && <span className="rounded-full bg-[#0071e3] px-1.5 text-[11px] font-semibold text-white">{leads.length}</span>}
+              <span className="flex-1">Resultater</span>
+              {results && results.insights.some((x) => x.level === "warn") && <span className="rounded-full bg-[#ff9500] px-1.5 text-[11px] font-semibold text-white">{results.insights.filter((x) => x.level === "warn").length}</span>}
             </button>
             <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Hjælp</div>
             <Link href="/arpo/hjemmesider/drejebog" target="_blank" className="flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-[14px] text-[#1d1d1f]/80 hover:bg-black/[.04]">
@@ -350,7 +362,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "strategi" && <StrategyStage s={strategy} set={editStrategy} />}
               {tab === "struktur" && <StructureStage c={content} edit={edit} onPage={(slug) => (setPage(slug), setOpenBlock(null), setTab("indhold"))} />}
               {tab === "design" && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
-              {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} />}
+              {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} />}
               {tab === "saerpraeg" && (
                 <QualityStage
                   findings={flow.findings}
@@ -402,7 +414,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   })}
                 />
               )}
-              {tab === "henvendelser" && <Inbox leads={leads} visits={visits} live={Boolean(site.liveVersion)} />}
+              {tab === "resultater" && <ResultsView r={results} leads={leads} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} />}
             </div>
           </div>
 
@@ -565,64 +577,6 @@ function PublishStage(props: {
             </li>
           ))}
         </ul>
-      </Group>
-    </>
-  );
-}
-
-/** What the published site brings in: messages from its forms, and page views the last 30 days (counted without cookies). */
-function Inbox({ leads, visits, live }: { leads: Lead[]; visits: { path: string; views: number }[]; live: boolean }) {
-  const total = visits.reduce((n, v) => n + v.views, 0);
-  return (
-    <>
-      <Group title="Besøg de sidste 30 dage" hint="Talt uden cookies: kun side og dag, intet om den besøgende.">
-        {total ? (
-          <>
-            <div className="text-[28px] font-semibold tabular-nums">{total.toLocaleString("da-DK")}</div>
-            <ul className="space-y-1 text-[14px]">
-              {visits.slice(0, 8).map((v) => (
-                <li key={v.path} className="flex justify-between gap-2">
-                  <span className="truncate text-[#6e6e73]">{v.path === "/" ? "Forsiden" : v.path}</span>
-                  <span className="tabular-nums">{v.views.toLocaleString("da-DK")}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        ) : (
-          <p className="text-[14px] text-[#8e8e93]">{live ? "Ingen besøg endnu." : "Tælles, når siden er udgivet."}</p>
-        )}
-      </Group>
-      <Group title="Henvendelser">
-        {leads.length === 0 ? (
-          <p className="text-[14px] text-[#8e8e93]">Ingen henvendelser endnu. Beskeder fra sidens formularer kommer her.</p>
-        ) : (
-          <ul className="-my-1 divide-y divide-black/[.06]">
-            {leads.map((l) => (
-              <li key={l.id} className="py-2.5 text-[14px]">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-medium">{l.company ? `${l.name}, ${l.company}` : l.name}</span>
-                  <span className="shrink-0 text-[12px] text-[#8e8e93]">{when(l.createdAt)}</span>
-                </div>
-                <div className="truncate text-[#6e6e73]">
-                  <a href={`mailto:${l.email}`} className="text-[#0071e3]">
-                    {l.email}
-                  </a>
-                  {l.phone && (
-                    <>
-                      {", "}
-                      <a href={`tel:${l.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">
-                        {l.phone}
-                      </a>
-                    </>
-                  )}
-                </div>
-                {l.interest && <div className="text-[12px] text-[#8e8e93]">{l.interest}</div>}
-                {l.message && <p className="mt-1 whitespace-pre-line">{l.message}</p>}
-                {l.page && <div className="mt-1 text-[12px] text-[#aeaeb2]">Sendt fra {l.page}</div>}
-              </li>
-            ))}
-          </ul>
-        )}
       </Group>
     </>
   );

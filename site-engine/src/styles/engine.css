@@ -268,3 +268,6 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .consent .btn { flex: 1; padding: 13px 16px; }
 .consent .btn::after { content: none; }
 @media (max-width: 760px) { .consent { bottom: 88px; } }
+
+/* A block's marker (Block.astro): the block's number for the cookieless counting, invisible to the layout. */
+[data-b] { display: contents; }
