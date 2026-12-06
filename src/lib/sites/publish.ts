@@ -46,7 +46,7 @@ function headersFile(indexable: boolean): string {
 export async function buildSiteFiles(slug: string, siteId: string, content: unknown, indexable: boolean): Promise<PagesFile[]> {
   const r = await renderer();
   const checked = r.check(content);
-  if (!checked.ok) throw new Error(`Indholdet passer ikke til kontrakten: ${checked.issues.slice(0, 3).map((i) => `${i.path || "(roden)"}: ${i.message}`).join("; ")}`);
+  if (!checked.ok) throw new Error(`Indholdet passer ikke til kontrakten: ${checked.issues.slice(0, 3).map((i) => `${i.path}: ${i.message}`).join("; ")}`);
   const site: SiteContent = checked.site;
   const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId) };
   const plan = r.plan(site);

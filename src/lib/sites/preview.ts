@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { renderer, type CheckResult } from "./renderer";
+import { danishIssues } from "./issues";
 
 /*
  * The Website-builder's preview: one page of a site, rendered by the engine
@@ -59,7 +60,8 @@ export async function checkPruned(raw: unknown): Promise<CheckResult & { content
     if (!restored) break;
     res = r.check(content);
   }
-  return { ...res, content };
+  // Said in Danish, with where it is ("Forsiden, blok 4 (Ydelser), Overskrift: skal udfyldes").
+  return res.ok ? { ...res, content } : { ok: false, issues: danishIssues(res.issues, content), content };
 }
 
 /** One page of a site as HTML for the preview iframe; `base` is the preview's own address for the site's links. */
@@ -68,7 +70,7 @@ export async function previewPage(siteId: string, raw: unknown, base: string, pa
   if (!checked.ok) {
     const list = checked.issues
       .slice(0, 20)
-      .map((i) => `<li><code>${esc(i.path || "(roden)")}</code>: ${esc(i.message)}</li>`)
+      .map((i) => `<li><b>${esc(i.path)}</b>: ${esc(i.message)}</li>`)
       .join("");
     return new Response(
       `<!doctype html><meta charset="utf-8"><title>Kan ikke vises</title><body style="font:15px/1.5 system-ui,sans-serif;padding:24px;color:#1d1d1f"><h1 style="font-size:18px">Siden kan ikke vises endnu</h1><p>Indholdet passer ikke til motorens regler:</p><ul>${list}</ul></body>`,

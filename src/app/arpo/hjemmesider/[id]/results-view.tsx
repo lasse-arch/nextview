@@ -53,7 +53,7 @@ export function ResultsView({ r, leads, live, goal, go }: { r: SiteResults | nul
                 <div className="text-[13px] leading-snug text-[#6e6e73]">{x.detail}</div>
               </div>
               {x.page !== undefined && (
-                <button type="button" className={`${smallBtn} flex-none`} onClick={() => go("indhold", { page: x.page, block: x.block })}>
+                <button type="button" className={`${smallBtn} flex-none`} onClick={() => go("indhold", { page: x.page, block: x.block, ask: x.block !== undefined && x.level === "warn" ? `Ud fra tallene: ${x.title}. ${x.detail}` : undefined })}>
                   Gå til
                 </button>
               )}
