@@ -75,7 +75,7 @@ async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Prom
 export type Crawl = { site: SiteFacts; pages: PageFacts[]; start: string; homeText: string; shop: ShopFacts };
 
 /** The whole site read. Throws with a reason in Danish when the front page can't be read at all. */
-export async function crawlSite(address: string): Promise<Crawl> {
+export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<Crawl> {
   const start = await publicWebUrl(address);
   if (!start) throw new Error("Adressen er ikke en offentlig hjemmeside.");
   const first = await get(start.href);
@@ -131,7 +131,7 @@ export async function crawlSite(address: string): Promise<Crawl> {
   const prods = all.filter(isProduct);
   const others = all.filter((u) => !isCategory(u) && !isProduct(u));
   // A mix: a few categories and products, the other pages (about, delivery, contact …), then the rest.
-  const queue = [...new Set([...cats.slice(0, 4), ...prods.slice(0, 4), ...others, ...cats, ...prods])].slice(0, MAX_PAGES - 1);
+  const queue = [...new Set([...cats.slice(0, 4), ...prods.slice(0, 4), ...others, ...cats, ...prods])].slice(0, maxPages - 1);
   const rest = await pool(queue, 4, (u) => get(u));
   // Products only linked from the categories (common in WooCommerce): a few of them from there.
   if (!rest.some((r) => r && (isProduct(r.url) || /single-product|template-product/i.test(r.text.slice(0, 50_000))))) {
@@ -202,4 +202,14 @@ export async function pageSpeed(url: string): Promise<PageSpeed | null> {
   } catch {
     return null;
   }
+}
+
+/** One page read the same way as the site's own (a competitor's front page in the extended analysis); null when it can't be read. */
+export async function readOnePage(address: string): Promise<{ page: PageFacts; text: string } | null> {
+  const start = await publicWebUrl(address);
+  if (!start) return null;
+  const r = await get(start.href, PAGE_BYTES, 12_000);
+  if (!r || r.status < 200 || r.status >= 300 || !/html/i.test(r.type)) return null;
+  const text = r.text.replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 1500);
+  return { page: readPage(r.url, r.text, r), text };
 }

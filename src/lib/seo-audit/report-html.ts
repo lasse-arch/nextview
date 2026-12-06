@@ -3,12 +3,14 @@ import path from "node:path";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
 import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone } from "@/lib/seo-audit/labels";
 import type { AuditResult } from "@/lib/seo-audit/run";
+import type { DeepResult } from "@/lib/seo-audit/deep";
 
 /*
  * The analysis as an A4 report - the PDF (pdf.ts) that's downloaded and sent
  * to the customer. Everything from the site or from nextviewAI is escaped.
- * It only ever gets `result` - never the team's question or nextviewAI's
- * internal assessment (SeoAudit.question / .internal).
+ * It only ever gets `result` and the extended analysis (`deep`, customer-safe
+ * as well) - never the team's question or nextviewAI's internal assessment
+ * (SeoAudit.question / .internal).
  */
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -41,7 +43,27 @@ function ring(label: string, n: number | null, big = false): string {
   return `<div class="ring${big ? " big" : ""}"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="#e8ebf0" stroke-width="${big ? 10 : 8}"/><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="${color}" stroke-width="${big ? 10 : 8}" stroke-linecap="round" stroke-dasharray="${((n / 100) * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"/><text x="50%" y="53%" text-anchor="middle" dominant-baseline="middle" font-size="${big ? 34 : 24}" font-weight="700" fill="#0f172a">${n}</text></svg><div class="ring-label">${esc(label)}</div></div>`;
 }
 
-export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: AuditResult; summary: string | null }): string {
+/** "Udvidet": every point in depth, after the report on its own pages. */
+function deepHtml(d: DeepResult): string {
+  const lvl = (x: string) => (x === "høj" || x === "lille" ? "ok-b" : x === "stor" ? "high" : "p3");
+  return `<div class="deep"><div class="eyebrow">Udvidet analyse</div><h1 style="font-size:20pt">Hvert punkt i dybden</h1><p class="muted">${d.pagesRead} sider læst${d.newSearches.length ? `, ${d.newSearches.length} ekstra søgninger` : ""}${d.competitorFacts.length ? `, ${d.competitorFacts.length} konkurrenter sammenlignet` : ""}.</p>
+  ${d.overview ? `<div class="summary"><h3>Overblik</h3><p>${esc(d.overview).replace(/\n+/g, "</p><p>")}</p></div>` : ""}
+  ${d.plan.length ? `<h2>Plan</h2><table><tbody>${d.plan.map((ph) => `<tr><td style="width:24%"><b>${esc(ph.phase)}</b></td><td><ul class="ul">${ph.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></td></tr>`).join("")}</tbody></table>` : ""}
+  ${d.findings.length ? `<h2>Fund i dybden</h2>${d.findings.map((f, i) => `<div class="card"><div><span class="badge p${f.priority}">${esc(PRIORITY_NAMES[f.priority as 1 | 2 | 3])}</span> <span class="muted" style="font-size:8.5pt">${esc(REC_AREA_NAMES[f.area] ?? "")}</span> <span class="badge ${lvl(f.effort)}">Arbejde: ${esc(f.effort)}</span> <span class="badge ${lvl(f.impact)}">Effekt: ${esc(f.impact)}</span></div><h3 style="margin-top:6px">${i + 1}. ${esc(f.title)}</h3>${f.what ? `<p><b>Det har vi fundet:</b> ${esc(f.what)}</p>` : ""}${f.why ? `<p><b>Derfor betyder det noget:</b> ${esc(f.why)}</p>` : ""}${f.steps.length ? `<p style="margin-bottom:2px"><b>Sådan gør I</b></p><ol class="ul">${f.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${f.example ? `<p style="margin:6px 0 2px"><b>Eksempel</b></p><pre>${esc(f.example)}</pre>` : ""}${f.pages.length ? `<div class="pages">Sider: ${esc(f.pages.join(", "))}</div>` : ""}</div>`).join("")}` : ""}
+  ${d.pages.length ? `<h2>Side for side</h2>${d.pages.map((p) => `<div class="card"><h3>${esc(p.path === "/" ? "Forsiden" : p.path)}</h3>${p.verdict ? `<p class="muted">${esc(p.verdict)}</p>` : ""}<table><tbody>${(
+    [["Titel", p.title], ["Beskrivelse", p.description], ["H1", p.h1]] as const
+  )
+    .filter(([, v]) => v.now || v.proposal)
+    .map(([label, v]) => `<tr><td style="width:18%" class="muted">${label}</td><td>${esc(v.now || "(mangler)")}${v.proposal && v.proposal !== v.now ? `<div class="new">${esc(v.proposal)}</div>` : ""}</td></tr>`)
+    .join("")}</tbody></table>${p.missing.length ? `<p style="margin:6px 0 2px"><b>Mangler</b></p><ul class="ul">${p.missing.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}${p.notes ? `<p>${esc(p.notes)}</p>` : ""}</div>`).join("")}` : ""}
+  ${d.content.length ? `<h2>Indhold at skrive</h2>${d.content.map((c) => `<div class="card"><h3>${esc(c.topic)} ${c.format ? `<span class="muted" style="font-weight:400;font-size:8.5pt">${esc(c.format)}</span>` : ""}</h3>${c.why ? `<p class="muted">${esc(c.why)}</p>` : ""}${c.outline.length ? `<ol class="ul">${c.outline.map((o) => `<li>${esc(o)}</li>`).join("")}</ol>` : ""}</div>`).join("")}` : ""}
+  ${d.searches.length ? `<h2>Søgninger: hvem vinder, og hvordan I kommer med</h2>${d.searches.map((q) => `<div class="issue"><h3>${esc(q.query)}</h3>${q.whoWins ? `<p><b>Vinder:</b> ${esc(q.whoWins)}</p>` : ""}${q.why ? `<p class="muted">${esc(q.why)}</p>` : ""}${q.howToWin ? `<p><b>Sådan kommer I med:</b> ${esc(q.howToWin)}</p>` : ""}</div>`).join("")}` : ""}
+  ${d.competitors.length ? `<h2>Konkurrenter</h2>${d.competitors.map((c) => { const f = d.competitorFacts.find((x) => x.host === c.host); return `<div class="card"><h3>${esc(c.host)}</h3>${f ? `<div class="pages">${f.words} ord på forsiden, strukturerede data: ${esc(f.schema.join(", ") || "ingen")}</div>` : ""}${c.strengths.length ? `<p style="margin:6px 0 2px"><b>Gør bedre</b></p><ul class="ul">${c.strengths.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${c.weaknesses.length ? `<p style="margin:6px 0 2px"><b>Gør dårligere</b></p><ul class="ul">${c.weaknesses.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}${c.takeaway ? `<p><b>Tag med:</b> ${esc(c.takeaway)}</p>` : ""}</div>`; }).join("")}` : ""}
+  ${d.ux.length ? `<h2>Brugeroplevelse</h2>${d.ux.map((x) => `<div class="issue"><div class="pages">${esc([x.where, x.device === "begge" ? "mobil og computer" : x.device].filter(Boolean).join(", "))}</div><h3>${esc(x.problem)}</h3>${x.fix ? `<p><b>Ret det:</b> ${esc(x.fix)}</p>` : ""}</div>`).join("")}` : ""}
+  </div>`;
+}
+
+export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: AuditResult; summary: string | null; deep?: DeepResult | null }): string {
   const { result: r, scores: s } = a;
   const ai = r.ai;
   const blocked = r.site.aiBots.filter((b) => !b.allowed);
@@ -78,6 +100,12 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
   .pages { font-size: 8.5pt; color: #64748b; margin-top: 2px; }
   .foot { margin-top: 28px; font-size: 8.5pt; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 8px; }
   .kpi { font-size: 22pt; font-weight: 700; }
+  .deep { break-before: page; }
+  .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; break-inside: avoid; }
+  .ul { margin: 0 0 6px; padding-left: 18px; }
+  .ul li { margin-bottom: 2px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #f1f5f9; border-radius: 8px; padding: 8px 10px; font-size: 8.5pt; margin: 0 0 6px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+  .new { background: #e3f5ec; color: #0b4d36; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
   </style></head><body>
   <div class="top"><div><div class="eyebrow">SEO- og AI-analyse</div><h1>${esc(r.name)}</h1><div class="muted">${esc(r.site.host)}, ${esc(fmtDate(a.createdAt))}</div></div>${logo() ? `<img src="${logo()}" alt="Nextview360">` : ""}</div>
 
@@ -127,6 +155,8 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
   ${r.pages.map((p) => `<tr><td>${esc(pathOf(p.url))}</td><td class="muted">${esc(p.title || "(ingen titel)")}</td><td style="text-align:right">${p.words}</td><td style="text-align:right">${p.status === 0 ? "-" : p.status}</td></tr>`).join("")}
   </tbody></table>
   <p class="muted" style="font-size:9pt;margin-top:6px">Sitemap: ${r.site.sitemap.found ? `${r.site.sitemap.urls} adresser` : "ikke fundet"}. https: ${r.site.https ? "ja" : "nej"}.</p>
+
+  ${a.deep ? deepHtml(a.deep) : ""}
 
   <div class="foot">Lavet af Nextview360 ApS, ${esc(fmtDate(a.createdAt))}. Søgeresultater skifter fra dag til dag og fra person til person, så placeringerne er et øjebliksbillede.</div>
   </body></html>`;

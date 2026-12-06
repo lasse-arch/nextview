@@ -2640,6 +2640,13 @@ model SeoAudit {
   /// nextviewAI's assessment for the team only (can we make a difference, the pitch) - never in the PDF, the mail or /kunde
   internal    Json?
   summary     String?
+  /// The extended analysis ("Udvidet", lib/seo-audit/deep.ts): every point in depth - customer-safe like result
+  deep           Json?
+  /// RUNNING | DONE | FAILED (null = never started)
+  deepStatus     String?
+  deepError      String?
+  deepStartedAt  DateTime?
+  deepFinishedAt DateTime?
   /// Visible to the customer in /kunde from this time
   sharedAt    DateTime?
   sentAt      DateTime?

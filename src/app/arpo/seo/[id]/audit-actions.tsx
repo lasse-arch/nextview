@@ -102,3 +102,63 @@ export function AuditActions(p: { id: string; url: string; dealId: string | null
     </div>
   );
 }
+
+/** "Udvidet": start, follow and open the extended analysis (lib/seo-audit/deep.ts). */
+export function DeepCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "FAILED"; error: string | null; finishedAt: string | null }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const begin = () =>
+    start(async () => {
+      setError(null);
+      const res = await fetch(`/api/seo-audit/${p.id}/deep`, { method: "POST" }).catch(() => null);
+      const j = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+      if (!res?.ok) setError(j?.error || "Det gik ikke. Prøv igen.");
+      router.refresh();
+    });
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 to-slate-700 p-4 text-white sm:p-5">
+      {p.state === "RUNNING" && <Poll />}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold">Udvidet analyse</h2>
+          <p className="mt-0.5 text-sm text-slate-200">
+            {p.state === "DONE"
+              ? `Klar ${p.finishedAt ? new Date(p.finishedAt).toLocaleString("da-DK", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : ""}. Hvert punkt i dybden: trin for trin, færdige tekster og kode, side for side, konkurrenterne og flere søgninger.`
+              : p.state === "RUNNING"
+                ? "Kører nu: flere sider læses, konkurrenterne tjekkes, og nextviewAI går hvert punkt igennem. Det tager 3-5 minutter, og siden opdaterer sig selv."
+                : "Går i dybden med hvert punkt i rapporten: trin for trin, færdige tekster og kode, side for side, konkurrenterne og flere søgninger. Tager 3-5 minutter."}
+          </p>
+          {p.state === "FAILED" && <p className="mt-1 text-sm text-rose-200">Sidste forsøg blev ikke færdigt{p.error ? `: ${p.error}` : "."}</p>}
+          {error && <p className="mt-1 text-sm text-rose-200">{error}</p>}
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          {p.state === "RUNNING" ? (
+            <span className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-medium"><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />Kører</span>
+          ) : p.state === "DONE" ? (
+            <>
+              <a href={`/arpo/seo/${p.id}/udvidet`} className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-900">Åbn udvidet analyse</a>
+              <button type="button" onClick={begin} disabled={pending} className="rounded-xl border border-white/30 px-3.5 py-2 text-sm font-medium hover:bg-white/10 disabled:opacity-40">Lav den igen</button>
+            </>
+          ) : (
+            <button type="button" onClick={begin} disabled={pending} className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 disabled:opacity-40">{p.state === "FAILED" ? "Prøv igen" : "Lav udvidet analyse"}</button>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Copies a ready text or code block from the extended analysis. */
+export function CopyButton({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return (
+    <button
+      type="button"
+      className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+      onClick={() => navigator.clipboard?.writeText(text).then(() => (setDone(true), setTimeout(() => setDone(false), 1500))).catch(() => {})}
+    >
+      {done ? "Kopieret" : "Kopiér"}
+    </button>
+  );
+}

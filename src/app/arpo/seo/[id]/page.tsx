@@ -10,7 +10,8 @@ import type { Internal } from "@/lib/seo-audit/ai";
 import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
 import { NewAudit } from "../new-audit";
 import { ScorePill } from "../score";
-import { AuditActions, Poll } from "./audit-actions";
+import { AuditActions, DeepCard, Poll } from "./audit-actions";
+import { deepState } from "@/lib/seo-audit/deep-state";
 
 export const metadata = { title: "SEO-analyse" };
 
@@ -102,6 +103,8 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         mailApproved={SEO_AUDIT_MAIL_APPROVED}
         question={a.question}
       />
+
+      <DeepCard id={a.id} state={deepState(a)} error={a.deepError} finishedAt={a.deepFinishedAt?.toISOString() ?? null} />
 
       {(internal || a.question) && (
         <section className="rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/60 p-4 sm:p-5">
