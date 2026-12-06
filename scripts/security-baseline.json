@@ -93,7 +93,8 @@
     "src/lib/weather.ts:47",
     "src/lib/weather.ts:242",
     "src/lib/offsite-files.ts:55",
-    "src/lib/r2.ts:54"
+    "src/lib/r2.ts:54",
+    "src/lib/seo-audit/crawl.ts:158"
   ],
   "sql": [
     "src/lib/arpo-report.ts:72 [SHOWN]",

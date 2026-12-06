@@ -292,6 +292,7 @@ model Invoice {
 }
 
 model User {
+  seoAudits SeoAudit[]
   customerInviteLinks CustomerInviteLink[]
   callBriefs        CallBrief[]
   id                String              @id @default(cuid())
@@ -489,6 +490,7 @@ model ImportBatch {
 model Deal {
   customerInviteLinks CustomerInviteLink[]
   callBriefs CallBrief[]
+  seoAudits  SeoAudit[]
   id           String  @id @default(cuid())
   /// The developer who builds this customer's tour - given before the tour exists; carried onto the tour when it's made.
   tourAssigneeId String?
@@ -2614,4 +2616,34 @@ model CspReport {
 
   @@unique([directive, blocked, page])
   @@index([lastAt])
+}
+
+// SEO/GEO analysis of a website (src/lib/seo-audit): kept under the customer
+// (deal) when there is one; shown in /kunde only once shared or sent.
+model SeoAudit {
+  id          String    @id @default(cuid())
+  url         String
+  host        String
+  /// RUNNING | DONE | FAILED
+  status      String    @default("RUNNING")
+  error       String?
+  deal        Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  dealId      String?
+  createdBy   User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdById String?
+  /// Scores (lib/seo-audit/checks.ts)
+  scores      Json?
+  /// Site facts, pages, findings, AI searches and recommendations
+  result      Json?
+  summary     String?
+  /// Visible to the customer in /kunde from this time
+  sharedAt    DateTime?
+  sentAt      DateTime?
+  sentTo      String?
+  createdAt   DateTime  @default(now())
+  finishedAt  DateTime?
+
+  @@index([dealId, createdAt])
+  @@index([createdAt])
+  @@index([createdById, createdAt])
 }

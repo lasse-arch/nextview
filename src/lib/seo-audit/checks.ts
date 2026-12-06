@@ -1,0 +1,294 @@
+/*
+ * SEO/GEO analysis, the part that needs no network: a page's HTML read into
+ * facts, the site's robots.txt read for the AI crawlers, and the facts turned
+ * into findings and scores. Pure functions (tested in checks.test.ts) - the
+ * fetching is in crawl.ts, nextviewAI's part in ai.ts. The HTML comes from
+ * someone else's site, so it is only ever read as text here, and every value
+ * kept is cut to a sane length.
+ */
+
+export type PageFacts = {
+  url: string;
+  status: number;
+  ms: number;
+  bytes: number;
+  title: string;
+  description: string;
+  h1: string[];
+  h2: number;
+  questions: number;
+  canonical: string;
+  robots: string;
+  lang: string;
+  viewport: boolean;
+  og: { title: boolean; description: boolean; image: boolean };
+  schema: string[];
+  /** From Organization/LocalBusiness JSON-LD: what AI answers and Google can quote as facts. */
+  org: { name?: string; phone?: boolean; address?: boolean; sameAs: number } | null;
+  images: number;
+  imagesNoAlt: number;
+  words: number;
+  internalLinks: number;
+  hreflang: number;
+  /** Little text in the HTML itself but scripts that build the page: AI crawlers (that don't run JavaScript) see almost nothing. */
+  clientRendered: boolean;
+};
+
+export type SiteFacts = {
+  host: string;
+  https: boolean;
+  httpRedirects: boolean | null;
+  robots: { found: boolean; sitemaps: string[]; blockedAll: boolean };
+  aiBots: { bot: string; who: string; allowed: boolean }[];
+  sitemap: { found: boolean; urls: number };
+  llms: { found: boolean; bytes: number };
+};
+
+export type Area = "seo" | "geo" | "tech" | "content";
+export type Severity = "high" | "medium" | "low";
+export type Issue = { id: string; area: Area; severity: Severity; title: string; detail: string; pages: string[] };
+export type Scores = { seo: number; geo: number; tech: number; content: number; total: number; ai: number | null };
+
+/** The crawlers behind AI answers - who reads the site for ChatGPT, Claude, Perplexity, Gemini and Apple. */
+export const AI_BOTS: { bot: string; who: string }[] = [
+  { bot: "GPTBot", who: "OpenAI (træning)" },
+  { bot: "OAI-SearchBot", who: "ChatGPT-søgning" },
+  { bot: "ChatGPT-User", who: "ChatGPT, når en bruger spørger" },
+  { bot: "ClaudeBot", who: "Anthropic (træning)" },
+  { bot: "Claude-SearchBot", who: "Claude-søgning" },
+  { bot: "PerplexityBot", who: "Perplexity" },
+  { bot: "Google-Extended", who: "Gemini" },
+  { bot: "Applebot-Extended", who: "Apple Intelligence" },
+  { bot: "CCBot", who: "Common Crawl (bruges af mange AI-modeller)" },
+];
+
+const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+const decode = (s: string) =>
+  s
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n) % 0x110000))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16) % 0x110000));
+const strip = (html: string) => decode(html.replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+const attr = (tag: string, name: string) => decode(new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i").exec(tag)?.slice(1).find((x) => x != null) ?? "").trim();
+const tags = (html: string, name: string) => html.match(new RegExp(`<${name}\\b[^>]*>`, "gi")) ?? [];
+const inner = (html: string, name: string) => [...html.matchAll(new RegExp(`<${name}\\b[^>]*>([\\s\\S]*?)</${name}>`, "gi"))].map((m) => strip(m[1]));
+const meta = (html: string, key: string) => {
+  const t = tags(html, "meta").find((m) => attr(m, "name").toLowerCase() === key || attr(m, "property").toLowerCase() === key);
+  return t ? attr(t, "content") : "";
+};
+
+/** schema.org types in a JSON-LD value (with @graph and nested items), and the business's facts if it's there. */
+function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org"] }, depth = 0) {
+  if (depth > 6 || value == null || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    for (const v of value.slice(0, 50)) readJsonLd(v, types, org, depth + 1);
+    return;
+  }
+  const o = value as Record<string, unknown>;
+  const t = o["@type"];
+  const list = (Array.isArray(t) ? t : [t]).filter((x): x is string => typeof x === "string").map((x) => x.replace(/^https?:\/\/schema\.org\//, "").slice(0, 40));
+  for (const x of list) types.add(x);
+  // The business: any typed thing with a name and a phone or an address (Florist, Dentist, LegalService …) - not a
+  // person, a place or a page. The most complete one wins.
+  const NOT_ORG = /^(Person|PostalAddress|Place|City|Country|AdministrativeArea|GeoCoordinates|WebSite|WebPage|CollectionPage|AboutPage|ContactPage|BreadcrumbList|ListItem|ItemList|Offer|AggregateOffer|Product|Brand|Question|Answer|FAQPage|ImageObject|Review|Rating|AggregateRating|OpeningHoursSpecification|SearchAction|EntryPoint)$/;
+  const isOrg = list.length > 0 && list.every((x) => !NOT_ORG.test(x)) && typeof o.name === "string" && (o.telephone != null || o.address != null || /Organization|Business|Store|Service|Corporation/.test(list.join(" ")));
+  if (isOrg) {
+    const sameAs = Array.isArray(o.sameAs) ? o.sameAs.length : typeof o.sameAs === "string" ? 1 : 0;
+    const found = { name: cut(String(o.name), 120), phone: typeof o.telephone === "string" && o.telephone.length > 5, address: o.address != null, sameAs };
+    const rank = (v: NonNullable<PageFacts["org"]>) => Number(v.phone) + Number(v.address) + Math.min(v.sameAs, 1);
+    if (!org.v || rank(found) > rank(org.v)) org.v = found;
+  }
+  for (const [k, v] of Object.entries(o)) if (k !== "@context" && typeof v === "object") readJsonLd(v, types, org, depth + 1);
+}
+
+/** One page's HTML as facts. `url` is where it ended up (after redirects). */
+export function readPage(url: string, html: string, meta2: { status: number; ms: number; bytes: number }): PageFacts {
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const head = html.slice(0, 200_000);
+  const body = html.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ");
+  const text = strip(body.replace(/<head\b[\s\S]*?<\/head>/i, " "));
+  const words = text ? text.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length : 0;
+  const types = new Set<string>();
+  const org = { v: null as PageFacts["org"] };
+  for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      readJsonLd(JSON.parse(m[1].trim()), types, org);
+    } catch {
+      types.add("(ugyldig JSON-LD)");
+    }
+  }
+  const imgs = tags(body, "img");
+  let internal = 0;
+  for (const a of tags(body, "a")) {
+    const href = attr(a, "href");
+    if (!href || href.startsWith("#") || /^(mailto|tel|javascript):/i.test(href)) continue;
+    try {
+      if (new URL(href, url).hostname.replace(/^www\./, "") === host) internal++;
+    } catch {
+      /* not a link */
+    }
+  }
+  const scripts = (html.match(/<script\b[^>]*\bsrc=/gi) ?? []).length;
+  const headings = [...inner(body, "h2"), ...inner(body, "h3")];
+  const canonicalTag = tags(head, "link").find((l) => attr(l, "rel").toLowerCase() === "canonical");
+  return {
+    url,
+    status: meta2.status,
+    ms: meta2.ms,
+    bytes: meta2.bytes,
+    title: cut(inner(head, "title")[0] ?? "", 200),
+    description: cut(meta(head, "description"), 400),
+    h1: inner(body, "h1").map((h) => cut(h, 160)).slice(0, 5),
+    h2: inner(body, "h2").length,
+    questions: headings.filter((h) => h.trim().endsWith("?")).length,
+    canonical: canonicalTag ? cut(attr(canonicalTag, "href"), 300) : "",
+    robots: cut(meta(head, "robots").toLowerCase(), 100),
+    lang: cut(attr(tags(html, "html")[0] ?? "", "lang"), 20),
+    viewport: Boolean(meta(head, "viewport")),
+    og: { title: Boolean(meta(head, "og:title")), description: Boolean(meta(head, "og:description")), image: Boolean(meta(head, "og:image")) },
+    schema: [...types].slice(0, 20),
+    org: org.v,
+    images: imgs.length,
+    imagesNoAlt: imgs.filter((i) => !/\salt\s*=/i.test(i)).length,
+    words,
+    internalLinks: internal,
+    hreflang: tags(head, "link").filter((l) => attr(l, "rel").toLowerCase() === "alternate" && attr(l, "hreflang")).length,
+    clientRendered: words < 80 && scripts >= 2 && /<div[^>]+id=["'](root|app|__next|__nuxt)["']/i.test(html),
+  };
+}
+
+/** robots.txt: is each AI crawler let in (a "Disallow: /" in its own group, or in * when it has none, shuts it out)? */
+export function readRobots(text: string | null): { sitemaps: string[]; blockedAll: boolean; aiBots: SiteFacts["aiBots"] } {
+  const groups: { agents: string[]; disallowAll: boolean; allowRoot: boolean }[] = [];
+  const sitemaps: string[] = [];
+  let current: (typeof groups)[number] | null = null;
+  let lastWasAgent = false;
+  for (const raw of (text ?? "").split(/\r?\n/).slice(0, 5000)) {
+    const line = raw.replace(/#.*/, "").trim();
+    const m = /^([a-z-]+)\s*:\s*(.*)$/i.exec(line);
+    if (!m) continue;
+    const key = m[1].toLowerCase();
+    const value = m[2].trim();
+    if (key === "sitemap") {
+      if (/^https?:\/\//i.test(value) && sitemaps.length < 10) sitemaps.push(cut(value, 300));
+      continue;
+    }
+    if (key === "user-agent") {
+      if (!current || !lastWasAgent) groups.push((current = { agents: [], disallowAll: false, allowRoot: false }));
+      current.agents.push(value.toLowerCase());
+      lastWasAgent = true;
+      continue;
+    }
+    lastWasAgent = false;
+    if (!current) continue;
+    if (key === "disallow" && value === "/") current.disallowAll = true;
+    if (key === "allow" && value === "/") current.allowRoot = true;
+  }
+  const blocked = (agent: string) => {
+    const own = groups.filter((g) => g.agents.some((a) => a !== "*" && agent.toLowerCase().includes(a)));
+    const rules = own.length ? own : groups.filter((g) => g.agents.includes("*"));
+    return rules.some((g) => g.disallowAll && !g.allowRoot);
+  };
+  return { sitemaps, blockedAll: blocked("*"), aiBots: AI_BOTS.map((b) => ({ ...b, allowed: !blocked(b.bot) })) };
+}
+
+/** The `<loc>` addresses in a sitemap (or sitemap index). */
+export function readSitemap(xml: string): string[] {
+  return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => decode(m[1])).slice(0, 5000);
+}
+
+const SEVERITY_WEIGHT: Record<Severity, number> = { high: 18, medium: 9, low: 4 };
+
+/** The findings: what's wrong, how much it matters, and on which pages. */
+export function findIssues(site: SiteFacts, pages: PageFacts[]): Issue[] {
+  const ok = pages.filter((p) => p.status >= 200 && p.status < 300);
+  const issues: Issue[] = [];
+  const add = (id: string, area: Area, severity: Severity, title: string, detail: string, list: PageFacts[] | string[] = []) =>
+    issues.push({ id, area, severity, title, detail, pages: list.map((p) => (typeof p === "string" ? p : p.url)).slice(0, 25) });
+  const where = (f: (p: PageFacts) => boolean) => ok.filter(f);
+  const home = ok[0];
+
+  // Technical
+  if (!site.https) add("https", "tech", "high", "Siden kører ikke på https", "Browsere viser 'Ikke sikker', og Google rangerer sider uden https lavere.");
+  if (site.httpRedirects === false) add("http-redirect", "tech", "medium", "http:// sender ikke videre til https://", "Den samme side findes på to adresser. Sæt en permanent omdirigering (301) fra http til https.");
+  const broken = pages.filter((p) => p.status >= 400 || p.status === 0);
+  if (broken.length) add("broken", "tech", "high", `${broken.length} side${broken.length === 1 ? "" : "r"} svarer med fejl`, "Links til sider, der ikke virker, koster både besøgende og placeringer.", broken);
+  const slow = where((p) => p.ms > 2500);
+  if (slow.length) add("slow", "tech", slow.length > ok.length / 2 ? "high" : "medium", "Langsomme sider", "Serveren er over 2,5 sekunder om at svare. Det mærkes især på mobil og trækker ned i Google.", slow);
+  const heavy = where((p) => p.bytes > 1_500_000);
+  if (heavy.length) add("heavy", "tech", "low", "Tunge sider", "HTML'en alene er over 1,5 MB. Det gør siden langsom på mobil.", heavy);
+  const noViewport = where((p) => !p.viewport);
+  if (noViewport.length) add("viewport", "tech", "high", "Ikke sat op til mobil", "Siden mangler en viewport-indstilling, så den vises som en lille computerside på telefonen.", noViewport);
+  if (!site.sitemap.found) add("sitemap", "tech", "medium", "Intet sitemap", "Et sitemap.xml fortæller Google og AI-tjenester, hvilke sider der findes. Det mangler eller kan ikke læses.");
+  if (!site.robots.found) add("robots", "tech", "low", "Ingen robots.txt", "Uden robots.txt kan søgemaskiner ikke se, hvor sitemappet ligger.");
+  if (site.robots.blockedAll) add("robots-block", "tech", "high", "robots.txt lukker alle søgemaskiner ude", "Der står 'Disallow: /' for alle. Siden kan forsvinde fra Google.");
+  const noindex = where((p) => p.robots.includes("noindex"));
+  if (noindex.length) add("noindex", "tech", noindex.includes(home) ? "high" : "medium", "Sider skjult for Google (noindex)", "Siderne beder selv om ikke at blive vist i søgeresultater. Det er kun rigtigt for fx tak-sider.", noindex);
+  const noCanonical = where((p) => !p.canonical);
+  if (noCanonical.length > ok.length / 2) add("canonical", "tech", "low", "Mangler canonical", "En canonical-adresse fortæller Google, hvilken udgave af siden der er den rigtige.", noCanonical);
+  const noLang = where((p) => !p.lang);
+  if (noLang.length) add("lang", "tech", "low", "Sproget er ikke angivet", "<html lang> mangler, så skærmlæsere og søgemaskiner må gætte sproget.", noLang);
+
+  // SEO
+  const noTitle = where((p) => !p.title);
+  if (noTitle.length) add("title-missing", "seo", "high", "Sider uden titel", "Titlen er det, Google viser som overskrift i søgeresultatet.", noTitle);
+  const badTitle = where((p) => Boolean(p.title) && (p.title.length < 20 || p.title.length > 65));
+  if (badTitle.length) add("title-length", "seo", "low", "Titler med forkert længde", "Hold titlen på cirka 30-60 tegn med det vigtigste først. Lange titler bliver skåret af i Google.", badTitle);
+  const titles = new Map<string, PageFacts[]>();
+  for (const p of ok) if (p.title) titles.set(p.title, [...(titles.get(p.title) ?? []), p]);
+  const dupTitles = [...titles.values()].filter((l) => l.length > 1).flat();
+  if (dupTitles.length) add("title-dup", "seo", "medium", "Flere sider med samme titel", "Google kan ikke se forskel på siderne, og de konkurrerer med hinanden.", dupTitles);
+  const noDesc = where((p) => !p.description);
+  if (noDesc.length) add("desc-missing", "seo", noDesc.length > ok.length / 2 ? "medium" : "low", "Sider uden beskrivelse", "Meta-beskrivelsen er teksten under titlen i Google. Uden den vælger Google selv et tilfældigt stykke tekst.", noDesc);
+  const longDesc = where((p) => p.description.length > 170);
+  if (longDesc.length) add("desc-length", "seo", "low", "For lange beskrivelser", "Hold beskrivelsen under cirka 160 tegn.", longDesc);
+  const noH1 = where((p) => p.h1.length === 0);
+  if (noH1.length) add("h1-missing", "seo", "medium", "Sider uden hovedoverskrift (h1)", "Hver side bør have én tydelig h1, der siger, hvad siden handler om.", noH1);
+  const manyH1 = where((p) => p.h1.length > 1);
+  if (manyH1.length) add("h1-many", "seo", "low", "Flere h1-overskrifter på samme side", "Brug én h1 og h2/h3 til resten.", manyH1);
+  const noAlt = where((p) => p.images > 0 && p.imagesNoAlt / p.images > 0.3);
+  if (noAlt.length) add("alt", "seo", "low", "Billeder uden alt-tekst", "Alt-teksten beskriver billedet for Google, AI og skærmlæsere.", noAlt);
+  const noOg = where((p) => !p.og.title || !p.og.image);
+  if (noOg.length > ok.length / 2) add("og", "seo", "low", "Mangler deling til sociale medier (Open Graph)", "Uden og:title og og:image ser et delt link kedeligt ud på Facebook, LinkedIn og i beskeder.", noOg);
+  const orphans = where((p) => p.internalLinks < 3);
+  if (orphans.length && orphans.length < ok.length) add("links", "seo", "low", "Få interne links", "Siderne linker næsten ikke videre. Interne links hjælper både besøgende og Google rundt.", orphans);
+
+  // Content
+  const thin = where((p) => p.words < 250 && !p.clientRendered);
+  if (thin.length) add("thin", "content", thin.length > ok.length / 2 ? "medium" : "low", "Sider med meget lidt tekst", "Under 250 ord giver Google og AI lidt at forstå siden ud fra. Skriv om ydelser, priser, område og de spørgsmål kunderne stiller.", thin);
+  if (!ok.some((p) => p.questions >= 3 || p.schema.includes("FAQPage"))) add("faq", "content", "medium", "Ingen spørgsmål og svar", "AI-assistenter svarer på spørgsmål. En side med de spørgsmål, kunderne faktisk stiller, og korte, klare svar, er det, de citerer.");
+
+  // GEO - being found and quoted by AI answers
+  const blockedBots = site.aiBots.filter((b) => !b.allowed);
+  if (blockedBots.length) add("ai-blocked", "geo", blockedBots.some((b) => /SearchBot|ChatGPT-User|PerplexityBot/.test(b.bot)) ? "high" : "medium", "AI-tjenester er lukket ude", `robots.txt lukker ${blockedBots.map((b) => b.bot).join(", ")} ude. Så kan de ikke læse siden, og den bliver ikke nævnt i deres svar.`);
+  const spa = where((p) => p.clientRendered);
+  if (spa.length) add("client-rendered", "geo", "high", "Teksten bygges først i browseren", "AI-crawlere kører ikke JavaScript og ser næsten en tom side. Teksten skal ligge i HTML'en fra serveren.", spa);
+  if (!site.llms.found) add("llms", "geo", "low", "Ingen llms.txt", "En kort tekstfil (/llms.txt), der fortæller AI-tjenester, hvad virksomheden er, og hvilke sider der er vigtigst.");
+  const orgOn = ok.find((p) => p.org);
+  if (!orgOn) add("schema-org", "geo", "high", "Virksomheden er ikke beskrevet som data", "Der mangler strukturerede data (Organization/LocalBusiness) med navn, adresse, telefon og profiler. Det er det, Google og AI bruger til at være sikre på, hvem I er.");
+  else {
+    const o = orgOn.org!;
+    if (!o.phone || !o.address) add("schema-nap", "geo", "medium", "Virksomhedens data er ikke komplette", "De strukturerede data mangler telefon eller adresse. De skal stå præcis som på Google-profilen.", [orgOn]);
+    if (o.sameAs === 0) add("schema-sameas", "geo", "low", "Ingen links til profiler i de strukturerede data", "sameAs med Facebook, LinkedIn, Google-profil og lignende hjælper AI med at koble virksomheden sammen på tværs af nettet.", [orgOn]);
+  }
+  if (home && home.description.length < 50 && !orgOn) add("about", "geo", "medium", "Forsiden siger ikke klart, hvem I er", "AI-svar bygger på en kort, faktuel beskrivelse: hvad I laver, for hvem og hvor. Den mangler i forsidens beskrivelse og data.", [home]);
+
+  return issues.sort((a, b) => SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity]);
+}
+
+/** 0-100 per area: 100 minus the findings, weighted by how serious they are. `ai` = share of the AI searches that found the site. */
+export function scoreOf(issues: Issue[], ai: { found: number; of: number } | null): Scores {
+  const area = (a: Area) => Math.max(0, Math.min(100, 100 - issues.filter((i) => i.area === a).reduce((s, i) => s + SEVERITY_WEIGHT[i.severity], 0)));
+  const seo = area("seo");
+  const tech = area("tech");
+  const content = area("content");
+  const aiScore = ai && ai.of > 0 ? Math.round((ai.found / ai.of) * 100) : null;
+  // GEO: the site's readiness, and - when it was measured - whether AI searches actually find it.
+  const geo = aiScore == null ? area("geo") : Math.round(area("geo") * 0.6 + aiScore * 0.4);
+  return { seo, geo, tech, content, total: Math.round(seo * 0.3 + geo * 0.3 + tech * 0.25 + content * 0.15), ai: aiScore };
+}

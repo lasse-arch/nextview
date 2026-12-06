@@ -92,6 +92,7 @@ import { ResendEInvoiceButton } from "./resend-einvoice-button";
 import { CreditInvoiceButton } from "./credit-invoice-button";
 import { MarkInvoicePaidButton } from "./mark-invoice-paid-button";
 import { CustomerReportSection } from "./customer-report-section";
+import { SeoSection } from "./seo-section";
 import { DeleteInvoiceButton } from "@/components/delete-invoice-button";
 import { TimeTrackingSection } from "./time-tracking-section";
 
@@ -159,6 +160,7 @@ export default async function DealDetailPage({
         contractEvents: { orderBy: { occurredAt: "desc" }, take: 5 },
         tasks: { orderBy: { createdAt: "asc" } },
         reports: { orderBy: { sentAt: "desc" }, take: 1 },
+        seoAudits: { orderBy: { createdAt: "desc" }, take: 5, select: { id: true, host: true, status: true, createdAt: true, scores: true, sharedAt: true, sentAt: true } },
         timeEntries: { include: { user: true }, orderBy: { date: "desc" } },
         refilmings: { where: { cancelledAt: null }, orderBy: { at: "desc" } },
         customerInviteLinks: { where: { revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, select: { id: true, role: true, canApprove: true, uses: true, maxUses: true, expiresAt: true } },
@@ -989,6 +991,8 @@ export default async function DealDetailPage({
               </p>
             )}
           </section>
+
+          <SeoSection dealId={deal.id} websiteUrl={deal.websiteUrl} audits={deal.seoAudits} />
 
           {currentUser?.role === "ADMIN" && (
             <CustomerReportSection

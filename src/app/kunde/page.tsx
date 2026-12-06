@@ -192,6 +192,11 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const seesOlder = older.filter((x) => canOn(x.dealId, "stats") || canOn(x.dealId, "embed"));
   const seesStats = scope.some((d) => canOn(d.id, "stats"));
   const needStats = seesStats && (page === "hjem" || page === "tal");
+  // SEO- og AI-analyser the team has shared or sent (only on their own deals, a role that sees the numbers).
+  const seoAudits =
+    page === "tal" && !example
+      ? await prisma.seoAudit.findMany({ where: { dealId: { in: scope.filter((d) => canOn(d.id, "stats")).map((d) => d.id) }, sharedAt: { not: null }, status: "DONE" }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, host: true, createdAt: true, scores: true } })
+      : [];
   // "Her er touren vist": the pages showing their tours (only their own tours - the list above is theirs).
   const embeds = page === "hjemmeside" && !example ? await withSpacing(await tourEmbeds(embedTours.map((x) => x.slug))) : [];
   const feedback =
@@ -470,6 +475,24 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                 <h1 className="text-[30px] font-bold tracking-tight">{t.statsTitle}</h1>
                 <p className="mt-1 text-[15px] text-[#6e6e73]">{t.statsLead}</p>
               </div>
+              {seoAudits.length > 0 && (
+                <section className={card}>
+                  <h2 className="text-[18px] font-bold tracking-tight">{t.seo.title}</h2>
+                  <p className="mb-2 mt-0.5 text-[14px] text-[#6e6e73]">{t.seo.lead}</p>
+                  <ul className="divide-y divide-black/[.06]">
+                    {seoAudits.map((a) => (
+                      <li key={a.id} className="flex items-center gap-3 py-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f3f3f5] text-[15px] font-bold tabular-nums">{(a.scores as { total?: number } | null)?.total ?? "-"}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[15px] font-semibold">{a.host}</p>
+                          <p className="text-[13px] text-[#6e6e73]">{fmtDate(a.createdAt, lang)}</p>
+                        </div>
+                        <a href={who.preview ? `/api/seo-audit/${a.id}/pdf` : `/api/kunde/seo/${a.id}/pdf`} className="shrink-0 rounded-full bg-[#1d1d1f] px-3.5 py-1.5 text-[14px] font-semibold text-white">{t.seo.download}</a>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {root && (accessOf.get(root.id)?.role === "OWNER" || accessOf.get(root.id)?.role === "STAFF") && (statTours.length > 0 || statOlder.length > 0) && (
                 <section className={card}>
                   <h2 className="text-[18px] font-bold tracking-tight">{t.reportMail.title}</h2>
