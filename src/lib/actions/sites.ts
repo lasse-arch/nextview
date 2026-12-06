@@ -1,13 +1,12 @@
 "use server";
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
 import { checkPruned } from "@/lib/sites/preview";
 import { strategyOf } from "@/lib/sites/strategy";
+import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
 
 /*
  * The Website-builder's actions: a new site, a new version of a site's
@@ -180,15 +179,36 @@ export async function createSite(input: { name: string; slug: string; domain: st
 export async function bringInOwnSite(): Promise<Result<{ id: string }>> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Kun admin." };
-  const existing = await prisma.site.findUnique({ where: { slug: "nextview360" }, select: { id: true } });
+  const existing = await prisma.site.findUnique({ where: { slug: OWN_SITE_SLUG }, select: { id: true } });
   if (existing) return { ok: true, id: existing.id };
-  const raw = JSON.parse(await readFile(path.join(process.cwd(), "site-engine", "sites", "nextview360.json"), "utf8"));
-  const site = await prisma.site.create({ data: { slug: "nextview360", name: "Nextview360", createdById: user.id } });
-  const res = await saveChecked(site.id, raw, "Hentet fra motorens indholdsfil", user.name);
+  const file = await ownSiteFile();
+  if (!file) return { ok: false, error: "Motorens indholdsfil mangler." };
+  const site = await prisma.site.create({ data: { slug: OWN_SITE_SLUG, name: "Nextview360", createdById: user.id } });
+  const res = await saveChecked(site.id, file.raw, ownFileNote(file.tag), user.name);
   if (!res.ok) {
     await prisma.site.delete({ where: { id: site.id } });
     return res;
   }
   revalidatePath("/arpo/hjemmesider");
   return { ok: true, id: site.id };
+}
+
+/**
+ * Site #0 only: the engine's content file as the site's next version (the
+ * Website-builder offers it when the file holds something new - lib/sites/own-site.ts).
+ * Any draft is replaced, as when a version is restored.
+ */
+export async function importOwnSiteFile(siteId: string): Promise<Result<{ number: number }>> {
+  const user = await guardSiteAdmin();
+  if (!user) return { ok: false, error: "Kun admin." };
+  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, slug: true } });
+  if (!site || site.slug !== OWN_SITE_SLUG) return { ok: false, error: "Kun for nextview360.dk." };
+  const file = await ownSiteFile();
+  if (!file) return { ok: false, error: "Motorens indholdsfil mangler." };
+  const note = ownFileNote(file.tag);
+  const done = await prisma.siteVersion.findFirst({ where: { siteId, note }, select: { number: true } });
+  if (done) return { ok: true, number: done.number };
+  const res = await saveChecked(siteId, file.raw, note, user.name);
+  if (res.ok) revalidatePath(`/arpo/hjemmesider/${siteId}`);
+  return res;
 }

@@ -6,6 +6,7 @@ import type { SiteContent } from "@/lib/sites/content";
 import { strategyOf } from "@/lib/sites/strategy";
 import { siteFiles } from "@/lib/sites/files";
 import { siteResults } from "@/lib/sites/results";
+import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -29,6 +30,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
     select: {
       id: true,
       name: true,
+      slug: true,
       liveVersion: true,
       liveAt: true,
       liveUrl: true,
@@ -44,6 +46,9 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
   const [leads, files, results] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null]);
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
+  // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
+  const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
+  const newFile = file && !(await prisma.siteVersion.findFirst({ where: { siteId: id, note: ownFileNote(file.tag) }, select: { number: true } })) ? { pages: file.pages } : null;
 
   return (
     <SiteStudio
@@ -57,6 +62,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       leads={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
       results={results}
       openResults={fane === "resultater" && Boolean(results)}
+      newFile={newFile}
       files={files}
     />
   );

@@ -19,8 +19,8 @@ const nextConfig: NextConfig = {
     "/*": ["./public/logo.png"],
     // The tour editor's Claude reads the tour setup's documented types (see tour-ai.ts).
     "/arpo/tour-lab/**": ["./src/app/arpo/tour-lab/tours/types.ts", "./src/app/arpo/tour-lab/tours/PLAYBOOK.md"],
-    // The new site's pages, only shown to the team (see lib/beta-site.ts).
-    "/web/*": ["./site-web/*.html"],
+    // The new site, only shown to the team: site #0 rendered by the engine, or the old build until it's in Arpo (app/web).
+    "/web/**": ["./site-web/*.html", "./site-engine/dist-renderer/**/*", "./site-engine/sites/**/*", "./website/public/img/**/*"],
     // Generator → Spørg reads the site's pages and the tour drejebog (see lib/sales-helper.ts).
     "/arpo/generator": ["./site-web/*.html", "./src/app/arpo/tour-lab/tours/PLAYBOOK.md", "./src/lib/sales-handbook.md", "./src/app/kunde/text.ts"],
     // The Website-builder renders and publishes sites with the engine's renderer (lib/sites/renderer.ts, built in

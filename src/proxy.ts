@@ -134,7 +134,7 @@ export async function proxy(request: NextRequest) {
     // hold an old "/web/… → log in" for an hour. A cookie that no longer counts is caught there (beta-site.ts) and
     // ends on the login page with an error, so this can't go round in circles.
     const next = request.nextUrl.searchParams.get("next") ?? "";
-    if (/^\/web\/[a-z0-9-]+\.html$/.test(next)) {
+    if (/^\/web(\/[a-z0-9-]+(\.html)?)*$/.test(next)) {
       const to = new URL(next, request.url);
       to.searchParams.set("v", Date.now().toString(36));
       const res = NextResponse.redirect(to);
