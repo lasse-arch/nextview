@@ -6,6 +6,7 @@ import { contrast, PRESETS, themeFromBrand } from "@/lib/sites/design-presets";
 import { blockName, type Finding } from "@/lib/sites/distinct";
 import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites/strategy";
 import { BlockForm, TEMPLATES } from "./block-form";
+import { ImageField } from "./media";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
 
 /* The Website-builder's stages, in the flow's order: strategy, structure, design, content, særpræg. */
@@ -465,6 +466,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock }
             </div>
           </Field>
         </Fold>
+        <ImageField title="Logo" value={b.logo ?? { src: "", alt: b.name }} onChange={(v) => setB((x) => void (x.logo = v))} />
         <Field title="Om virksomheden" count={{ n: b.about.length, good: [120, 500] }} hint="Hvad de gør, for hvem og hvor - i en eller to sætninger. Bruges af Google, AI-svar og sidefoden.">
           <Area value={b.about} onChange={(v) => setB((x) => void (x.about = v.slice(0, 500)))} />
         </Field>
@@ -473,7 +475,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock }
         </Field>
       </Group>
       {p && (
-        <Group title="Blokke på siden" aside={<select className="rounded-lg bg-[#e9e9eb] px-2 py-1 text-[13px]" value={p.slug} onChange={(e) => (setPage(e.target.value), setOpenBlock(null))} aria-label="Side">
+        <Group title="Blokke" aside={<select className="max-w-[230px] truncate rounded-lg bg-[#e9e9eb] px-2 py-1 text-[13px]" value={p.slug} onChange={(e) => (setPage(e.target.value), setOpenBlock(null))} aria-label="Side">
               {c.pages.map((x) => (
                 <option key={x.slug} value={x.slug}>
                   {pageLabel(x)}

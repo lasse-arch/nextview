@@ -4,6 +4,7 @@ import { guardSiteAdmin } from "@/lib/sites/access";
 import { pagesReady } from "@/lib/cloudflare-pages";
 import type { SiteContent } from "@/lib/sites/content";
 import { strategyOf } from "@/lib/sites/strategy";
+import { siteFiles } from "@/lib/sites/files";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -43,7 +44,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
   });
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
-  const [leads, stats] = await numbers(id);
+  const [[leads, stats], files] = await Promise.all([numbers(id), siteFiles(id)]);
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
 
   return (
@@ -57,6 +58,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
       canPublish={pagesReady()}
       leads={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
       visits={stats.map((x) => ({ path: x.path, views: x._sum.views ?? 0 }))}
+      files={files}
     />
   );
 }

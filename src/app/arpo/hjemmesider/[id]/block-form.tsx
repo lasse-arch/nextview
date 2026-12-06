@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import type { SiteBlock } from "@/lib/sites/content";
+import type { SiteBlock, SiteImage } from "@/lib/sites/content";
+import { ImageField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
 
 /*
@@ -32,6 +33,19 @@ export const TEMPLATES: Record<string, { name: string; about: string; make: () =
   cta: { name: "Opfordring", about: "Én tydelig handling, gerne med de personer, man kommer til at tale med.", make: () => ({ type: "cta", variant: "dark", title: "", text: "", actions: [link()], people: [], tone: "plain" }) },
   text: { name: "Tekst", about: "Ren tekst med overskrift (fx vilkår eller en længere historie).", make: () => ({ type: "text", title: "", body: "", tone: "plain" }) },
 };
+
+/** The shape of a new item in a list, where the block's own template has none. */
+const ITEM_SHAPES: Record<string, unknown> = {
+  "hero.tiles": { title: "", image: image(), href: "" },
+  "cta.people": image(),
+  "team.people": { name: "", role: "", phone: "", email: "", photo: image(), areas: [] },
+  "textImage.steps": { title: "", text: "" },
+  actions: link(),
+  social: link(),
+};
+/** Fields in the order a person reads a block; the rest after, the background last. */
+const ORDER = ["variant", "eyebrow", "title", "lead", "intro", "body", "text", "q", "a", "image", "actions", "items", "people", "plans", "tiles", "steps"];
+const rank = (k: string) => (k === "tone" ? 999 : ORDER.includes(k) ? ORDER.indexOf(k) : 100);
 
 const VARIANTS: Record<string, [string, string][]> = {
   hero: [["split", "Delt"], ["image", "Stort billede"], ["tiles", "Fliser"], ["band", "Bånd"], ["minimal", "Kun tekst"]],
@@ -113,6 +127,7 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
     <div className="space-y-3">
       {Object.entries(block)
         .filter(([k]) => !HIDDEN.has(k))
+        .sort(([a], [b]) => rank(a) - rank(b))
         .map(([k, v]) => (
           <Value key={k} name={k} value={v} type={block.type} template={template?.[k]} onChange={(x) => set(k, x)} onRemove={template && !["title", "variant", "tone", "items", "people", "plans", "body", "actions"].includes(k) ? () => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== k)) as SiteBlock) : undefined} />
         ))}
@@ -221,15 +236,15 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
       </div>
     );
   if (Array.isArray(value)) {
-    const shape = Array.isArray(template) && template.length ? template[0] : value[0];
-    if (value.every((x) => typeof x === "string") && (typeof shape === "string" || shape === undefined) && name !== "actions" && name !== "people")
+    const shape = (Array.isArray(template) && template.length ? template[0] : value[0]) ?? ITEM_SHAPES[`${type}.${name}`] ?? ITEM_SHAPES[name];
+    if (value.every((x) => typeof x === "string") && (typeof shape === "string" || shape === undefined))
       return (
         <div className="space-y-1.5">
           {title}
           <Lines value={value as string[]} onChange={onChange} />
         </div>
       );
-    const blank = shape !== undefined ? emptyLike(shape) : name === "actions" ? { label: "", href: "" } : name === "people" && type === "cta" ? { src: "", alt: "" } : {};
+    const blank = shape !== undefined ? emptyLike(shape) : {};
     const move = (i: number, d: number) => {
       const next = [...value];
       [next[i], next[i + d]] = [next[i + d], next[i]];
@@ -251,8 +266,10 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
                 </span>
               }
             >
-              {item && typeof item === "object" && !Array.isArray(item) ? (
-                Object.entries(item as Record<string, unknown>).map(([k, v]) => (
+              {isImage(item) ? (
+                <ImageField title={nameOf(name)} value={item} onChange={(x) => onChange(value.map((it, j) => (j === i ? x : it)))} />
+              ) : item && typeof item === "object" && !Array.isArray(item) ? (
+                Object.entries(item as Record<string, unknown>).sort(([a], [b]) => rank(a) - rank(b)).map(([k, v]) => (
                   <Value key={k} name={k} value={v} type={type} template={shape && typeof shape === "object" ? (shape as Record<string, unknown>)[k] : undefined} onChange={(x) => onChange(value.map((it, j) => (j === i ? { ...(it as object), [k]: x } : it)))} />
                 ))
               ) : (
@@ -278,6 +295,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
       </div>
     );
   }
+  if (isImage(value)) return <ImageField title={nameOf(name)} value={value} onChange={onChange} onRemove={onRemove} />;
   if (value && typeof value === "object")
     return (
       <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-3 ring-1 ring-black/[.04]">
@@ -289,6 +307,8 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
     );
   return null;
 }
+
+const isImage = (v: unknown): v is SiteImage => Boolean(v && typeof v === "object" && !Array.isArray(v) && typeof (v as Record<string, unknown>).src === "string");
 
 /** A line that says what an item is: its title, name, question or label. */
 function summary(item: unknown): string {
