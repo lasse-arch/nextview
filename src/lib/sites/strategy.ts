@@ -81,6 +81,19 @@ export type Strategy = {
   profile: string;
   /** Kundeopstart: the meeting, the checklist and the customer's approvals (lib/sites/profiles.ts). */
   onboarding: Onboarding;
+  /** The design brief's own part (the rest of the one-page brief comes from the strategy above) - lib/sites/design.ts. */
+  brief: DesignBrief;
+};
+
+export type DesignBrief = {
+  /** Three words the site must feel like ("rolig, ærlig, lokal"). */
+  feel: string;
+  /** What must be used: logo, colours, typeface, pictures. */
+  must: string;
+  /** What it must not look like. */
+  never: string;
+  /** When the design must be approved (yyyy-mm-dd). */
+  deadline: string;
 };
 
 export const EMPTY_STRATEGY: Strategy = {
@@ -102,6 +115,7 @@ export const EMPTY_STRATEGY: Strategy = {
   review: {},
   profile: "",
   onboarding: EMPTY_ONBOARDING,
+  brief: { feel: "", must: "", never: "", deadline: "" },
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -132,7 +146,13 @@ export function strategyOf(raw: unknown): Strategy {
     review: Object.fromEntries(MANUAL_CHECKS.filter(([k]) => review[k] === true).map(([k]) => [k, true])),
     profile: typeof o.profile === "string" && /^[a-z0-9-]{1,40}$/.test(o.profile) ? o.profile : "",
     onboarding: onboardingOf(o.onboarding),
+    brief: briefOf(o.brief),
   };
+}
+
+function briefOf(raw: unknown): DesignBrief {
+  const b = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return { feel: str(b.feel, 120), must: str(b.must, 800), never: str(b.never, 800), deadline: typeof b.deadline === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.deadline) ? b.deadline : "" };
 }
 
 /** The strategy's must-haves, missing ones named. */

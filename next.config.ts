@@ -84,6 +84,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // A design round's pages are shown in phone frames on the customer's design page (/udkast/<key>) - on our own address only.
+        source: "/udkast/:key/:round(r\\d+)/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+        ],
+      },
+      {
         // Published tours are made to be embedded on customers' websites.
         source: "/t/:slug",
         headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *; object-src 'none'; base-uri 'self'" }],

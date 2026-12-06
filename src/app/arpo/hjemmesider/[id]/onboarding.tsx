@@ -25,8 +25,8 @@ export type ProfileOption = ProfileData & { key: string };
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function OnboardingStage(props: { s: Strategy; set: EditStrategy; c: SiteContent; edit: Edit; profiles: ProfileOption[]; done: Record<FlowStage, boolean>; liveAt: string | null }) {
-  const { s, set, c, edit, profiles, done, liveAt } = props;
+export function OnboardingStage(props: { s: Strategy; set: EditStrategy; c: SiteContent; edit: Edit; profiles: ProfileOption[]; done: Record<FlowStage, boolean>; liveAt: string | null; designApprovedBy?: string | null }) {
+  const { s, set, c, edit, profiles, done, liveAt, designApprovedBy } = props;
   const ob = s.onboarding;
   const list = checklistOf(ob);
   const missing = missingOf(ob);
@@ -43,7 +43,7 @@ export function OnboardingStage(props: { s: Strategy; set: EditStrategy; c: Site
     analyse: s.keywords.length > 0 && Boolean(s.competitors.trim()),
     struktur: Boolean(ob.structureApproved),
     design: done.design && done.indhold,
-    feedback: Boolean(ob.designApproved),
+    feedback: Boolean(ob.designApproved) || Boolean(designApprovedBy),
     lancering: liveDays !== null && liveDays >= 30,
   };
   const current = ONBOARDING_STEPS.find((x) => !stepDone[x.key])?.key;
@@ -278,7 +278,11 @@ export function OnboardingStage(props: { s: Strategy; set: EditStrategy; c: Site
           <input className={input} placeholder="Navn og dato" value={ob.structureApproved} onChange={(e) => set((d) => void (d.onboarding.structureApproved = e.target.value))} />
         </Field>
         <Field title="Design og sider godkendt">
-          <input className={input} placeholder="Navn og dato" value={ob.designApproved} onChange={(e) => set((d) => void (d.onboarding.designApproved = e.target.value))} />
+          {designApprovedBy ? (
+            <p className="text-[14px] text-[#1e7a36]">Godkendt af {designApprovedBy} på kundens login (Design, Med kunden).</p>
+          ) : (
+            <input className={input} placeholder="Navn og dato" value={ob.designApproved} onChange={(e) => set((d) => void (d.onboarding.designApproved = e.target.value))} />
+          )}
         </Field>
       </Group>
     </>

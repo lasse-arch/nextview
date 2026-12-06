@@ -542,13 +542,13 @@ model Deal {
   /// entity) are never affected by this, regardless of the flag.
   combinedInvoicing Boolean @default(false)
 
-  stage           DealStage @default(LEAD)
+  stage           DealStage  @default(LEAD)
   /// True for a lead that came in through a ringeliste (quick-add, or added
   /// to one from Leadgeneration) and hasn't been worked into a real deal yet
   /// - it lives in Leadindbakken instead of cluttering the Deals board.
   /// Cleared once it moves past Kontaktet (a meeting booked, or anything
   /// later), or by "Flyt til Deals". Manually created deals never start here.
-  inLeadInbox     Boolean   @default(false)
+  inLeadInbox     Boolean    @default(false)
   /// When the lead came in through the contact form on our own website (Website-builder, a site with no customer) - null for every other deal.
   /// Such leads show under "Fra hjemmesiden" in Leadindbakken until an admin gives them to a seller (assignedAt).
   fromWebsiteAt   DateTime?
@@ -561,7 +561,7 @@ model Deal {
   lastVoicemailAt DateTime?
   /// Who pressed "Telefonsvar" last (their name, shown on the card), and how many times in all - so a colleague doesn't call again at once.
   lastVoicemailBy String?
-  voicemailCount  Int       @default(0)
+  voicemailCount  Int        @default(0)
 
   meetingDate            DateTime?
   /// Length of the booked meeting in minutes (30/45/60, chosen when the
@@ -2677,35 +2677,94 @@ model SiteProfile {
 }
 
 model Site {
-  id          String           @id @default(cuid())
+  id           String            @id @default(cuid())
   /// Short name in addresses: the Cloudflare project is nv-site-<slug>, the site's own files are in site-engine/sites/<slug>/public.
-  slug        String           @unique
-  name        String
+  slug         String            @unique
+  name         String
   /// The customer it is for - null for our own site.
-  dealId      String?
-  deal        Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  dealId       String?
+  deal         Deal?             @relation(fields: [dealId], references: [id], onDelete: SetNull)
   /// The version that is out on Cloudflare - null until the first publication.
-  liveVersion Int?
-  liveAt      DateTime?
+  liveVersion  Int?
+  liveAt       DateTime?
   /// Where the published site can be seen (Cloudflare's address until the customer's own domain points to it).
-  liveUrl     String?
+  liveUrl      String?
   /// What the site must do (goal, audience, main action, what sets the customer apart, words to avoid...) - lib/sites/strategy.ts. Not part of the engine's content.
-  strategy    Json?
+  strategy     Json?
   /// The content being worked on, saved automatically while the editor is open (it need not pass the contract yet). Null = the newest version is the work.
-  draft       Json?
-  draftAt     DateTime?
-  draftByName String?
+  draft        Json?
+  draftAt      DateTime?
+  draftByName  String?
   /// The suggestions from the numbers the admins were told about by the weekly bell (api/cron/site-tips): { key: ISO date told }.
-  tipsTold    Json?
-  createdById String?
-  createdBy   User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  versions    SiteVersion[]
-  leads       SiteLead[]
-  stats       SiteDailyStat[]
-  events      SiteDailyEvent[]
-  files       SiteFile[]
+  tipsTold     Json?
+  /// The secret link (/udkast/<token>) the customer sees the design rounds on and writes notes - null = the link is off. Approving takes the customer's own login (/kunde).
+  designToken  String?           @unique
+  createdById  String?
+  createdBy    User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  versions     SiteVersion[]
+  leads        SiteLead[]
+  stats        SiteDailyStat[]
+  events       SiteDailyEvent[]
+  files        SiteFile[]
+  designRounds SiteDesignRound[]
+  designNotes  SiteDesignNote[]
+}
+
+/// One round of the design process sent to the customer (lib/sites/design.ts): the brief to approve, two or three directions to choose from, or a draft (udkast) to approve or correct. Holds a copy of what was sent, so the customer always sees exactly that round.
+model SiteDesignRound {
+  id             String           @id @default(cuid())
+  siteId         String
+  site           Site             @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  number         Int
+  /// "brief" | "retninger" | "udkast"
+  kind           String
+  /// What the team writes to the customer with this round ("Det har vi ændret").
+  message        String?
+  /// The brief as sent: [{ label, text }].
+  brief          Json?
+  /// The site's content as sent (retninger, udkast).
+  content        Json?
+  /// The theme keys shown (one for an udkast).
+  directions     String[]
+  sentByName     String?
+  /// When we would like an answer (three days after sending).
+  deadline       DateTime?
+  /// "godkendt" (brief, udkast) | "valgt" (retninger) - null while waiting.
+  answer         String?
+  /// The direction the customer chose.
+  chosen         String?
+  answeredAt     DateTime?
+  answeredByName String?
+  /// The customer login that answered.
+  answeredById   String?
+  createdAt      DateTime         @default(now())
+  notes          SiteDesignNote[]
+
+  @@unique([siteId, number])
+}
+
+/// A note on a design round: from the customer's link or login, about a direction and a place on a page.
+model SiteDesignNote {
+  id        String          @id @default(cuid())
+  siteId    String
+  site      Site            @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  roundId   String
+  round     SiteDesignRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  direction String?
+  /// The page the note was written on (the path in the preview).
+  page      String?
+  /// What was pointed at: the heading of the section, or a bit of its text.
+  spot      String?
+  text      String
+  author    String?
+  /// "ny" | "rettet" | "ikke"
+  status    String          @default("ny")
+  createdAt DateTime        @default(now())
+
+  @@index([siteId, createdAt])
+  @@index([roundId])
 }
 
 /// A picture uploaded in the Website-builder: made smaller (WebP, no EXIF/GPS) and kept here, addressed as /site/u/<id>.<ext> in the content and published with the site.

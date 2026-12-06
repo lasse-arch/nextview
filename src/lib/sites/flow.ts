@@ -29,8 +29,8 @@ export type FlowStage = (typeof STAGES)[number][0];
 
 export type FlowState = { done: Record<FlowStage, boolean>; current: FlowStage | "live"; findings: Finding[]; red: number; yellow: number; seo: SeoFinding[]; seoRed: number };
 
-/** live.own: our own site (no customer) has no kick-off. */
-export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVersion: number | null; latest: number; hasDraft: boolean; own?: boolean }): FlowState {
+/** live.own: our own site (no customer) has no kick-off and no design approval; live.designApproved: the customer approved an udkast (lib/sites/design.ts). */
+export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVersion: number | null; latest: number; hasDraft: boolean; own?: boolean; designApproved?: boolean }): FlowState {
   const findings = distinctCheck(content, strategy);
   const red = findings.filter((f) => f.rule.level === "red");
   const redIn = (stage: string) => red.some((f) => f.rule.stage === stage);
@@ -43,7 +43,8 @@ export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVer
     opstart: Boolean(live.own) || (Boolean(ob.meeting) && Boolean(strategy.profile) && missingOf(ob).length === 0),
     strategi: strategyGaps(strategy).length === 0,
     struktur: pages.length > 0 && pages.every((p) => p.title.trim() && p.description.trim().length >= 50) && pages.some((p) => p.nav) && (pages.find((p) => p.slug === "")?.blocks.length ?? 0) >= 2,
-    design: content.theme !== "start" && !redIn("design"),
+    // Design: a direction made our own, and - for a customer - approved by them (a round, or noted under Opstart).
+    design: content.theme !== "start" && !redIn("design") && (Boolean(live.own) || Boolean(live.designApproved) || Boolean(ob.designApproved.trim())),
     indhold: !redIn("indhold") && pages.every((p) => p.blocks.length >= 2 || p.blocks.some((b) => b.type === "contact")),
     seo: seoRed === 0,
     saerpraeg: red.length === 0,

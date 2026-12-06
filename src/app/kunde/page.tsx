@@ -31,6 +31,7 @@ import { roleCan, type CustomerPerm, type DealAccess } from "@/lib/customer-role
 import { EXAMPLE_ID, exampleDeals, exampleStats, exampleTour } from "@/lib/portal-example";
 import { PortalUsers } from "./portal-users";
 import { siteResults } from "@/lib/sites/results";
+import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { portalUsers } from "@/lib/portal-users";
 
@@ -231,6 +232,19 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
           new Set(scope.filter((d) => canOn(d.id, "entries")).map((d) => d.id))
         )
       : [];
+  // Designudkast: their new website's design while it is being agreed (only sites on their own deals, a role that may
+  // write corrections or approve) - until the customer has approved it.
+  const designs =
+    page === "hjem" && !example
+      ? (
+          await prisma.site.findMany({
+            where: { dealId: { in: scope.filter((d) => canOn(d.id, "review") || canOn(d.id, "approve")).map((d) => d.id) }, designRounds: { some: {} } },
+            select: { id: true, name: true, designToken: true, designRounds: { select: { number: true, kind: true, answer: true } } },
+          })
+        )
+          .map((s) => ({ id: s.id, name: s.name, token: s.designToken, status: designStatus(s.designRounds), round: Math.max(...s.designRounds.map((r) => r.number)) }))
+          .filter((s) => s.status.label !== "Godkendt")
+      : [];
   // "Her er touren vist": the pages showing their tours (only their own tours - the list above is theirs).
   const embeds = page === "hjemmeside" && !example ? await withSpacing(await tourEmbeds(embedTours.map((x) => x.slug))) : [];
   const feedback =
@@ -383,6 +397,19 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                     )}
                   </section>
                 ))}
+              {designs.map((d) => (
+                <section key={d.id} className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1d1d1f] to-[#3a3a3c] p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,.18)] sm:p-8">
+                  <p className="text-[12px] font-bold uppercase tracking-[.14em] text-white/70">{t.design.kicker}: {d.name}</p>
+                  <h2 className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">{d.status.waiting ? t.design.waiting(d.round) : t.design.status(d.status.label)}</h2>
+                  <p className="mt-2 max-w-2xl text-[15.5px] leading-relaxed text-white/85">{t.design.text}</p>
+                  {/* Their own login answers; an admin looking as the customer gets the secret link (notes only). */}
+                  {(!readOnly || d.token) && (
+                    <a href={readOnly ? `/udkast/${d.token}` : `/udkast/kunde-${d.id}`} className="mt-5 inline-block rounded-full bg-white px-5 py-2.5 text-[15px] font-semibold text-[#1d1d1f] hover:bg-white/90">
+                      {t.design.open}
+                    </a>
+                  )}
+                </section>
+              ))}
               <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <div className="min-w-0 space-y-5">
                   {seesStats && (
