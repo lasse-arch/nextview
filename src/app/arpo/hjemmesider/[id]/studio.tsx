@@ -8,6 +8,7 @@ import { pageLabel, type SiteContent } from "@/lib/sites/content";
 import { flowOf, STAGES, type FlowStage } from "@/lib/sites/flow";
 import type { Strategy } from "@/lib/sites/strategy";
 import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
+import { MediaContext, type SiteFile } from "./media";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 /*
@@ -31,6 +32,7 @@ type Props = {
   canPublish: boolean;
   leads: Lead[];
   visits: { path: string; views: number }[];
+  files: SiteFile[];
 };
 type Tab = FlowStage | "henvendelser";
 
@@ -38,7 +40,9 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, visits }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, visits, files: initialFiles }: Props) {
+  const [files, setFiles] = useState(initialFiles);
+  const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
   const latest = versions[0];
   const [content, setContent] = useState(initial);
@@ -227,11 +231,15 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
 
   const src = `/api/sites/${site.id}/${shown ? `v/${shown}` : "kladde"}${page ? `/${page}` : ""}`;
   const status =
-    saved.state === "saving" ? "Gemmer…" : saved.state === "waiting" ? "Ændringer gemmes om lidt" : saved.state === "failed" ? "Kunne ikke gemme - prøver igen" : hasDraft && saved.at ? `Kladde gemt ${clock(saved.at)}${draft?.by && saved.at === draft.at ? ` af ${draft.by}` : ""}` : `Version ${latest.number} ${when(latest.at)}`;
+    saved.state === "saving" ? "Gemmer…" : saved.state === "waiting" ? "Ændringer gemmes om lidt" : saved.state === "failed" ? "Kunne ikke gemme - prøver igen" : hasDraft && saved.at
+            ? `Kladde gemt ${clock(saved.at)}${draft?.by && saved.at === draft.at ? ` af ${draft.by}` : ""}`
+            : saved.at && saved.at !== draft?.at
+              ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
+              : `Version ${latest.number} ${when(latest.at)}`;
   const stageName = tab === "henvendelser" ? "Henvendelser" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
-    <>
+    <MediaContext.Provider value={media}>
       {wide && <style>{`.arpo-sidebar,.arpo-topbar{display:none!important}.arpo-main{padding-top:12px!important}`}</style>}
       <div
         className={`-mx-4 -mb-4 flex ${wide ? "h-[calc(100vh-1.5rem)]" : "h-[calc(100vh-6rem)]"} max-md:h-[calc(100dvh-97px)] flex-col overflow-hidden rounded-t-2xl bg-[#f5f5f7] text-[#1d1d1f] sm:-mx-6 sm:-mb-6 lg:-mx-8 lg:-mb-8`}
@@ -256,7 +264,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               <button type="button" disabled={pending} onClick={() => start(async () => {
                 const n = await saveVersion();
                 if (n) { setMsg({ ok: true, text: `Gemt som version ${n}.` }); router.refresh(); }
-              })} className="rounded-full bg-[#f2f2f7] px-3.5 py-1.5 text-[13px] font-medium hover:bg-[#e9e9eb] disabled:opacity-50">
+              })} className="hidden whitespace-nowrap rounded-full bg-[#f2f2f7] px-3.5 py-1.5 text-[13px] font-medium hover:bg-[#e9e9eb] disabled:opacity-50 sm:block">
                 {pending ? "Gemmer…" : "Gem version"}
               </button>
             )}
@@ -265,7 +273,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               disabled={!canPublish || publishing || flow.red > 0 || (!hasDraft && site.liveVersion === latest.number)}
               onClick={() => publish("draft")}
               title={!canPublish ? "Cloudflare er ikke sat op" : flow.red > 0 ? "Særpræg-tjekket har røde punkter" : undefined}
-              className="rounded-full bg-[#1d1d1f] px-3.5 py-1.5 text-[13px] font-semibold text-white hover:bg-black disabled:opacity-40"
+              className="whitespace-nowrap rounded-full bg-[#1d1d1f] px-3.5 py-1.5 text-[13px] font-semibold text-white hover:bg-black disabled:opacity-40"
             >
               {publishing ? "Udgiver…" : hasDraft ? "Gem og udgiv" : "Udgiv"}
             </button>
@@ -431,7 +439,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
           </div>
         </div>
       </div>
-    </>
+    </MediaContext.Provider>
   );
 }
 
@@ -445,6 +453,7 @@ function Frame({ src, reload, device }: { src: string; reload: number; device: "
     const el = box.current;
     if (!el) return;
     const fit = () => {
+      if (!el.clientWidth) return;
       setScale(Math.min(1, el.clientWidth / 1280));
       setHeight(el.clientHeight);
     };

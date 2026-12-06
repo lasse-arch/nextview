@@ -1,0 +1,134 @@
+"use client";
+
+import { createContext, useContext, useRef, useState } from "react";
+import type { SiteImage } from "@/lib/sites/content";
+import { input, label, smallBtn } from "./ui";
+
+/*
+ * Pictures in the Website-builder: upload the customer's own (made smaller
+ * and kept with us - /api/sites/<id>/billeder), pick one already uploaded,
+ * or write an address. /site/... pictures are shown through the preview's
+ * own address.
+ */
+
+export type SiteFile = { id: string; url: string; name: string; width: number; height: number; size: number };
+type Media = { siteId: string; files: SiteFile[]; added: (f: SiteFile) => void };
+export const MediaContext = createContext<Media>({ siteId: "", files: [], added: () => {} });
+
+/** Where the editor can show a picture from (its /site/ files through the preview's address). */
+export const shownAt = (siteId: string, src: string) => (src.startsWith("/site/") ? `/api/sites/${siteId}/medier${src.slice(5)}` : /^https:\/\//.test(src) ? src : "");
+
+/**
+ * Big photos made smaller in the browser first (a request to Vercel can carry
+ * about 4.5 MB): no wider than 2400 px, as JPEG - or as PNG when it may have
+ * transparency. The server makes the final version either way.
+ */
+async function shrink(file: File): Promise<File> {
+  if (file.size < 3_500_000 || !/^image\/(jpeg|png|webp|avif|heic|heif)$/.test(file.type)) return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, 2400 / bitmap.width);
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const png = file.type === "image/png";
+    const blob = await new Promise<Blob | null>((ok) => canvas.toBlob(ok, png ? "image/png" : "image/jpeg", 0.9));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.[a-z0-9]+$/i, png ? ".png" : ".jpg"), { type: blob.type });
+  } catch {
+    return file;
+  }
+}
+
+export function useUpload() {
+  const { siteId, added } = useContext(MediaContext);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function upload(file: File): Promise<SiteFile | null> {
+    setBusy(true);
+    setError("");
+    try {
+      const form = new FormData();
+      form.append("file", await shrink(file));
+      const res = await fetch(`/api/sites/${siteId}/billeder`, { method: "POST", body: form });
+      const body = (await res.json().catch(() => null)) as { file?: SiteFile; error?: string } | null;
+      if (!res.ok || !body?.file) throw new Error(body?.error ?? "Billedet kunne ikke gemmes.");
+      added(body.file);
+      return body.file;
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Billedet kunne ikke gemmes.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { upload, busy, error };
+}
+
+/** A picture: the picture itself, upload or pick, its address and what it shows (alt). */
+export function ImageField({ title, value, onChange, onRemove }: { title: string; value: SiteImage; onChange: (v: SiteImage) => void; onRemove?: () => void }) {
+  const { siteId, files } = useContext(MediaContext);
+  const { upload, busy, error } = useUpload();
+  const pick = useRef<HTMLInputElement>(null);
+  const [library, setLibrary] = useState(false);
+  const src = shownAt(siteId, value.src ?? "");
+  return (
+    <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-3 ring-1 ring-black/[.04]">
+      <span className="flex items-center justify-between gap-2">
+        <span className={label}>{title}</span>
+        {onRemove && (
+          <button type="button" onClick={onRemove} className="text-[12px] text-[#8e8e93] hover:text-[#ff3b30]">
+            Fjern
+          </button>
+        )}
+      </span>
+      <div className="flex gap-3">
+        <div className="flex h-20 w-28 flex-none items-center justify-center overflow-hidden rounded-lg bg-white ring-1 ring-black/[.06]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the site's own picture as it is, not through Next's optimizer */}
+          {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <span className="text-[11px] text-[#aeaeb2]">Intet billede</span>}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" className={smallBtn} disabled={busy} onClick={() => pick.current?.click()}>
+              {busy ? "Gemmer…" : "Upload"}
+            </button>
+            {files.length > 0 && (
+              <button type="button" className={smallBtn} onClick={() => setLibrary(!library)}>
+                Sidens billeder ({files.length})
+              </button>
+            )}
+          </div>
+          <input
+            ref={pick}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/gif"
+            className="hidden"
+            onChange={async (e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (!f) return;
+              const got = await upload(f);
+              if (got) onChange({ ...value, src: got.url });
+            }}
+          />
+          {error && <p className="text-[12px] text-[#ff3b30]">{error}</p>}
+          <p className="text-[11px] leading-snug text-[#8e8e93]">Kundens egne billeder. De gøres mindre og gemmes hos os uden GPS og kameradata.</p>
+        </div>
+      </div>
+      {library && (
+        <div className="grid max-h-56 grid-cols-4 gap-1.5 overflow-y-auto">
+          {files.map((f) => (
+            <button key={f.id} type="button" title={f.name} onClick={() => (onChange({ ...value, src: f.url }), setLibrary(false))} className={`aspect-[4/3] overflow-hidden rounded-md ring-2 ${value.src === f.url ? "ring-[#0071e3]" : "ring-transparent hover:ring-black/20"}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- a thumbnail of the site's own picture */}
+              <img src={shownAt(siteId, f.url)} alt={f.name} className="h-full w-full object-cover" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+      <input className={input} value={value.src ?? ""} placeholder="/site/... eller https://" onChange={(e) => onChange({ ...value, src: e.target.value })} aria-label="Billedets adresse" />
+      <input className={input} value={value.alt ?? ""} placeholder="Hvad viser billedet? (læses op for blinde, bruges af Google)" onChange={(e) => onChange({ ...value, alt: e.target.value })} aria-label="Beskrivelse af billedet" />
+      {"caption" in value && <input className={input} value={value.caption ?? ""} placeholder="Billedtekst" onChange={(e) => onChange({ ...value, caption: e.target.value })} aria-label="Billedtekst" />}
+    </div>
+  );
+}

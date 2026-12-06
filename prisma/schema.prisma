@@ -2685,6 +2685,24 @@ model Site {
   versions    SiteVersion[]
   leads       SiteLead[]
   stats       SiteDailyStat[]
+  files       SiteFile[]
+}
+
+/// A picture uploaded in the Website-builder: made smaller (WebP, no EXIF/GPS) and kept here, addressed as /site/u/<id>.<ext> in the content and published with the site.
+model SiteFile {
+  id            String   @id @default(cuid())
+  siteId        String
+  site          Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  name          String
+  contentType   String
+  size          Int
+  width         Int
+  height        Int
+  data          Bytes
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  @@index([siteId, createdAt])
 }
 
 /// Every save of a site's content is a version: who, why and when - and any one can be shown, published or restored.
