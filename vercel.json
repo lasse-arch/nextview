@@ -50,6 +50,10 @@
       "schedule": "20 6 * * *"
     },
     {
+      "path": "/api/cron/site-tips",
+      "schedule": "40 6 * * 1"
+    },
+    {
       "path": "/api/cron/tour-health",
       "schedule": "20 4 * * *"
     }

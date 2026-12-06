@@ -2685,6 +2685,8 @@ model Site {
   draft       Json?
   draftAt     DateTime?
   draftByName String?
+  /// The suggestions from the numbers the admins were told about by the weekly bell (api/cron/site-tips): { key: ISO date told }.
+  tipsTold    Json?
   createdById String?
   createdBy   User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime         @default(now())

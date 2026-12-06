@@ -20,9 +20,10 @@ export const metadata = { title: "Website-builder" };
 const leadsOf = (siteId: string) =>
   prisma.siteLead.findMany({ where: { siteId }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } });
 
-export default async function SitePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function SitePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fane?: string }> }) {
   if (!(await guardSiteAdmin())) redirect("/arpo");
   const { id } = await params;
+  const { fane } = await searchParams;
   const site = await prisma.site.findUnique({
     where: { id },
     select: {
@@ -55,6 +56,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
       canPublish={pagesReady()}
       leads={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
       results={results}
+      openResults={fane === "resultater" && Boolean(results)}
       files={files}
     />
   );

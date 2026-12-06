@@ -33,6 +33,8 @@ type Props = {
   canPublish: boolean;
   leads: Lead[];
   results: SiteResults | null;
+  /** Open on Resultater (the bell's link to new suggestions). */
+  openResults?: boolean;
   files: SiteFile[];
 };
 type Tab = FlowStage | "resultater";
@@ -41,7 +43,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, files: initialFiles }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, files: initialFiles }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -49,6 +51,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   const [content, setContent] = useState(initial);
   const [strategy, setStrategy] = useState(initialStrategy);
   const [tab, setTab] = useState<Tab>(() => {
+    if (openResults) return "resultater";
     const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft) }).current;
     return at === "live" ? "udgiv" : at;
   });
