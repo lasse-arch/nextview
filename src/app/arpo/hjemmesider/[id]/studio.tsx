@@ -10,6 +10,7 @@ import type { Strategy } from "@/lib/sites/strategy";
 import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
 import { MediaContext, type SiteFile } from "./media";
 import { OnboardingStage, type ProfileOption } from "./onboarding";
+import { SeoStage } from "./seo-stage";
 import { ResultsView, type Lead } from "./results-view";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
@@ -292,9 +293,9 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             )}
             <button
               type="button"
-              disabled={!canPublish || publishing || flow.red > 0 || (!hasDraft && site.liveVersion === latest.number)}
+              disabled={!canPublish || publishing || flow.red > 0 || flow.seoRed > 0 || (!hasDraft && site.liveVersion === latest.number)}
               onClick={() => publish("draft")}
-              title={!canPublish ? "Cloudflare er ikke sat op" : flow.red > 0 ? "Særpræg-tjekket har røde punkter" : undefined}
+              title={!canPublish ? "Cloudflare er ikke sat op" : flow.red > 0 ? "Særpræg-tjekket har røde punkter" : flow.seoRed > 0 ? "SEO-tjekket har røde punkter" : undefined}
               className="whitespace-nowrap rounded-full bg-[#1d1d1f] px-3.5 py-1.5 text-[13px] font-semibold text-white hover:bg-black disabled:opacity-40"
             >
               {publishing ? "Udgiver…" : hasDraft ? "Gem og udgiv" : "Udgiv"}
@@ -337,7 +338,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             {STAGES.map(([s, name], i) => {
               const done = flow.done[s];
               const current = flow.current === s;
-              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : null;
+              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : s === "seo" && flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : null;
               return (
                 <button key={s} type="button" onClick={() => (setTab(s), setPane("stage"))} className={`group flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] transition ${tab === s ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
                   <span className={`flex h-[24px] w-[24px] flex-none items-center justify-center rounded-full text-[12px] font-semibold ${done ? "bg-[#34c759] text-white" : current ? "bg-[#0071e3] text-white" : "bg-white text-[#8e8e93] ring-1 ring-black/[.08]"}`}>
@@ -391,6 +392,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "struktur" && <StructureStage c={content} edit={edit} onPage={(slug) => (setPage(slug), setOpenBlock(null), setTab("indhold"))} />}
               {tab === "design" && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} />}
+              {tab === "seo" && <SeoStage c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
               {tab === "saerpraeg" && (
                 <QualityStage
                   findings={flow.findings}
@@ -412,7 +414,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   site={site}
                   versions={versions}
                   hasDraft={hasDraft}
-                  red={flow.red}
+                  red={flow.red + flow.seoRed}
                   canPublish={canPublish}
                   publishing={publishing}
                   pending={pending}
@@ -558,7 +560,7 @@ function PublishStage(props: {
           )}
         </p>
         {!canPublish && <p className="text-[12px] text-[#8e8e93]">Udgivelse kræver Cloudflare-nøglen i Vercel (CLOUDFLARE_API_TOKEN og CLOUDFLARE_ACCOUNT_ID).</p>}
-        {red > 0 && <p className="text-[13px] text-[#b3261e]">Særpræg-tjekket har {red} røde punkter - de skal rettes, før siden kan udgives.</p>}
+        {red > 0 && <p className="text-[13px] text-[#b3261e]">Særpræg- og SEO-tjekket har {red} røde punkter. De skal rettes, før siden kan udgives.</p>}
         <p className="text-[12px] text-[#8e8e93]">Udgives på Cloudflare med noindex, indtil kundens eget domæne peger på siden.</p>
       </Group>
       {hasDraft && (

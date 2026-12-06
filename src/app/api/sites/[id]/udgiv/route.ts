@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
 import { publishSiteVersion } from "@/lib/sites/publish";
 import { distinctCheck } from "@/lib/sites/distinct";
+import { seoCheck } from "@/lib/sites/seo";
 import { strategyOf } from "@/lib/sites/strategy";
 import type { SiteContent } from "@/lib/sites/content";
 
@@ -30,6 +31,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!site.versions[0]) return NextResponse.json({ error: "Versionen findes ikke." }, { status: 404 });
   const red = distinctCheck(site.versions[0].content as unknown as SiteContent, strategyOf(site.strategy)).filter((f) => f.rule.level === "red");
   if (red.length) return NextResponse.json({ error: `Kan ikke udgives: ${red.slice(0, 5).map((f) => `${f.rule.title} (${f.detail})`).join("; ")}` }, { status: 409 });
+  const seoRed = seoCheck(site.versions[0].content as unknown as SiteContent, strategyOf(site.strategy)).filter((f) => f.level === "red");
+  if (seoRed.length) return NextResponse.json({ error: `Kan ikke udgives: ${seoRed.slice(0, 5).map((f) => f.text).join("; ")}` }, { status: 409 });
   if (running.has(id)) return NextResponse.json({ error: "Siden er ved at blive udgivet." }, { status: 409 });
   running.add(id);
   try {
