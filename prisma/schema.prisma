@@ -2710,6 +2710,24 @@ model Site {
   files        SiteFile[]
   designRounds SiteDesignRound[]
   designNotes  SiteDesignNote[]
+  inspirations SiteInspiration[]
+}
+
+/// A website the customer likes, read by Arpo for the Design stage's "Inspiration" (lib/sites/inspiration.ts): its structure, design, functions and tone, described by nextviewAI in its own words - never a copy of the page's text or pictures.
+model SiteInspiration {
+  id            String   @id @default(cuid())
+  siteId        String
+  site          Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  url           String
+  host          String
+  /// "RUNNING" | "DONE" | "FAILED"
+  status        String   @default("RUNNING")
+  result        Json?
+  error         String?
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  @@index([siteId, createdAt])
 }
 
 /// One round of the design process sent to the customer (lib/sites/design.ts): the brief to approve, two or three directions to choose from, or a draft (udkast) to approve or correct. Holds a copy of what was sent, so the customer always sees exactly that round.

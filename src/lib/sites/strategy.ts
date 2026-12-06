@@ -9,6 +9,7 @@
  */
 
 import { EMPTY_ONBOARDING, onboardingOf, type Onboarding } from "./profiles";
+import { EMPTY_MIX, type MixSources } from "./inspiration";
 
 export const MAIN_ACTIONS = [
   ["ring", "Ringe"],
@@ -83,6 +84,8 @@ export type Strategy = {
   onboarding: Onboarding;
   /** The design brief's own part (the rest of the one-page brief comes from the strategy above) - lib/sites/design.ts. */
   brief: DesignBrief;
+  /** Inspiration: which site the structure, the design and the tone were taken from (hosts) - lib/sites/inspiration.ts. */
+  mix: MixSources;
 };
 
 export type DesignBrief = {
@@ -116,6 +119,7 @@ export const EMPTY_STRATEGY: Strategy = {
   profile: "",
   onboarding: EMPTY_ONBOARDING,
   brief: { feel: "", must: "", never: "", deadline: "" },
+  mix: EMPTY_MIX,
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -147,7 +151,14 @@ export function strategyOf(raw: unknown): Strategy {
     profile: typeof o.profile === "string" && /^[a-z0-9-]{1,40}$/.test(o.profile) ? o.profile : "",
     onboarding: onboardingOf(o.onboarding),
     brief: briefOf(o.brief),
+    mix: mixOf(o.mix),
   };
+}
+
+function mixOf(raw: unknown): MixSources {
+  const m = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const host = (v: unknown) => (typeof v === "string" && /^[a-z0-9.-]{1,120}$/i.test(v) ? v : "");
+  return { structure: host(m.structure), design: host(m.design), tone: host(m.tone) };
 }
 
 function briefOf(raw: unknown): DesignBrief {

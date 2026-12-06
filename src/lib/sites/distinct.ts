@@ -1,3 +1,4 @@
+import { mixIsCopy } from "./inspiration";
 import { imagesOf, linksOf, textsOf, type SiteBlock, type SiteContent, type SitePage } from "./content";
 import { distance, hsl, isUnchangedPreset } from "./design-presets";
 import { MANUAL_CHECKS, strategyGaps, type Strategy } from "./strategy";
@@ -25,6 +26,7 @@ export const RULES = [
   { id: "om", level: "red", area: "Virksomhed", stage: "indhold", title: "En rigtig om-tekst", why: "Om-teksten bruges af Google, AI-svar og sidefoden. Den skal sige, hvad de gør, for hvem og hvor - ikke bare navnet." },
   { id: "stock", level: "red", area: "Billeder", stage: "indhold", title: "Ingen stockfotos", why: "Billeder fra Unsplash, Pexels, Shutterstock osv. ses på konkurrenternes sider også. Brug kundens egne - Nextview kan filme og fotografere." },
   { id: "ai-billede", level: "red", area: "Billeder", stage: "indhold", title: "Ingen AI-genererede billeder", why: "Genererede billeder af steder og mennesker, der ikke findes, er utroværdige og afslører siden med det samme." },
+  { id: "mix-kopi", level: "red", area: "Design", stage: "design", title: "Et mix, ikke en kopi", why: "Opbygning og design fra den samme side er en kopi af den. Lån opbygningen fra én side og designet fra en anden, og brug kundens egen farve." },
   { id: "start-design", level: "red", area: "Design", stage: "design", title: "Designet skal være lavet", why: "Startdesignet er neutralt gråt med Inter - det er ikke et design, kun et udgangspunkt." },
   { id: "undgaa", level: "red", area: "Strategi", stage: "indhold", title: "Ikke de ord, kunden har fravalgt", why: "Står ordet på kundens liste over ting, de ikke vil have, er det et løfte, vi har givet." },
   { id: "tankestreg", level: "yellow", area: "Sprog", stage: "indhold", title: "Ingen lange tankestreger (—)", why: "Den lange tankestreg er et af de mest kendte tegn på AI-tekst. På dansk bruges kort tankestreg med mellemrum - og helst sjældent." },
@@ -173,6 +175,7 @@ export function distinctCheck(site: SiteContent, strategy: Strategy): Finding[] 
   // Design
   const themes = site.themes && typeof site.themes === "object" ? site.themes : {};
   const theme = themes[site.theme];
+  if (mixIsCopy(strategy.mix)) add("mix-kopi", `Opbygning og design er begge fra ${strategy.mix.design}`);
   if (theme) {
     if (site.theme === "start" || low(theme.name) === "start") add("start-design", "Siden bruger stadig startdesignet");
     else {
