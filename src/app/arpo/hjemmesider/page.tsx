@@ -35,6 +35,7 @@ export default async function SitesPage() {
     },
   });
   const hasOwn = sites.some((s) => s.slug === "nextview360");
+  const numbers = await lastMonth(sites.filter((s) => s.liveVersion).map((s) => s.id));
 
   return (
     <div className="space-y-6">
@@ -53,6 +54,7 @@ export default async function SitesPage() {
               const content = (s.draft ?? last?.content) as unknown as SiteContent | null;
               const domain = content?.domain;
               const pages = (content?.pages ?? []).length;
+              const n = numbers.get(s.id);
               const flow = content ? flowOf(content, strategyOf(s.strategy), { liveVersion: s.liveVersion, latest: last?.number ?? 0, hasDraft: Boolean(s.draft) }) : null;
               return (
                 <li key={s.id}>
@@ -62,6 +64,11 @@ export default async function SitesPage() {
                       <div className="truncate text-xs text-slate-500">
                         {[domain, s.deal ? dealName(s.deal) : "Vores egen", `${pages} ${pages === 1 ? "side" : "sider"}`, last && `version ${last.number}`, s.draftAt && "kladde i gang"].filter(Boolean).join(", ")}
                       </div>
+                      {n && (
+                        <div className="mt-0.5 text-xs tabular-nums text-slate-700">
+                          {n.views.toLocaleString("da-DK")} besøg og {n.leads} {n.leads === 1 ? "henvendelse" : "henvendelser"} de sidste 30 dage
+                        </div>
+                      )}
                     </div>
                     {flow && <FlowBar current={flow.current} red={flow.red} />}
                     {s.liveVersion ? (
@@ -78,6 +85,17 @@ export default async function SitesPage() {
       )}
     </div>
   );
+}
+
+/** The last 30 days for the published sites (visits and messages), so the list shows which ones work. */
+async function lastMonth(ids: string[]) {
+  if (!ids.length) return new Map<string, { views: number; leads: number }>();
+  const since = new Date(Date.now() - 30 * 86_400_000);
+  const [views, leads] = await Promise.all([
+    prisma.siteDailyStat.groupBy({ by: ["siteId"], where: { siteId: { in: ids }, day: { gte: since } }, _sum: { views: true } }),
+    prisma.siteLead.groupBy({ by: ["siteId"], where: { siteId: { in: ids }, createdAt: { gte: since } }, _count: { _all: true } }),
+  ]);
+  return new Map(ids.map((id) => [id, { views: views.find((v) => v.siteId === id)?._sum.views ?? 0, leads: leads.find((l) => l.siteId === id)?._count._all ?? 0 }]));
 }
 
 /** Where a site is in the flow: one segment per stage, filled up to the one it's at. */
