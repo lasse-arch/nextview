@@ -78,6 +78,8 @@ export type SidebarNavLink = {
   href: string;
   label: string;
   icon: NavIconName;
+  /** Something waiting there (e.g. leads from the website without a seller) - a small green count. */
+  count?: number;
 };
 
 /** A collapsible group of links (e.g. "Virksomheden" holding Provision/Stats/
@@ -116,7 +118,8 @@ function NavLink({ item, onNavigate, nested, hrefs = [] }: { item: SidebarNavLin
       }`}
     >
       <NavIcon name={item.icon} className={active ? "text-blue-600" : "text-slate-500"} />
-      {item.label}
+      <span className="flex-1">{item.label}</span>
+      {item.count ? <span className="rounded-full bg-emerald-500 px-1.5 text-[11px] font-semibold leading-[18px] text-white">{item.count}</span> : null}
     </Link>
   );
 }

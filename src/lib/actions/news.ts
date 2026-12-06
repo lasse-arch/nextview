@@ -507,6 +507,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Under Kunder → SEO og AI skriver I adressen på en hjemmeside, og Arpo analyserer den: point for SEO, AI-synlighed, teknik og indhold, om ChatGPT, Claude, Gemini og de andre AI-tjenester må læse siden, og fund med det vigtigste først. nextviewAI søger, som kunderne ville gøre, og ser, om firmaet dukker op. Skriv gerne, hvad I vil vide (fx om vi kan gøre en forskel for en webshop), så svarer analysen på det, og I får en intern vurdering, som kunden ikke ser. Rapporten kan hentes som PDF, kobles til en kunde og vises i kundeportalen.\n\nNyt: \"Lav udvidet analyse\" går i dybden med hvert punkt. Den læser op til 40 sider og konkurrenternes forsider og giver trin for trin til hvert fund med færdige tekster og kode at kopiere, nye titler og beskrivelser side for side, indhold der bør skrives, flere søgninger, hvordan konkurrenterne står, og brugeroplevelsen ud fra skærmbilleder af siden. Den tager 3-5 minutter, og I kan godt gå fra siden imens. Den udvidede analyse kommer også med i PDF'en.\n\nSikkerhed: kun teamet kan starte analyserne, der kører højst 2 udvidede ad gangen og 6 i timen, og der læses kun offentlige sider. Den interne vurdering kommer aldrig med til kunden.",
     screenshotUrl: "/news/seo-og-ai.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Henvendelser fra hjemmesiden: i Leadindbakken, i klokken og givet til en sælger",
+    body: "Når nogen skriver via kontaktformularen på nextview360.dk, bliver det et lead i Leadindbakken under den nye fane \"Fra hjemmesiden\" - med det, de har skrevet, hvad de er interesseret i, og hvilken side de skrev fra. Lasse og Victor får besked i klokken og en mail med det samme.\n\nEn admin giver leadet til en sælger med \"Giv til sælger\" lige på listen. Sælgeren får besked i klokken og kan ringe med det samme - de har selv skrevet til os. Fanen viser, hvor mange der venter på en sælger.\n\nSkriver en, der allerede findes i Arpo, kommer beskeden på deres deal som en note i stedet for et nyt lead, og den, der har dealen, får besked. Et lead, der var markeret som tabt, åbner igen.",
+    screenshotUrl: "/news/hjemmeside-leads.png",
+  },
 ];
 
 /**

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { DealStage, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { WEBSITE_NOTE } from "@/lib/site-inquiry";
 import { dealName, personName } from "@/lib/labels";
 import { LeadInboxList } from "./lead-inbox-list";
 
@@ -15,6 +17,7 @@ const STATUS_FILTERS: Record<string, { label: string; stages: DealStage[] }> = {
   LEAD: { label: "Ikke ringet", stages: ["LEAD"] },
   CONTACTED: { label: "Kontaktet", stages: ["CONTACTED"] },
   LOST: { label: "Tabt", stages: ["LOST"] },
+  web: { label: "Fra hjemmesiden", stages: ["LEAD", "CONTACTED"] },
 };
 
 /**
@@ -28,7 +31,7 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
   const status = params.status && STATUS_FILTERS[params.status] ? params.status : "open";
   const q = params.q?.trim() ?? "";
 
-  const where: Prisma.DealWhereInput = { inLeadInbox: true, stage: { in: STATUS_FILTERS[status].stages } };
+  const where: Prisma.DealWhereInput = { inLeadInbox: true, stage: { in: STATUS_FILTERS[status].stages }, ...(status === "web" ? { fromWebsiteAt: { not: null } } : {}) };
   if (params.list) where.callListId = params.list;
   if (params.owner) where.ownerId = params.owner;
   if (q) {
@@ -42,19 +45,28 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
     ];
   }
 
-  const [deals, total, stageCounts, callLists, users] = await Promise.all([
+  const [me, deals, total, stageCounts, webWaiting, webOpen, callLists, users] = await Promise.all([
+    getCurrentUser(),
     prisma.deal.findMany({
       where,
-      orderBy: { updatedAt: "desc" },
+      orderBy: status === "web" ? { fromWebsiteAt: "desc" } : { updatedAt: "desc" },
       take: PAGE_SIZE,
-      include: { owner: { select: { name: true, lastName: true, disabledAt: true } }, callList: { select: { name: true } } },
+      include: {
+        owner: { select: { name: true, lastName: true, disabledAt: true } },
+        callList: { select: { name: true } },
+        // The messages from the website's form (notes that start with WEBSITE_NOTE) - the first is shown.
+        notes: { where: { body: { startsWith: WEBSITE_NOTE } }, orderBy: { createdAt: "asc" }, select: { body: true } },
+      },
     }),
     prisma.deal.count({ where }),
     prisma.deal.groupBy({ by: ["stage"], where: { inLeadInbox: true }, _count: { _all: true } }),
+    prisma.deal.count({ where: { inLeadInbox: true, fromWebsiteAt: { not: null }, assignedAt: null, stage: { in: ["LEAD", "CONTACTED"] } } }),
+    prisma.deal.count({ where: { inLeadInbox: true, fromWebsiteAt: { not: null }, stage: { in: ["LEAD", "CONTACTED"] } } }),
     prisma.callList.findMany({ orderBy: { createdAt: "desc" }, select: { id: true, name: true } }),
-    prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } }),
+    prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true, disabledAt: true } }),
   ]);
   const countFor = (key: string) =>
+    key === "web" ? webOpen :
     STATUS_FILTERS[key].stages.reduce((sum, st) => sum + (stageCounts.find((c) => c.stage === st)?._count._all ?? 0), 0);
 
   function statusHref(key: string) {
@@ -72,7 +84,7 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Leadindbakke</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Alle leads fra ringelisterne, der ikke har fået et møde endnu. Når der bookes et møde, rykker leadet selv over
+          Alle leads fra ringelisterne og hjemmesidens kontaktformular, der ikke har fået et møde endnu. Når der bookes et møde, rykker leadet selv over
           på Deals - eller brug &quot;Flyt til Deals&quot; for et lead, du vil arbejde videre med.
         </p>
       </div>
@@ -86,7 +98,7 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
               status === key ? "bg-slate-900 text-white" : "border border-slate-300 text-slate-600 hover:bg-slate-50"
             }`}
           >
-            {f.label} ({countFor(key)})
+            {f.label} ({countFor(key)}){key === "web" && webWaiting > 0 && <span className="ml-1.5 rounded-full bg-emerald-500 px-1.5 text-[10px] font-semibold text-white">{webWaiting} venter</span>}
           </Link>
         ))}
       </div>
@@ -123,6 +135,8 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
 
       <LeadInboxList
         total={total}
+        canAssign={me?.role === "ADMIN"}
+        sellers={users.filter((u) => !u.disabledAt).map((u) => ({ id: u.id, name: u.name }))}
         leads={deals.map((d) => ({
           id: d.id,
           name: dealName(d),
@@ -133,8 +147,20 @@ export default async function LeadInboxPage({ searchParams }: { searchParams: Pr
           contactEmail: d.contactEmail,
           address: d.address,
           updatedAt: d.updatedAt.toISOString(),
+          web: d.fromWebsiteAt
+            ? { at: d.fromWebsiteAt.toISOString(), assigned: Boolean(d.assignedAt), more: Math.max(0, d.notes.length - 1), ...websiteNote(d.notes[0]?.body ?? "") }
+            : null,
         }))}
       />
     </div>
   );
+}
+
+/** A form note back into its parts (lib/site-inquiry.ts writes it): what they're interested in, the message, the page. */
+function websiteNote(body: string) {
+  const rest = body.slice(WEBSITE_NOTE.length).replace(/^\n/, "");
+  const interest = /^Interesseret i: (.*)$/m.exec(rest)?.[1] ?? null;
+  const page = /\nSendt fra: (.*)$/.exec(rest)?.[1] ?? null;
+  const message = rest.replace(/^Interesseret i: .*$/m, "").replace(/\nSendt fra: .*$/, "").trim() || null;
+  return { interest, message, page };
 }
