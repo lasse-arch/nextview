@@ -77,7 +77,7 @@ const nextConfig: NextConfig = {
       })),
       {
         // The Website-builder's preview of a site is shown in an iframe in Arpo - on Arpo's own address only.
-        source: "/api/sites/:id/v/:path*",
+        source: "/api/sites/:id/:kind(v|kladde)/:path*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },

@@ -1,0 +1,613 @@
+"use client";
+
+import { useState } from "react";
+import { FONTS, pageLabel, type SiteContent, type SitePage, type SiteTheme } from "@/lib/sites/content";
+import { contrast, PRESETS, themeFromBrand } from "@/lib/sites/design-presets";
+import { blockName, type Finding } from "@/lib/sites/distinct";
+import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites/strategy";
+import { BlockForm, TEMPLATES } from "./block-form";
+import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
+
+/* The Website-builder's stages, in the flow's order: strategy, structure, design, content, særpræg. */
+
+export type Edit = (fn: (d: SiteContent) => void) => void;
+export type EditStrategy = (fn: (s: Strategy) => void) => void;
+export type Go = (stage: string, at?: { page?: string; block?: number }) => void;
+
+const slugify = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/ø/g, "oe")
+    .replace(/å/g, "aa")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+
+/** The font files the engine has, for the direction cards (served by /api/sites/filer). */
+export const FONT_CSS = FONTS.map((f) => `@font-face{font-family:"nv ${f}";font-weight:100 900;font-display:swap;src:url(/api/sites/filer/fonts/${f.toLowerCase().replace(/\s+/g, "-")}-latin.woff2) format("woff2")}`).join("");
+
+/* ---------- 1. Strategy ---------- */
+
+export function StrategyStage({ s, set }: { s: Strategy; set: EditStrategy }) {
+  return (
+    <>
+      <Intro>Først hvad siden skal kunne - ikke hvordan den ser ud. Det, der står her, holder særpræg-tjekket siden op imod: hovedhandlingen skal findes, det særlige skal stå på forsiden, og de fravalgte ord må ikke bruges.</Intro>
+      <Group title="Formål">
+        <Field title="Hvad skal siden opnå for kunden?" hint="Gerne målbart: &quot;10 fremvisninger om måneden&quot;, &quot;færre opkald om åbningstider&quot;.">
+          <Area value={s.goal} onChange={(v) => set((d) => void (d.goal = v))} />
+        </Field>
+        <Field title="Hvem er den til, og hvad leder de efter?">
+          <Area value={s.audience} onChange={(v) => set((d) => void (d.audience = v))} />
+        </Field>
+      </Group>
+      <Group title="Hovedhandling" hint="Den ene ting, en besøgende skal gøre. Den bliver sidens vigtigste knap.">
+        <Choice value={s.mainAction || ("" as never)} options={MAIN_ACTIONS} onChange={(v) => set((d) => void (d.mainAction = v))} />
+        <Field title="Detaljer" hint="Telefonnummeret, bookingsiden eller hvad knappen skal sige.">
+          <input className={input} value={s.mainActionNote} onChange={(e) => set((d) => void (d.mainActionNote = e.target.value))} />
+        </Field>
+      </Group>
+      <Group title="Det særlige">
+        <Field title="Hvad gør dem anderledes? (én pr. linje)" hint="Sande, konkrete ting: &quot;Eget værksted i Hobro siden 1987&quot; - ikke &quot;kvalitet og service&quot;.">
+          <Lines value={s.special} onChange={(v) => set((d) => void (d.special = v))} />
+        </Field>
+        <Field title="Beviser" hint="Kunder, tal, priser, anmeldelser, certificeringer.">
+          <Area value={s.proof} onChange={(v) => set((d) => void (d.proof = v))} />
+        </Field>
+      </Group>
+      <Group title="Stemme og grænser">
+        <Field title="Hvordan taler de?" hint="Ord og vendinger, de selv bruger. Du eller De? Lidt humor eller helt nøgternt?">
+          <Area value={s.voice} onChange={(v) => set((d) => void (d.voice = v))} />
+        </Field>
+        <Field title="Ord og ting, de ikke vil have (én pr. linje)" hint="Står et af ordene på siden, kan den ikke udgives.">
+          <Lines value={s.avoid} onChange={(v) => set((d) => void (d.avoid = v))} rows={2} />
+        </Field>
+        <Field title="Kundens egne farver" hint="Fra logo eller skilte. Designet bruger dem som accent.">
+          <div className="flex flex-wrap items-center gap-2">
+            {s.brandColors.map((c, i) => (
+              <span key={i} className="flex items-center gap-1 rounded-full bg-[#f2f2f7] py-1 pl-1 pr-2">
+                <input type="color" value={/^#[0-9a-f]{6}$/i.test(c) ? c : "#000000"} onChange={(e) => set((d) => void (d.brandColors[i] = e.target.value))} className="h-6 w-6 cursor-pointer rounded-full border-0 bg-transparent p-0" aria-label="Farve" />
+                <span className="font-mono text-[12px]">{c}</span>
+                <button type="button" className="text-[#8e8e93] hover:text-[#ff3b30]" aria-label="Fjern farve" onClick={() => set((d) => void d.brandColors.splice(i, 1))}>
+                  ×
+                </button>
+              </span>
+            ))}
+            {s.brandColors.length < 4 && (
+              <button type="button" className={smallBtn} onClick={() => set((d) => void d.brandColors.push("#000000"))}>
+                + Farve
+              </button>
+            )}
+          </div>
+        </Field>
+      </Group>
+      <Group title="Omverden">
+        <Field title="Sider, de kan lide - og hvorfor">
+          <Area value={s.references} onChange={(v) => set((d) => void (d.references = v))} rows={2} />
+        </Field>
+        <Field title="Konkurrenter, vi skal skille os ud fra">
+          <Area value={s.competitors} onChange={(v) => set((d) => void (d.competitors = v))} rows={2} />
+        </Field>
+        <Field title="Hvad søger deres kunder på? (én pr. linje)" hint="Skal stå i sidetitler og overskrifter.">
+          <Lines value={s.keywords} onChange={(v) => set((d) => void (d.keywords = v))} rows={2} />
+        </Field>
+      </Group>
+      <Group title="Billeder">
+        <Field title="Har vi egne billeder?" hint="Egne billeder er det stærkeste værn mod en side, der ligner alle andre. Nextview kan filme og fotografere.">
+          <Choice value={s.ownImages || ("" as never)} options={[["ja", "Ja"], ["delvis", "Delvis"], ["nej", "Nej, skal laves"]] as const} onChange={(v) => set((d) => void (d.ownImages = v))} />
+        </Field>
+      </Group>
+      <Group title="Hvad siden skal kunne" hint="Alt på listen kan motoren i dag.">
+        {MODULES.map(([key, name, about]) => (
+          <label key={key} className="flex items-start gap-2.5">
+            <input type="checkbox" className="mt-1" checked={s.modules.includes(key)} onChange={(e) => set((d) => void (d.modules = e.target.checked ? [...d.modules, key] : d.modules.filter((m) => m !== key)))} />
+            <span>
+              <span className="block text-[15px]">{name}</span>
+              <span className="block text-[12px] text-[#8e8e93]">{about}</span>
+            </span>
+          </label>
+        ))}
+        <Field title="Det, siden skal kunne, som motoren ikke kan endnu" hint="Kommer på listen over det, motoren skal lære.">
+          <Area value={s.wishes} onChange={(v) => set((d) => void (d.wishes = v))} rows={2} />
+        </Field>
+      </Group>
+    </>
+  );
+}
+
+/* ---------- 2. Structure ---------- */
+
+export function StructureStage({ c, edit, onPage }: { c: SiteContent; edit: Edit; onPage: (slug: string) => void }) {
+  const [adding, setAdding] = useState("");
+  const renumber = (d: SiteContent) => d.pages.forEach((p, i) => p.nav && (p.nav.order = i));
+  const move = (i: number, dir: number) =>
+    edit((d) => {
+      [d.pages[i], d.pages[i + dir]] = [d.pages[i + dir], d.pages[i]];
+      renumber(d);
+    });
+  const add = () => {
+    const name = adding.trim();
+    let slug = slugify(name);
+    if (!name || !slug) return;
+    while (c.pages.some((p) => p.slug === slug)) slug = `${slug}-2`;
+    edit((d) => {
+      d.pages.push({ slug, title: name, description: "", nav: { label: name, order: d.pages.length }, blocks: [TEMPLATES.hero.make()] });
+    });
+    setAdding("");
+  };
+  return (
+    <>
+      <Intro>Siderne og menuen. Hver side har én opgave, en titel og en beskrivelse til Google. Indholdet bygges på trin 4.</Intro>
+      <Group title="Sider">
+        {c.pages.map((p, i) => (
+          <PageRow key={i} p={p} i={i} n={c.pages.length} edit={edit} move={move} onPage={onPage} />
+        ))}
+        <div className="flex gap-2">
+          <input className={input} value={adding} placeholder="Ny side, fx Priser" onChange={(e) => setAdding(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} />
+          <button type="button" className={blueBtn} disabled={!adding.trim()} onClick={add}>
+            Tilføj
+          </button>
+        </div>
+      </Group>
+      <Group title="Toppen og bunden">
+        <Field title="Hovedknap i toppen" hint="Sidens vigtigste handling (fra strategien). Sig, hvad der sker.">
+          <div className="grid grid-cols-2 gap-2">
+            <input className={input} placeholder="Tekst" value={c.header?.cta?.label ?? ""} onChange={(e) => edit((d) => void (d.header = { ...d.header, cta: { label: e.target.value, href: d.header?.cta?.href ?? "" } }))} />
+            <input className={input} placeholder="/kontakt eller https://" value={c.header?.cta?.href ?? ""} onChange={(e) => edit((d) => void (d.header = { ...d.header, cta: { label: d.header?.cta?.label ?? "", href: e.target.value } }))} />
+          </div>
+        </Field>
+        <Toggle on={c.callButton !== false} onChange={(on) => edit((d) => void (d.callButton = on))} title="Ring-knap på mobil" hint="Fast i bunden af skærmen, når der er et telefonnummer." />
+        <Field title="Linje i bunden">
+          <input className={input} value={c.footer?.tagline ?? ""} onChange={(e) => edit((d) => void (d.footer = { ...d.footer, tagline: e.target.value }))} />
+        </Field>
+      </Group>
+    </>
+  );
+}
+
+function PageRow({ p, i, n, edit, move, onPage }: { p: SitePage; i: number; n: number; edit: Edit; move: (i: number, d: number) => void; onPage: (slug: string) => void }) {
+  const set = (fn: (pg: SitePage) => void) => edit((d) => fn(d.pages[i]));
+  return (
+    <Fold
+      title={
+        <span>
+          <span className="text-[#1d1d1f]">{pageLabel(p)}</span> <span className="text-[12px] text-[#8e8e93]">{p.slug ? `/${p.slug}` : "forsiden"}</span>
+        </span>
+      }
+      aside={
+        <span className="flex flex-none">
+          <IconBtn d={ICONS.up} title="Flyt op" disabled={i === 0} onClick={() => move(i, -1)} />
+          <IconBtn d={ICONS.down} title="Flyt ned" disabled={i === n - 1} onClick={() => move(i, 1)} />
+          <IconBtn
+            d={ICONS.trash}
+            title="Slet siden"
+            danger
+            disabled={!p.slug}
+            onClick={() => {
+              if (confirm(`Slet siden "${pageLabel(p)}"?`)) edit((d) => void d.pages.splice(i, 1));
+            }}
+          />
+        </span>
+      }
+    >
+      <Toggle on={Boolean(p.nav)} onChange={(on) => set((pg) => void (pg.nav = on ? { label: pg.title, order: i } : undefined))} title="I menuen" />
+      {p.nav && (
+        <Field title="Navn i menuen">
+          <input className={input} value={p.nav.label} maxLength={30} onChange={(e) => set((pg) => void (pg.nav!.label = e.target.value))} />
+        </Field>
+      )}
+      {p.slug !== "" && (
+        <Field title="Adresse" hint="Små bogstaver og bindestreger. Skift den ikke, når siden er live.">
+          <input className={input} value={p.slug} onChange={(e) => set((pg) => void (pg.slug = e.target.value.toLowerCase().replace(/[^a-z0-9/-]/g, "")))} />
+        </Field>
+      )}
+      <Field title="Titel i Google" count={{ n: p.title.length, good: [20, 60] }}>
+        <input className={input} value={p.title} maxLength={70} onChange={(e) => set((pg) => void (pg.title = e.target.value))} />
+      </Field>
+      <Field title="Beskrivelse i Google" count={{ n: p.description.length, good: [110, 160] }} hint="Det, der står under titlen i Google. Sig, hvad siden giver, og hvem den er til.">
+        <Area value={p.description} onChange={(v) => set((pg) => void (pg.description = v.slice(0, 170)))} rows={2} />
+      </Field>
+      <Toggle on={Boolean(p.noindex)} onChange={(on) => set((pg) => void (pg.noindex = on))} title="Skjul for Google" />
+      <button type="button" className={smallBtn} onClick={() => onPage(p.slug)}>
+        Byg indholdet ({p.blocks.length} {p.blocks.length === 1 ? "blok" : "blokke"})
+      </button>
+    </Fold>
+  );
+}
+
+/* ---------- 3. Design ---------- */
+
+const COLOR_NAMES: [keyof SiteTheme["colors"], string][] = [
+  ["background", "Baggrund"],
+  ["surface", "Flader (kort)"],
+  ["ink", "Tekst"],
+  ["muted", "Dæmpet tekst"],
+  ["accent", "Accent (knapper)"],
+  ["accentInk", "Tekst på accent"],
+  ["accent2", "Accent 2"],
+  ["soft", "Blød baggrund"],
+  ["dark", "Mørk baggrund"],
+];
+
+export function DesignStage({ c, edit, brand }: { c: SiteContent; edit: Edit; brand: string[] }) {
+  const keys = Object.keys(c.themes);
+  const t = c.themes[c.theme];
+  const newKey = (base: string) => {
+    let k = base.slice(0, 24) || "retning";
+    let n = 2;
+    while (c.themes[k]) k = `${base.slice(0, 24)}-${n++}`;
+    return k;
+  };
+  const addTheme = (base: string, theme: SiteTheme) => edit((d) => {
+    const k = newKey(base);
+    d.themes[k] = structuredClone(theme);
+    d.theme = k;
+  });
+  const setT = (fn: (th: SiteTheme) => void) => edit((d) => fn(d.themes[d.theme]));
+  return (
+    <>
+      <style>{FONT_CSS}</style>
+      <Intro>Lav to eller tre retninger, der er tydeligt forskellige, og vælg bevidst. Den valgte vises i forhåndsvisningen. Tag udgangspunkt i kundens egen farve - aldrig standardfarverne.</Intro>
+      <Group title="Retninger">
+        <div className="grid grid-cols-1 gap-2">
+          {keys.map((k) => (
+            <DirectionCard
+              key={k}
+              t={c.themes[k]}
+              active={k === c.theme}
+              onPick={() => edit((d) => void (d.theme = k))}
+              onCopy={() => addTheme(k, { ...c.themes[k], name: `${c.themes[k].name} (kopi)` })}
+              onDelete={keys.length > 1 && k !== c.theme ? () => edit((d) => void delete d.themes[k]) : undefined}
+            />
+          ))}
+        </div>
+      </Group>
+      <Group title="Ny retning" hint="Udgangspunkter, der er langt fra hinanden. Et uændret udgangspunkt markeres i særpræg-tjekket - gør det til kundens.">
+        <div className="grid grid-cols-2 gap-2">
+          {PRESETS.map((p) => (
+            <div key={p.key} className="rounded-xl p-2 ring-1 ring-black/[.06]">
+              <Swatches t={p.theme} />
+              <div className="mt-1.5 text-[14px] font-medium" style={{ fontFamily: `"nv ${p.theme.fonts.heading}"` }}>
+                {p.theme.name}
+              </div>
+              <div className="mt-1 flex flex-wrap gap-1">
+                <button type="button" className={smallBtn} onClick={() => addTheme(p.key, p.theme)}>
+                  Tilføj
+                </button>
+                {brand[0] && (
+                  <button type="button" className={smallBtn} onClick={() => addTheme(`${p.key}-kunde`, themeFromBrand(p.theme, brand[0]))} title={`Med kundens farve ${brand[0]}`}>
+                    I kundens farve
+                  </button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </Group>
+      {t && (
+        <>
+          <Group title={`Den valgte: ${t.name}`}>
+            <Field title="Navn">
+              <input className={input} value={t.name} maxLength={60} onChange={(e) => setT((th) => void (th.name = e.target.value))} />
+            </Field>
+            <Field title="Hvorfor denne retning?" hint="Vises for kunden ved siden af retningen.">
+              <Area value={t.note ?? ""} onChange={(v) => setT((th) => void (th.note = v))} rows={2} />
+            </Field>
+          </Group>
+          <Group title="Farver">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {COLOR_NAMES.map(([k, name]) => {
+                const v = t.colors[k] ?? "";
+                return (
+                  <label key={k} className="flex items-center gap-2">
+                    <input type="color" value={/^#[0-9a-f]{6}$/i.test(v) ? v : "#ffffff"} onChange={(e) => setT((th) => void (th.colors[k] = e.target.value))} className="h-8 w-8 flex-none cursor-pointer rounded-lg border-0 bg-transparent p-0" aria-label={name} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px]">{name}</span>
+                      <input value={v} placeholder={k === "accent2" ? "valgfri" : ""} onChange={(e) => setT((th) => void (e.target.value || k !== "accent2" ? (th.colors[k] = e.target.value) : delete th.colors.accent2))} className="w-full bg-transparent font-mono text-[12px] text-[#6e6e73] focus:outline-none" />
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+            <Contrast t={t} />
+          </Group>
+          <Group title="Skrift">
+            <div className="grid grid-cols-2 gap-2">
+              {(["heading", "body"] as const).map((k) => (
+                <Field key={k} title={k === "heading" ? "Overskrifter" : "Brødtekst"}>
+                  <select className={input} value={t.fonts[k]} style={{ fontFamily: `"nv ${t.fonts[k]}"` }} onChange={(e) => setT((th) => void (th.fonts[k] = e.target.value))}>
+                    {FONTS.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              ))}
+            </div>
+            <div className="rounded-xl bg-[#f9f9fb] p-3" style={{ background: t.colors.background, color: t.colors.ink }}>
+              <div style={{ fontFamily: `"nv ${t.fonts.heading}"`, fontWeight: t.fonts.headingWeight ?? 600, fontSize: 24, lineHeight: 1.15, letterSpacing: t.headingCase === "tight" ? "-0.02em" : undefined }}>Æbler fra Østerå, plukket i går</div>
+              <p className="mt-1" style={{ fontFamily: `"nv ${t.fonts.body}"`, fontSize: 15, color: t.colors.muted }}>
+                Sådan ser brødteksten ud: rolig, læsbar og med plads til æ, ø og å.
+              </p>
+            </div>
+            <Field title={`Tykkelse på overskrifter: ${t.fonts.headingWeight ?? 600}`}>
+              <input type="range" min={300} max={900} step={100} value={t.fonts.headingWeight ?? 600} onChange={(e) => setT((th) => void (th.fonts.headingWeight = Number(e.target.value)))} className="w-full" />
+            </Field>
+            <Field title="Overskrifternes afstand">
+              <Choice value={(t.headingCase ?? "normal") as "normal" | "tight"} options={[["normal", "Normal"], ["tight", "Tæt"]] as const} onChange={(v) => setT((th) => void (th.headingCase = v))} />
+            </Field>
+            <Field title={`Brødtekst: ${t.scale?.body ?? 17} px, overskrifter ${t.scale?.heading ?? 1.3}x`}>
+              <input type="range" min={15} max={20} step={1} value={t.scale?.body ?? 17} onChange={(e) => setT((th) => void (th.scale = { ...th.scale, body: Number(e.target.value) }))} className="w-full" />
+              <input type="range" min={1.1} max={1.6} step={0.05} value={t.scale?.heading ?? 1.3} onChange={(e) => setT((th) => void (th.scale = { ...th.scale, heading: Number(e.target.value) }))} className="w-full" />
+            </Field>
+          </Group>
+          <Group title="Form og luft">
+            <Field title={`Knapper: ${(t.radius.button ?? 6) >= 999 ? "piller" : `${t.radius.button ?? 6} px hjørner`}`}>
+              <input type="range" min={0} max={30} value={Math.min(30, t.radius.button ?? 6)} onChange={(e) => setT((th) => void (th.radius.button = Number(e.target.value)))} className="w-full" />
+              <Toggle on={(t.radius.button ?? 6) >= 999} onChange={(on) => setT((th) => void (th.radius.button = on ? 999 : 8))} title="Pilleformede knapper" />
+            </Field>
+            <Field title={`Kort: ${t.radius.card ?? 12} px hjørner`}>
+              <input type="range" min={0} max={40} value={t.radius.card ?? 12} onChange={(e) => setT((th) => void (th.radius.card = Number(e.target.value)))} className="w-full" />
+            </Field>
+            <Field title="Luft mellem sektioner">
+              <Choice value={(t.density ?? "normal") as "airy" | "normal" | "compact"} options={[["airy", "Luftig"], ["normal", "Normal"], ["compact", "Tæt"]] as const} onChange={(v) => setT((th) => void (th.density = v))} />
+            </Field>
+          </Group>
+        </>
+      )}
+    </>
+  );
+}
+
+function Swatches({ t }: { t: SiteTheme }) {
+  return (
+    <div className="flex h-7 overflow-hidden rounded-lg ring-1 ring-black/[.06]">
+      {[t.colors.background, t.colors.soft, t.colors.ink, t.colors.accent, t.colors.dark].map((col, i) => (
+        <span key={i} className="flex-1" style={{ background: col }} />
+      ))}
+    </div>
+  );
+}
+
+function DirectionCard({ t, active, onPick, onCopy, onDelete }: { t: SiteTheme; active: boolean; onPick: () => void; onCopy: () => void; onDelete?: () => void }) {
+  return (
+    <div className={`rounded-xl p-3 transition ${active ? "ring-2 ring-[#0071e3]" : "ring-1 ring-black/[.06] hover:ring-black/20"}`} style={{ background: t.colors.background, color: t.colors.ink }}>
+      <button type="button" onClick={onPick} className="block w-full text-left">
+        <div className="flex items-center justify-between gap-2">
+          <span style={{ fontFamily: `"nv ${t.fonts.heading}"`, fontWeight: t.fonts.headingWeight ?? 600, fontSize: 19 }}>{t.name}</span>
+          {active && <span className="rounded-full bg-[#0071e3] px-2 py-0.5 text-[11px] font-semibold text-white">I brug</span>}
+        </div>
+        <div className="mt-0.5 text-[12px]" style={{ fontFamily: `"nv ${t.fonts.body}"`, color: t.colors.muted }}>
+          {t.fonts.heading} og {t.fonts.body}
+        </div>
+        <div className="mt-2">
+          <Swatches t={t} />
+        </div>
+        <span className="mt-2 inline-block px-3 py-1 text-[12px] font-semibold" style={{ background: t.colors.accent, color: t.colors.accentInk ?? "#fff", borderRadius: Math.min(999, t.radius.button ?? 6) }}>
+          Knap
+        </span>
+        {t.note && <p className="mt-2 text-[12px] leading-snug" style={{ color: t.colors.muted }}>{t.note}</p>}
+      </button>
+      <div className="mt-2 flex gap-1">
+        <button type="button" className={smallBtn} onClick={onCopy}>
+          Kopiér
+        </button>
+        {onDelete && (
+          <button type="button" className={smallBtn} onClick={() => confirm(`Slet retningen "${t.name}"?`) && onDelete()}>
+            Slet
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Contrast({ t }: { t: SiteTheme }) {
+  const pairs: [string, string, string][] = [
+    ["Tekst på baggrund", t.colors.ink, t.colors.background],
+    ["Dæmpet tekst på baggrund", t.colors.muted, t.colors.background],
+    ["Knaptekst på accent", t.colors.accentInk ?? "#ffffff", t.colors.accent],
+  ];
+  const bad = pairs.filter(([, a, b]) => /^#[0-9a-f]{6}$/i.test(a) && /^#[0-9a-f]{6}$/i.test(b) && contrast(a, b) < 4.5);
+  if (!bad.length) return <p className="text-[12px] text-[#34c759]">Kontrasten er god nok til at læse.</p>;
+  return (
+    <p className="text-[12px] text-[#ff9500]">
+      For lav kontrast: {bad.map(([n, a, b]) => `${n} (${contrast(a, b).toFixed(1)}:1, skal være 4,5)`).join(", ")}
+    </p>
+  );
+}
+
+/* ---------- 4. Content ---------- */
+
+export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock }: { c: SiteContent; edit: Edit; page: string; setPage: (s: string) => void; openBlock: number | null; setOpenBlock: (n: number | null) => void }) {
+  const [adding, setAdding] = useState(false);
+  const pi = Math.max(0, c.pages.findIndex((p) => p.slug === page));
+  const p = c.pages[pi];
+  const b = c.business;
+  const setB = (fn: (x: SiteContent["business"]) => void) => edit((d) => fn(d.business));
+  const move = (i: number, dir: number) => {
+    edit((d) => {
+      const bl = d.pages[pi].blocks;
+      [bl[i], bl[i + dir]] = [bl[i + dir], bl[i]];
+    });
+    setOpenBlock(openBlock === i ? i + dir : openBlock);
+  };
+  return (
+    <>
+      <Intro>Virksomheden og hver sides blokke. Skriv som kunden taler, og brug deres egne billeder, tal og navne - det er det, der gør siden til deres.</Intro>
+      <Group title="Virksomheden">
+        <Fold title={<span className="text-[#1d1d1f]">{b.name || "Navn og kontakt"}</span>}>
+          <div className="grid grid-cols-2 gap-2">
+            <Field title="Navn">
+              <input className={input} value={b.name} onChange={(e) => setB((x) => void (x.name = e.target.value))} />
+            </Field>
+            <Field title="Kort navn">
+              <input className={input} value={b.shortName ?? ""} onChange={(e) => setB((x) => void (x.shortName = e.target.value))} />
+            </Field>
+            <Field title="Telefon">
+              <input className={input} value={b.phone ?? ""} onChange={(e) => setB((x) => void (x.phone = e.target.value))} />
+            </Field>
+            <Field title="E-mail">
+              <input className={input} value={b.email ?? ""} onChange={(e) => setB((x) => void (x.email = e.target.value))} />
+            </Field>
+            <Field title="CVR">
+              <input className={input} value={b.cvr ?? ""} onChange={(e) => setB((x) => void (x.cvr = e.target.value))} />
+            </Field>
+          </div>
+          <Field title="Adresse">
+            <div className="grid grid-cols-[1fr_80px_1fr] gap-2">
+              {(["street", "zip", "city"] as const).map((k) => (
+                <input key={k} className={input} placeholder={k === "street" ? "Gade" : k === "zip" ? "Postnr." : "By"} value={b.address?.[k] ?? ""} onChange={(e) => setB((x) => void (x.address = { street: "", zip: "", city: "", ...x.address, [k]: e.target.value }))} />
+              ))}
+            </div>
+          </Field>
+        </Fold>
+        <Field title="Om virksomheden" count={{ n: b.about.length, good: [120, 500] }} hint="Hvad de gør, for hvem og hvor - i en eller to sætninger. Bruges af Google, AI-svar og sidefoden.">
+          <Area value={b.about} onChange={(v) => setB((x) => void (x.about = v.slice(0, 500)))} />
+        </Field>
+        <Field title="Fakta, AI-svar kan citere (én pr. linje)" hint="Kun sande ting: antal kunder, priser, årstal, adresse, priser de har vundet.">
+          <Lines value={b.facts ?? []} onChange={(v) => setB((x) => void (x.facts = v))} />
+        </Field>
+      </Group>
+      {p && (
+        <Group title="Blokke på siden" aside={<select className="rounded-lg bg-[#e9e9eb] px-2 py-1 text-[13px]" value={p.slug} onChange={(e) => (setPage(e.target.value), setOpenBlock(null))} aria-label="Side">
+              {c.pages.map((x) => (
+                <option key={x.slug} value={x.slug}>
+                  {pageLabel(x)}
+                </option>
+              ))}
+            </select>}>
+          <div className="space-y-1.5">
+            {p.blocks.map((bl, i) => (
+              <div key={i} className={`rounded-xl ring-1 ${openBlock === i ? "ring-[#0071e3]" : "ring-black/[.06]"}`}>
+                <div className="flex items-center gap-2 px-3 py-2">
+                  <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpenBlock(openBlock === i ? null : i)}>
+                    <span className="flex h-6 w-6 flex-none items-center justify-center rounded-md bg-[#f2f2f7] text-[12px] font-semibold text-[#6e6e73]">{i + 1}</span>
+                    <span className="min-w-0">
+                      <span className="block text-[14px] font-medium">{blockName(bl.type)}</span>
+                      <span className="block truncate text-[12px] text-[#8e8e93]">{typeof bl.title === "string" && bl.title ? bl.title.replace(/\*/g, "") : "Uden overskrift"}</span>
+                    </span>
+                  </button>
+                  <IconBtn d={ICONS.up} title="Flyt op" disabled={i === 0} onClick={() => move(i, -1)} />
+                  <IconBtn d={ICONS.down} title="Flyt ned" disabled={i === p.blocks.length - 1} onClick={() => move(i, 1)} />
+                  <IconBtn d={ICONS.copy} title="Kopiér" onClick={() => edit((d) => void d.pages[pi].blocks.splice(i + 1, 0, structuredClone(bl)))} />
+                  <IconBtn d={ICONS.trash} title="Slet" danger disabled={p.blocks.length === 1} onClick={() => confirm(`Slet blokken "${blockName(bl.type)}"?`) && (edit((d) => void d.pages[pi].blocks.splice(i, 1)), setOpenBlock(null))} />
+                </div>
+                {openBlock === i && (
+                  <div className="border-t border-black/[.06] p-3">
+                    <BlockForm block={bl} onChange={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb))} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+          {adding ? (
+            <div className="grid grid-cols-1 gap-1.5">
+              {Object.entries(TEMPLATES).map(([type, t]) => (
+                <button
+                  key={type}
+                  type="button"
+                  className="rounded-xl px-3 py-2 text-left ring-1 ring-black/[.06] hover:bg-[#f9f9fb]"
+                  onClick={() => {
+                    const at = openBlock === null ? p.blocks.length : openBlock + 1;
+                    edit((d) => void d.pages[pi].blocks.splice(at, 0, t.make()));
+                    setOpenBlock(at);
+                    setAdding(false);
+                  }}
+                >
+                  <span className="block text-[14px] font-medium">{t.name}</span>
+                  <span className="block text-[12px] text-[#8e8e93]">{t.about}</span>
+                </button>
+              ))}
+              <button type="button" className={smallBtn} onClick={() => setAdding(false)}>
+                Annullér
+              </button>
+            </div>
+          ) : (
+            <button type="button" className={smallBtn} onClick={() => setAdding(true)}>
+              + Tilføj blok {openBlock !== null ? `efter nr. ${openBlock + 1}` : "nederst"}
+            </button>
+          )}
+        </Group>
+      )}
+    </>
+  );
+}
+
+/* ---------- 5. Særpræg ---------- */
+
+export function QualityStage({ findings, s, set, go, contract, onContract, checking }: { findings: Finding[]; s: Strategy; set: EditStrategy; go: Go; contract: { path: string; message: string }[] | null; onContract: () => void; checking: boolean }) {
+  const red = findings.filter((f) => f.rule.level === "red");
+  const yellow = findings.filter((f) => f.rule.level === "yellow" && f.rule.id !== "manuelt");
+  return (
+    <>
+      <Intro>Tjekket, der holder siden fri af AI-look og skabeloner. Røde punkter stopper udgivelsen, gule er advarsler, I selv tager stilling til. Reglerne og begrundelserne står i Drejebogen.</Intro>
+      <div className={`rounded-2xl p-4 ${red.length ? "bg-[#ff3b30]/10 text-[#b3261e]" : "bg-[#34c759]/10 text-[#1e7a36]"}`}>
+        <div className="text-[17px] font-semibold">{red.length ? `${red.length} ${red.length === 1 ? "ting stopper" : "ting stopper"} udgivelsen` : "Intet stopper udgivelsen"}</div>
+        <div className="text-[13px]">{yellow.length ? `${yellow.length} advarsler at tage stilling til` : "Ingen advarsler"}</div>
+      </div>
+      {red.length > 0 && (
+        <Group title="Skal rettes">
+          {red.map((f, i) => (
+            <FindingRow key={i} f={f} go={go} />
+          ))}
+        </Group>
+      )}
+      {yellow.length > 0 && (
+        <Group title="Advarsler">
+          {yellow.map((f, i) => (
+            <FindingRow key={i} f={f} go={go} />
+          ))}
+        </Group>
+      )}
+      <Group title="Menneskelige tjek" hint="Det stærkeste værn: maskinen kan finde floskler, men kun et menneske kan se, om siden er kundens.">
+        {MANUAL_CHECKS.map(([k, text]) => (
+          <label key={k} className="flex items-start gap-2.5 text-[14px] leading-snug">
+            <input type="checkbox" className="mt-0.5" checked={Boolean(s.review[k])} onChange={(e) => set((d) => void (d.review = { ...d.review, [k]: e.target.checked || undefined }))} />
+            {text}
+          </label>
+        ))}
+      </Group>
+      <Group title="Motorens regler" hint="Indholdet tjekkes også mod motorens kontrakt, når det gemmes som en version.">
+        <button type="button" className={smallBtn} disabled={checking} onClick={onContract}>
+          {checking ? "Tjekker…" : "Tjek mod motorens regler"}
+        </button>
+        {contract && (contract.length ? (
+          <ul className="space-y-1 text-[12px] text-[#b3261e]">
+            {contract.map((x, i) => (
+              <li key={i}>
+                <code>{x.path || "(roden)"}</code>: {x.message}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[13px] text-[#1e7a36]">Indholdet passer til motorens regler.</p>
+        ))}
+      </Group>
+    </>
+  );
+}
+
+function FindingRow({ f, go }: { f: Finding; go: Go }) {
+  const red = f.rule.level === "red";
+  return (
+    <div className="flex items-start gap-2.5">
+      <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${red ? "bg-[#ff3b30]" : "bg-[#ff9500]"}`} />
+      <div className="min-w-0 flex-1">
+        <div className="text-[14px] font-medium">{f.rule.title}</div>
+        <div className="text-[13px] text-[#3a3a3c]">{f.detail}</div>
+        <div className="mt-0.5 text-[12px] leading-snug text-[#8e8e93]">{f.rule.why}</div>
+      </div>
+      <button type="button" className={`${smallBtn} flex-none`} onClick={() => go(f.rule.stage, { page: f.page, block: f.block })}>
+        Gå til
+      </button>
+    </div>
+  );
+}
+
+export function Intro({ children }: { children: React.ReactNode }) {
+  return <p className="px-1 text-[13px] leading-snug text-[#6e6e73]">{children}</p>;
+}

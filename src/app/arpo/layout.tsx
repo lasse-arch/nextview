@@ -94,7 +94,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         : [],
     },
     // The websites on the engine (site-engine/) - admins only while it is being built.
-    { section: "Website-builder", items: admin ? [{ href: "/arpo/hjemmesider", label: "Hjemmesider", icon: "home" as const }] : [] },
+    {
+      section: "Website-builder",
+      items: admin
+        ? [
+            { href: "/arpo/hjemmesider", label: "Hjemmesider", icon: "home" as const },
+            { href: "/arpo/hjemmesider/drejebog", label: "Drejebog mod AI-look", icon: "checkCircle" as const },
+          ]
+        : [],
+    },
     {
       section: "Virksomheden",
       items: [

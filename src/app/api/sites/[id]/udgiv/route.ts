@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
 import { publishSiteVersion } from "@/lib/sites/publish";
+import { distinctCheck } from "@/lib/sites/distinct";
+import { strategyOf } from "@/lib/sites/strategy";
+import type { SiteContent } from "@/lib/sites/content";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -12,7 +15,9 @@ const running = new Set<string>();
 /*
  * POST { version } → { ok, url }: puts that saved version of the site out on
  * Cloudflare (lib/sites/publish.ts) - a new version or an older one to go
- * back. Admins only.
+ * back. Admins only. A version with red særpræg findings (lib/sites/distinct.ts:
+ * stock phrases, stock photos, placeholder text, the start design...) is
+ * refused here too, not only in the editor.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!(await guardSiteAdmin())) return NextResponse.json({ error: "Kun admin." }, { status: 401 });
@@ -20,7 +25,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const body = (await request.json().catch(() => null)) as { version?: unknown } | null;
   const version = Number(body?.version);
   if (!Number.isInteger(version) || version < 1) return NextResponse.json({ error: "Vælg en version." }, { status: 400 });
-  if (!(await prisma.site.findUnique({ where: { id }, select: { id: true } }))) return NextResponse.json({ error: "Hjemmesiden findes ikke." }, { status: 404 });
+  const site = await prisma.site.findUnique({ where: { id }, select: { strategy: true, versions: { where: { number: version }, select: { content: true } } } });
+  if (!site) return NextResponse.json({ error: "Hjemmesiden findes ikke." }, { status: 404 });
+  if (!site.versions[0]) return NextResponse.json({ error: "Versionen findes ikke." }, { status: 404 });
+  const red = distinctCheck(site.versions[0].content as unknown as SiteContent, strategyOf(site.strategy)).filter((f) => f.rule.level === "red");
+  if (red.length) return NextResponse.json({ error: `Kan ikke udgives: ${red.slice(0, 5).map((f) => `${f.rule.title} (${f.detail})`).join("; ")}` }, { status: 409 });
   if (running.has(id)) return NextResponse.json({ error: "Siden er ved at blive udgivet." }, { status: 409 });
   running.add(id);
   try {

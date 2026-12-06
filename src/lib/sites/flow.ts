@@ -1,0 +1,40 @@
+import type { SiteContent } from "./content";
+import { distinctCheck, type Finding } from "./distinct";
+import { strategyGaps, type Strategy } from "./strategy";
+
+/*
+ * The Website-builder's flow: a site is built in stages, in this order -
+ * strategy first (what it must do), then structure, design, content, the
+ * særpræg check and publishing. Each stage is done when its own conditions
+ * hold, so the list of sites and the editor's menu show where every site is
+ * without anyone ticking boxes. Pure code: the editor runs it on every change.
+ */
+
+export const STAGES = [
+  ["strategi", "Strategi"],
+  ["struktur", "Struktur"],
+  ["design", "Design"],
+  ["indhold", "Indhold"],
+  ["saerpraeg", "Særpræg"],
+  ["udgiv", "Udgivelse"],
+] as const;
+export type FlowStage = (typeof STAGES)[number][0];
+
+export type FlowState = { done: Record<FlowStage, boolean>; current: FlowStage | "live"; findings: Finding[]; red: number; yellow: number };
+
+export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVersion: number | null; latest: number; hasDraft: boolean }): FlowState {
+  const findings = distinctCheck(content, strategy);
+  const red = findings.filter((f) => f.rule.level === "red");
+  const redIn = (stage: string) => red.some((f) => f.rule.stage === stage);
+  const pages = content.pages ?? [];
+  const done: Record<FlowStage, boolean> = {
+    strategi: strategyGaps(strategy).length === 0,
+    struktur: pages.length > 0 && pages.every((p) => p.title.trim() && p.description.trim().length >= 50) && pages.some((p) => p.nav) && (pages.find((p) => p.slug === "")?.blocks.length ?? 0) >= 2,
+    design: content.theme !== "start" && !redIn("design"),
+    indhold: !redIn("indhold") && pages.every((p) => p.blocks.length >= 2 || p.blocks.some((b) => b.type === "contact")),
+    saerpraeg: red.length === 0,
+    udgiv: live.liveVersion !== null && live.liveVersion === live.latest && !live.hasDraft,
+  };
+  const current = STAGES.find(([s]) => !done[s])?.[0] ?? "live";
+  return { done, current, findings, red: red.length, yellow: findings.length - red.length };
+}
