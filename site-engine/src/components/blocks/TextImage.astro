@@ -1,0 +1,19 @@
+---
+import type { Block } from "../../schema";
+import { inline, rich } from "../../richtext";
+import Actions from "../Actions.astro";
+type B = Extract<Block, { type: "textImage" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class:list={["wrap ti", { right: b.variant === "imageRight" }]}>
+    {b.image && <figure><img src={b.image.src} alt={b.image.alt} width="1200" height="900" loading="lazy" />{b.image.caption && <figcaption>{b.image.caption}</figcaption>}</figure>}
+    <div>
+      {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+      <h2 set:html={inline(b.title)} />
+      <div class="prose" set:html={rich(b.body)} />
+      {b.steps.length > 0 && <ol class="ti-steps">{b.steps.map((s) => <li><b>{s.title}</b><span>{s.text}</span></li>)}</ol>}
+      <Actions actions={b.actions} />
+    </div>
+  </div>
+</section>

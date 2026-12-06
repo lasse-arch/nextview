@@ -1,0 +1,14 @@
+---
+/** The heading part of a block: eyebrow, heading and intro (any of them may be left out). */
+import { inline } from "../richtext";
+interface Props { eyebrow?: string; title?: string; intro?: string; center?: boolean; level?: 1 | 2 }
+const { eyebrow, title, intro, center = false, level = 2 } = Astro.props;
+const H = level === 1 ? "h1" : "h2";
+---
+{(eyebrow || title || intro) && (
+  <div class:list={["head", { center }]}>
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    {title && <H set:html={inline(title)} />}
+    {intro && <p class="lead">{intro}</p>}
+  </div>
+)}

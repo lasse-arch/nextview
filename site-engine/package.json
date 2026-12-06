@@ -4,9 +4,9 @@
   "type": "module",
   "description": "Motoren til kundernes hjemmesider: én indholdsfil (design + sider med blokke) bliver til en hurtig, statisk Astro-side.",
   "scripts": {
-    "prepare-site": "node scripts/prepare.mjs",
-    "dev": "node scripts/prepare.mjs && astro dev",
-    "build": "node scripts/prepare.mjs && astro build",
+    "prepare-site": "node --experimental-strip-types --no-warnings scripts/prepare.mjs",
+    "dev": "npm run prepare-site && astro dev",
+    "build": "npm run prepare-site && astro build",
     "preview": "astro preview",
     "check:mobile": "node scripts/mobile-check.mjs"
   },
@@ -20,5 +20,9 @@
     "@fontsource-variable/plus-jakarta-sans": "5.3.1",
     "@fontsource-variable/source-serif-4": "5.3.2",
     "astro": "7.4.14"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.9.3"
   }
 }

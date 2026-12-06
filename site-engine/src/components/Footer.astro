@@ -1,0 +1,38 @@
+---
+import { menu, site, telHref, pathOf, ext } from "../site";
+const { business, footer, tags } = site;
+const hasTags = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
+const year = new Date().getFullYear();
+// A link already in the menu column isn't repeated in an extra column.
+const inMenu = new Set(menu.map(pathOf));
+const columns = footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => !inMenu.has(l.href.replace(/\/$/, "") || "/")) })).filter((c) => c.links.length);
+---
+<footer class="foot">
+  <div class="wrap">
+    <div class="cols">
+      <div class="brand">
+        {business.logoLight ? <img src={business.logoLight.src} alt={business.logoLight.alt || business.name} width="160" height="32" loading="lazy" /> : <b>{business.name}</b>}
+        {footer.tagline && <p>{footer.tagline}</p>}
+        {business.address && <p>{business.address.street}<br />{business.address.zip} {business.address.city}</p>}
+      </div>
+      {menu.length > 0 && (
+        <nav aria-label="Sider"><h2>Sider</h2><ul>{menu.map((p) => <li><a href={pathOf(p)}>{p.nav!.label}</a></li>)}</ul></nav>
+      )}
+      {columns.map((c) => (
+        <nav aria-label={c.title}><h2>{c.title}</h2><ul>{c.links.map((l) => <li><a href={l.href} {...ext(l.href)}>{l.label}</a></li>)}</ul></nav>
+      ))}
+      <div>
+        <h2>Kontakt</h2>
+        <ul>
+          {business.phone && <li><a href={telHref(business.phone)}>{business.phone}</a></li>}
+          {business.email && <li><a href={`mailto:${business.email}`}>{business.email}</a></li>}
+          {business.social.map((s) => <li><a href={s.href} {...ext(s.href)}>{s.label}</a></li>)}
+        </ul>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>© {year} {business.name}{business.cvr && `, CVR ${business.cvr}`}</span>
+      {hasTags && <button type="button" data-consent-open>Cookieindstillinger</button>}
+    </div>
+  </div>
+</footer>

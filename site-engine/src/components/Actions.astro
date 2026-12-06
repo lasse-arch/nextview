@@ -1,0 +1,11 @@
+---
+/** A row of buttons: the first is the main one, the rest are outlined. */
+import { ext } from "../site";
+interface Props { actions: { label: string; href: string }[]; center?: boolean }
+const { actions } = Astro.props;
+---
+{actions.length > 0 && (
+  <div class="btn-row">
+    {actions.map((a, i) => <a class:list={["btn", i === 0 ? "btn-main" : "btn-line"]} href={a.href} {...ext(a.href)}>{a.label}</a>)}
+  </div>
+)}

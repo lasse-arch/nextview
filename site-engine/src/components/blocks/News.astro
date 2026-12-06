@@ -1,0 +1,23 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import Actions from "../Actions.astro";
+type B = Extract<Block, { type: "news" }>;
+const b = (Astro.props as { block: B }).block;
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" });
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} />
+    <div class:list={[b.variant === "cards" ? "grid" : "news-list"]}>
+      {b.items.map((n) => (
+        <article class:list={{ card: b.variant === "cards" }}>
+          <time datetime={n.date}>{day(n.date)}</time>
+          {n.href ? <a href={n.href}><h3>{n.title}</h3></a> : <h3>{n.title}</h3>}
+          {n.excerpt && <p>{n.excerpt}</p>}
+        </article>
+      ))}
+    </div>
+    {b.more && <Actions actions={[b.more]} />}
+  </div>
+</section>

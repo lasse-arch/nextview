@@ -1,0 +1,25 @@
+---
+import { menu, site, telHref, pathOf } from "../site";
+interface Props { current: string }
+const { current } = Astro.props;
+const { business, header, callButton } = site;
+---
+<header class="topbar" id="top">
+  <div class="wrap">
+    <a class="logo" href="/" aria-label={`${business.name}, til forsiden`}>
+      {business.logo ? <img src={business.logo.src} alt={business.logo.alt || business.name} width="163" height="34" /> : business.shortName || business.name}
+    </a>
+    <nav class="nav" aria-label="Hovedmenu">
+      {menu.map((p) => <a href={pathOf(p)} aria-current={p.slug === current ? "page" : undefined}>{p.nav!.label}</a>)}
+    </nav>
+    <div class="top-cta">
+      {callButton && business.phone && <a class="tel" href={telHref(business.phone)}>{business.phone}</a>}
+      {header.cta && <a class="btn btn-main" href={header.cta.href}>{header.cta.label}</a>}
+    </div>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobilmenu">Menu</button>
+  </div>
+  <div class="wrap mobile-nav" id="mobilmenu">
+    {menu.map((p) => <a href={pathOf(p)} aria-current={p.slug === current ? "page" : undefined}>{p.nav!.label}</a>)}
+    {header.cta && <a class="btn btn-main" href={header.cta.href}>{header.cta.label}</a>}
+  </div>
+</header>

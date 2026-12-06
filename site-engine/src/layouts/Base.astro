@@ -1,0 +1,98 @@
+---
+/*
+ * Every page: the head (title, description, canonical, Open Graph, structured
+ * data for Google and AI answers), the top bar, the blocks, the footer, the
+ * call bar on phones and the consent banner. The design and fonts come from
+ * src/generated (scripts/prepare.mjs). Astro adds a Content-Security-Policy
+ * with hashes for our own scripts and styles (astro.config.mjs).
+ */
+import "../generated/fonts.css";
+import "../generated/theme.css";
+import "../styles/engine.css";
+import preload from "../generated/preload.json";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+import CallBar from "../components/CallBar.astro";
+import Consent from "../components/Consent.astro";
+import { INDEXABLE, SITE_URL, site, pathOf, telHref } from "../site";
+import { plain } from "../richtext";
+import type { Page } from "../schema";
+
+interface Props { page: Page }
+const { page } = Astro.props;
+const { business } = site;
+const url = SITE_URL + pathOf(page);
+const abs = (src: string) => (src.startsWith("https://") ? src : SITE_URL + src);
+const firstImage = page.blocks.map((b) => ("image" in b && b.image ? b.image.src : null)).find(Boolean);
+const share = firstImage ? abs(firstImage) : business.shareImage ? abs(business.shareImage) : null;
+const hasCall = site.callButton && Boolean(business.phone || site.header.cta);
+
+const org = {
+  "@type": business.kind,
+  "@id": `${SITE_URL}/#org`,
+  name: business.name,
+  url: `${SITE_URL}/`,
+  description: business.about,
+  ...(business.phone && { telephone: business.phone.replace(/\s+/g, "") }),
+  ...(business.email && { email: business.email }),
+  ...(business.cvr && { vatID: `DK${business.cvr}` }),
+  ...(business.logo && { logo: abs(business.logo.src) }),
+  ...(business.address && { address: { "@type": "PostalAddress", streetAddress: business.address.street, postalCode: business.address.zip, addressLocality: business.address.city, addressCountry: business.address.country } }),
+  ...(business.social.length && { sameAs: business.social.map((s) => s.href).filter((h) => h.startsWith("https://")) }),
+};
+const faq = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
+const graph: object[] = [
+  org,
+  { "@type": "WebSite", "@id": `${SITE_URL}/#site`, url: `${SITE_URL}/`, name: business.name, inLanguage: site.language, publisher: { "@id": `${SITE_URL}/#org` } },
+  { "@type": "WebPage", "@id": `${url}#page`, url, name: page.title, description: page.description, isPartOf: { "@id": `${SITE_URL}/#site` }, about: { "@id": `${SITE_URL}/#org` }, inLanguage: site.language },
+];
+if (faq.length) graph.push({ "@type": "FAQPage", mainEntity: faq.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: plain(i.a) } })) });
+if (page.slug) {
+  const parts = page.slug.split("/");
+  graph.push({
+    "@type": "BreadcrumbList",
+    itemListElement: [{ "@type": "ListItem", position: 1, name: "Forside", item: `${SITE_URL}/` }, ...parts.map((_, i) => {
+      const slug = parts.slice(0, i + 1).join("/");
+      const p = site.pages.find((x) => x.slug === slug);
+      return { "@type": "ListItem", position: i + 2, name: p?.nav?.label ?? p?.title ?? slug, item: `${SITE_URL}/${slug}` };
+    })],
+  });
+}
+const ld = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
+const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO" }[site.language];
+---
+<!doctype html>
+<html lang={site.language}>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>{page.title}</title>
+<meta name="description" content={page.description} />
+<link rel="canonical" href={url} />
+<meta name="robots" content={INDEXABLE && !page.noindex ? "index,follow,max-image-preview:large" : "noindex,nofollow"} />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
+<meta property="og:type" content="website" />
+<meta property="og:locale" content={locale} />
+<meta property="og:site_name" content={business.name} />
+<meta property="og:title" content={page.title} />
+<meta property="og:description" content={page.description} />
+<meta property="og:url" content={url} />
+{share && <meta property="og:image" content={share} />}
+<meta name="twitter:card" content={share ? "summary_large_image" : "summary"} />
+<link rel="icon" href="/site/icon.png" />
+{preload.map((href: string) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+<link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+<script type="application/ld+json" set:html={ld} />
+</head>
+<body class:list={{ "has-callbar": hasCall }}>
+<a class="skip" href="#indhold">Spring til indhold</a>
+<Header current={page.slug} />
+<main id="indhold"><slot /></main>
+<Footer />
+{hasCall && <CallBar />}
+<Consent />
+<script>
+  import "../scripts/site.ts";
+</script>
+</body>
+</html>

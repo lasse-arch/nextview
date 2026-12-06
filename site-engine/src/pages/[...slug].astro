@@ -1,0 +1,14 @@
+---
+import Base from "../layouts/Base.astro";
+import Block from "../components/Block.astro";
+import { site } from "../site";
+import type { Page } from "../schema";
+
+export function getStaticPaths() {
+  return site.pages.map((page) => ({ params: { slug: page.slug || undefined }, props: { page } }));
+}
+const { page } = Astro.props as { page: Page };
+---
+<Base page={page}>
+  {page.blocks.map((block) => <Block block={block} />)}
+</Base>

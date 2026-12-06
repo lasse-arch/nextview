@@ -52,3 +52,6 @@ next-env.d.ts
 /site-engine/node_modules
 /site-engine/dist
 /site-engine/.astro
+/site-engine/src/generated
+/site-engine/public/fonts
+/site-engine/public/site

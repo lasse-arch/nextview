@@ -1,0 +1,17 @@
+---
+import type { Block } from "../../schema";
+import Actions from "../Actions.astro";
+type B = Extract<Block, { type: "cta" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["cta", { "cta-band": b.variant === "band" }]} id={b.anchor}>
+  <div class:list={["inner", { "on-dark": b.variant === "dark", "has-people": b.people.length > 0 }]}>
+    <div class="copy">
+      {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+      <h2>{b.title}</h2>
+      {b.text && <p class="lead">{b.text}</p>}
+      <Actions actions={b.actions} />
+    </div>
+    {b.people.length > 0 && <div class="faces">{b.people.map((p) => <img src={p.src} alt={p.alt} width="170" height="212" loading="lazy" />)}</div>}
+  </div>
+</section>
