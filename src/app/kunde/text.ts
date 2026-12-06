@@ -49,6 +49,7 @@ export const TEXT = {
     helpText: "Skriv eller ring, så hjælper vi - også med at sætte touren ind på jeres hjemmeside.",
     allTogether: (n: number) => `Alle ${n} afdelinger samlet`,
     statsTitle: "Statistik",
+    seo: { title: "SEO- og AI-analyse", lead: "Hvordan jeres hjemmeside klarer sig på Google, og om den bliver fundet, når kunder spørger AI. Tallet er ud af 100.", download: "Hent PDF" },
     statsLead: "Tallene opdateres hele tiden. Et besøg er én, der åbner touren.",
     reportMail: {
       title: "Statistik på mail",
@@ -182,6 +183,7 @@ export const TEXT = {
     helpText: "Write or call, and we'll help - also with putting the tour on your website.",
     allTogether: (n: number) => `All ${n} locations together`,
     statsTitle: "Statistics",
+    seo: { title: "SEO and AI analysis", lead: "How your website does on Google, and whether it is found when customers ask AI. The score is out of 100.", download: "Download PDF" },
     statsLead: "The numbers are always up to date. A visit is someone opening the tour.",
     reportMail: {
       title: "Statistics by e-mail",

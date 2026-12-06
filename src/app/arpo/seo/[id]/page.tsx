@@ -1,0 +1,203 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
+import { dealName } from "@/lib/labels";
+import { auditState, type AuditResult } from "@/lib/seo-audit/run";
+import type { Scores, Severity } from "@/lib/seo-audit/checks";
+import { AREA_NAMES, PRIORITY_NAMES, SEVERITY_NAMES } from "@/lib/seo-audit/labels";
+import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
+import { NewAudit } from "../new-audit";
+import { ScorePill } from "../score";
+import { AuditActions, Poll } from "./audit-actions";
+
+export const metadata = { title: "SEO-analyse" };
+
+const pathOf = (u: string) => {
+  try {
+    const x = new URL(u);
+    return x.pathname === "/" ? "Forsiden" : decodeURIComponent(x.pathname);
+  } catch {
+    return u;
+  }
+};
+const SEV: Record<Severity, string> = { high: "bg-rose-50 text-rose-700", medium: "bg-amber-50 text-amber-800", low: "bg-slate-100 text-slate-600" };
+const PRIO: Record<1 | 2 | 3, string> = { 1: "bg-rose-50 text-rose-700", 2: "bg-amber-50 text-amber-800", 3: "bg-slate-100 text-slate-600" };
+
+function Section({ title, children, sub }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+      {sub && <p className="mt-0.5 text-sm text-slate-500">{sub}</p>}
+      <div className="mt-3">{children}</div>
+    </section>
+  );
+}
+
+export default async function SeoAuditPage({ params }: { params: Promise<{ id: string }> }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/arpo");
+  const { id } = await params;
+  const a = await prisma.seoAudit.findUnique({
+    where: { id: String(id) },
+    include: { deal: { select: { id: true, companyName: true, displayName: true, contactEmail: true } }, createdBy: { select: { name: true } } },
+  });
+  if (!a) notFound();
+  const state = auditState(a);
+  const head = (
+    <div>
+      <Link href="/arpo/seo" className="text-sm text-slate-500 hover:text-slate-900">← SEO og AI-synlighed</Link>
+      <h1 className="mt-1 break-words text-[26px] font-semibold tracking-tight text-slate-900">{a.host}</h1>
+      <p className="mt-0.5 text-sm text-slate-500">
+        {a.deal ? <Link href={`/arpo/deals/${a.deal.id}`} className="underline-offset-2 hover:underline">{dealName(a.deal)}</Link> : "Ikke koblet til en kunde"}
+        {`, ${a.createdAt.toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" })}${a.createdBy ? `, ${a.createdBy.name}` : ""}`}
+      </p>
+    </div>
+  );
+
+  if (state === "RUNNING")
+    return (
+      <div className="space-y-6">
+        {head}
+        <Poll />
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center">
+          <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-900" />
+          <p className="mt-3 font-medium text-slate-900">Analysen kører</p>
+          <p className="mt-1 text-sm text-slate-500">Siderne læses, og nextviewAI søger som en kunde. Det tager 1-3 minutter, og siden opdaterer sig selv.</p>
+        </div>
+      </div>
+    );
+
+  if (state === "FAILED" || !a.result || !a.scores)
+    return (
+      <div className="space-y-6">
+        {head}
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{a.error ?? "Analysen blev ikke færdig."}</div>
+        <NewAudit dealId={a.dealId ?? undefined} initialUrl={a.url} label="Prøv igen" />
+      </div>
+    );
+
+  const r = a.result as unknown as AuditResult;
+  const s = a.scores as unknown as Scores;
+  const found = r.ai?.searches.filter((x) => x.position != null).length ?? 0;
+  const blocked = r.site.aiBots.filter((b) => !b.allowed);
+
+  return (
+    <div className="space-y-5">
+      {head}
+
+      <AuditActions
+        id={a.id}
+        url={a.url}
+        dealId={a.dealId}
+        dealLabel={a.deal ? dealName(a.deal) : null}
+        shared={Boolean(a.sharedAt)}
+        sentAt={a.sentAt?.toISOString() ?? null}
+        sentTo={a.sentTo}
+        defaultTo={a.deal?.contactEmail ?? ""}
+        mailApproved={SEO_AUDIT_MAIL_APPROVED}
+      />
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        {([["Samlet", s.total], ["SEO", s.seo], ["AI-synlighed", s.geo], ["Teknik", s.tech], ["Indhold", s.content]] as const).map(([label, n]) => (
+          <div key={label} className={`rounded-2xl border border-slate-200 bg-white p-3 text-center ${label === "Samlet" ? "col-span-2 sm:col-span-1" : ""}`}>
+            <ScorePill n={n} size="lg" />
+            <div className="mt-1 text-xs font-medium text-slate-500">{label}</div>
+          </div>
+        ))}
+      </div>
+
+      {a.summary && (
+        <div className="rounded-2xl bg-slate-50 p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-slate-900">Kort fortalt</h2>
+          <p className="mt-1 text-[15px] leading-relaxed text-slate-700">{a.summary}</p>
+        </div>
+      )}
+      {r.aiError && <p className="text-sm text-amber-700">nextviewAI-delen fejlede ({r.aiError}). Resten af analysen er med.</p>}
+      {!r.ai && !r.aiError && <p className="text-sm text-slate-500">nextviewAI er ikke sat op, så der er ingen AI-søgninger og anbefalinger i denne analyse.</p>}
+
+      {r.ai?.recommendations.length ? (
+        <Section title="Det vigtigste at gøre">
+          <ol className="divide-y divide-slate-100">
+            {r.ai.recommendations.map((x, i) => (
+              <li key={i} className="flex gap-3 py-3 first:pt-0 last:pb-0">
+                <span className={`mt-0.5 h-fit shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${PRIO[x.priority]}`}>{PRIORITY_NAMES[x.priority]}</span>
+                <div className="min-w-0">
+                  <div className="font-medium text-slate-900">{x.title}</div>
+                  {x.why && <p className="mt-0.5 text-sm text-slate-500">{x.why}</p>}
+                  {x.how && <p className="mt-1 text-sm text-slate-700">{x.how}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        </Section>
+      ) : null}
+
+      {r.ai?.searches.length ? (
+        <Section title="Bliver de fundet, når kunder spørger?" sub={`Siden var blandt resultaterne i ${found} af ${r.ai.searches.length} søgninger.`}>
+          <ul className="divide-y divide-slate-100">
+            {r.ai.searches.map((x, i) => (
+              <li key={i} className="py-2.5 first:pt-0 last:pb-0">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="text-[15px] text-slate-900">{x.query}</span>
+                  {x.position != null ? <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Nr. {x.position}</span> : <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">Ikke fundet</span>}
+                </div>
+                <div className="mt-0.5 truncate text-xs text-slate-500">{x.top.filter((t) => t.host !== r.site.host).slice(0, 4).map((t) => t.host).join(", ")}</div>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      <Section title="AI-tjenesternes adgang" sub={blocked.length ? `${blocked.length} lukket ude i robots.txt.` : "Alle må læse siden."}>
+        <div className="grid gap-1.5 sm:grid-cols-2">
+          {r.site.aiBots.map((b) => (
+            <div key={b.bot} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+              <span className="min-w-0"><span className="font-medium text-slate-900">{b.bot}</span> <span className="text-slate-500">{b.who}</span></span>
+              <span className={`shrink-0 text-xs font-semibold ${b.allowed ? "text-emerald-700" : "text-rose-700"}`}>{b.allowed ? "Må læse" : "Lukket ude"}</span>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-slate-500">
+          llms.txt: {r.site.llms.found ? "ja" : "nej"}. Sitemap: {r.site.sitemap.found ? `${r.site.sitemap.urls} adresser` : "ikke fundet"}. Strukturerede data: {[...new Set(r.pages.flatMap((p) => p.schema))].join(", ") || "ingen"}.
+          {r.pagespeed ? ` Googles hastighed på mobil: ${r.pagespeed.score}/100.` : ""}
+        </p>
+      </Section>
+
+      <Section title={`Fund (${r.issues.length})`}>
+        {r.issues.length ? (
+          <ul className="divide-y divide-slate-100">
+            {r.issues.map((i) => (
+              <li key={i.id} className="py-3 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${SEV[i.severity]}`}>{SEVERITY_NAMES[i.severity]}</span>
+                  <span className="text-xs text-slate-500">{AREA_NAMES[i.area]}</span>
+                </div>
+                <div className="mt-1 font-medium text-slate-900">{i.title}</div>
+                <p className="mt-0.5 text-sm text-slate-600">{i.detail}</p>
+                {i.pages.length > 0 && <p className="mt-1 break-words text-xs text-slate-500">{i.pages.slice(0, 8).map(pathOf).join(", ")}{i.pages.length > 8 ? ` og ${i.pages.length - 8} flere` : ""}</p>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-slate-500">Ingen fund.</p>
+        )}
+      </Section>
+
+      <Section title={`Sider læst (${r.pages.length})`}>
+        <ul className="divide-y divide-slate-100 text-sm">
+          {r.pages.map((p) => (
+            <li key={p.url} className="flex items-center gap-3 py-2">
+              <div className="min-w-0 flex-1">
+                <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate font-medium text-slate-900 hover:underline">{pathOf(p.url)}</a>
+                <div className="truncate text-xs text-slate-500">{p.title || "(ingen titel)"}</div>
+              </div>
+              <span className="shrink-0 text-xs tabular-nums text-slate-500">{p.words} ord</span>
+              {p.status !== 200 && <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">{p.status || "fejl"}</span>}
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </div>
+  );
+}

@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // The website (Astro) has its own tooling.
     "website/**",
+    // The engine for customers' sites (Astro) has its own tooling.
+    "site-engine/**",
   ]),
 ]);
 

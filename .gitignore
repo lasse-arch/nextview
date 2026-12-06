@@ -49,3 +49,6 @@ next-env.d.ts
 # Built from website/ on every build (scripts/build-website.mjs)
 /site-web/
 /public/web/
+/site-engine/node_modules
+/site-engine/dist
+/site-engine/.astro
