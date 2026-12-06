@@ -19,7 +19,7 @@ import type { Page } from "../schema";
 
 interface Props { page: Page }
 const { page } = Astro.props;
-const { site, SITE_URL, INDEXABLE } = ctx(Astro);
+const { site, SITE_URL, INDEXABLE, counter } = ctx(Astro);
 // The policy is never optional: no CSP, no page.
 const csp = Astro.csp;
 if (!csp) throw new Error("Content-Security-Policy er slået fra.");
@@ -97,7 +97,7 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 <script type="application/ld+json" set:html={ld} />
 </head>
-<body class:list={{ "has-callbar": hasCall }}>
+<body class:list={{ "has-callbar": hasCall }} data-count={counter}>
 <a class="skip" href="#indhold">Spring til indhold</a>
 <Header current={page.slug} />
 <main id="indhold"><slot /></main>

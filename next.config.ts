@@ -23,6 +23,11 @@ const nextConfig: NextConfig = {
     "/web/*": ["./site-web/*.html"],
     // Generator → Spørg reads the site's pages and the tour drejebog (see lib/sales-helper.ts).
     "/arpo/generator": ["./site-web/*.html", "./src/app/arpo/tour-lab/tours/PLAYBOOK.md", "./src/lib/sales-handbook.md", "./src/app/kunde/text.ts"],
+    // The Website-builder renders and publishes sites with the engine's renderer (lib/sites/renderer.ts, built in
+    // vercel-build) and reads the sites' own pictures and site #0's content file from the engine's folder.
+    "/api/sites/**": ["./site-engine/dist-renderer/**/*", "./site-engine/sites/**/*", "./website/public/img/**/*"],
+    "/arpo/hjemmesider/**": ["./site-engine/dist-renderer/**/*", "./site-engine/sites/**/*"],
+    "/arpo/hjemmesider": ["./site-engine/dist-renderer/**/*", "./site-engine/sites/**/*"],
     // Headless Chromium (~67 MB) is in no function: it's fetched on first use from the deployment's own static files
     // (see lib/headless-chromium.ts and scripts/build-chromium-pack.mjs) - in ~20 functions it made each deploy take ~10 minutes.
   },
@@ -70,6 +75,14 @@ const nextConfig: NextConfig = {
         source,
         headers: [{ key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=604800" }],
       })),
+      {
+        // The Website-builder's preview of a site is shown in an iframe in Arpo - on Arpo's own address only.
+        source: "/api/sites/:id/v/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+        ],
+      },
       {
         // Published tours are made to be embedded on customers' websites.
         source: "/t/:slug",

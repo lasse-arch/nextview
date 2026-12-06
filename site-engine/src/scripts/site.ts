@@ -112,3 +112,8 @@ if (box) {
   });
   document.querySelector("[data-consent-open]")?.addEventListener("click", () => (box.hidden = false));
 }
+
+// Cookieless counting: one anonymous "this page was seen" per view - no cookie, nothing kept in the browser, no id.
+// Only on the published site (Arpo sets data-count there), and never as a bot that says so.
+const count = document.body.dataset.count;
+if (count && !navigator.webdriver) navigator.sendBeacon(count, JSON.stringify({ p: location.pathname }));

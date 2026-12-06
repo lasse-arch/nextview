@@ -90,6 +90,7 @@
     "src/lib/tour-pano-copies.ts:51",
     "src/lib/tour-publish.ts:62",
     "src/lib/tour-publish.ts:137",
+    "src/lib/cloudflare-pages.ts:22",
     "src/lib/weather.ts:47",
     "src/lib/weather.ts:242",
     "src/lib/offsite-files.ts:55",

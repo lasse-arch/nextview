@@ -1,0 +1,65 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { tooManyFrom } from "@/lib/ip-limit";
+import { allowedOrigin, corsHeaders, siteOrigins } from "@/lib/sites/origins";
+
+export const runtime = "nodejs";
+
+/** Messages a site may receive a day - far above a real site, low enough that a script can't fill the list. */
+const PER_DAY = 200;
+
+/*
+ * The forms on a published site post here (the engine's Contact and Signup
+ * blocks). Public by necessity, so: only from the site's own addresses
+ * (CORS), a limit per address and per site, a hidden "website" field for
+ * bots, every field cut to size. The message is kept with the site
+ * (SiteLead) for Arpo's Website-builder - nothing is sent anywhere else.
+ */
+const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+
+export async function OPTIONS(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const site = await siteOrigins((await params).id);
+  const origin = site && allowedOrigin(request.headers.get("origin"), site.origins);
+  return origin ? new Response(null, { status: 204, headers: corsHeaders(origin) }) : new Response(null, { status: 403 });
+}
+
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const site = await siteOrigins((await params).id);
+  const origin = site && allowedOrigin(request.headers.get("origin"), site.origins);
+  if (!site || !origin) return NextResponse.json({ error: "Ukendt side." }, { status: 403 });
+  const headers = corsHeaders(origin);
+  if (tooManyFrom(request, "site-form", 5)) return NextResponse.json({ error: "Du har sendt flere beskeder lige nu. Prøv igen om lidt." }, { status: 429, headers });
+
+  const raw = await request.text();
+  if (raw.length > 20_000) return NextResponse.json({ error: "Beskeden er for lang." }, { status: 413, headers });
+  let data: Record<string, unknown> | null = null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    data = parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
+  } catch {
+    data = null;
+  }
+  if (!data) return NextResponse.json({ error: "Ugyldig besked." }, { status: 400, headers });
+  if (text(data.website, 200)) return NextResponse.json({ ok: true }, { headers });
+
+  const name = text(data.navn, 120);
+  const email = text(data.email, 200);
+  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Skriv dit navn og en gyldig e-mail." }, { status: 400, headers });
+  const since = new Date(Date.now() - 86_400_000);
+  if ((await prisma.siteLead.count({ where: { siteId: site.id, createdAt: { gte: since } } })) >= PER_DAY) return NextResponse.json({ error: "Beskeden kunne ikke sendes lige nu. Ring eller skriv i stedet." }, { status: 429, headers });
+
+  const page = text(data.side, 300);
+  await prisma.siteLead.create({
+    data: {
+      siteId: site.id,
+      name,
+      email,
+      phone: text(data.telefon, 40) || null,
+      company: text(data.firma, 160) || null,
+      interest: text(data.interesse, 120) || null,
+      message: text(data.besked, 5000) || null,
+      page: page.startsWith("/") ? page : null,
+    },
+  });
+  return NextResponse.json({ ok: true }, { headers });
+}

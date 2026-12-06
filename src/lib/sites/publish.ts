@@ -18,6 +18,8 @@ export const arpoOrigin = () => (process.env.APP_BASE_URL || "https://nextview36
 export const projectOf = (slug: string) => `nv-site-${slug}`;
 /** Where a site's forms post to (app/api/sites/[id]/kontakt). */
 export const formEndpoint = (siteId: string, origin = arpoOrigin()) => `${origin}/api/sites/${siteId}/kontakt`;
+/** Where a published site counts its page views, without cookies (app/api/sites/[id]/tael). */
+export const counterEndpoint = (siteId: string, origin = arpoOrigin()) => `${origin}/api/sites/${siteId}/tael`;
 
 /** "/" → /index.html, "/priser" → /priser.html (Cloudflare serves it as /priser). */
 const fileOf = (path: string) => (path === "/" ? "/index.html" : `${path}.html`);
@@ -46,7 +48,7 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
   const checked = r.check(content);
   if (!checked.ok) throw new Error(`Indholdet passer ikke til kontrakten: ${checked.issues.slice(0, 3).map((i) => `${i.path || "(roden)"}: ${i.message}`).join("; ")}`);
   const site: SiteContent = checked.site;
-  const locals = { site, indexable, endpoint: formEndpoint(siteId) };
+  const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId) };
   const plan = r.plan(site);
   const files: PagesFile[] = [];
 

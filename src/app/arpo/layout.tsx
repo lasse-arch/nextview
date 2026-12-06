@@ -62,7 +62,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const navItems: SidebarNavItem[] = !sales
     ? [
         ...(tours
-          ? [{ section: "Tours", items: [{ href: "/arpo/tour-lab", label: "Tours", icon: "tour" as const }, { href: "/arpo/tour-lab/personer", label: "Personer i scans", icon: "scanPeople" as const }] }]
+          ? [{ section: "Tour-builder", items: [{ href: "/arpo/tour-lab", label: "Tours", icon: "tour" as const }, { href: "/arpo/tour-lab/personer", label: "Personer i scans", icon: "scanPeople" as const }] }]
           : []),
         ...(filming ? [{ section: "Filmning", items: [{ href: "/arpo/filmninger", label: "Mine filmninger", icon: "calendar" as const }] }] : []),
         meSection,
@@ -85,7 +85,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { section: "Kunder", items: [{ href: "/arpo/kunder", label: "Live kunder", icon: "users" }, { href: "/arpo/seo", label: "SEO og AI", icon: "growth" }] },
     meSection,
     {
-      section: "Tours",
+      section: "Tour-builder",
       items: tours
         ? [
             { href: "/arpo/tour-lab", label: "Tours", icon: "tour" },
@@ -93,6 +93,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           ]
         : [],
     },
+    // The websites on the engine (site-engine/) - admins only while it is being built.
+    { section: "Website-builder", items: admin ? [{ href: "/arpo/hjemmesider", label: "Hjemmesider", icon: "home" as const }] : [] },
     {
       section: "Virksomheden",
       items: [
