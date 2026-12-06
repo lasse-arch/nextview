@@ -19,7 +19,7 @@ export function Poll() {
 const btn = "rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40";
 
 /** The buttons on a finished analysis: PDF, send, show in /kunde, the customer, run again, delete. */
-export function AuditActions(p: { id: string; url: string; dealId: string | null; dealLabel: string | null; shared: boolean; sentAt: string | null; sentTo: string | null; defaultTo: string; mailApproved: boolean }) {
+export function AuditActions(p: { id: string; url: string; dealId: string | null; dealLabel: string | null; shared: boolean; sentAt: string | null; sentTo: string | null; defaultTo: string; mailApproved: boolean; question: string | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -97,7 +97,7 @@ export function AuditActions(p: { id: string; url: string; dealId: string | null
         </div>
       )}
 
-      {panel === "again" && <NewAudit dealId={p.dealId ?? undefined} initialUrl={p.url} compact label="Kør igen" />}
+      {panel === "again" && <NewAudit dealId={p.dealId ?? undefined} initialUrl={p.url} initialQuestion={p.question ?? ""} compact label="Kør igen" />}
       {error && <p className="text-sm text-rose-600">{error}</p>}
     </div>
   );

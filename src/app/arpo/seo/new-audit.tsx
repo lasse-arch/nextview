@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 /** Start an analysis: a website (prefilled from the customer), then on to the report while it runs. */
-export function NewAudit({ dealId, initialUrl = "", compact = false, label = "Analysér" }: { dealId?: string; initialUrl?: string; compact?: boolean; label?: string }) {
+export function NewAudit({ dealId, initialUrl = "", initialQuestion = "", compact = false, label = "Analysér" }: { dealId?: string; initialUrl?: string; initialQuestion?: string; compact?: boolean; label?: string }) {
   const router = useRouter();
   const [url, setUrl] = useState(initialUrl);
+  const [question, setQuestion] = useState(initialQuestion);
+  const [asking, setAsking] = useState(Boolean(initialQuestion));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -15,7 +17,7 @@ export function NewAudit({ dealId, initialUrl = "", compact = false, label = "An
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/seo-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, dealId }) });
+      const res = await fetch("/api/seo-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, dealId, question: asking ? question : "" }) });
       const body = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
       if (!res.ok || !body?.id) throw new Error(body?.error ?? "Kunne ikke starte analysen.");
       router.push(`/arpo/seo/${body.id}`);
@@ -43,8 +45,23 @@ export function NewAudit({ dealId, initialUrl = "", compact = false, label = "An
           {busy ? "Starter…" : label}
         </button>
       </div>
+      {asking ? (
+        <textarea
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          maxLength={1500}
+          rows={3}
+          placeholder="Hvad vil I vide? Fx: Han er utilfreds med navigationen i webshoppen. Kan vi gøre en forskel, og hvad kan skalere salget?"
+          aria-label="Hvad vil I vide?"
+          className="mt-2 block w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 text-[15px] focus:border-slate-900 focus:outline-none"
+        />
+      ) : (
+        <button type="button" onClick={() => setAsking(true)} className="mt-2 text-sm font-medium text-slate-600 hover:text-slate-900">
+          + Hvad vil I vide?
+        </button>
+      )}
       {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
-      {!compact && <p className="mt-2 text-xs text-slate-500">Læser op til 20 sider, tjekker Google og AI-tjenesternes adgang og søger som en kunde. Tager 1-3 minutter.</p>}
+      {!compact && <p className="mt-2 text-xs text-slate-500">Læser op til 20 sider, tager skærmbilleder på mobil og computer, tjekker Google, AI-tjenesterne og en eventuel webshop og søger som en kunde. Spørgsmålet og svaret på det ses kun af teamet. Tager 2-4 minutter.</p>}
     </form>
   );
 }

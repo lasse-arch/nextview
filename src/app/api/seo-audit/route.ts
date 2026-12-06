@@ -13,14 +13,15 @@ const PER_HOUR = 12;
 const AT_ONCE = 2;
 
 /*
- * POST { url, dealId? } → { id }: starts an SEO/GEO analysis (lib/seo-audit).
+ * POST { url, dealId?, question? } → { id }: starts an SEO/GEO analysis (lib/seo-audit).
  * The team only (getCurrentUser = members with sales access). Read-only
  * towards the site; the address must be a public website.
  */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Log ind igen." }, { status: 401 });
-  const body = (await request.json().catch(() => null)) as { url?: unknown; dealId?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { url?: unknown; dealId?: unknown; question?: unknown } | null;
+  const question = typeof body?.question === "string" ? body.question.trim().slice(0, 1500) || null : null;
   const raw = typeof body?.url === "string" ? body.url.trim() : "";
   const url = raw && raw.length < 300 ? await publicWebUrl(raw) : null;
   if (!url) return NextResponse.json({ error: "Skriv adressen på en offentlig hjemmeside, fx firma.dk." }, { status: 400 });
@@ -43,7 +44,7 @@ export async function POST(request: Request) {
     if (matches.length === 1) dealId = matches[0].id;
   }
 
-  const audit = await prisma.seoAudit.create({ data: { url: url.href, host, dealId, createdById: user.id } });
+  const audit = await prisma.seoAudit.create({ data: { url: url.href, host, dealId, createdById: user.id, question } });
   after(() => runSeoAudit(audit.id, user.name));
   return NextResponse.json({ id: audit.id });
 }

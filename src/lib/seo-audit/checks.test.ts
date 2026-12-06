@@ -44,3 +44,28 @@ test("findIssues and scores", () => {
   assert.equal(s.ai, 20);
   assert.ok(s.geo < 100 && s.total > 0 && s.total <= 100);
 });
+
+test("webshop: platform, product pages and shop findings", async () => {
+  const { platformOf, shopOf } = await import("./checks");
+  assert.equal(platformOf('<link href="//cdn.shopify.com/s/files/x.css">'), "Shopify");
+  assert.equal(platformOf('<body class="woocommerce-page">'), "WooCommerce");
+  assert.equal(platformOf("<p>hej</p>"), null);
+  const product = readPage(
+    "https://shop.dk/products/sko",
+    `<html lang="da"><head><title>Sko</title><meta name="viewport" content="x"><script type="application/ld+json">{"@type":"Product","name":"Sko","offers":{"@type":"Offer","price":"499","availability":"https://schema.org/InStock"}}</script></head><body><h1>Sko</h1><button>Læg i kurv</button></body></html>`,
+    { status: 200, ms: 100, bytes: 500 },
+  );
+  assert.equal(product.kind, "product");
+  assert.deepEqual(product.products, { count: 1, price: true, availability: true });
+  assert.equal(product.signals.addToCart, true);
+  const home = readPage("https://shop.dk/", `<html><head><title>Shop</title></head><body><header><nav><a href="/collections/sko">Sko</a></nav></header><p>Velkommen</p></body></html>`, { status: 200, ms: 100, bytes: 300 });
+  assert.equal(home.signals.search, false);
+  assert.equal(home.navLinks, 1);
+  const shop = shopOf("Shopify", [home, product]);
+  assert.equal(shop.isShop, true);
+  const site: SiteFacts = { host: "shop.dk", https: true, httpRedirects: true, robots: { found: true, sitemaps: [], blockedAll: false }, aiBots: readRobots(null).aiBots, sitemap: { found: true, urls: 2 }, llms: { found: true, bytes: 100 } };
+  const ids = findIssues(site, [home, product], shop).map((i) => i.id);
+  assert.ok(ids.includes("shop-search") && ids.includes("shop-reviews") && ids.includes("shop-trust"));
+  assert.ok(!ids.includes("shop-schema"));
+  assert.notEqual(scoreOf(findIssues(site, [home, product], shop), null, true).shop, null);
+});
