@@ -501,6 +501,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Menuen er delt i afsnit - Salg, Kunder, Tours, Virksomheden og Betaling - uden noget, der skal foldes ud, og Tours har fået sit eget afsnit med Tours og Personer i scans. Indstillinger ligger nederst.\n\nUnder Virksomheden → Health (admin) kan I se, om alt kører: databasen, hjemmesiden, tourene på Cloudflare, MPSkins, den natlige backup, Gmail og kalender, Dinero, DocuSeal, Betalingsservice, Matterport og nextviewAI - grøn, gul eller rød, med hvad der er galt. Øverst står, hvor mange der kigger på jeres tours lige nu, og hvor mange der har besøgt dem det sidste døgn, 7 og 30 dage - samlet og for hver tour. Siden opdaterer sig selv hvert 30. sekund.",
     screenshotUrl: "/news/health.png",
   },
+  {
+    minutesAgo: 0,
+    title: "SEO og AI-synlighed: analysér en hjemmeside - og gå i dybden med \"Udvidet\"",
+    body: "Under Kunder → SEO og AI skriver I adressen på en hjemmeside, og Arpo analyserer den: point for SEO, AI-synlighed, teknik og indhold, om ChatGPT, Claude, Gemini og de andre AI-tjenester må læse siden, og fund med det vigtigste først. nextviewAI søger, som kunderne ville gøre, og ser, om firmaet dukker op. Skriv gerne, hvad I vil vide (fx om vi kan gøre en forskel for en webshop), så svarer analysen på det, og I får en intern vurdering, som kunden ikke ser. Rapporten kan hentes som PDF, kobles til en kunde og vises i kundeportalen.\n\nNyt: \"Lav udvidet analyse\" går i dybden med hvert punkt. Den læser op til 40 sider og konkurrenternes forsider og giver trin for trin til hvert fund med færdige tekster og kode at kopiere, nye titler og beskrivelser side for side, indhold der bør skrives, flere søgninger, hvordan konkurrenterne står, og brugeroplevelsen ud fra skærmbilleder af siden. Den tager 3-5 minutter, og I kan godt gå fra siden imens. Den udvidede analyse kommer også med i PDF'en.\n\nSikkerhed: kun teamet kan starte analyserne, der kører højst 2 udvidede ad gangen og 6 i timen, og der læses kun offentlige sider. Den interne vurdering kommer aldrig med til kunden.",
+    screenshotUrl: "/news/seo-og-ai.png",
+  },
 ];
 
 /**
