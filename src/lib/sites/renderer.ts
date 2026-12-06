@@ -15,7 +15,7 @@ import { pathToFileURL } from "node:url";
 export type SiteContent = { id: string; domain: string; pages: { slug: string; title: string }[]; business: { name: string } } & Record<string, unknown>;
 export type CheckResult = { ok: true; site: SiteContent } | { ok: false; issues: { path: string; message: string }[] };
 type Renderer = {
-  render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string }) => Promise<Response>;
+  render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string; counter?: string }) => Promise<Response>;
   check: (raw: unknown) => CheckResult;
   plan: (site: SiteContent) => { pages: string[]; extra: string[]; fonts: string[] };
 };

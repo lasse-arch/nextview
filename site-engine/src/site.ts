@@ -11,13 +11,14 @@ import type { Page, Site } from "./schema";
 export type SiteLocals = App.Locals;
 
 export function ctx(astro: { locals: App.Locals }) {
-  const { site, indexable = false, endpoint } = astro.locals;
+  const { site, indexable = false, endpoint, counter } = astro.locals;
   if (!site) throw new Error("Der er ingen side at bygge (locals.site mangler).");
   const SITE_URL = `https://${site.domain}`;
   return {
     site,
     SITE_URL,
     INDEXABLE: indexable,
+    counter,
     /** Where the site's forms send to: Arpo's address for this site. */
     formAction: endpoint ?? `${site.endpoints?.base ?? ""}/api/site/kontakt`,
     /** The menu: pages with a nav entry, in their order. */

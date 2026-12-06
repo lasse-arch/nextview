@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/db";
+import { guardSiteAdmin } from "@/lib/sites/access";
+import { publishSiteVersion } from "@/lib/sites/publish";
+
+export const runtime = "nodejs";
+export const maxDuration = 300;
+
+/** One publication per site at a time, per server instance (a second click while one runs is refused). */
+const running = new Set<string>();
+
+/*
+ * POST { version } → { ok, url }: puts that saved version of the site out on
+ * Cloudflare (lib/sites/publish.ts) - a new version or an older one to go
+ * back. Admins only.
+ */
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await guardSiteAdmin())) return NextResponse.json({ error: "Kun admin." }, { status: 401 });
+  const { id } = await params;
+  const body = (await request.json().catch(() => null)) as { version?: unknown } | null;
+  const version = Number(body?.version);
+  if (!Number.isInteger(version) || version < 1) return NextResponse.json({ error: "Vælg en version." }, { status: 400 });
+  if (!(await prisma.site.findUnique({ where: { id }, select: { id: true } }))) return NextResponse.json({ error: "Hjemmesiden findes ikke." }, { status: 404 });
+  if (running.has(id)) return NextResponse.json({ error: "Siden er ved at blive udgivet." }, { status: 409 });
+  running.add(id);
+  try {
+    const { url } = await publishSiteVersion(id, version);
+    return NextResponse.json({ ok: true, url });
+  } catch (err) {
+    console.error("[site-publish]", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: err instanceof Error ? err.message : "Udgivelsen fejlede." }, { status: 500 });
+  } finally {
+    running.delete(id);
+  }
+}
