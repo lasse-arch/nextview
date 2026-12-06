@@ -549,6 +549,12 @@ model Deal {
   /// Cleared once it moves past Kontaktet (a meeting booked, or anything
   /// later), or by "Flyt til Deals". Manually created deals never start here.
   inLeadInbox     Boolean   @default(false)
+  /// When the lead came in through the contact form on our own website (Website-builder, a site with no customer) - null for every other deal.
+  /// Such leads show under "Fra hjemmesiden" in Leadindbakken until an admin gives them to a seller (assignedAt).
+  fromWebsiteAt   DateTime?
+  /// When an admin gave a website lead to a seller (ownerId) - null while it waits.
+  assignedAt      DateTime?
+  siteLeads       SiteLead[]
   /// Last time "Telefonsvar" was pressed for this lead on Ringeliste (called,
   /// no answer). Puts it at the back of the call queue; pressing it again
   /// just moves the time (and the lead) on.
@@ -754,6 +760,7 @@ model Deal {
   dunningPaused      Boolean               @default(false)
 
   @@index([inLeadInbox, stage])
+  @@index([fromWebsiteAt])
   @@index([tourAssigneeId])
   @@index([pNumber])
 }
@@ -2736,11 +2743,15 @@ model SiteLead {
   message   String?
   /// The page it was sent from (path only).
   page      String?
+  /// The lead in Arpo it became (or was added to) - only for our own site's forms.
+  dealId    String?
+  deal      Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
   /// NEW, CONTACTED, WON, LOST.
   status    String   @default("NEW")
   createdAt DateTime @default(now())
 
   @@index([siteId, createdAt])
+  @@index([dealId])
 }
 
 /// Cookieless counting: page views per site, day and page - no cookies, no addresses, nothing that points to a person.

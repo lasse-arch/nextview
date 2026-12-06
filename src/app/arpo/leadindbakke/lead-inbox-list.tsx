@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { moveLeadsToDeals, reopenInboxLead } from "@/lib/actions/lead-inbox";
+import { assignWebLead, moveLeadsToDeals, reopenInboxLead } from "@/lib/actions/lead-inbox";
 import { formatDate, stageLabels, telHref } from "@/lib/labels";
 import { useToast } from "@/components/toast";
 
@@ -17,6 +17,8 @@ export type InboxLead = {
   contactEmail: string | null;
   address: string | null;
   updatedAt: string;
+  /** Came in through our website's contact form: what they wrote, and whether an admin has given it to a seller yet. */
+  web: { at: string; assigned: boolean; more: number; interest: string | null; message: string | null; page: string | null } | null;
 };
 
 const STAGE_PILL: Record<string, string> = {
@@ -25,7 +27,7 @@ const STAGE_PILL: Record<string, string> = {
   LOST: "bg-red-50 text-red-700",
 };
 
-export function LeadInboxList({ leads, total }: { leads: InboxLead[]; total: number }) {
+export function LeadInboxList({ leads, total, canAssign = false, sellers = [] }: { leads: InboxLead[]; total: number; canAssign?: boolean; sellers?: { id: string; name: string }[] }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [pending, startTransition] = useTransition();
@@ -71,6 +73,19 @@ export function LeadInboxList({ leads, total }: { leads: InboxLead[]; total: num
     });
   }
 
+  function assign(id: string, userId: string) {
+    if (!userId) return;
+    startTransition(async () => {
+      try {
+        await assignWebLead(id, userId);
+        showToast(`Givet til ${sellers.find((u) => u.id === userId)?.name ?? "sælgeren"}.`);
+        router.refresh();
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Kunne ikke give leadet videre.");
+      }
+    });
+  }
+
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -112,10 +127,23 @@ export function LeadInboxList({ leads, total }: { leads: InboxLead[]; total: num
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${STAGE_PILL[lead.stage] ?? STAGE_PILL.LEAD}`}>
                     {lead.stage === "LEAD" ? "Ikke ringet" : (stageLabels[lead.stage] ?? lead.stage)}
                   </span>
+                  {lead.web && (
+                    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${lead.web.assigned ? "bg-emerald-50 text-emerald-700" : "bg-emerald-500 text-white"}`}>
+                      {lead.web.assigned ? "Fra hjemmesiden" : "Fra hjemmesiden, venter på sælger"}
+                    </span>
+                  )}
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  {[lead.callListName, lead.ownerName, lead.address].filter(Boolean).join(" · ")}
+                  {lead.web
+                    ? [lead.web.assigned && lead.ownerName ? `Givet til ${lead.ownerName}` : null, lead.web.interest, lead.web.page && `sendt fra ${lead.web.page === "/" ? "forsiden" : lead.web.page}`].filter(Boolean).join(", ")
+                    : [lead.callListName, lead.ownerName, lead.address].filter(Boolean).join(" · ")}
                 </p>
+                {lead.web?.message && <p className="mt-1 line-clamp-3 max-w-xl whitespace-pre-line text-[13px] text-slate-700">{lead.web.message}</p>}
+                {lead.web && lead.web.more > 0 && (
+                  <Link href={`/arpo/deals/${lead.id}`} className="mt-0.5 block text-xs text-emerald-700 hover:underline">
+                    + {lead.web.more} {lead.web.more === 1 ? "besked mere" : "beskeder mere"}
+                  </Link>
+                )}
                 {(lead.contactPhone || lead.contactEmail) && (
                   <p className="mt-0.5 text-xs">
                     {lead.contactPhone && (
@@ -129,7 +157,23 @@ export function LeadInboxList({ leads, total }: { leads: InboxLead[]; total: num
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-1.5 whitespace-nowrap pl-6 sm:pl-0">
-              <span className="mr-1 text-[11px] text-slate-400">{formatDate(lead.updatedAt)}</span>
+              <span className="mr-1 text-[11px] text-slate-400">{formatDate(lead.web?.at ?? lead.updatedAt)}</span>
+              {lead.web && canAssign && (
+                <select
+                  aria-label={`Giv ${lead.name} til en sælger`}
+                  value=""
+                  disabled={pending}
+                  onChange={(e) => assign(lead.id, e.target.value)}
+                  className={`rounded-md border px-2 py-1 text-xs font-medium ${lead.web.assigned ? "border-slate-300 text-slate-600" : "border-emerald-500 bg-emerald-50 text-emerald-800"}`}
+                >
+                  <option value="">{lead.web.assigned ? "Giv til en anden…" : "Giv til sælger…"}</option>
+                  {sellers.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
+              )}
               {lead.stage === "LOST" && (
                 <button
                   type="button"

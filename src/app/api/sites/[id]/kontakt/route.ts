@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { tooManyFrom } from "@/lib/ip-limit";
+import { webLeadIntoArpo } from "@/lib/sites/web-leads";
 import { allowedOrigin, corsHeaders, siteOrigins } from "@/lib/sites/origins";
 
 export const runtime = "nodejs";
@@ -13,7 +14,8 @@ const PER_DAY = 200;
  * blocks). Public by necessity, so: only from the site's own addresses
  * (CORS), a limit per address and per site, a hidden "website" field for
  * bots, every field cut to size. The message is kept with the site
- * (SiteLead) for Arpo's Website-builder - nothing is sent anywhere else.
+ * (SiteLead) for Arpo's Website-builder; on our own site it also becomes a
+ * lead in Arpo (lib/sites/web-leads.ts).
  */
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
@@ -49,7 +51,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if ((await prisma.siteLead.count({ where: { siteId: site.id, createdAt: { gte: since } } })) >= PER_DAY) return NextResponse.json({ error: "Beskeden kunne ikke sendes lige nu. Ring eller skriv i stedet." }, { status: 429, headers });
 
   const page = text(data.side, 300);
-  await prisma.siteLead.create({
+  const lead = await prisma.siteLead.create({
     data: {
       siteId: site.id,
       name,
@@ -60,6 +62,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       message: text(data.besked, 5000) || null,
       page: page.startsWith("/") ? page : null,
     },
+    select: { id: true },
   });
+  // Our own site: the message becomes a lead in Arpo (Leadindbakken, the bell, a mail to the admins). Never fails the form.
+  await webLeadIntoArpo(lead.id);
   return NextResponse.json({ ok: true }, { headers });
 }

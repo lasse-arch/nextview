@@ -51,6 +51,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const admin = user.role === "ADMIN";
   // HR: everybody has "Mig"; a leader also "Mit team" (approving the team's hours and absence).
   const leads = (await prisma.employee.count({ where: { managerId: user.id } }).catch(() => 0)) > 0;
+  // Leads from the website's contact form that no seller has yet - shown to the admins, who give them out.
+  const webWaiting = admin && sales ? await prisma.deal.count({ where: { inLeadInbox: true, fromWebsiteAt: { not: null }, assignedAt: null, stage: { in: ["LEAD", "CONTACTED"] } } }).catch(() => 0) : 0;
   const meSection = {
     section: "Mig",
     items: [
@@ -73,7 +75,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       items: [
         { href: "/arpo/min-dag", label: "Min dag", icon: "sun" },
         { href: "/arpo/deals", label: "Deals", icon: "deals" },
-        { href: "/arpo/leadindbakke", label: "Leadindbakke", icon: "inbox" },
+        { href: "/arpo/leadindbakke", label: "Leadindbakke", icon: "inbox", count: webWaiting },
         { href: "/arpo/leadgeneration", label: "Leadgeneration", icon: "radar" },
         { href: "/arpo/ringeliste", label: "Ringeliste", icon: "phone" },
         { href: "/arpo/kalender", label: "Kalender", icon: "calendar" },
