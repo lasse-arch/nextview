@@ -12,6 +12,8 @@ import { MediaContext, type SiteFile } from "./media";
 import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
 import { LaunchStage, type Missing } from "./launch-stage";
+import { DesignRounds, type DesignData } from "./design-rounds";
+import { designApproved } from "@/lib/sites/design";
 import { ResultsView, type Lead } from "./results-view";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
@@ -31,6 +33,8 @@ type Props = {
   site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean };
   profiles: ProfileOption[];
   missing: Missing[];
+  /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
+  design: DesignData;
   versions: Version[];
   content: SiteContent;
   strategy: Strategy;
@@ -40,6 +44,8 @@ type Props = {
   results: SiteResults | null;
   /** Open on Resultater (the bell's link to new suggestions). */
   openResults?: boolean;
+  /** Open on this stage (the bell's link to a customer's design note or answer). */
+  openTab?: FlowStage;
   /** Site #0: the engine's content file holds a newer version from development (lib/sites/own-site.ts). */
   newFile?: { pages: number } | null;
   files: SiteFile[];
@@ -50,7 +56,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles, profiles, missing }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles, profiles, missing, design, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -59,10 +65,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   const [strategy, setStrategy] = useState(initialStrategy);
   const [tab, setTab] = useState<Tab>(() => {
     if (openResults) return "resultater";
-    const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft), own: site.own }).current;
+    if (openTab) return openTab;
+    const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft), own: site.own, designApproved: designApproved(design.rounds) }).current;
     return at === "live" ? "udgiv" : at;
   });
   const [page, setPage] = useState("");
+  /** The Design stage's two parts: the rounds with the customer, and the directions themselves. */
+  const [designPart, setDesignPart] = useState<"kunden" | "stil">(() => (design.rounds.length || openTab === "design" ? "kunden" : "stil"));
   const [openBlock, setOpenBlock] = useState<number | null>(null);
   /** A suggestion from Resultater handed to nextviewAI for the block it points at. */
   const [ask, setAsk] = useState<string>("");
@@ -201,7 +210,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     window.dispatchEvent(new Event(WIDE));
   };
 
-  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own }), [content, strategy, site.liveVersion, latest.number, hasDraft, site.own]);
+  const approved = designApproved(design.rounds);
+  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own, designApproved: approved }), [content, strategy, site.liveVersion, latest.number, hasDraft, site.own, approved]);
 
   /** Per block on a page: how many of its visitors saw it (%), from the live site - only while the page's blocks are as they are live. */
   const seenOf = useCallback(
@@ -389,10 +399,14 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   </button>
                 </div>
               )}
-              {tab === "opstart" && <OnboardingStage s={strategy} set={editStrategy} c={content} edit={edit} profiles={profiles} done={flow.done} liveAt={site.liveAt} />}
+              {tab === "opstart" && <OnboardingStage s={strategy} set={editStrategy} c={content} edit={edit} profiles={profiles} done={flow.done} liveAt={site.liveAt} designApprovedBy={design.rounds.find((r) => r.kind === "udkast" && r.answer === "godkendt")?.answeredByName ?? (approved ? "kunden" : null)} />}
               {tab === "strategi" && <StrategyStage s={strategy} set={editStrategy} domain={content.domain} />}
               {tab === "struktur" && <StructureStage c={content} edit={edit} onPage={(slug) => (setPage(slug), setOpenBlock(null), setTab("indhold"))} />}
-              {tab === "design" && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
+              {tab === "design" && !site.own && (
+                <Choice value={designPart} options={[["kunden", `Med kunden${design.notes.some((n) => n.status === "ny") ? ` (${design.notes.filter((n) => n.status === "ny").length})` : ""}`], ["stil", "Retninger og stil"]] as const} onChange={setDesignPart} />
+              )}
+              {tab === "design" && !site.own && designPart === "kunden" && <DesignRounds siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} data={design} flush={flush} />}
+              {tab === "design" && (site.own || designPart === "stil") && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} />}
               {tab === "seo" && <SeoStage c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
               {tab === "saerpraeg" && (

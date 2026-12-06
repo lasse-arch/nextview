@@ -30,6 +30,13 @@ export const TEXT = {
     open: "Åbn",
     feedback: "Giv feedback",
     notLive: "Jeres tour er ikke lagt ud endnu. Når den er klar, kan I se den og dens tal her.",
+    design: {
+      kicker: "Jeres nye hjemmeside",
+      waiting: (round: number) => `Runde ${round} er klar til jer`,
+      status: (label: string) => `Designet: ${label}`,
+      text: "Se udkastet på jeres egen telefon, skriv noter direkte på siden, og svar, når I er klar.",
+      open: "Se designet",
+    },
     review: {
       kicker: "Klar til jer",
       title: "Jeres tour er klar til gennemgang",
@@ -174,6 +181,13 @@ export const TEXT = {
     noVisits: "No visits in the period yet. Once the tour is on your website, the numbers show here.",
     seeAll: "See all numbers",
     yourTours: "Your tours",
+    design: {
+      kicker: "Your new website",
+      waiting: (round: number) => `Round ${round} is ready for you`,
+      status: (label: string) => `The design: ${label}`,
+      text: "See the draft on your own phone, write notes right on the page, and answer when you are ready.",
+      open: "See the design",
+    },
     review: {
       kicker: "Ready for you",
       title: "Your tour is ready for review",
