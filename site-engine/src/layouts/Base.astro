@@ -3,23 +3,35 @@
  * Every page: the head (title, description, canonical, Open Graph, structured
  * data for Google and AI answers), the top bar, the blocks, the footer, the
  * call bar on phones and the consent banner. The design and fonts come from
- * src/generated (scripts/prepare.mjs). Astro adds a Content-Security-Policy
- * with hashes for our own scripts and styles (astro.config.mjs).
+ * src/theme.ts. Astro adds a Content-Security-Policy with hashes for our own
+ * scripts and styles (astro.config.mjs) and the ones added here.
  */
-import "../generated/fonts.css";
-import "../generated/theme.css";
 import "../styles/engine.css";
-import preload from "../generated/preload.json";
+import { createHash } from "node:crypto";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import CallBar from "../components/CallBar.astro";
 import Consent from "../components/Consent.astro";
-import { INDEXABLE, SITE_URL, site, pathOf, telHref } from "../site";
+import { ctx, pathOf } from "../site";
+import { themeCss, fontFaces } from "../theme";
 import { plain } from "../richtext";
 import type { Page } from "../schema";
 
 interface Props { page: Page }
 const { page } = Astro.props;
+const { site, SITE_URL, INDEXABLE } = ctx(Astro);
+// The policy is never optional: no CSP, no page.
+const csp = Astro.csp;
+if (!csp) throw new Error("Content-Security-Policy er slået fra.");
+// The design and fonts go in the page itself; the policy gets their hash, so nothing else inline may style the page.
+const fonts = fontFaces(site);
+const designCss = fonts.css + themeCss(site);
+csp.insertStyleHash(`sha256-${createHash("sha256").update(designCss).digest("base64")}`);
+// Outside scripts only for the tags the site has (and they only load after consent).
+const { tags } = site;
+if (tags.ga4 || tags.googleAds) csp.insertScriptResource("https://www.googletagmanager.com");
+if (tags.metaPixel) csp.insertScriptResource("https://connect.facebook.net");
+if (tags.linkedin) csp.insertScriptResource("https://snap.licdn.com");
 const { business } = site;
 const url = SITE_URL + pathOf(page);
 const abs = (src: string) => (src.startsWith("https://") ? src : SITE_URL + src);
@@ -80,7 +92,8 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 {share && <meta property="og:image" content={share} />}
 <meta name="twitter:card" content={share ? "summary_large_image" : "summary"} />
 <link rel="icon" href="/site/icon.png" />
-{preload.map((href: string) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
+<style is:inline set:html={designCss}></style>
+{fonts.preload.map((href: string) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 <script type="application/ld+json" set:html={ld} />
 </head>

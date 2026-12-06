@@ -5,8 +5,8 @@
  * when the site has none of them. The choice is kept in this browser only
  * (localStorage), and "Cookieindstillinger" in the footer reopens it.
  */
-import { site } from "../site";
-const { tags, business } = site;
+import { ctx } from "../site";
+const { tags, business } = ctx(Astro).site;
 const any = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
 ---
 {any && (

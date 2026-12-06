@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { SITE_URL, site, pathOf } from "../site";
+import { ctx, pathOf } from "../site";
 import { plain } from "../richtext";
 
 /*
@@ -7,7 +7,8 @@ import { plain } from "../richtext";
  * ChatGPT, Claude, Perplexity and the rest can answer questions about it
  * correctly. Made from the same content as the pages - nothing extra to keep.
  */
-export const GET: APIRoute = () => {
+export const GET: APIRoute = (context) => {
+  const { SITE_URL, site } = ctx(context);
   const b = site.business;
   const lines = [`# ${b.name}`, "", `> ${plain(b.about)}`, ""];
   const contact = [b.phone && `Telefon: ${b.phone}`, b.email && `E-mail: ${b.email}`, b.address && `Adresse: ${b.address.street}, ${b.address.zip} ${b.address.city}`, b.cvr && `CVR: ${b.cvr}`].filter(Boolean);

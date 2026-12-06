@@ -1,5 +1,6 @@
 ---
-import { menu, site, telHref, pathOf, ext } from "../site";
+import { ctx, telHref, pathOf } from "../site";
+const { menu, site, ext } = ctx(Astro);
 const { business, footer, tags } = site;
 const hasTags = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
 const year = new Date().getFullYear();

@@ -1,5 +1,6 @@
 ---
-import { menu, site, telHref, pathOf } from "../site";
+import { ctx, telHref, pathOf } from "../site";
+const { menu, site } = ctx(Astro);
 interface Props { current: string }
 const { current } = Astro.props;
 const { business, header, callButton } = site;
