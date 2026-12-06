@@ -1,6 +1,7 @@
 ---
 /** A row of buttons: the first is the main one, the rest are outlined. */
-import { ext } from "../site";
+import { ctx } from "../site";
+const { ext } = ctx(Astro);
 interface Props { actions: { label: string; href: string }[]; center?: boolean }
 const { actions } = Astro.props;
 ---

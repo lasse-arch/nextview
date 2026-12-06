@@ -6,11 +6,11 @@
  */
 import type { Block } from "../../schema";
 import Icon from "../Icon.astro";
-import { site, telHref } from "../../site";
+import { ctx, telHref } from "../../site";
 type B = Extract<Block, { type: "contact" }>;
 const b = (Astro.props as { block: B }).block;
+const { site, formAction: action } = ctx(Astro);
 const { business } = site;
-const action = `${site.endpoints?.base ?? ""}/api/site/kontakt`;
 const id = b.anchor || b.id || "kontakt";
 ---
 <section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>

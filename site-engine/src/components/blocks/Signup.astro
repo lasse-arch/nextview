@@ -1,9 +1,9 @@
 ---
 import type { Block } from "../../schema";
-import { site } from "../../site";
+import { ctx } from "../../site";
 type B = Extract<Block, { type: "signup" }>;
 const b = (Astro.props as { block: B }).block;
-const action = `${site.endpoints?.base ?? ""}/api/site/kontakt`;
+const action = ctx(Astro).formAction;
 ---
 <section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
   <div class="wrap narrow">

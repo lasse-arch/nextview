@@ -1,7 +1,8 @@
 ---
 import type { Block } from "../../schema";
 import Head from "../Head.astro";
-import { ext } from "../../site";
+import { ctx } from "../../site";
+const { ext } = ctx(Astro);
 type B = Extract<Block, { type: "pricing" }>;
 const b = (Astro.props as { block: B }).block;
 ---

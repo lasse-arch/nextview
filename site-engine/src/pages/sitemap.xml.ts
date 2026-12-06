@@ -1,8 +1,9 @@
 import type { APIRoute } from "astro";
-import { SITE_URL, site, pathOf } from "../site";
+import { ctx, pathOf } from "../site";
 
 /** Every page Google may show, the front page first, with the day the site was built. */
-export const GET: APIRoute = () => {
+export const GET: APIRoute = (context) => {
+  const { SITE_URL, site } = ctx(context);
   const today = new Date().toISOString().slice(0, 10);
   const urls = site.pages
     .filter((p) => !p.noindex)

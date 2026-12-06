@@ -1,7 +1,7 @@
 ---
 /** On phones: call and the main button, always at the bottom of the screen. */
-import { site, telHref } from "../site";
-const { business, header } = site;
+import { ctx, telHref } from "../site";
+const { business, header } = ctx(Astro).site;
 ---
 <nav class="callbar" aria-label="Kontakt">
   {business.phone && <a class="btn btn-line" href={telHref(business.phone)}>Ring</a>}

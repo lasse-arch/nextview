@@ -7,6 +7,7 @@
     "prepare-site": "node --experimental-strip-types --no-warnings scripts/prepare.mjs",
     "dev": "npm run prepare-site && astro dev",
     "build": "npm run prepare-site && astro build",
+    "build:renderer": "SITE_RENDERER=1 astro build && node scripts/renderer-files.mjs",
     "preview": "astro preview",
     "check:mobile": "node scripts/mobile-check.mjs"
   },
