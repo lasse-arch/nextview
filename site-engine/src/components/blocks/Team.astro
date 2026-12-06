@@ -1,0 +1,26 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import Actions from "../Actions.astro";
+import { telHref } from "../../site";
+type B = Extract<Block, { type: "team" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <div class:list={["people", { compact: b.variant === "compact" }]}>
+      {b.people.map((p) => (
+        <article class="person">
+          {p.photo && <img src={p.photo.src} alt={p.photo.alt || p.name} width="480" height="600" loading="lazy" />}
+          <h3>{p.name}</h3>
+          <p class="role">{p.role}</p>
+          {p.phone && <a href={telHref(p.phone)}>{p.phone}</a>}
+          {p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}
+          {p.areas.length > 0 && <div class="areas">{p.areas.map((a) => <span>{a}</span>)}</div>}
+        </article>
+      ))}
+    </div>
+    {b.more && <Actions actions={[b.more]} />}
+  </div>
+</section>

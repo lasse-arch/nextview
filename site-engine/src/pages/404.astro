@@ -1,0 +1,8 @@
+---
+import Base from "../layouts/Base.astro";
+import Block from "../components/Block.astro";
+const page = { slug: "404", title: "Siden findes ikke", description: "Siden findes ikke.", noindex: true, blocks: [] };
+---
+<Base page={page}>
+  <Block block={{ type: "hero", variant: "minimal", tone: "plain", title: "Siden findes ikke", lead: "Den er måske flyttet. Prøv forsiden, eller ring til os.", actions: [{ label: "Til forsiden", href: "/" }], tiles: [] }} />
+</Base>

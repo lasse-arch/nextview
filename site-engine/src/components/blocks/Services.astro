@@ -1,0 +1,43 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import Icon from "../Icon.astro";
+import Actions from "../Actions.astro";
+import { ext } from "../../site";
+type B = Extract<Block, { type: "services" }>;
+const b = (Astro.props as { block: B }).block;
+const n = b.items.length;
+const cols = n % 4 === 0 ? "cols-4" : n % 3 === 0 ? "cols-3" : n === 2 ? "cols-2" : "";
+const linkWhole = (i: B["items"][number]) => i.href && !i.linkLabel;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    {b.variant === "list" ? (
+      <div class="list">
+        {b.items.map((i) => {
+          const Tag = i.href ? "a" : "div";
+          return <Tag href={i.href} {...(i.href ? ext(i.href) : {})}><h3>{i.title}</h3><p>{i.text}</p></Tag>;
+        })}
+      </div>
+    ) : (
+      <div class:list={["grid", cols, { numbered: b.variant === "numbered" }]}>
+        {b.items.map((i) => {
+          const Tag = linkWhole(i) ? "a" : "article";
+          return (
+            <Tag class="card" href={linkWhole(i) ? i.href : undefined} {...(linkWhole(i) ? ext(i.href!) : {})}>
+              {i.image && <div class="pic"><img src={i.image.src} alt={i.image.alt} width="640" height="400" loading="lazy" /></div>}
+              {i.icon && <span class="ico"><Icon name={i.icon} /></span>}
+              <h3>{i.title}</h3>
+              {i.label && <p class="label">{i.label}</p>}
+              <p>{i.text}</p>
+              {i.note && <p class="note">{i.note}</p>}
+              {i.href && i.linkLabel && <a class="more" href={i.href} {...ext(i.href)}>{i.linkLabel}</a>}
+            </Tag>
+          );
+        })}
+      </div>
+    )}
+    <Actions actions={b.actions} />
+  </div>
+</section>

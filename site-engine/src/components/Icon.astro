@@ -1,0 +1,7 @@
+---
+import { ICON_PATHS } from "../icons";
+import type { ICONS } from "../schema";
+interface Props { name: (typeof ICONS)[number] }
+// The paths are the engine's own (icons.ts), never content.
+---
+<svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICON_PATHS[Astro.props.name]} />

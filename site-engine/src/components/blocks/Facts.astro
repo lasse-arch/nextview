@@ -1,0 +1,14 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+type B = Extract<Block, { type: "facts" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <div class:list={["facts-row", { "facts-cards": b.variant === "cards" }]}>
+      {b.items.map((f) => <div class="fact">{f.value && <b>{f.value}</b>}<strong>{f.title}</strong>{f.text && <p>{f.text}</p>}</div>)}
+    </div>
+  </div>
+</section>

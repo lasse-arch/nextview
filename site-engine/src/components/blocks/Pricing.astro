@@ -1,0 +1,25 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import { ext } from "../../site";
+type B = Extract<Block, { type: "pricing" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} center />
+    <div class="plans">
+      {b.plans.map((p) => (
+        <article class:list={["plan", { featured: p.featured }]}>
+          {p.badge && <span class="badge">{p.badge}</span>}
+          <h3>{p.name}</h3>
+          <p class="price">{p.price}{p.unit && <small> {p.unit}</small>}</p>
+          {p.note && <p class="note">{p.note}</p>}
+          {p.features.length > 0 && <ul class="checks">{p.features.map((f) => <li>{f}</li>)}</ul>}
+          {p.action && <a class:list={["btn", p.featured ? "btn-main" : "btn-line"]} href={p.action.href} {...ext(p.action.href)}>{p.action.label}</a>}
+        </article>
+      ))}
+    </div>
+    {b.footnote && <p class="footnote">{b.footnote}</p>}
+  </div>
+</section>

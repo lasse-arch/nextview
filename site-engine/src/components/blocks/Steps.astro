@@ -1,0 +1,12 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+type B = Extract<Block, { type: "steps" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <ol class="steps">{b.items.map((s) => <li><h3>{s.title}</h3><p>{s.text}</p></li>)}</ol>
+  </div>
+</section>

@@ -1,0 +1,51 @@
+---
+/*
+ * The contact form posts to the site's Arpo (endpoints.base, or the same
+ * address when Arpo serves the site itself) - the same fields as
+ * nextview360.dk's form always had. A hidden "website" field catches bots.
+ */
+import type { Block } from "../../schema";
+import Icon from "../Icon.astro";
+import { site, telHref } from "../../site";
+type B = Extract<Block, { type: "contact" }>;
+const b = (Astro.props as { block: B }).block;
+const { business } = site;
+const action = `${site.endpoints?.base ?? ""}/api/site/kontakt`;
+const id = b.anchor || b.id || "kontakt";
+---
+<section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
+  <div class="wrap contact">
+    <div>
+      {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+      <h2>{b.title}</h2>
+      {b.lead && <p class="lead">{b.lead}</p>}
+      <div class="contact-list">
+        {business.phone && <a href={telHref(business.phone)}><i><Icon name="phone" /></i>{business.phone}</a>}
+        {business.email && <a href={`mailto:${business.email}`}><i><Icon name="mail" /></i>{business.email}</a>}
+        {business.address && <span><i><Icon name="map" /></i>{business.address.street}, {business.address.zip} {business.address.city}</span>}
+      </div>
+    </div>
+    {b.variant === "form" && (
+      <form class="form" data-form data-action={action} data-fallback={business.phone ? `Beskeden kunne ikke sendes. Ring gerne på ${business.phone}.` : "Beskeden kunne ikke sendes. Prøv igen om lidt."} novalidate>
+        <label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <div class="row">
+          <label for={`${id}-navn`}>Navn *<input id={`${id}-navn`} name="navn" autocomplete="name" required maxlength="120" /></label>
+          {b.fields.includes("company") && <label for={`${id}-firma`}>Virksomhed<input id={`${id}-firma`} name="firma" autocomplete="organization" maxlength="160" /></label>}
+        </div>
+        <div class="row">
+          <label for={`${id}-mail`}>E-mail *<input id={`${id}-mail`} type="email" name="email" autocomplete="email" required maxlength="200" /></label>
+          {b.fields.includes("phone") && <label for={`${id}-tlf`}>Telefon<input id={`${id}-tlf`} type="tel" name="telefon" autocomplete="tel" maxlength="40" /></label>}
+        </div>
+        {b.interests.length > 0 && (
+          <label for={`${id}-hvad`}>Hvad er du interesseret i?<select id={`${id}-hvad`} name="interesse">{b.interests.map((o) => <option>{o}</option>)}</select></label>
+        )}
+        {b.fields.includes("message") && <label for={`${id}-besked`}>Besked<textarea id={`${id}-besked`} name="besked" rows="4" maxlength="5000"></textarea></label>}
+        <button class="btn btn-main" type="submit">{b.submitLabel}</button>
+        {b.note && <p class="note">{b.note}</p>}
+        {b.privacy && <p class="note">{b.privacy}</p>}
+        <p class="err" role="alert" hidden></p>
+        <p class="ok" role="status" hidden>{b.thanks}</p>
+      </form>
+    )}
+  </div>
+</section>

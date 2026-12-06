@@ -1,0 +1,13 @@
+---
+import type { Block } from "../../schema";
+import { inline, rich } from "../../richtext";
+type B = Extract<Block, { type: "text" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
+  <div class="wrap narrow">
+    {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+    {b.title && <h2 set:html={inline(b.title)} />}
+    <div class="prose" set:html={rich(b.body)} />
+  </div>
+</section>

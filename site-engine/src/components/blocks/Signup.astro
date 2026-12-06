@@ -1,0 +1,25 @@
+---
+import type { Block } from "../../schema";
+import { site } from "../../site";
+type B = Extract<Block, { type: "signup" }>;
+const b = (Astro.props as { block: B }).block;
+const action = `${site.endpoints?.base ?? ""}/api/site/kontakt`;
+---
+<section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
+  <div class="wrap narrow">
+    {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+    <h2>{b.title}</h2>
+    {b.lead && <p class="lead">{b.lead}</p>}
+    <form class="form" data-form data-action={action} data-fallback="Det lykkedes ikke. Prøv igen om lidt." novalidate>
+      <label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <input type="hidden" name="interesse" value={`Besked om: ${b.topic}`} />
+      <div class="row">
+        <label>Navn *<input name="navn" autocomplete="name" required maxlength="120" /></label>
+        <label>E-mail *<input type="email" name="email" autocomplete="email" required maxlength="200" /></label>
+      </div>
+      <button class="btn btn-main" type="submit">{b.submitLabel}</button>
+      <p class="err" role="alert" hidden></p>
+      <p class="ok" role="status" hidden>Tak! Vi giver dig besked.</p>
+    </form>
+  </div>
+</section>

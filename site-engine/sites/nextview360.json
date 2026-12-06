@@ -1,0 +1,978 @@
+{
+ "id": "nextview360",
+ "domain": "nextview360.dk",
+ "language": "da",
+ "business": {
+  "name": "Nextview360 ApS",
+  "shortName": "Nextview360",
+  "kind": "ProfessionalService",
+  "phone": "+45 20 91 02 94",
+  "cvr": "46452445",
+  "address": {
+   "street": "Danmarksgade 23, st.",
+   "zip": "9000",
+   "city": "Aalborg",
+   "country": "DK"
+  },
+  "about": "Nextview360 laver virtuelle rundvisninger (Nextview360 Tour) med Vis mig rundt, Find vej, ledige pladser live og egen kundeportal, til skoler, bosteder, oplevelsessteder, camping og erhverv. Vi optager, bygger og følger op selv, fra Aalborg.",
+  "logo": {
+   "src": "/site/img/logo-dark.png",
+   "alt": "Nextview360"
+  },
+  "logoLight": {
+   "src": "/site/img/logo-white.png",
+   "alt": "Nextview360"
+  },
+  "shareImage": "/site/img/padel.webp",
+  "facts": [
+   "Over 50 virtuelle rundvisninger leveret, fra fitnesscentre til skove og padelhaller",
+   "Fra 500 kr. om måneden plus opstart, på et abonnement over 36 måneder (ekskl. moms)",
+   "Optaget i 4K og bygget af holdet selv, fra optagelse til lancering",
+   "Kontor på Danmarksgade 23 i Aalborg"
+  ]
+ },
+ "themes": {
+  "nextview": {
+   "name": "Nextview360",
+   "note": "Det nuværende design: mørk navy, hvidt og Plus Jakarta Sans i fed.",
+   "colors": {
+    "background": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "ink": "#121D3B",
+    "muted": "#4A5470",
+    "accent": "#121D3B",
+    "accentInk": "#FFFFFF",
+    "accent2": "#2A3961",
+    "soft": "#F4F5F8",
+    "dark": "#121D3B"
+   },
+   "fonts": {
+    "heading": "Plus Jakarta Sans",
+    "body": "Plus Jakarta Sans",
+    "headingWeight": 800
+   },
+   "radius": {
+    "button": 10,
+    "card": 14
+   },
+   "scale": {
+    "body": 17,
+    "heading": 1.3
+   },
+   "density": "normal",
+   "headingCase": "tight"
+  }
+ },
+ "theme": "nextview",
+ "callButton": true,
+ "header": {
+  "cta": {
+   "label": "Få et tilbud",
+   "href": "/kontakt"
+  }
+ },
+ "footer": {
+  "tagline": "Vi viser jeres verden frem. Online.",
+  "columns": []
+ },
+ "pages": [
+  {
+   "slug": "",
+   "title": "Nextview360 – virtuel rundvisning, der får folk til at booke",
+   "description": "Nextview360 Tour: virtuelle rundvisninger med Vis mig rundt, Find vej, ledige pladser live og egen kundeportal. Ring +45 20 91 02 94.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "band",
+     "title": "Vi viser jeres verden frem. *Online*.",
+     "lead": "Virtuelle rundvisninger, der fortæller jeres historie, viser vej og får folk til at vælge jer. Og som viser jer, hvad de giver.",
+     "actions": [
+      {
+       "label": "Book en uforpligtende snak",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Se hvad touren kan",
+       "href": "#funktioner"
+      }
+     ],
+     "image": {
+      "src": "/site/img/sw-kort.webp",
+      "alt": "Halvorsminde Efterskoles tour: et kort over skolen fra luften, hvor man trykker sig ind på hvert hus"
+     }
+    },
+    {
+     "type": "facts",
+     "variant": "cards",
+     "eyebrow": "Hvorfor en tour",
+     "title": "Folk vælger, før de ringer.",
+     "intro": "Den nye elev, gæsten og kunden har set jer online, længe før de står i døren. Spørgsmålet er, hvad de ser.",
+     "items": [
+      {
+       "value": "360°",
+       "title": "Billeder viser ikke, hvordan stedet føles",
+       "text": "Et billede viser et hjørne. I en tour går man selv rundt, ser hvor tingene er, og hvordan det hele hænger sammen. Det skaber tryghed, før man har sat foden indenfor."
+      },
+      {
+       "value": "24/7",
+       "title": "Interessen skal føres hen til en handling",
+       "text": "En tour er ikke pynt. Den fører folk hen, hvor beslutningen bliver taget, og videre til booking, tilmelding eller et besøg, lige dér."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "tone": "soft",
+     "eyebrow": "Vores løsning",
+     "title": "Én tour, der gør arbejdet for jer.",
+     "intro": "Vi står for det hele: optagelse, opbygning og opfølgning. I taler hele vejen med os, der laver arbejdet.",
+     "items": [
+      {
+       "icon": "camera",
+       "title": "Vi fanger stedet",
+       "text": "Vi scanner jeres lokaler i 4K og flyver drone over stedet, så man kan se det hele, indefra og fra luften."
+      },
+      {
+       "icon": "screen",
+       "title": "Vi bygger touren",
+       "text": "Menu, speak, infopunkter, Find vej og knapper til booking, i jeres logo, farver og skrift. I ser den og giver rettelser, før den går live."
+      },
+      {
+       "icon": "chart",
+       "title": "Vi gør den bedre",
+       "text": "Vi følger tallene i jeres kundeportal og justerer touren løbende: det, der virker, rykker frem, så endnu flere booker."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "anchor": "funktioner",
+     "eyebrow": "Funktionerne",
+     "title": "Ikke til pynt. Bygget til at sælge.",
+     "intro": "Det her kan touren i dag, og det er det, vores kunder bruger hver dag.",
+     "items": [
+      {
+       "title": "Vis mig rundt",
+       "text": "En rundvisning med stemme, der går fra sted til sted i den rækkefølge, der sælger. Med jeres egne folk på kortet og billeder, hvor der ikke er 360°.",
+       "note": "Bruges af Tolne Efterskole til en rolig tour med speak."
+      },
+      {
+       "title": "Find vej",
+       "text": "Søg på et rum, et nummer eller et sted, og touren går derhen gennem bygningen, som man selv ville gå. Også til steder, der ikke står i menuen.",
+       "note": "Bruges af Boxdepotet til at vise vej til hvert depotrum."
+      },
+      {
+       "title": "Ledige pladser, live",
+       "text": "Ledige pladser, rum, datoer og rundvisninger hentes automatisk fra jeres booking, webshop eller tilmelding. Så touren altid viser det, der er til salg nu.",
+       "note": "Bruges af Boxdepotet, Nymarksminde og Skyum."
+      },
+      {
+       "title": "Kundeportal, der forbedrer touren",
+       "text": "Besøg, mest sete steder og hvor mange der trykker book, i jeres egen kundeportal. Vi bruger tallene til at forbedre touren løbende, så den altid konverterer.",
+       "note": "Alle kunder har deres egen portal med tal, rettelser og godkendelse."
+      }
+     ],
+     "actions": [
+      {
+       "label": "Læs om Nextview360 Tour",
+       "href": "/virtuel-rundvisning"
+      },
+      {
+       "label": "Se priser",
+       "href": "/priser"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "soft",
+     "eyebrow": "Kundeportalen",
+     "title": "Touren bliver aldrig færdig. Den bliver bedre.",
+     "body": "Når touren er online, begynder arbejdet. I kundeportalen kan I følge med i, hvor mange der kigger, hvad de kigger på, og hvor mange der trykker book.",
+     "image": {
+      "src": "/site/img/portal-tal.webp",
+      "alt": "Kundeportalen: besøg og klik på book i touren",
+      "caption": "Kundeportalen med eksempeldata."
+     },
+     "steps": [
+      {
+       "title": "Vi måler",
+       "text": "Besøg, mest sete steder og klik på book, tilmelding og kontakt."
+      },
+      {
+       "title": "Vi forbedrer",
+       "text": "Det, der virker, rykker frem. Det, folk springer over, bliver skarpere eller ryger ud."
+      },
+      {
+       "title": "I godkender",
+       "text": "I ser ændringen i portalen, skriver rettelser og godkender, før den går live."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "tone": "soft",
+     "eyebrow": "Sådan foregår det",
+     "title": "Fra første snak til færdig løsning",
+     "items": [
+      {
+       "title": "Uforpligtende snak",
+       "text": "Vi tager et møde, gerne hos jer, og finder ud af, hvad der giver mening."
+      },
+      {
+       "title": "Tilbud og plan",
+       "text": "Du får en fast pris og en tidsplan, før vi går i gang."
+      },
+      {
+       "title": "Vi bygger det",
+       "text": "Vi optager, bygger menu, rundvisning og knapper i jeres design. I ser touren, før den går live, og giver rettelser undervejs."
+      },
+      {
+       "title": "Live og opfølgning",
+       "text": "Touren kommer på jeres hjemmeside og Google, og vi forbedrer den løbende ud fra tallene i kundeportalen."
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "eyebrow": "Spørgsmål og svar",
+     "title": "Det bliver vi tit spurgt om",
+     "items": [
+      {
+       "q": "Hvad er en Nextview360 Tour?",
+       "a": "En interaktiv, virtuel rundvisning af jeres sted. Man går selv rundt, trykker på infopunkter, får vist vej og kan gå videre til booking, direkte fra jeres hjemmeside, Google eller sociale medier."
+      },
+      {
+       "q": "Hvad koster det?",
+       "a": "Fra 500 kr. om måneden plus et opstartsgebyr, på et abonnement over 36 måneder. Prisen afhænger af stedets størrelse, og I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
+      },
+      {
+       "q": "Kan touren ligge på vores hjemmeside?",
+       "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også lægge den på Google og dele den på sociale medier."
+      },
+      {
+       "q": "Kan den vise, hvad der er ledigt?",
+       "a": "Ja. Touren kan hente ledige pladser, rum, datoer og næste rundvisning fra jeres booking, webshop eller tilmelding, så den altid viser det, der er til salg nu."
+      },
+      {
+       "q": "Kan touren være på flere sprog?",
+       "a": "Ja. Den samme tour kan vises på dansk, engelsk, tysk og flere sprog, og knapperne kan føre til den rigtige sprogside på jeres hjemmeside."
+      },
+      {
+       "q": "Hvad sker der efter 36 måneder?",
+       "a": "Abonnementet fortsætter måned for måned, og touren bliver liggende online. Vi kan også opdatere den, hvis stedet ændrer sig."
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    },
+    {
+     "type": "contact",
+     "variant": "form",
+     "anchor": "kontakt",
+     "eyebrow": "Kontakt",
+     "title": "Fortæl os om jeres virksomhed",
+     "lead": "Du behøver ikke vide præcis, hvad du har brug for. Vi tager en snak og finder ud af det sammen.",
+     "fields": [
+      "company",
+      "phone",
+      "message"
+     ],
+     "interests": [
+      "Virtuel rundvisning",
+      "Hjemmeside",
+      "Rundvisning og hjemmeside",
+      "Droneoptagelser",
+      "Ved ikke endnu"
+     ],
+     "submitLabel": "Send",
+     "note": "Vi vender tilbage samme dag på hverdage."
+    }
+   ]
+  },
+  {
+   "slug": "virtuel-rundvisning",
+   "title": "Virtuel rundvisning – Nextview360 Tour",
+   "description": "Lad kunderne gå rundt hos jer, før de træder ind. Optaget i 4K, eget design, Vis mig rundt, live data og kundeportal. Fra 500 kr. om måneden.",
+   "nav": {
+    "label": "Virtuel rundvisning",
+    "order": 1
+   },
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Nextview360 Tour",
+     "title": "Lad kunderne gå rundt hos jer, før de træder ind",
+     "lead": "En virtuel rundvisning viser jeres lokaler præcis, som de er, døgnet rundt. På hjemmesiden, på Google og på sociale medier. Kunderne ved, hvad de får, og vælger jer hurtigere.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/st-lounge.webp",
+      "alt": "Stidsholt Efterskoles tour: fællesrummet med tourens menu i siden"
+     }
+    },
+    {
+     "type": "facts",
+     "variant": "row",
+     "tone": "soft",
+     "items": [
+      {
+       "value": "50+",
+       "title": "rundvisninger leveret"
+      },
+      {
+       "value": "4K",
+       "title": "skarp kvalitet"
+      },
+      {
+       "value": "500 kr.",
+       "title": "pr. måned"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "eyebrow": "Hvorfor en rundvisning",
+     "title": "Billeder viser et hjørne. En rundvisning viser hele stedet.",
+     "intro": "Kunderne tjekker jer online, før de ringer, booker eller kører ud. Med en rundvisning får de svar på det hele med det samme, og det er jer, de husker.",
+     "items": [
+      {
+       "title": "Flere vælger jer",
+       "text": "Når kunderne har set stedet, er beslutningen halvt taget. De kommer forbi, booker eller melder sig ind med ro i maven."
+      },
+      {
+       "title": "Færre spildte fremvisninger",
+       "text": "Spørgsmålene om plads, indretning og stemning er besvaret, før de ringer. Dem, der henvender sig, er klar."
+      },
+      {
+       "title": "Synlig døgnet rundt",
+       "text": "Touren arbejder for jer på Google og hjemmesiden, også når I har lukket. Kunderne bliver længere på siden."
+      },
+      {
+       "title": "Skiller jer ud",
+       "text": "De færreste af jeres konkurrenter har en. Det får jer til at se større, mere professionelle og mere åbne ud."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "tone": "soft",
+     "eyebrow": "Alt er inkluderet",
+     "title": "I får ikke bare en optagelse",
+     "intro": "Vi optager, designer, lægger online og følger op. I skal bare åbne døren.",
+     "items": [
+      {
+       "icon": "camera",
+       "title": "Optaget i skarp 4K",
+       "text": "Optaget med professionelt udstyr, skarpt og med korrekt dybde, så kunderne kan gå rundt og måle op."
+      },
+      {
+       "icon": "star",
+       "title": "Jeres eget design",
+       "text": "Velkomst, menu, logo, farver og knapper, så touren føles som en del af jeres brand."
+      },
+      {
+       "icon": "people",
+       "title": "Fortællinger med speak",
+       "text": "\"Vis mig rundt\" tager kunden i hånden gennem stedet, i den rækkefølge der sælger, med tekst og stemme."
+      },
+      {
+       "icon": "check",
+       "title": "Knapper, hvor beslutningen tages",
+       "text": "Book bord, bliv elev, køb nu. Lige dér, hvor kunden står og tænker \"det her vil jeg have\"."
+      },
+      {
+       "icon": "map",
+       "title": "Overblik fra luften",
+       "text": "Et interaktivt kort eller dronebillede med jeres egne steder. Tryk på et sted, og man står derinde."
+      },
+      {
+       "icon": "clock",
+       "title": "Live data",
+       "text": "Ledige pladser, rum og priser direkte i touren, hentet automatisk fra jeres egne systemer."
+      },
+      {
+       "icon": "globe",
+       "title": "Flere sprog",
+       "text": "Samme tour på dansk, engelsk, tysk eller det sprog, jeres gæster taler."
+      },
+      {
+       "icon": "chart",
+       "title": "Statistik i jeres kundeportal",
+       "text": "Besøg, hvad de kigger på, og hvor mange der går videre til at booke. Hver måned."
+      },
+      {
+       "icon": "shield",
+       "title": "Vi overvåger og forbedrer",
+       "text": "Hosting, opfølgning og løbende justering er med. Touren bliver bedre, uden at I skal gøre noget."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "eyebrow": "Sådan ser det ud",
+     "title": "Sådan ser en Nextview360 Tour ud",
+     "items": [
+      {
+       "image": {
+        "src": "/site/img/sw-kort.webp",
+        "alt": "Halvorsminde Efterskoles kort over skolen"
+       },
+       "title": "Halvorsminde Efterskole",
+       "text": "Et illustreret kort over hele skolen. Tryk på et sted, og man står derinde."
+      },
+      {
+       "image": {
+        "src": "/site/img/sw-box.webp",
+        "alt": "Boxdepotets tour med ledige rum"
+       },
+       "title": "Boxdepotet",
+       "text": "Vælg størrelse og se rummet. Ledige rum og priser kommer live fra deres booking."
+      },
+      {
+       "image": {
+        "src": "/site/img/sw-tolne.webp",
+        "alt": "Tolne Efterskoles rolige tour"
+       },
+       "title": "Tolne Efterskole",
+       "text": "Helt enkel og rolig, bygget til elever, der har brug for overblik og ro."
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Fra tal til en bedre tour",
+     "title": "Touren bliver bedre, mens den kører",
+     "body": "Det er det, I betaler for hver måned: vi overvåger jeres tour og handler på tallene. Kan vi se, at mange kigger på noget bestemt, sørger vi for, at I får mere af det, der virker.\n\n**Et eksempel:** Kigger mange på selskabslokalet, men få booker? Så flytter vi det frem i menuen, sætter en \"Book selskab\"-knap lige derinde og lader fortællingen slutte dér. Måneden efter kan I se, om det virkede.",
+     "image": {
+      "src": "/site/img/portal-steder.webp",
+      "alt": "Kundeportalen: de mest sete steder i touren",
+      "caption": "Kundeportalen med eksempeldata."
+     },
+     "steps": [
+      {
+       "title": "Vi måler",
+       "text": "Hvert besøg, hvert rum og hvert klik på en knap. Anonymt og uden at gemme noget om den enkelte besøgende."
+      },
+      {
+       "title": "Vi ser, hvad der virker",
+       "text": "Hvilke steder trækker folk til? Hvor går de videre til booking, og hvor stopper de?"
+      },
+      {
+       "title": "Vi forbedrer touren",
+       "text": "Vi rykker det populære frem, skærper knapperne og skriver fortællingerne om, der hvor folk falder fra."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "title": "Rundvisninger, vi har lavet",
+     "items": [
+      {
+       "image": {
+        "src": "/site/img/case-fitness-clean.webp",
+        "alt": "Virtuel rundvisning for Fitness United Aalborg"
+       },
+       "title": "Fitness United Aalborg",
+       "label": "Fitnesscenter, Aalborg",
+       "text": "Holdsale, maskiner og kontakt samlet i én menu.",
+       "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg",
+       "linkLabel": "Gå rundt i touren"
+      },
+      {
+       "image": {
+        "src": "/site/img/case-funart-clean.webp",
+        "alt": "Virtuel rundvisning for Fun Art Blokhus"
+       },
+       "title": "Fun Art Blokhus",
+       "label": "Oplevelsescenter, Blokhus",
+       "text": "Aktiviteterne vist frem, med billetkøb undervejs.",
+       "href": "https://explore.nextview360.dk/da/tour/funartblokhus",
+       "linkLabel": "Gå rundt i touren"
+      },
+      {
+       "image": {
+        "src": "/site/img/case-skov-clean.webp",
+        "alt": "Virtuel rundvisning for Skovbegravelse Stensballegaard"
+       },
+       "title": "Skovbegravelse Stensballegaard",
+       "label": "Skovbegravelsesplads, Horsens",
+       "text": "Et roligt kig ind i skoven, før familien kører derud.",
+       "href": "https://explore.nextview360.dk/da/tour/stensballegaardskovbegravelsesplads",
+       "linkLabel": "Gå rundt i touren"
+      },
+      {
+       "image": {
+        "src": "/site/img/t-mikmik.webp",
+        "alt": "Virtuel rundvisning for Mik Mik"
+       },
+       "title": "Mik Mik",
+       "label": "Thai restaurant, Aalborg",
+       "text": "Stemningen i restauranten, før gæsten booker bordet.",
+       "href": "https://explore.nextview360.dk/da/tour/mikmikaalborg",
+       "linkLabel": "Gå rundt i touren"
+      },
+      {
+       "image": {
+        "src": "/site/img/t-fu-risskov.webp",
+        "alt": "Virtuel rundvisning for Fitness United Risskov"
+       },
+       "title": "Fitness United Risskov",
+       "label": "Fitnesscenter, Risskov",
+       "text": "Nye medlemmer ser centret hjemmefra.",
+       "href": "https://explore.nextview360.dk/da/tour/fitnessunitedrisskov",
+       "linkLabel": "Gå rundt i touren"
+      },
+      {
+       "image": {
+        "src": "/site/img/t-yumi.webp",
+        "alt": "Virtuel rundvisning for Yumi Sushi"
+       },
+       "title": "Yumi Sushi",
+       "label": "Sushirestaurant, Aalborg",
+       "text": "Lokalet og stemningen, vist frem døgnet rundt.",
+       "href": "https://explore.nextview360.dk/da/tour/yumisushi",
+       "linkLabel": "Gå rundt i touren"
+      }
+     ],
+     "intro": "Et udvalg af de steder, vi har optaget. Gå selv rundt i touren.",
+     "eyebrow": "Kunder"
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "eyebrow": "Spørgsmål",
+     "title": "Spørgsmål om virtuel rundvisning",
+     "items": [
+      {
+       "q": "Hvad er forskellen på jeres tour og en almindelig 360°-tur?",
+       "a": "En almindelig 360°-tur viser lokalerne. Vores fortæller jeres historie, leder kunden hen til det vigtige, har knapper til booking dér, hvor beslutningen tages, og måler hvad der virker, så vi kan gøre den bedre."
+      },
+      {
+       "q": "Hvad kan vi se i kundeportalen?",
+       "a": "Besøg pr. dag, hvor mange der går videre til booking, opkald eller mail, hvilke knapper der bruges, hvor lang tid besøgene varer, hvor mange der er på mobil, hvilke steder der ses mest, og hvilke sider touren åbnes fra. Den kommer også som en rapport hver måned."
+      },
+      {
+       "q": "Måler I personoplysninger om de besøgende?",
+       "a": "Nej. Vi måler anonymt, uden at gemme noget om den enkelte besøgende."
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "priser",
+   "title": "Priser – virtuel rundvisning fra 500 kr. om måneden",
+   "description": "Klare priser: virtuel rundvisning fra 500 kr. om måneden + 5.000 kr. i opstart. Droneoptagelser fra 2.500 kr. Alle priser ekskl. moms.",
+   "nav": {
+    "label": "Priser",
+    "order": 2
+   },
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "minimal",
+     "eyebrow": "Priser",
+     "title": "Klare priser, ingen overraskelser",
+     "lead": "Her er vores udgangspriser. Du får altid en fast pris tilpasset jeres virksomhed, før vi går i gang."
+    },
+    {
+     "type": "pricing",
+     "plans": [
+      {
+       "name": "Virtuel rundvisning",
+       "badge": "Mest populær",
+       "price": "500 kr.",
+       "unit": "/md.",
+       "note": "+ 5.000 kr. i opstart, 36 mdr.",
+       "features": [
+        "Optaget i skarp 4K",
+        "Eget design og menu",
+        "Hjemmeside, Google og SoMe",
+        "Hosting inkluderet"
+       ],
+       "action": {
+        "label": "Få et tilbud",
+        "href": "/kontakt"
+       },
+       "featured": true
+      },
+      {
+       "name": "Droneoptagelser",
+       "badge": "Tilvalg",
+       "price": "2.500 kr.",
+       "note": "Engangspris",
+       "features": [
+        "Luftfoto til hjemmesiden",
+        "Panorama fra luften",
+        "Bygges ind i rundvisningen"
+       ],
+       "action": {
+        "label": "Få et tilbud",
+        "href": "/kontakt"
+       }
+      }
+     ],
+     "footnote": "Alle priser er ekskl. moms."
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål om priser",
+     "items": [
+      {
+       "q": "Er priserne inklusive moms?",
+       "a": "Nej, alle priser er ekskl. moms."
+      },
+      {
+       "q": "Kan prisen forhandles?",
+       "a": "Prisen afhænger af størrelse og omfang. Du får altid en fast pris, før vi går i gang."
+      },
+      {
+       "q": "Hvad er bindingsperioden på rundvisning?",
+       "a": "Abonnementet løber over 36 måneder. Derefter fortsætter det måned for måned."
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "om-os",
+   "title": "Om os – holdet bag Nextview360 i Aalborg",
+   "description": "Mød Gustav, Victor og Lasse: et hands-on team i Aalborg, der optager, designer og bygger virtuelle rundvisninger, som får virksomheder valgt.",
+   "nav": {
+    "label": "Om os",
+    "order": 3
+   },
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "minimal",
+     "eyebrow": "Aalborg",
+     "title": "Ansigterne bag Nextview360",
+     "lead": "Vi er et hands-on team, der bygger virtuelle rundvisninger, som får virksomheder til at blive set, husket og valgt."
+    },
+    {
+     "type": "team",
+     "title": "Ring direkte til os",
+     "intro": "Ingen omstilling. Du taler med dem, der optager, designer og følger op.",
+     "people": [
+      {
+       "name": "Gustav",
+       "role": "Sales Manager",
+       "phone": "+45 29 89 95 55",
+       "email": "gustav@nextview360.dk",
+       "photo": {
+        "src": "/site/img/gustav.webp",
+        "alt": "Gustav Enström"
+       }
+      },
+      {
+       "name": "Victor",
+       "role": "Sales & Tech Manager",
+       "phone": "+45 20 91 02 94",
+       "email": "victor@nextview360.dk",
+       "photo": {
+        "src": "/site/img/victor.webp",
+        "alt": "Victor Emil Rasmussen"
+       }
+      },
+      {
+       "name": "Lasse",
+       "role": "Sales & Account Manager",
+       "phone": "+45 23 27 07 86",
+       "email": "lasse@nextview360.dk",
+       "photo": {
+        "src": "/site/img/lasse.webp",
+        "alt": "Lasse Sander Larsen"
+       }
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "eyebrow": "Om os",
+     "title": "Vi hjælper dig med at fortælle din historie",
+     "body": "I hver virksomhed er der en historie. Man knokler og bygger noget op, fordi man brænder for det. Den historie vil vi hjælpe dig med at vise frem.\n\nIdéen til Nextview360 fik vi for flere år siden. Vi brugte tiden på at udvikle og finpudse produktet, før vi begyndte at tilbyde det til andre. Derfor ved vi præcis, hvad der skal til, for at en rundvisning rent faktisk skaber kunder.\n\nVil du vise dine omgivelser frem gennem en Nextview360 Tour, så er du kommet det rette sted. Vi optager, designer og bygger selv, og vi følger dig hele vejen fra første snak til længe efter lancering.\n\nVi brænder for at give lokale virksomheder et digitalt udtryk, der er lige så stærkt som det, kunderne oplever, når de træder ind ad døren."
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "eyebrow": "Vores værdier",
+     "title": "Det, vi står for",
+     "intro": "Fire ting, du kan regne med, når vi bygger jeres rundvisning.",
+     "items": [
+      {
+       "title": "Tæt på",
+       "text": "Du taler med dem, der optager, designer og bygger. Ingen mellemled, ingen skiftende konsulenter, og du har altid et direkte nummer."
+      },
+      {
+       "title": "Ærlige svar",
+       "text": "Vi siger det, hvis en løsning ikke giver mening for dig. Hellere en god anbefaling end et ekstra salg."
+      },
+      {
+       "title": "Kvalitet i detaljen",
+       "text": "Fra lyset i et rum til teksten på en knap. Det er detaljerne, der får kunderne til at vælge dig."
+      },
+      {
+       "title": "Resultater frem for pynt",
+       "text": "Alt vi laver, skal hjælpe dig med at blive fundet, husket og valgt."
+      }
+     ]
+    },
+    {
+     "type": "facts",
+     "variant": "cards",
+     "tone": "soft",
+     "title": "Tal, vi er stolte af",
+     "items": [
+      {
+       "value": "50+",
+       "title": "rundvisninger leveret",
+       "text": "fra fitnesscentre til skove og padelhaller"
+      },
+      {
+       "value": "24/7",
+       "title": "synlige for jeres kunder",
+       "text": "også når I har lukket"
+      },
+      {
+       "value": "100%",
+       "title": "lavet af os selv",
+       "text": "fra optagelse til lancering"
+      },
+      {
+       "value": "1",
+       "title": "fast kontaktperson",
+       "text": "der kender jer og jeres historie"
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "kontakt",
+   "title": "Kontakt Nextview360 – ring +45 20 91 02 94",
+   "description": "Fortæl os kort om jeres virksomhed, så vender vi tilbage samme dag på hverdage. Danmarksgade 23, st., 9000 Aalborg.",
+   "nav": {
+    "label": "Kontakt",
+    "order": 4
+   },
+   "blocks": [
+    {
+     "type": "contact",
+     "variant": "form",
+     "eyebrow": "Kontakt",
+     "title": "Lad os tage en snak",
+     "lead": "Fortæl os kort om jeres virksomhed. Du behøver ikke vide præcis, hvad touren skal kunne. Det finder vi ud af sammen.",
+     "fields": [
+      "company",
+      "phone",
+      "message"
+     ],
+     "interests": [
+      "Virtuel rundvisning",
+      "Droneoptagelser",
+      "Ved ikke endnu"
+     ],
+     "submitLabel": "Send",
+     "note": "Vi vender tilbage samme dag på hverdage."
+    },
+    {
+     "type": "team",
+     "tone": "soft",
+     "title": "Ring direkte til os",
+     "intro": "Ingen omstilling. Du taler med dem, der optager, designer og følger op.",
+     "people": [
+      {
+       "name": "Gustav",
+       "role": "Sales Manager",
+       "phone": "+45 29 89 95 55",
+       "email": "gustav@nextview360.dk",
+       "photo": {
+        "src": "/site/img/gustav.webp",
+        "alt": "Gustav Enström"
+       }
+      },
+      {
+       "name": "Victor",
+       "role": "Sales & Tech Manager",
+       "phone": "+45 20 91 02 94",
+       "email": "victor@nextview360.dk",
+       "photo": {
+        "src": "/site/img/victor.webp",
+        "alt": "Victor Emil Rasmussen"
+       }
+      },
+      {
+       "name": "Lasse",
+       "role": "Sales & Account Manager",
+       "phone": "+45 23 27 07 86",
+       "email": "lasse@nextview360.dk",
+       "photo": {
+        "src": "/site/img/lasse.webp",
+        "alt": "Lasse Sander Larsen"
+       }
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "eyebrow": "Bagefter",
+     "title": "Hvad sker der, når du har skrevet?",
+     "items": [
+      {
+       "title": "Uforpligtende snak",
+       "text": "Vi tager et møde, gerne hos jer, og finder ud af, hvad der giver mening."
+      },
+      {
+       "title": "Tilbud og plan",
+       "text": "Du får en fast pris og en tidsplan, før vi går i gang."
+      },
+      {
+       "title": "Vi bygger det",
+       "text": "Vi optager, designer og bygger. I ser det, før det går live, og giver feedback undervejs."
+      },
+      {
+       "title": "Live og opfølgning",
+       "text": "Vi lægger det online, sætter det op på Google og hjælper, når I har brug for det."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

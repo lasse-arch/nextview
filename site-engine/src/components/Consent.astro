@@ -1,0 +1,21 @@
+---
+/*
+ * Google, Meta and LinkedIn only after the visitor says yes (Consent Mode v2:
+ * everything "denied" until then). Nothing is loaded and no banner is shown
+ * when the site has none of them. The choice is kept in this browser only
+ * (localStorage), and "Cookieindstillinger" in the footer reopens it.
+ */
+import { site } from "../site";
+const { tags, business } = site;
+const any = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
+---
+{any && (
+  <div class="consent" role="dialog" aria-labelledby="consent-t" hidden data-consent data-ga4={tags.ga4} data-ads={tags.googleAds} data-meta={tags.metaPixel} data-li={tags.linkedin}>
+    <b id="consent-t">Må vi måle dit besøg?</b>
+    <p>{business.shortName || business.name} vil gerne bruge cookies til statistik og annoncer, så vi kan se, hvad der virker. Siden virker fint uden.</p>
+    <div class="btn-row">
+      <button class="btn btn-line" type="button" data-consent-no>Nej tak</button>
+      <button class="btn btn-main" type="button" data-consent-yes>Ja tak</button>
+    </div>
+  </div>
+)}

@@ -1,0 +1,15 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import { rich } from "../../richtext";
+type B = Extract<Block, { type: "faq" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} center />
+    <div class="faq">
+      {b.items.map((i) => <details><summary>{i.q}</summary><div class="prose" set:html={rich(i.a)} /></details>)}
+    </div>
+  </div>
+</section>

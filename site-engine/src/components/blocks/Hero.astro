@@ -1,0 +1,51 @@
+---
+import type { Block } from "../../schema";
+import { inline } from "../../richtext";
+import Actions from "../Actions.astro";
+type Hero = Extract<Block, { type: "hero" }>;
+interface Props { block: Hero }
+const b = Astro.props.block;
+---
+{b.variant === "band" && (
+  <section class="hero-band">
+    <div class:list={["band on-dark", { "has-pic": b.image }]}>
+      {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+      <h1 set:html={inline(b.title)} />
+      {b.lead && <p class="lead">{b.lead}</p>}
+      <Actions actions={b.actions} />
+    </div>
+    {b.image && <figure><img src={b.image.src} alt={b.image.alt} width="1600" height="900" fetchpriority="high" /></figure>}
+  </section>
+)}
+{b.variant === "image" && (
+  <section class="hero-img on-dark">
+    {b.image && <img src={b.image.src} alt={b.image.alt} width="1600" height="1000" fetchpriority="high" />}
+    <div class="wrap">
+      {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+      <h1 set:html={inline(b.title)} />
+      {b.lead && <p class="lead">{b.lead}</p>}
+      <Actions actions={b.actions} />
+    </div>
+  </section>
+)}
+{(b.variant === "split" || b.variant === "minimal" || b.variant === "tiles") && (
+  <section class:list={["hero", `t-${b.tone}`, { "hero-tiles": b.variant === "tiles" }]}>
+    <div class:list={["wrap", { "hero-split": b.variant === "split" && b.image, "hero-min": b.variant === "minimal" }]}>
+      <div>
+        {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+        <h1 set:html={inline(b.title)} />
+        {b.lead && <p class="lead">{b.lead}</p>}
+        <Actions actions={b.actions} />
+      </div>
+      {b.variant === "split" && b.image && <figure><img src={b.image.src} alt={b.image.alt} width="1200" height="900" fetchpriority="high" /></figure>}
+      {b.variant === "tiles" && b.tiles.length > 0 && (
+        <div class="tiles">
+          {b.tiles.map((t) => {
+            const Tag = t.href ? "a" : "div";
+            return <Tag class="tile" href={t.href}><img src={t.image.src} alt={t.image.alt} width="600" height="800" loading="lazy" /><span>{t.title}</span></Tag>;
+          })}
+        </div>
+      )}
+    </div>
+  </section>
+)}
