@@ -18,6 +18,13 @@ export const metadata = { title: "Website-builder" };
  * Admins only.
  */
 
+/** The 30-day 404 watch: addresses asked for that the site doesn't have (app/api/sites/[id]/tael), most asked first. */
+async function missingOf(siteId: string) {
+  const since = new Date(Date.now() - 30 * 86_400_000);
+  const rows = await prisma.siteDailyEvent.groupBy({ by: ["key"], where: { siteId, path: "404", kind: "mangler", day: { gte: since } }, _sum: { count: true }, orderBy: { _sum: { count: "desc" } }, take: 100 });
+  return rows.map((r) => ({ path: r.key, count: r._sum.count ?? 0 }));
+}
+
 /** Messages from the site's forms, newest first. */
 const leadsOf = (siteId: string) =>
   prisma.siteLead.findMany({ where: { siteId }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } });
@@ -45,7 +52,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
-  const [leads, files, results, profiles] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null, siteProfiles()]);
+  const [leads, files, results, profiles, missing] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null, siteProfiles(), missingOf(id)]);
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
   // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
   const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
@@ -56,6 +63,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       key={`${site.versions[0].number}-${site.draftAt ? "d" : "v"}`}
       site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG }}
       profiles={profiles}
+      missing={missing}
       versions={site.versions.map((v) => ({ number: v.number, note: v.note, by: v.createdByName, at: v.createdAt.toISOString(), publishedAt: v.publishedAt?.toISOString() ?? null }))}
       content={content}
       strategy={strategyOf(site.strategy)}

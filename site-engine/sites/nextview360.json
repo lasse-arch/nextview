@@ -5430,5 +5430,207 @@
     }
    ]
   }
+ ],
+ "redirects": [
+  {
+   "from": "/restauranter",
+   "to": "/brancher/restauranter"
+  },
+  {
+   "from": "/restauranter.html",
+   "to": "/brancher/restauranter"
+  },
+  {
+   "from": "/cafeer",
+   "to": "/brancher/cafeer"
+  },
+  {
+   "from": "/cafeer.html",
+   "to": "/brancher/cafeer"
+  },
+  {
+   "from": "/hoteller-og-kroer",
+   "to": "/brancher/hoteller-og-kroer"
+  },
+  {
+   "from": "/hoteller-og-kroer.html",
+   "to": "/brancher/hoteller-og-kroer"
+  },
+  {
+   "from": "/selskabslokaler",
+   "to": "/brancher/selskabslokaler"
+  },
+  {
+   "from": "/selskabslokaler.html",
+   "to": "/brancher/selskabslokaler"
+  },
+  {
+   "from": "/fitness",
+   "to": "/brancher/fitness"
+  },
+  {
+   "from": "/fitness.html",
+   "to": "/brancher/fitness"
+  },
+  {
+   "from": "/padel",
+   "to": "/brancher/padel"
+  },
+  {
+   "from": "/padel.html",
+   "to": "/brancher/padel"
+  },
+  {
+   "from": "/idraetscentre-og-hoteller",
+   "to": "/brancher/idraetscentre-og-hoteller"
+  },
+  {
+   "from": "/idraetscentre-og-hoteller.html",
+   "to": "/brancher/idraetscentre-og-hoteller"
+  },
+  {
+   "from": "/oplevelsessteder",
+   "to": "/brancher/oplevelsessteder"
+  },
+  {
+   "from": "/oplevelsessteder.html",
+   "to": "/brancher/oplevelsessteder"
+  },
+  {
+   "from": "/campingpladser",
+   "to": "/brancher/campingpladser"
+  },
+  {
+   "from": "/campingpladser.html",
+   "to": "/brancher/campingpladser"
+  },
+  {
+   "from": "/efterskoler",
+   "to": "/brancher/efterskoler"
+  },
+  {
+   "from": "/efterskoler.html",
+   "to": "/brancher/efterskoler"
+  },
+  {
+   "from": "/hundepensioner",
+   "to": "/brancher/hundepensioner"
+  },
+  {
+   "from": "/hundepensioner.html",
+   "to": "/brancher/hundepensioner"
+  },
+  {
+   "from": "/frisoerer-og-saloner",
+   "to": "/brancher/frisoerer-og-saloner"
+  },
+  {
+   "from": "/frisoerer-og-saloner.html",
+   "to": "/brancher/frisoerer-og-saloner"
+  },
+  {
+   "from": "/butikker-og-showrooms",
+   "to": "/brancher/butikker-og-showrooms"
+  },
+  {
+   "from": "/butikker-og-showrooms.html",
+   "to": "/brancher/butikker-og-showrooms"
+  },
+  {
+   "from": "/bilforhandlere",
+   "to": "/brancher/bilforhandlere"
+  },
+  {
+   "from": "/bilforhandlere.html",
+   "to": "/brancher/bilforhandlere"
+  },
+  {
+   "from": "/ejendomsmaeglere",
+   "to": "/brancher/ejendomsmaeglere"
+  },
+  {
+   "from": "/ejendomsmaeglere.html",
+   "to": "/brancher/ejendomsmaeglere"
+  },
+  {
+   "from": "/erhverv-og-lager",
+   "to": "/brancher/erhverv-og-lager"
+  },
+  {
+   "from": "/erhverv-og-lager.html",
+   "to": "/brancher/erhverv-og-lager"
+  },
+  {
+   "from": "/opbevaring",
+   "to": "/brancher/opbevaring"
+  },
+  {
+   "from": "/opbevaring.html",
+   "to": "/brancher/opbevaring"
+  },
+  {
+   "from": "/skovbegravelse-og-mindesteder",
+   "to": "/brancher/skovbegravelse-og-mindesteder"
+  },
+  {
+   "from": "/skovbegravelse-og-mindesteder.html",
+   "to": "/brancher/skovbegravelse-og-mindesteder"
+  },
+  {
+   "from": "/haandvaerkere",
+   "to": "/brancher/haandvaerkere"
+  },
+  {
+   "from": "/haandvaerkere.html",
+   "to": "/brancher/haandvaerkere"
+  },
+  {
+   "from": "/klinikker",
+   "to": "/brancher/klinikker"
+  },
+  {
+   "from": "/klinikker.html",
+   "to": "/brancher/klinikker"
+  },
+  {
+   "from": "/case-stidsholt-efterskole",
+   "to": "/cases/stidsholt-efterskole"
+  },
+  {
+   "from": "/case-stidsholt-efterskole.html",
+   "to": "/cases/stidsholt-efterskole"
+  },
+  {
+   "from": "/ringet-op-af-29899555",
+   "to": "/ringet-op/29899555"
+  },
+  {
+   "from": "/ringet-op-af-29899555.html",
+   "to": "/ringet-op/29899555"
+  },
+  {
+   "from": "/ringet-op-af-20910294",
+   "to": "/ringet-op/20910294"
+  },
+  {
+   "from": "/ringet-op-af-20910294.html",
+   "to": "/ringet-op/20910294"
+  },
+  {
+   "from": "/ringet-op-af-23270786",
+   "to": "/ringet-op/23270786"
+  },
+  {
+   "from": "/ringet-op-af-23270786.html",
+   "to": "/ringet-op/23270786"
+  },
+  {
+   "from": "/sitemap",
+   "to": "/"
+  },
+  {
+   "from": "/sitemap.html",
+   "to": "/"
+  }
  ]
 }

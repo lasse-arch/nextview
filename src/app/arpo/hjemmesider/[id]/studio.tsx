@@ -11,6 +11,7 @@ import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage,
 import { MediaContext, type SiteFile } from "./media";
 import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
+import { LaunchStage, type Missing } from "./launch-stage";
 import { ResultsView, type Lead } from "./results-view";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
@@ -29,6 +30,7 @@ type Version = { number: number; note: string | null; by: string | null; at: str
 type Props = {
   site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean };
   profiles: ProfileOption[];
+  missing: Missing[];
   versions: Version[];
   content: SiteContent;
   strategy: Strategy;
@@ -48,7 +50,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles, profiles }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles, profiles, missing }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -444,6 +446,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   })}
                 />
               )}
+              {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} />}
             </div>
           </div>

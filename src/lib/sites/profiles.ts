@@ -273,9 +273,28 @@ export type Onboarding = {
   /** The customer's approvals: who and when (yyyy-mm-dd). */
   structureApproved: string;
   designApproved: string;
+  /** The launch checklist: item key -> the day it was ticked (yyyy-mm-dd). */
+  launch: Record<string, string>;
 };
 
-export const EMPTY_ONBOARDING: Onboarding = { meeting: "", items: {}, extra: [], structureApproved: "", designApproved: "" };
+export const EMPTY_ONBOARDING: Onboarding = { meeting: "", items: {}, extra: [], structureApproved: "", designApproved: "", launch: {} };
+
+/** Moving a site and launching it: before, on the day and the 30 days after (the same for every customer). */
+export const LAUNCH_CHECKLIST: { key: string; when: "Før" | "Lanceringsdagen" | "De første 30 dage"; text: string }[] = [
+  { key: "flytteliste", when: "Før", text: "Flyttelisten er gennemgået: hver gammel adresse peger på en ny side" },
+  { key: "godkendt", when: "Før", text: "Kunden har godkendt siden" },
+  { key: "mobil", when: "Før", text: "Siden er set igennem på en telefon: menu, knapper, formular og ring-knap virker" },
+  { key: "sporing", when: "Før", text: "Analytics og pixels er flyttet med (under SEO og måling), så de kun kører efter samtykke" },
+  { key: "mx", when: "Før", text: "Mailens MX-opsætning er skrevet ned og røres ikke ved skiftet" },
+  { key: "dns", when: "Lanceringsdagen", text: "Domænet peger på den nye side (CNAME)" },
+  { key: "mailtjek", when: "Lanceringsdagen", text: "Mail virker efter skiftet: en testmail er sendt og modtaget" },
+  { key: "formular", when: "Lanceringsdagen", text: "En prøvehenvendelse er sendt fra siden og er landet i Arpo" },
+  { key: "omdirigeringer", when: "Lanceringsdagen", text: "Et par gamle adresser er prøvet og lander på den rigtige side" },
+  { key: "search-console", when: "Lanceringsdagen", text: "Search Console: domænet er bekræftet og sitemap.xml er indsendt" },
+  { key: "404", when: "De første 30 dage", text: "404-vagten er tom, eller adresserne har fået en omdirigering" },
+  { key: "placeringer", when: "De første 30 dage", text: "Placeringerne er målt før og efter skiftet" },
+  { key: "rapport", when: "De første 30 dage", text: "Før-og-efter-rapporten er sendt til kunden" },
+];
 
 const day = (v: unknown) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : "");
 
@@ -291,7 +310,9 @@ export function onboardingOf(raw: unknown): Onboarding {
     .map((x) => obj(x))
     .map((x) => ({ key: s(x.key, 60).replace(/[^a-z0-9-]/g, ""), area: s(x.area, 40) || "Indhold", what: s(x.what, 200), why: s(x.why, 200) }))
     .filter((x) => x.key && x.what);
-  return { meeting: day(o.meeting), items, extra, structureApproved: s(o.structureApproved, 120), designApproved: s(o.designApproved, 120) };
+  const launch: Record<string, string> = {};
+  for (const [k, v] of Object.entries(obj(o.launch))) if (LAUNCH_CHECKLIST.some((x) => x.key === k) && day(v)) launch[k] = day(v);
+  return { meeting: day(o.meeting), items, extra, structureApproved: s(o.structureApproved, 120), designApproved: s(o.designApproved, 120), launch };
 }
 
 /** The site's whole checklist: the common items and its own extras. */

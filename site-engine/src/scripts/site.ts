@@ -154,7 +154,9 @@ if (box) {
 
 // What was seen and used, counted: the view, links and buttons (by their text, a phone number only as "tel"),
 // and on leaving how far down the page got and which blocks were on the screen.
-if (counting) {
+// The not-found page counts the address that was asked for (the 30-day watch after a move finds missing redirects).
+if (counting && document.body.dataset.missing) send({ e: "404" });
+else if (counting) {
   send();
   document.addEventListener("click", (e) => {
     const a = (e.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");

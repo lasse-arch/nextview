@@ -348,6 +348,19 @@ export const siteSchema = z.object({
     })
     .prefault({}),
   pages: z.array(pageSchema).min(1).max(500),
+  /**
+   * The moving list: the old site's addresses and where they go now (301), so Google keeps the rankings
+   * and old links still work. Written into Cloudflare's _redirects when the site is published.
+   */
+  redirects: z
+    .array(
+      z.object({
+        from: z.string().trim().max(300).regex(/^\/[A-Za-z0-9\-._~%/]*$/, "Den gamle adresse skal være en sti, fx /om-os.html"),
+        to: z.string().trim().max(300).regex(/^(\/[A-Za-z0-9\-._~%/#]*|https:\/\/[A-Za-z0-9.-]+(\/[A-Za-z0-9\-._~%/#?=&]*)?)$/, "Den nye adresse skal være en sti på siden eller https"),
+      })
+    )
+    .max(500)
+    .default([]),
 }).superRefine((site, ctx) => {
   if (!site.themes[site.theme]) ctx.addIssue({ code: "custom", path: ["theme"], message: `Designet "${site.theme}" findes ikke i themes` });
   const seen = new Set<string>();
@@ -356,6 +369,15 @@ export const siteSchema = z.object({
     seen.add(p.slug);
   });
   if (!seen.has("")) ctx.addIssue({ code: "custom", path: ["pages"], message: "Der mangler en forside (slug \"\")" });
+  const from = new Set<string>();
+  site.redirects.forEach((r, i) => {
+    const key = r.from.replace(/\/+$/, "") || "/";
+    if (from.has(key)) ctx.addIssue({ code: "custom", path: ["redirects", i, "from"], message: `${r.from} står to gange i flyttelisten` });
+    from.add(key);
+    // A live page must never be sent away (it would vanish), and a redirect may not point at itself.
+    if (seen.has(key.slice(1))) ctx.addIssue({ code: "custom", path: ["redirects", i, "from"], message: `${r.from} er en side på den nye hjemmeside` });
+    if ((r.to.replace(/\/+$/, "") || "/") === key) ctx.addIssue({ code: "custom", path: ["redirects", i, "to"], message: `${r.from} peger på sig selv` });
+  });
 });
 
 export type Site = z.infer<typeof siteSchema>;

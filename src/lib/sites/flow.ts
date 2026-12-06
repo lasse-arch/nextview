@@ -1,16 +1,17 @@
 import type { SiteContent } from "./content";
 import { distinctCheck, type Finding } from "./distinct";
 import { strategyGaps, type Strategy } from "./strategy";
-import { missingOf } from "./profiles";
+import { LAUNCH_CHECKLIST, missingOf } from "./profiles";
 import { seoCheck, type SeoFinding } from "./seo";
 
 /*
  * The Website-builder's flow: a site is built in stages, in this order -
  * the kick-off with the customer (checklist, branch profile), then strategy
  * (what it must do), structure, design, content, SEO and measuring, the
- * særpræg check and publishing. Each stage is done when its own conditions
- * hold, so the list of sites and the editor's menu show where every site is
- * without anyone ticking boxes. Pure code: the editor runs it on every change.
+ * særpræg check, publishing, and moving and launching on the customer's
+ * domain. Each stage is done when its own conditions hold, so the list of
+ * sites and the editor's menu show where every site is without anyone
+ * ticking boxes. Pure code: the editor runs it on every change.
  */
 
 export const STAGES = [
@@ -22,6 +23,7 @@ export const STAGES = [
   ["seo", "SEO og måling"],
   ["saerpraeg", "Særpræg"],
   ["udgiv", "Udgivelse"],
+  ["lancering", "Flytning og lancering"],
 ] as const;
 export type FlowStage = (typeof STAGES)[number][0];
 
@@ -46,6 +48,8 @@ export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVer
     seo: seoRed === 0,
     saerpraeg: red.length === 0,
     udgiv: live.liveVersion !== null && live.liveVersion === live.latest && !live.hasDraft,
+    // Launched: every item on the launch checklist ticked, the 30-day watch included.
+    lancering: LAUNCH_CHECKLIST.every((x) => Boolean(ob.launch[x.key])),
   };
   const current = STAGES.find(([s]) => !done[s])?.[0] ?? "live";
   return { done, current, findings, red: red.length, yellow: findings.length - red.length, seo, seoRed };
