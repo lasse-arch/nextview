@@ -10,11 +10,11 @@ import type { Scores } from "@/lib/seo-audit/checks";
 /*
  * The analysis sent to the customer: a short mail with the PDF attached and
  * the way to /kunde, where it stays. Sent from info@ (answers go to the
- * member who sent it). The text waits for Lasse's approval
- * (SEO_AUDIT_MAIL_APPROVED) - until then nothing can be sent.
+ * member who sent it). The text is approved by Lasse - change it only with his approval.
+ * (SEO_AUDIT_MAIL_APPROVED turns sending on.)
  */
 
-export const SEO_AUDIT_MAIL_APPROVED = false;
+export const SEO_AUDIT_MAIL_APPROVED = true;
 
 const EMAIL = /^[^\s@<>",;]+@[^\s@<>",;]+\.[a-z]{2,}$/i;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
