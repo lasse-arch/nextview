@@ -64,7 +64,7 @@ export function roleScope(role: CustomerRole, canApprove: boolean, lang: "da" | 
     approve: "godkendelse af ændringer i touren",
     contract: "kontrakten",
     users: "brugerne (invitere og fjerne)",
-    entries: "listen over deltagere i en skattejagt",
+    entries: "listen over deltagere i en skattejagt og beskeder fra jeres hjemmeside",
   };
   const en = {
     stats: "your tours and statistics",
@@ -73,7 +73,7 @@ export function roleScope(role: CustomerRole, canApprove: boolean, lang: "da" | 
     approve: "approving changes to the tour",
     contract: "the contract",
     users: "the users (invite and remove)",
-    entries: "the list of treasure hunt entries",
+    entries: "the list of treasure hunt entries and messages from your website",
   };
   const words = lang === "en" ? en : da;
   const all: CustomerPerm[] = ["stats", "embed", "review", "approve", "contract", "users"];

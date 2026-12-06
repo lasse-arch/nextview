@@ -30,6 +30,8 @@ import { TEXT, type Lang } from "./text";
 import { roleCan, type CustomerPerm, type DealAccess } from "@/lib/customer-roles";
 import { EXAMPLE_ID, exampleDeals, exampleStats, exampleTour } from "@/lib/portal-example";
 import { PortalUsers } from "./portal-users";
+import { siteResults } from "@/lib/sites/results";
+import type { SiteContent } from "@/lib/sites/content";
 import { portalUsers } from "@/lib/portal-users";
 
 /*
@@ -79,6 +81,29 @@ async function viewer(som: string | undefined): Promise<{ dealIds: string[]; acc
   // As the customer's owner sees it (the team's own look at everything).
   const dealIds = [deal.id, ...deal.branches.map((b) => b.id)];
   return { dealIds, access: dealIds.map((dealId) => ({ dealId, role: asOwner ? ("OWNER" as const) : ("STAFF" as const), canApprove: asOwner })), name: deal.customerAccounts[0]?.account.name ?? deal.contactName, accountId: null, preview: { dealId: deal.id }, admin: asOwner };
+}
+
+/**
+ * A customer's published sites (on the deals given) with the last 30 days' numbers - and, for the deals in `withMessages`
+ * only, the latest messages from the sites' forms. Never anything from another customer's deals: the ids come from the login.
+ */
+async function customerSites(dealIds: string[], withMessages: Set<string>) {
+  if (!dealIds.length) return [];
+  const rows = await prisma.site.findMany({ where: { dealId: { in: dealIds }, liveVersion: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, liveVersion: true } });
+  return Promise.all(
+    rows.map(async (s) => {
+      const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: s.id, number: s.liveVersion! } }, select: { content: true } });
+      const content = (live?.content ?? null) as unknown as SiteContent | null;
+      const since = new Date(Date.now() - 30 * 86_400_000);
+      const [r, messages] = await Promise.all([
+        siteResults(s.id, content),
+        s.dealId && withMessages.has(s.dealId)
+          ? prisma.siteLead.findMany({ where: { siteId: s.id, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } })
+          : Promise.resolve(null),
+      ]);
+      return { id: s.id, name: s.name, domain: content?.domain ?? "", r, messages };
+    })
+  );
 }
 
 const fmtDate = (d: Date, lang: Lang) => d.toLocaleDateString(lang === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "short", year: "numeric" });
@@ -196,6 +221,15 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const seoAudits =
     page === "tal" && !example
       ? await prisma.seoAudit.findMany({ where: { dealId: { in: scope.filter((d) => canOn(d.id, "stats")).map((d) => d.id) }, sharedAt: { not: null }, status: "DONE" }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, host: true, createdAt: true, scores: true } })
+      : [];
+  // Their website on our engine (Website-builder), once published: the numbers for a role that sees statistics, and the
+  // messages from its forms (visitors' personal data) only for a role that may see lists of people - like a draw's entries.
+  const sites =
+    page === "tal" && !example
+      ? await customerSites(
+          scope.filter((d) => canOn(d.id, "stats")).map((d) => d.id),
+          new Set(scope.filter((d) => canOn(d.id, "entries")).map((d) => d.id))
+        )
       : [];
   // "Her er touren vist": the pages showing their tours (only their own tours - the list above is theirs).
   const embeds = page === "hjemmeside" && !example ? await withSpacing(await tourEmbeds(embedTours.map((x) => x.slug))) : [];
@@ -493,6 +527,65 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                   </ul>
                 </section>
               )}
+              {sites.map((site) => (
+                <section key={site.id} className={card}>
+                  <h2 className="text-[18px] font-bold tracking-tight">{many || sites.length > 1 ? `${t.site.title}: ${site.domain || site.name}` : t.site.title}</h2>
+                  <p className="mb-3 mt-0.5 text-[14px] text-[#6e6e73]">{t.site.lead}</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      [t.site.visits, site.r.views, site.r.prevViews],
+                      [t.site.actions, site.r.actions, site.r.prevActions],
+                      [t.site.messages, site.r.leads, site.r.prevLeads],
+                    ].map(([label, n, prev]) => (
+                      <div key={label as string} className="min-w-0 rounded-2xl bg-[#f5f5f7] p-2.5 sm:p-3">
+                        <p className="text-[12px] text-[#6e6e73] sm:text-[13px]">{label}</p>
+                        <p className="text-[22px] font-bold tabular-nums leading-tight sm:text-[24px]">{(n as number).toLocaleString(lang === "en" ? "en-GB" : "da-DK")}</p>
+                        {(prev as number) > 0 && <p className="text-[12px] text-[#6e6e73]">{t.site.vsBefore(Math.round((((n as number) - (prev as number)) / (prev as number)) * 100))}</p>}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[12px] text-[#6e6e73]">{t.site.actions}: {t.site.actionsNote}.</p>
+                  {site.r.pages.some((p) => p.views > 0) && (
+                    <>
+                      <h3 className="mt-4 text-[15px] font-semibold">{t.site.pages}</h3>
+                      <ul className="mt-1 divide-y divide-black/[.06]">
+                        {site.r.pages.filter((p) => p.views > 0).slice(0, 5).map((p) => (
+                          <li key={p.path} className="flex justify-between gap-3 py-2 text-[14px]">
+                            <span className="truncate">{p.slug ? p.label : t.site.front}</span>
+                            <span className="shrink-0 tabular-nums text-[#6e6e73]">{p.views.toLocaleString(lang === "en" ? "en-GB" : "da-DK")}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {site.messages && (
+                    <>
+                      <h3 className="mt-4 text-[15px] font-semibold">{t.site.inbox}</h3>
+                      {site.messages.length === 0 ? (
+                        <p className="mt-1 text-[14px] text-[#6e6e73]">{t.site.none}</p>
+                      ) : (
+                        <ul className="mt-1 divide-y divide-black/[.06]">
+                          {site.messages.map((m) => (
+                            <li key={m.id} className="py-2.5 text-[14px]">
+                              <div className="flex items-baseline justify-between gap-2">
+                                <span className="truncate font-semibold">{m.company ? `${m.name}, ${m.company}` : m.name}</span>
+                                <span className="shrink-0 text-[12px] text-[#6e6e73]">{fmtDate(m.createdAt, lang)}</span>
+                              </div>
+                              <p className="truncate text-[#6e6e73]">
+                                <a href={`mailto:${m.email}`} className="text-[#0071e3]">{m.email}</a>
+                                {m.phone && <>, <a href={`tel:${m.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">{m.phone}</a></>}
+                              </p>
+                              {m.interest && <p className="text-[13px] text-[#6e6e73]">{m.interest}</p>}
+                              {m.message && <p className="mt-1 line-clamp-4 whitespace-pre-line">{m.message}</p>}
+                              {m.page && <p className="mt-0.5 text-[12px] text-[#aeaeb2]">{t.site.from(m.page)}</p>}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                </section>
+              ))}
               {root && (accessOf.get(root.id)?.role === "OWNER" || accessOf.get(root.id)?.role === "STAFF") && (statTours.length > 0 || statOlder.length > 0) && (
                 <section className={card}>
                   <h2 className="text-[18px] font-bold tracking-tight">{t.reportMail.title}</h2>
