@@ -99,7 +99,7 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
 <script type="application/ld+json" set:html={ld} />
 </head>
-<body class:list={{ "has-callbar": hasCall }} data-count={counter}>
+<body class:list={{ "has-callbar": hasCall }} data-count={counter} data-missing={page.slug === "404" ? "1" : undefined}>
 <a class="skip" href="#indhold">Spring til indhold</a>
 <Header current={page.slug} />
 <main id="indhold"><slot /></main>

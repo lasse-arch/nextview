@@ -42,6 +42,21 @@ function headersFile(indexable: boolean): string {
   ].join("\n");
 }
 
+/**
+ * The moving list as Cloudflare's _redirects (301): each old address with and without its trailing slash,
+ * since old sites differ. The contract has already checked every address (paths and https only, no spaces).
+ */
+export function redirectsFile(site: Record<string, unknown>): string {
+  const lines: string[] = [];
+  for (const r of (Array.isArray(site.redirects) ? site.redirects : []) as { from: unknown; to: unknown }[]) {
+    // Belt and braces: one line per rule, so nothing with a space or a line break gets in.
+    if (typeof r.from !== "string" || typeof r.to !== "string" || /\s/.test(r.from + r.to) || !r.from.startsWith("/")) continue;
+    const bare = r.from.replace(/\/+$/, "") || "/";
+    for (const from of bare === "/" ? ["/"] : [bare, `${bare}/`]) lines.push(`${from} ${r.to} 301`);
+  }
+  return lines.length ? `${lines.join("\n")}\n` : "";
+}
+
 /** Every file of one version of a site. Throws (in Danish) on anything missing - a broken site is never put out. */
 export async function buildSiteFiles(slug: string, siteId: string, content: unknown, indexable: boolean): Promise<PagesFile[]> {
   const r = await renderer();
@@ -96,7 +111,8 @@ export async function publishSiteVersion(siteId: string, number: number): Promis
   const files = await buildSiteFiles(site.slug, site.id, version.content, indexable);
   const project = projectOf(site.slug);
   const home = await ensurePagesProject(project);
-  await deployPages(project, files, { headers: headersFile(indexable) });
+  const redirects = redirectsFile(version.content as unknown as SiteContent);
+  await deployPages(project, files, { headers: headersFile(indexable), ...(redirects && { redirects }) });
   const now = new Date();
   await prisma.$transaction([
     prisma.site.update({ where: { id: siteId }, data: { liveVersion: number, liveAt: now, liveUrl: home } }),

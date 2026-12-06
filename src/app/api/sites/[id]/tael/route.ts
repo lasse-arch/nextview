@@ -68,11 +68,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return new Response(null, { status: 400 });
   }
   const path = typeof body.p === "string" ? body.p.replace(/\/+$/, "") || "/" : "";
+  const day = new Date(new Date().toISOString().slice(0, 10));
+
+  // The not-found page: which address was asked for (the 30-day watch after a move). Kept under the path "404",
+  // one row per address and day - only an address that looks like one and isn't a page, and at most 300 a day.
+  if (body.e === "404") {
+    if (site.pages.has(path) || !/^\/[A-Za-z0-9\-._~%/]{0,199}$/.test(path)) return new Response(null, { status: 204 });
+    const known = await prisma.siteDailyEvent.count({ where: { siteId: site.id, day, path: "404", kind: "mangler" } });
+    const key = path.toLowerCase();
+    const exists = known >= 300 ? await prisma.siteDailyEvent.findUnique({ where: { siteId_day_path_kind_key: { siteId: site.id, day, path: "404", kind: "mangler", key } }, select: { count: true } }) : true;
+    const k = exists ? key : "andet";
+    const where = { siteId_day_path_kind_key: { siteId: site.id, day, path: "404", kind: "mangler", key: k } };
+    await add(
+      () => prisma.siteDailyEvent.upsert({ where, create: { siteId: site.id, day, path: "404", kind: "mangler", key: k, count: 1 }, update: { count: { increment: 1 } } }),
+      () => prisma.siteDailyEvent.update({ where, data: { count: { increment: 1 } } })
+    );
+    return new Response(null, { status: 204 });
+  }
+
   const page = site.pages.get(path);
   if (!page) return new Response(null, { status: 204 });
   const hits = hitsOf(body, page, site.shared);
   if (!hits) return new Response(null, { status: 400 });
-  const day = new Date(new Date().toISOString().slice(0, 10));
 
   if (body.e === undefined) {
     const where = { siteId_day_path: { siteId: site.id, day, path } };
