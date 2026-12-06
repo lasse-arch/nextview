@@ -6,14 +6,17 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
-import { renderer } from "@/lib/sites/renderer";
+import { checkPruned } from "@/lib/sites/preview";
+import { strategyOf } from "@/lib/sites/strategy";
 
 /*
  * The Website-builder's actions: a new site, a new version of a site's
  * content (every save is a version: who, why, when), and site #0 -
  * nextview360.dk - brought in from the engine's own content file. Content is
  * checked against the engine's contract before it is saved, because it may
- * come from an AI or a customer. Admins only.
+ * come from an AI or a customer. While the editor is open, the work in
+ * progress (the draft) and the strategy are saved automatically; a version is
+ * made when someone saves one. Admins only.
  */
 
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string; issues?: { path: string; message: string }[] };
@@ -25,14 +28,14 @@ async function nextNumber(siteId: string): Promise<number> {
 }
 
 async function saveChecked(siteId: string, raw: unknown, note: string | null, who: string): Promise<Result<{ number: number }>> {
-  const r = await renderer();
-  const checked = r.check(raw);
+  const checked = await checkPruned(raw);
   if (!checked.ok) return { ok: false, error: "Indholdet passer ikke til kontrakten.", issues: checked.issues.slice(0, 30) };
   for (let attempt = 0; attempt < 3; attempt++) {
     const number = await nextNumber(siteId);
     try {
       await prisma.siteVersion.create({ data: { siteId, number, content: checked.site as Prisma.InputJsonValue, note: note?.slice(0, 300) || null, createdByName: who } });
-      await prisma.site.update({ where: { id: siteId }, data: { name: checked.site.business.name.slice(0, 120) } });
+      // The draft has become this version - the work goes on from it.
+      await prisma.site.update({ where: { id: siteId }, data: { name: checked.site.business.name.slice(0, 120), draft: Prisma.DbNull, draftAt: null, draftByName: null } });
       return { ok: true, number };
     } catch (err) {
       // Two saves at the same moment: the other got the number - take the next.
@@ -58,6 +61,61 @@ export async function saveSiteVersion(siteId: string, json: string, note: string
   const res = await saveChecked(site.id, raw, typeof note === "string" ? note.trim() : null, user.name);
   if (res.ok) revalidatePath(`/arpo/hjemmesider/${siteId}`);
   return res;
+}
+
+/** The largest draft the editor may save (the whole site's content as JSON). */
+const MAX_DRAFT = 2_000_000;
+
+/**
+ * Autosave: the editor's work in progress (need not pass the contract yet -
+ * it is checked when it becomes a version) and/or the strategy. Returns when
+ * it was saved, which the editor shows.
+ */
+export async function saveSiteDraft(siteId: string, input: { content?: string; strategy?: unknown }): Promise<Result<{ at: string }>> {
+  const user = await guardSiteAdmin();
+  if (!user) return { ok: false, error: "Kun admin." };
+  const data: Prisma.SiteUpdateInput = {};
+  if (input.content !== undefined) {
+    if (typeof input.content !== "string" || input.content.length > MAX_DRAFT) return { ok: false, error: "Indholdet er for stort." };
+    let raw: unknown;
+    try {
+      raw = JSON.parse(input.content);
+    } catch {
+      return { ok: false, error: "Ikke gyldig JSON." };
+    }
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, error: "Indholdet skal være et objekt." };
+    const at = new Date();
+    Object.assign(data, { draft: raw as Prisma.InputJsonValue, draftAt: at, draftByName: user.name });
+  }
+  if (input.strategy !== undefined) data.strategy = strategyOf(input.strategy) as unknown as Prisma.InputJsonValue;
+  const site = await prisma.site.findUnique({ where: { id: String(siteId) }, select: { id: true } });
+  if (!site) return { ok: false, error: "Hjemmesiden findes ikke." };
+  await prisma.site.update({ where: { id: site.id }, data });
+  return { ok: true, at: new Date().toISOString() };
+}
+
+/** Throws the draft away - the newest version is the work again. */
+export async function discardSiteDraft(siteId: string): Promise<Result> {
+  const user = await guardSiteAdmin();
+  if (!user) return { ok: false, error: "Kun admin." };
+  await prisma.site.updateMany({ where: { id: String(siteId) }, data: { draft: Prisma.DbNull, draftAt: null, draftByName: null } });
+  revalidatePath(`/arpo/hjemmesider/${siteId}`);
+  return { ok: true };
+}
+
+/** The engine's verdict on content without saving it: what doesn't pass the contract. */
+export async function checkSiteContent(json: string): Promise<Result<{ issues: { path: string; message: string }[] }>> {
+  const user = await guardSiteAdmin();
+  if (!user) return { ok: false, error: "Kun admin." };
+  if (typeof json !== "string" || json.length > MAX_DRAFT) return { ok: false, error: "Indholdet er for stort." };
+  let raw: unknown;
+  try {
+    raw = JSON.parse(json);
+  } catch {
+    return { ok: false, error: "Ikke gyldig JSON." };
+  }
+  const res = await checkPruned(raw);
+  return { ok: true, issues: res.ok ? [] : res.issues.slice(0, 30) };
 }
 
 /** An older version back as the newest - nothing is lost, the versions in between stay. */

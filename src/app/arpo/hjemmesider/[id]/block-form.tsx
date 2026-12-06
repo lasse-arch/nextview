@@ -1,0 +1,300 @@
+"use client";
+
+import { useState } from "react";
+import type { SiteBlock } from "@/lib/sites/content";
+import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
+
+/*
+ * Editing a block: a form drawn from the block itself - texts, lists,
+ * pictures and links - so every block the engine has can be edited without
+ * JSON. The templates hold every field a block can have; empty ones are left
+ * out before the engine checks the content (lib/sites/preview.ts). The
+ * choices (variants, backgrounds, icons) mirror the engine's contract
+ * (site-engine/src/schema.ts), which stays the authority.
+ */
+
+const link = () => ({ label: "", href: "" });
+const image = () => ({ src: "", alt: "" });
+
+/** Every block the engine has, with every field, empty - and what it is good for. */
+export const TEMPLATES: Record<string, { name: string; about: string; make: () => SiteBlock }> = {
+  hero: { name: "Åbning", about: "Sidens første sætning med billede og knapper. Vis stedet eller folkene, ikke bare tekst.", make: () => ({ type: "hero", variant: "split", eyebrow: "", title: "", lead: "", actions: [link()], image: image(), tone: "plain" }) },
+  textImage: { name: "Tekst og billede", about: "Fortæl én ting ordentligt, med et rigtigt billede. Det stærkeste værn mod skabelon-look.", make: () => ({ type: "textImage", variant: "imageLeft", eyebrow: "", title: "", body: "", image: image(), steps: [], actions: [], tone: "plain" }) },
+  services: { name: "Ydelser", about: "Det, de laver. Brug liste eller nummereret frem for ikon-kort, og gerne billeder.", make: () => ({ type: "services", variant: "list", eyebrow: "", title: "", intro: "", items: [{ title: "", text: "", href: "", linkLabel: "", image: image() }], actions: [], tone: "plain" }) },
+  facts: { name: "Tal og fakta", about: "Op til fire sande tal. Ingen \"100%\" eller \"24/7\", medmindre det kan dokumenteres.", make: () => ({ type: "facts", variant: "row", title: "", intro: "", items: [{ value: "", title: "", text: "" }], tone: "soft" }) },
+  team: { name: "Medarbejdere", about: "Rigtige mennesker med navn, rolle og foto. Gør siden menneskelig.", make: () => ({ type: "team", variant: "cards", title: "", intro: "", people: [{ name: "", role: "", phone: "", email: "", photo: image(), areas: [] }], tone: "plain" }) },
+  steps: { name: "Trin", about: "Sådan foregår det, fra første kontakt til færdig.", make: () => ({ type: "steps", eyebrow: "", title: "", intro: "", items: [{ title: "", text: "" }, { title: "", text: "" }], tone: "plain" }) },
+  pricing: { name: "Priser", about: "Pakker med pris og indhold. Ærlige priser skiller sig ud.", make: () => ({ type: "pricing", title: "", intro: "", plans: [{ name: "", badge: "", price: "", unit: "", note: "", features: [], action: link(), featured: false }], footnote: "", tone: "plain" }) },
+  faq: { name: "Spørgsmål og svar", about: "De spørgsmål, kunderne faktisk stiller. Bruges også af Google og AI-svar.", make: () => ({ type: "faq", title: "", items: [{ q: "", a: "" }], tone: "plain" }) },
+  news: { name: "Nyheder", about: "Det seneste, med dato.", make: () => ({ type: "news", variant: "list", title: "", items: [{ date: "", title: "", href: "", excerpt: "" }], tone: "plain" }) },
+  contact: { name: "Kontakt", about: "Formular, der lander i Arpo under Henvendelser.", make: () => ({ type: "contact", variant: "form", title: "", lead: "", fields: ["phone", "message"], interests: [], note: "", submitLabel: "", privacy: "", tone: "plain" }) },
+  signup: { name: "Tilmelding", about: "Venteliste eller nyhedsbrev om ét emne.", make: () => ({ type: "signup", title: "", lead: "", topic: "", submitLabel: "", tone: "soft" }) },
+  cta: { name: "Opfordring", about: "Én tydelig handling, gerne med de personer, man kommer til at tale med.", make: () => ({ type: "cta", variant: "dark", title: "", text: "", actions: [link()], people: [], tone: "plain" }) },
+  text: { name: "Tekst", about: "Ren tekst med overskrift (fx vilkår eller en længere historie).", make: () => ({ type: "text", title: "", body: "", tone: "plain" }) },
+};
+
+const VARIANTS: Record<string, [string, string][]> = {
+  hero: [["split", "Delt"], ["image", "Stort billede"], ["tiles", "Fliser"], ["band", "Bånd"], ["minimal", "Kun tekst"]],
+  facts: [["row", "Række"], ["cards", "Kort"]],
+  services: [["list", "Liste"], ["numbered", "Nummereret"], ["grid", "Kort (gitter)"]],
+  textImage: [["imageLeft", "Billede til venstre"], ["imageRight", "Billede til højre"]],
+  team: [["cards", "Kort"], ["compact", "Kompakt"]],
+  news: [["list", "Liste"], ["cards", "Kort"]],
+  contact: [["form", "Formular"], ["info", "Kun oplysninger"]],
+  cta: [["dark", "Mørk"], ["band", "Bånd"]],
+};
+const TONES: [string, string][] = [["plain", "Sidens egen"], ["soft", "Blød"], ["dark", "Mørk"]];
+const ENGINE_ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart"];
+const CONTACT_FIELDS: [string, string][] = [["phone", "Telefon"], ["company", "Firma"], ["message", "Besked"]];
+
+const LABELS: Record<string, string> = {
+  variant: "Udgave", tone: "Baggrund", eyebrow: "Lille linje over overskriften", title: "Overskrift", lead: "Underrubrik", intro: "Indledning", body: "Tekst", text: "Tekst",
+  actions: "Knapper", action: "Knap", image: "Billede", photo: "Foto", tiles: "Fliser", items: "Punkter", people: "Personer", plans: "Pakker", steps: "Trin",
+  label: "Tekst på knappen", href: "Link", src: "Billedets adresse", alt: "Beskrivelse af billedet", caption: "Billedtekst", value: "Tal", name: "Navn", role: "Rolle",
+  phone: "Telefon", email: "E-mail", areas: "Områder", more: "Link til mere", date: "Dato (åååå-mm-dd)", excerpt: "Uddrag", q: "Spørgsmål", a: "Svar",
+  fields: "Felter i formularen", interests: "\"Hvad er du interesseret i?\" (ét valg pr. linje)", note: "Note", thanks: "Tak-besked", submitLabel: "Tekst på send-knappen",
+  privacy: "Tekst om persondata", topic: "Emne (kort, små bogstaver)", badge: "Mærkat", price: "Pris", unit: "Enhed", features: "Indhold (én pr. linje)", featured: "Fremhævet",
+  footnote: "Fodnote", linkLabel: "Tekst på linket", icon: "Ikon", anchor: "Anker (#)", id: "Id",
+};
+const LONG = new Set(["body", "text", "lead", "intro", "a", "excerpt", "privacy", "note"]);
+const HIDDEN = new Set(["type", "id"]);
+const HINTS: Record<string, string> = {
+  title: "*ord* i stjerner bliver fremhævet. Sig noget, kun denne kunde kan sige.",
+  label: "Sig, hvad der sker: \"Book en fremvisning\", ikke \"Læs mere\".",
+  src: "Kundens egne billeder (/site/...) eller https. Ingen stockfotos.",
+  alt: "Hvad viser billedet? Læses op for blinde og bruges af Google.",
+  value: "Kun sande tal, der kan dokumenteres.",
+  body: "Afsnit, - lister, **fed**, *kursiv* og [links](https://...).",
+};
+
+const emptyLike = (v: unknown): unknown =>
+  typeof v === "string" ? "" : typeof v === "boolean" ? false : typeof v === "number" ? 0 : Array.isArray(v) ? [] : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, emptyLike(x)])) : v;
+const nameOf = (key: string) => LABELS[key] ?? key;
+
+/** The form for one block; `onChange` gets the whole new block. */
+export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b: SiteBlock) => void }) {
+  const [json, setJson] = useState<string | null>(null);
+  const [jsonError, setJsonError] = useState("");
+  const template = TEMPLATES[block.type]?.make() as Record<string, unknown> | undefined;
+  const missing = template ? Object.keys(template).filter((k) => !(k in block) && !HIDDEN.has(k)) : [];
+  const set = (key: string, v: unknown) => onChange({ ...block, [key]: v });
+
+  if (json !== null)
+    return (
+      <div className="space-y-2">
+        <textarea className={`${input} h-72 font-mono text-[12px]`} spellCheck={false} value={json} onChange={(e) => setJson(e.target.value)} />
+        {jsonError && <p className="text-[12px] text-[#ff3b30]">{jsonError}</p>}
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className={smallBtn}
+            onClick={() => {
+              try {
+                const parsed = JSON.parse(json) as SiteBlock;
+                if (!parsed || typeof parsed !== "object" || typeof parsed.type !== "string") throw new Error("En blok skal have en type.");
+                onChange(parsed);
+                setJson(null);
+                setJsonError("");
+              } catch (err) {
+                setJsonError(err instanceof Error ? err.message : "Ikke gyldig JSON.");
+              }
+            }}
+          >
+            Brug JSON
+          </button>
+          <button type="button" className={smallBtn} onClick={() => setJson(null)}>
+            Tilbage til formularen
+          </button>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="space-y-3">
+      {Object.entries(block)
+        .filter(([k]) => !HIDDEN.has(k))
+        .map(([k, v]) => (
+          <Value key={k} name={k} value={v} type={block.type} template={template?.[k]} onChange={(x) => set(k, x)} onRemove={template && !["title", "variant", "tone", "items", "people", "plans", "body", "actions"].includes(k) ? () => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== k)) as SiteBlock) : undefined} />
+        ))}
+      <div className="flex flex-wrap items-center gap-1.5 pt-1">
+        {missing.map((k) => (
+          <button key={k} type="button" className={smallBtn} onClick={() => set(k, template![k])}>
+            + {nameOf(k)}
+          </button>
+        ))}
+        <button type="button" className="ml-auto text-[12px] text-[#0071e3] hover:underline" onClick={() => setJson(JSON.stringify(block, null, 2))}>
+          JSON
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Value({ name, value, type, template, onChange, onRemove }: { name: string; value: unknown; type: string; template?: unknown; onChange: (v: unknown) => void; onRemove?: () => void }) {
+  const title = (
+    <span className="flex items-center justify-between gap-2">
+      <span className={label}>{nameOf(name)}</span>
+      {onRemove && (
+        <button type="button" onClick={onRemove} className="text-[12px] text-[#8e8e93] hover:text-[#ff3b30]">
+          Fjern
+        </button>
+      )}
+    </span>
+  );
+  const hint = HINTS[name] && <p className="text-[12px] leading-snug text-[#8e8e93]">{HINTS[name]}</p>;
+
+  if (name === "variant" && VARIANTS[type])
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <select className={input} value={String(value)} onChange={(e) => onChange(e.target.value)}>
+          {VARIANTS[type].map(([v, t]) => (
+            <option key={v} value={v}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  if (name === "tone")
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <select className={input} value={String(value)} onChange={(e) => onChange(e.target.value)}>
+          {TONES.map(([v, t]) => (
+            <option key={v} value={v}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  if (name === "icon")
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <select className={input} value={String(value ?? "")} onChange={(e) => onChange(e.target.value)}>
+          <option value="">Intet ikon</option>
+          {ENGINE_ICONS.map((v) => (
+            <option key={v} value={v}>
+              {v}
+            </option>
+          ))}
+        </select>
+        <p className="text-[12px] leading-snug text-[#8e8e93]">Ikoner i kort er det mest typiske AI-mønster. Brug hellere et billede.</p>
+      </div>
+    );
+  if (name === "fields" && Array.isArray(value))
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <div className="flex flex-wrap gap-3">
+          {CONTACT_FIELDS.map(([v, t]) => (
+            <label key={v} className="flex items-center gap-1.5 text-[14px]">
+              <input type="checkbox" checked={value.includes(v)} onChange={(e) => onChange(e.target.checked ? [...value, v] : value.filter((x) => x !== v))} />
+              {t}
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  if (typeof value === "boolean")
+    return (
+      <label className="flex items-center gap-2 text-[14px]">
+        <input type="checkbox" checked={value} onChange={(e) => onChange(e.target.checked)} />
+        {nameOf(name)}
+      </label>
+    );
+  if (typeof value === "number")
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <input type="number" className={input} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+      </div>
+    );
+  if (typeof value === "string")
+    return (
+      <div className="space-y-1.5">
+        {title}
+        {LONG.has(name) ? <Area value={value} onChange={onChange} rows={name === "body" || name === "a" ? 5 : 2} /> : <input className={input} value={value} onChange={(e) => onChange(e.target.value)} />}
+        {hint}
+      </div>
+    );
+  if (Array.isArray(value)) {
+    const shape = Array.isArray(template) && template.length ? template[0] : value[0];
+    if (value.every((x) => typeof x === "string") && (typeof shape === "string" || shape === undefined) && name !== "actions" && name !== "people")
+      return (
+        <div className="space-y-1.5">
+          {title}
+          <Lines value={value as string[]} onChange={onChange} />
+        </div>
+      );
+    const blank = shape !== undefined ? emptyLike(shape) : name === "actions" ? { label: "", href: "" } : name === "people" && type === "cta" ? { src: "", alt: "" } : {};
+    const move = (i: number, d: number) => {
+      const next = [...value];
+      [next[i], next[i + d]] = [next[i + d], next[i]];
+      onChange(next);
+    };
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <div className="space-y-1.5">
+          {value.map((item, i) => (
+            <Fold
+              key={i}
+              title={<span className="text-[#1d1d1f]">{summary(item) || `${nameOf(name)} ${i + 1}`}</span>}
+              aside={
+                <span className="flex flex-none">
+                  <IconBtn d={ICONS.up} title="Flyt op" disabled={i === 0} onClick={() => move(i, -1)} />
+                  <IconBtn d={ICONS.down} title="Flyt ned" disabled={i === value.length - 1} onClick={() => move(i, 1)} />
+                  <IconBtn d={ICONS.trash} title="Slet" danger onClick={() => onChange(value.filter((_, j) => j !== i))} />
+                </span>
+              }
+            >
+              {item && typeof item === "object" && !Array.isArray(item) ? (
+                Object.entries(item as Record<string, unknown>).map(([k, v]) => (
+                  <Value key={k} name={k} value={v} type={type} template={shape && typeof shape === "object" ? (shape as Record<string, unknown>)[k] : undefined} onChange={(x) => onChange(value.map((it, j) => (j === i ? { ...(it as object), [k]: x } : it)))} />
+                ))
+              ) : (
+                <input className={input} value={String(item ?? "")} onChange={(e) => onChange(value.map((it, j) => (j === i ? e.target.value : it)))} />
+              )}
+              {shape && typeof shape === "object" && item && typeof item === "object" && (
+                <div className="flex flex-wrap gap-1.5">
+                  {Object.keys(shape as object)
+                    .filter((k) => !(k in (item as object)))
+                    .map((k) => (
+                      <button key={k} type="button" className={smallBtn} onClick={() => onChange(value.map((it, j) => (j === i ? { ...(it as object), [k]: emptyLike((shape as Record<string, unknown>)[k]) } : it)))}>
+                        + {nameOf(k)}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </Fold>
+          ))}
+        </div>
+        <button type="button" className={smallBtn} onClick={() => onChange([...value, blank])}>
+          + Tilføj
+        </button>
+      </div>
+    );
+  }
+  if (value && typeof value === "object")
+    return (
+      <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-3 ring-1 ring-black/[.04]">
+        {title}
+        {Object.entries(value as Record<string, unknown>).map(([k, v]) => (
+          <Value key={k} name={k} value={v} type={type} onChange={(x) => onChange({ ...(value as object), [k]: x })} />
+        ))}
+      </div>
+    );
+  return null;
+}
+
+/** A line that says what an item is: its title, name, question or label. */
+function summary(item: unknown): string {
+  if (typeof item === "string") return item;
+  if (!item || typeof item !== "object") return "";
+  const o = item as Record<string, unknown>;
+  for (const k of ["title", "name", "q", "label", "alt", "date"]) if (typeof o[k] === "string" && o[k]) return o[k] as string;
+  return "";
+}

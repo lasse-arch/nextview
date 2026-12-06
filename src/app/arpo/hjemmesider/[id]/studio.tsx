@@ -1,0 +1,620 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { checkSiteContent, discardSiteDraft, restoreSiteVersion, saveSiteDraft, saveSiteVersion } from "@/lib/actions/sites";
+import { pageLabel, type SiteContent } from "@/lib/sites/content";
+import { flowOf, STAGES, type FlowStage } from "@/lib/sites/flow";
+import type { Strategy } from "@/lib/sites/strategy";
+import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
+import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
+
+/*
+ * The Website-builder for one site, full screen like the tour editor: the
+ * flow's stages on the left (strategy, structure, design, content, særpræg,
+ * publishing), the stage in the middle and the site itself on the right -
+ * rendered by the engine, exactly what goes live. Everything is saved as you
+ * work: at once on this computer, and as the site's draft in Arpo a moment
+ * after you stop typing (the preview reloads from it). A version is made when
+ * you save one; publishing needs a version with nothing red in the særpræg check.
+ */
+
+type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
+type Lead = { id: string; name: string; email: string; phone: string | null; company: string | null; interest: string | null; message: string | null; page: string | null; createdAt: string };
+type Props = {
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null };
+  versions: Version[];
+  content: SiteContent;
+  strategy: Strategy;
+  draft: { at: string; by: string | null } | null;
+  canPublish: boolean;
+  leads: Lead[];
+  visits: { path: string; views: number }[];
+};
+type Tab = FlowStage | "henvendelser";
+
+const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
+const WIDE = "site-editor-wide";
+
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, visits }: Props) {
+  const router = useRouter();
+  const latest = versions[0];
+  const [content, setContent] = useState(initial);
+  const [strategy, setStrategy] = useState(initialStrategy);
+  const [tab, setTab] = useState<Tab>(() => {
+    const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft) }).current;
+    return at === "live" ? "udgiv" : at;
+  });
+  const [page, setPage] = useState("");
+  const [openBlock, setOpenBlock] = useState<number | null>(null);
+  const [device, setDevice] = useState<"mobil" | "computer">("computer");
+  const [shown, setShown] = useState<number | null>(null);
+  const [pane, setPane] = useState<"nav" | "stage" | "preview">("stage");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [note, setNote] = useState("");
+  const [contract, setContract] = useState<{ path: string; message: string }[] | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [pending, start] = useTransition();
+
+  // ---- Autosave: this computer at once, Arpo a moment later ----
+  const [hasDraft, setHasDraft] = useState(Boolean(draft));
+  const [saved, setSaved] = useState<{ state: "saved" | "saving" | "waiting" | "failed"; at: string | null }>({ state: "saved", at: draft?.at ?? null });
+  const dirty = useRef<{ content: boolean; strategy: boolean }>({ content: false, strategy: false });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestRef = useRef({ content, strategy });
+  useEffect(() => {
+    latestRef.current = { content, strategy };
+  }, [content, strategy]);
+  const [reload, setReload] = useState(0);
+  const localKey = `site-draft:${site.id}`;
+
+  const flush = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    const what = dirty.current;
+    if (!what.content && !what.strategy) return;
+    dirty.current = { content: false, strategy: false };
+    setSaved((s) => ({ ...s, state: "saving" }));
+    const res = await saveSiteDraft(site.id, { content: what.content ? JSON.stringify(latestRef.current.content) : undefined, strategy: what.strategy ? latestRef.current.strategy : undefined }).catch(() => null);
+    if (!res?.ok) {
+      dirty.current = { content: dirty.current.content || what.content, strategy: dirty.current.strategy || what.strategy };
+      setSaved((s) => ({ ...s, state: "failed" }));
+      return;
+    }
+    if (what.content) {
+      setHasDraft(true);
+      setReload((n) => n + 1);
+    }
+    try {
+      if (!dirty.current.content) localStorage.removeItem(localKey);
+    } catch {}
+    setSaved({ state: dirty.current.content || dirty.current.strategy ? "waiting" : "saved", at: res.at });
+  }, [site.id, localKey]);
+
+  const schedule = useCallback(
+    (kind: "content" | "strategy") => {
+      dirty.current[kind] = true;
+      setSaved((s) => ({ ...s, state: "waiting" }));
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void flush(), 1200);
+    },
+    [flush]
+  );
+
+  const edit = useCallback(
+    (fn: (d: SiteContent) => void) => {
+      setContent((c) => {
+        const next = structuredClone(c);
+        fn(next);
+        try {
+          localStorage.setItem(localKey, JSON.stringify({ at: new Date().toISOString(), content: next }));
+        } catch {}
+        return next;
+      });
+      setShown(null);
+      schedule("content");
+    },
+    [localKey, schedule]
+  );
+  const editStrategy = useCallback(
+    (fn: (s: Strategy) => void) => {
+      setStrategy((s) => {
+        const next = structuredClone(s);
+        fn(next);
+        return next;
+      });
+      schedule("strategy");
+    },
+    [schedule]
+  );
+
+  // Retry a failed save, and save what's left when the tab is hidden; warn before leaving with something unsaved.
+  useEffect(() => {
+    const retry = setInterval(() => {
+      if (dirty.current.content || dirty.current.strategy) void flush();
+    }, 15_000);
+    const hide = () => document.visibilityState === "hidden" && void flush();
+    const leave = (e: BeforeUnloadEvent) => {
+      if (dirty.current.content || dirty.current.strategy) e.preventDefault();
+    };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("beforeunload", leave);
+    return () => {
+      clearInterval(retry);
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("beforeunload", leave);
+    };
+  }, [flush]);
+
+  // Work from this computer that never reached Arpo (closed too soon, no connection) is offered back.
+  const [offer, setOffer] = useState<{ at: string; content: SiteContent } | null>(null);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(localKey);
+      if (!raw) return;
+      const local = JSON.parse(raw) as { at: string; content: SiteContent };
+      const serverAt = draft?.at ?? latest.at;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the browser's storage after loading
+      if (local.at > serverAt && JSON.stringify(local.content) !== JSON.stringify(initial)) setOffer(local);
+      else localStorage.removeItem(localKey);
+    } catch {}
+    // Only when the editor opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ---- Arpo's own menu folded away for a bigger editor (remembered on this computer) ----
+  const wide = useSyncExternalStore(
+    (cb) => (window.addEventListener(WIDE, cb), () => window.removeEventListener(WIDE, cb)),
+    () => {
+      try {
+        return localStorage.getItem(WIDE) !== "0";
+      } catch {
+        return true;
+      }
+    },
+    () => false
+  );
+  const setWide = (on: boolean) => {
+    try {
+      localStorage.setItem(WIDE, on ? "1" : "0");
+    } catch {}
+    window.dispatchEvent(new Event(WIDE));
+  };
+
+  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft }), [content, strategy, site.liveVersion, latest.number, hasDraft]);
+
+  const go: Go = (stage, at) => {
+    setTab(stage as Tab);
+    if (at?.page !== undefined) setPage(at.page);
+    if (at?.block !== undefined) setOpenBlock(at.block);
+    setPane("stage");
+  };
+
+  async function saveVersion(): Promise<number | null> {
+    await flush();
+    const res = await saveSiteVersion(site.id, JSON.stringify(latestRef.current.content), note.trim() || "Gemt fra Website-builder");
+    if (!res.ok) {
+      setMsg({ ok: false, text: res.issues?.length ? `${res.error} ${res.issues.slice(0, 3).map((i) => `${i.path}: ${i.message}`).join("; ")}` : res.error });
+      return null;
+    }
+    try {
+      localStorage.removeItem(localKey);
+    } catch {}
+    setNote("");
+    return res.number;
+  }
+
+  async function publish(n: number | "draft") {
+    setPublishing(true);
+    setMsg(null);
+    try {
+      const number = n === "draft" ? (hasDraft ? await saveVersion() : latest.number) : n;
+      if (!number) return;
+      const res = await fetch(`/api/sites/${site.id}/udgiv`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: number }) });
+      const body = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+      if (!res.ok) throw new Error(body?.error ?? "Udgivelsen fejlede.");
+      setMsg({ ok: true, text: `Version ${number} er udgivet.` });
+      router.refresh();
+    } catch (err) {
+      setMsg({ ok: false, text: err instanceof Error ? err.message : "Udgivelsen fejlede." });
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  const src = `/api/sites/${site.id}/${shown ? `v/${shown}` : "kladde"}${page ? `/${page}` : ""}`;
+  const status =
+    saved.state === "saving" ? "Gemmer…" : saved.state === "waiting" ? "Ændringer gemmes om lidt" : saved.state === "failed" ? "Kunne ikke gemme - prøver igen" : hasDraft && saved.at ? `Kladde gemt ${clock(saved.at)}${draft?.by && saved.at === draft.at ? ` af ${draft.by}` : ""}` : `Version ${latest.number} ${when(latest.at)}`;
+  const stageName = tab === "henvendelser" ? "Henvendelser" : STAGES.find(([s]) => s === tab)?.[1];
+
+  return (
+    <>
+      {wide && <style>{`.arpo-sidebar,.arpo-topbar{display:none!important}.arpo-main{padding-top:12px!important}`}</style>}
+      <div
+        className={`-mx-4 -mb-4 flex ${wide ? "h-[calc(100vh-1.5rem)]" : "h-[calc(100vh-6rem)]"} max-md:h-[calc(100dvh-97px)] flex-col overflow-hidden rounded-t-2xl bg-[#f5f5f7] text-[#1d1d1f] sm:-mx-6 sm:-mb-6 lg:-mx-8 lg:-mb-8`}
+        style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif' }}
+      >
+        {/* Top bar */}
+        <div className="flex items-center gap-2 border-b border-black/[.06] bg-white/80 px-3 py-2 backdrop-blur-xl md:gap-3 md:px-5 md:py-3">
+          <button type="button" onClick={() => setWide(!wide)} title={wide ? "Vis Arpo-menuen" : "Skjul Arpo-menuen"} aria-label={wide ? "Vis Arpo-menuen" : "Skjul Arpo-menuen"} className="hidden rounded-lg p-1.5 text-[#6e6e73] hover:bg-black/[.05] hover:text-[#1d1d1f] md:block">
+            <Icon d={ICONS.sidebar} />
+          </button>
+          <Link href="/arpo/hjemmesider" className="flex items-center gap-1 text-[15px] text-[#0071e3] hover:opacity-80">
+            <Icon d={ICONS.back} className="h-4 w-4" />
+            <span className="hidden sm:inline">Hjemmesider</span>
+          </Link>
+          <div className="mx-auto min-w-0 text-center">
+            <h1 className="truncate text-[15px] font-semibold tracking-tight">{content.business?.name || site.name}</h1>
+            <p className={`truncate text-[12px] ${saved.state === "failed" ? "text-[#ff3b30]" : "text-[#8e8e93]"}`}>{status}</p>
+          </div>
+          <div className="flex items-center gap-2">
+            {msg && <span className={`hidden max-w-[320px] truncate text-[13px] lg:inline ${msg.ok ? "text-[#248a3d]" : "text-[#ff3b30]"}`} title={msg.text}>{msg.ok ? "✓ " : ""}{msg.text}</span>}
+            {hasDraft && (
+              <button type="button" disabled={pending} onClick={() => start(async () => {
+                const n = await saveVersion();
+                if (n) { setMsg({ ok: true, text: `Gemt som version ${n}.` }); router.refresh(); }
+              })} className="rounded-full bg-[#f2f2f7] px-3.5 py-1.5 text-[13px] font-medium hover:bg-[#e9e9eb] disabled:opacity-50">
+                {pending ? "Gemmer…" : "Gem version"}
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={!canPublish || publishing || flow.red > 0 || (!hasDraft && site.liveVersion === latest.number)}
+              onClick={() => publish("draft")}
+              title={!canPublish ? "Cloudflare er ikke sat op" : flow.red > 0 ? "Særpræg-tjekket har røde punkter" : undefined}
+              className="rounded-full bg-[#1d1d1f] px-3.5 py-1.5 text-[13px] font-semibold text-white hover:bg-black disabled:opacity-40"
+            >
+              {publishing ? "Udgiver…" : hasDraft ? "Gem og udgiv" : "Udgiv"}
+            </button>
+          </div>
+        </div>
+
+        {offer && (
+          <div className="flex flex-wrap items-center justify-center gap-3 border-b border-[#ff9500]/30 bg-[#fff6e5] px-4 py-2 text-[13px] text-[#8a5300]">
+            <span>Der er ændringer på denne computer, som ikke nåede at blive gemt (fra {when(offer.at)}).</span>
+            <button type="button" className="rounded-full bg-[#ff9500] px-3 py-1 font-semibold text-white" onClick={() => {
+              const back = offer.content;
+              edit((d) => {
+                for (const k of Object.keys(d)) delete d[k];
+                Object.assign(d, back);
+              });
+              setOffer(null);
+            }}>
+              Fortsæt med dem
+            </button>
+            <button type="button" className="rounded-full px-3 py-1 font-medium hover:bg-black/5" onClick={() => { try { localStorage.removeItem(localKey); } catch {} setOffer(null); }}>
+              Kassér
+            </button>
+          </div>
+        )}
+
+        {/* Phones: one pane at a time */}
+        <div className="flex gap-1 border-b border-black/[.06] bg-white/70 p-1.5 md:hidden">
+          {([["nav", "Trin"], ["stage", stageName ?? ""], ["preview", "Se siden"]] as const).map(([p, t]) => (
+            <button key={p} type="button" onClick={() => setPane(p)} className={`flex-1 rounded-lg px-2 py-1 text-[13px] font-medium ${pane === p ? "bg-[#0071e3] text-white" : "text-[#1d1d1f]/70"}`}>
+              {t}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex min-h-0 flex-1">
+          {/* The flow */}
+          <nav className={`${pane === "nav" ? "flex" : "hidden md:flex"} min-h-0 w-full flex-none flex-col gap-0.5 overflow-y-auto p-3 md:w-[210px]`}>
+            <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Byg hjemmesiden</div>
+            {STAGES.map(([s, name], i) => {
+              const done = flow.done[s];
+              const current = flow.current === s;
+              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : null;
+              return (
+                <button key={s} type="button" onClick={() => (setTab(s), setPane("stage"))} className={`group flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] transition ${tab === s ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+                  <span className={`flex h-[24px] w-[24px] flex-none items-center justify-center rounded-full text-[12px] font-semibold ${done ? "bg-[#34c759] text-white" : current ? "bg-[#0071e3] text-white" : "bg-white text-[#8e8e93] ring-1 ring-black/[.08]"}`}>
+                    {done ? <Icon d={ICONS.check} className="h-3.5 w-3.5" /> : i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  {badge && <span className="rounded-full px-1.5 text-[11px] font-semibold text-white" style={{ background: badge.c }}>{badge.n}</span>}
+                </button>
+              );
+            })}
+            <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Efter lancering</div>
+            <button type="button" onClick={() => (setTab("henvendelser"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "henvendelser" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+                <Icon d={ICONS.henvendelser} className="h-[14px] w-[14px]" />
+              </span>
+              <span className="flex-1">Henvendelser</span>
+              {leads.length > 0 && <span className="rounded-full bg-[#0071e3] px-1.5 text-[11px] font-semibold text-white">{leads.length}</span>}
+            </button>
+            <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Hjælp</div>
+            <Link href="/arpo/hjemmesider/drejebog" target="_blank" className="flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-[14px] text-[#1d1d1f]/80 hover:bg-black/[.04]">
+              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+                <Icon d={ICONS.drejebog} className="h-[14px] w-[14px]" />
+              </span>
+              Drejebog mod AI-look
+            </Link>
+          </nav>
+
+          {/* The stage */}
+          <div className={`${pane === "stage" ? "flex" : "hidden md:flex"} min-h-0 w-full flex-none flex-col md:w-[420px]`}>
+            <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-24 pt-3">
+              <h2 className="px-1 text-[22px] font-semibold tracking-tight">{stageName}</h2>
+              {tab === "strategi" && <StrategyStage s={strategy} set={editStrategy} />}
+              {tab === "struktur" && <StructureStage c={content} edit={edit} onPage={(slug) => (setPage(slug), setOpenBlock(null), setTab("indhold"))} />}
+              {tab === "design" && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
+              {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} />}
+              {tab === "saerpraeg" && (
+                <QualityStage
+                  findings={flow.findings}
+                  s={strategy}
+                  set={editStrategy}
+                  go={go}
+                  contract={contract}
+                  checking={checking}
+                  onContract={async () => {
+                    setChecking(true);
+                    const res = await checkSiteContent(JSON.stringify(content)).catch(() => null);
+                    setChecking(false);
+                    setContract(res?.ok ? res.issues : [{ path: "", message: res && !res.ok ? res.error : "Kunne ikke tjekke." }]);
+                  }}
+                />
+              )}
+              {tab === "udgiv" && (
+                <PublishStage
+                  site={site}
+                  versions={versions}
+                  hasDraft={hasDraft}
+                  red={flow.red}
+                  canPublish={canPublish}
+                  publishing={publishing}
+                  pending={pending}
+                  note={note}
+                  setNote={setNote}
+                  shown={shown}
+                  onShow={(n) => (setShown(n), setPane("preview"))}
+                  onSave={() => start(async () => {
+                    const n = await saveVersion();
+                    if (n) { setMsg({ ok: true, text: `Gemt som version ${n}.` }); router.refresh(); }
+                  })}
+                  onPublish={publish}
+                  onRestore={(n) => start(async () => {
+                    const res = await restoreSiteVersion(site.id, n);
+                    if (!res.ok) return setMsg({ ok: false, text: res.error });
+                    try { localStorage.removeItem(localKey); } catch {}
+                    setMsg({ ok: true, text: `Version ${n} er hentet frem som version ${res.number}.` });
+                    router.refresh();
+                  })}
+                  onDiscard={() => start(async () => {
+                    if (!confirm("Kassér kladden? Ændringerne siden sidste version forsvinder.")) return;
+                    if (timer.current) clearTimeout(timer.current);
+                    dirty.current.content = false;
+                    await discardSiteDraft(site.id);
+                    try { localStorage.removeItem(localKey); } catch {}
+                    router.refresh();
+                  })}
+                />
+              )}
+              {tab === "henvendelser" && <Inbox leads={leads} visits={visits} live={Boolean(site.liveVersion)} />}
+            </div>
+          </div>
+
+          {/* The site */}
+          <div className={`${pane === "preview" ? "flex" : "hidden md:flex"} min-h-0 min-w-0 flex-1 flex-col border-l border-black/[.06] bg-[#e9e9ee]`}>
+            <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+              <div className="w-[170px]">
+                <Choice value={device} options={[["computer", "Computer"], ["mobil", "Mobil"]] as const} onChange={setDevice} />
+              </div>
+              <select value={page} onChange={(e) => setPage(e.target.value)} aria-label="Side" className="min-w-0 rounded-[9px] bg-white px-2.5 py-1.5 text-[13px] ring-1 ring-black/[.06]">
+                {content.pages.map((p) => (
+                  <option key={p.slug} value={p.slug}>
+                    {pageLabel(p)}
+                  </option>
+                ))}
+              </select>
+              {shown ? (
+                <span className="flex items-center gap-1.5 rounded-full bg-[#ff9500]/15 px-2.5 py-1 text-[12px] font-medium text-[#8a5300]">
+                  Viser version {shown}
+                  <button type="button" className="underline" onClick={() => setShown(null)}>
+                    Tilbage til kladden
+                  </button>
+                </span>
+              ) : (
+                <span className="text-[12px] text-[#8e8e93]">Sådan bliver den</span>
+              )}
+              <a href={src} target="_blank" rel="noopener" className="ml-auto flex items-center gap-1 text-[13px] text-[#0071e3] hover:underline">
+                Åbn <Icon d={ICONS.external} className="h-3.5 w-3.5" />
+              </a>
+            </div>
+            <div className="min-h-0 flex-1 px-3 pb-3">
+              <Frame key={`${device}`} src={src} reload={reload} device={device} />
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** The site in an iframe: a phone's width, or laid out at 1280 px and scaled to fit (the real desktop layout). Reloads keep the scroll position. */
+function Frame({ src, reload, device }: { src: string; reload: number; device: "mobil" | "computer" }) {
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [scale, setScale] = useState(0.5);
+  const [height, setHeight] = useState(600);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const fit = () => {
+      setScale(Math.min(1, el.clientWidth / 1280));
+      setHeight(el.clientHeight);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  // A new draft was saved: the same page again, where it was scrolled to (the browser keeps the position on a reload).
+  useEffect(() => {
+    if (!reload) return;
+    try {
+      frame.current?.contentWindow?.location.reload();
+    } catch {}
+  }, [reload]);
+  return (
+    <div ref={box} className="relative h-full w-full overflow-hidden rounded-xl bg-white shadow-[0_1px_3px_rgba(0,0,0,.08)]">
+      {device === "mobil" ? (
+        <div className="flex h-full justify-center bg-[#e9e9ee]">
+          <iframe ref={frame} src={src} title="Forhåndsvisning på mobil" className="block h-full w-[390px] max-w-full bg-white" />
+        </div>
+      ) : (
+        <iframe ref={frame} src={src} title="Forhåndsvisning på computer" className="absolute left-0 top-0 block origin-top-left" style={{ width: 1280, height: height / scale, transform: `scale(${scale})` }} />
+      )}
+    </div>
+  );
+}
+
+function PublishStage(props: {
+  site: Props["site"];
+  versions: Version[];
+  hasDraft: boolean;
+  red: number;
+  canPublish: boolean;
+  publishing: boolean;
+  pending: boolean;
+  note: string;
+  setNote: (s: string) => void;
+  shown: number | null;
+  onShow: (n: number) => void;
+  onSave: () => void;
+  onPublish: (n: number | "draft") => void;
+  onRestore: (n: number) => void;
+  onDiscard: () => void;
+}) {
+  const { site, versions, hasDraft, red, canPublish, publishing, pending, note, setNote, shown } = props;
+  return (
+    <>
+      <Group title="Status">
+        <p className="text-[15px]">
+          {site.liveVersion ? (
+            <>
+              Version {site.liveVersion} er udgivet{site.liveAt ? ` ${when(site.liveAt)}` : ""}.{" "}
+              {site.liveUrl && (
+                <a href={site.liveUrl} target="_blank" rel="noopener" className="text-[#0071e3] hover:underline">
+                  Se den udgivne
+                </a>
+              )}
+            </>
+          ) : (
+            "Ikke udgivet endnu."
+          )}
+        </p>
+        {!canPublish && <p className="text-[12px] text-[#8e8e93]">Udgivelse kræver Cloudflare-nøglen i Vercel (CLOUDFLARE_API_TOKEN og CLOUDFLARE_ACCOUNT_ID).</p>}
+        {red > 0 && <p className="text-[13px] text-[#b3261e]">Særpræg-tjekket har {red} røde punkter - de skal rettes, før siden kan udgives.</p>}
+        <p className="text-[12px] text-[#8e8e93]">Udgives på Cloudflare med noindex, indtil kundens eget domæne peger på siden.</p>
+      </Group>
+      {hasDraft && (
+        <Group title="Kladden" hint="Kladden gemmes af sig selv. En version er et fast punkt, du kan udgive og vende tilbage til.">
+          <input className={input} value={note} maxLength={300} placeholder="Hvad er ændret, og hvorfor?" onChange={(e) => setNote(e.target.value)} />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={blueBtn} disabled={pending} onClick={props.onSave}>
+              {pending ? "Gemmer…" : "Gem som version"}
+            </button>
+            <button type="button" className={smallBtn} disabled={!canPublish || publishing || red > 0} onClick={() => props.onPublish("draft")}>
+              Gem og udgiv
+            </button>
+            <button type="button" className={`${smallBtn} ml-auto`} disabled={pending} onClick={props.onDiscard}>
+              Kassér kladden
+            </button>
+          </div>
+        </Group>
+      )}
+      <Group title="Versioner">
+        <ul className="-my-1 divide-y divide-black/[.06]">
+          {versions.map((v, i) => (
+            <li key={v.number} className={`py-2.5 ${shown === v.number ? "bg-[#ff9500]/5" : ""}`}>
+              <div className="flex items-center gap-2 text-[14px] font-medium">
+                Version {v.number}
+                {site.liveVersion === v.number && <span className="rounded-full bg-[#34c759]/15 px-2 py-0.5 text-[11px] font-semibold text-[#1e7a36]">Udgivet</span>}
+                {i === 0 && !hasDraft && <span className="rounded-full bg-[#0071e3]/10 px-2 py-0.5 text-[11px] font-semibold text-[#0071e3]">Arbejdes på</span>}
+              </div>
+              <div className="truncate text-[12px] text-[#8e8e93]">{[v.note, v.by, when(v.at)].filter(Boolean).join(", ")}</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <button type="button" className={smallBtn} onClick={() => props.onShow(v.number)}>
+                  Vis
+                </button>
+                {site.liveVersion !== v.number && (
+                  <button type="button" className={smallBtn} disabled={!canPublish || publishing} onClick={() => props.onPublish(v.number)}>
+                    Udgiv
+                  </button>
+                )}
+                {i > 0 && (
+                  <button type="button" className={smallBtn} disabled={pending} onClick={() => props.onRestore(v.number)}>
+                    Hent frem
+                  </button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </Group>
+    </>
+  );
+}
+
+/** What the published site brings in: messages from its forms, and page views the last 30 days (counted without cookies). */
+function Inbox({ leads, visits, live }: { leads: Lead[]; visits: { path: string; views: number }[]; live: boolean }) {
+  const total = visits.reduce((n, v) => n + v.views, 0);
+  return (
+    <>
+      <Group title="Besøg de sidste 30 dage" hint="Talt uden cookies: kun side og dag, intet om den besøgende.">
+        {total ? (
+          <>
+            <div className="text-[28px] font-semibold tabular-nums">{total.toLocaleString("da-DK")}</div>
+            <ul className="space-y-1 text-[14px]">
+              {visits.slice(0, 8).map((v) => (
+                <li key={v.path} className="flex justify-between gap-2">
+                  <span className="truncate text-[#6e6e73]">{v.path === "/" ? "Forsiden" : v.path}</span>
+                  <span className="tabular-nums">{v.views.toLocaleString("da-DK")}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className="text-[14px] text-[#8e8e93]">{live ? "Ingen besøg endnu." : "Tælles, når siden er udgivet."}</p>
+        )}
+      </Group>
+      <Group title="Henvendelser">
+        {leads.length === 0 ? (
+          <p className="text-[14px] text-[#8e8e93]">Ingen henvendelser endnu. Beskeder fra sidens formularer kommer her.</p>
+        ) : (
+          <ul className="-my-1 divide-y divide-black/[.06]">
+            {leads.map((l) => (
+              <li key={l.id} className="py-2.5 text-[14px]">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="truncate font-medium">{l.company ? `${l.name}, ${l.company}` : l.name}</span>
+                  <span className="shrink-0 text-[12px] text-[#8e8e93]">{when(l.createdAt)}</span>
+                </div>
+                <div className="truncate text-[#6e6e73]">
+                  <a href={`mailto:${l.email}`} className="text-[#0071e3]">
+                    {l.email}
+                  </a>
+                  {l.phone && (
+                    <>
+                      {", "}
+                      <a href={`tel:${l.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">
+                        {l.phone}
+                      </a>
+                    </>
+                  )}
+                </div>
+                {l.interest && <div className="text-[12px] text-[#8e8e93]">{l.interest}</div>}
+                {l.message && <p className="mt-1 whitespace-pre-line">{l.message}</p>}
+                {l.page && <div className="mt-1 text-[12px] text-[#aeaeb2]">Sendt fra {l.page}</div>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Group>
+    </>
+  );
+}

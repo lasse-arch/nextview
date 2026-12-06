@@ -2672,6 +2672,12 @@ model Site {
   liveAt      DateTime?
   /// Where the published site can be seen (Cloudflare's address until the customer's own domain points to it).
   liveUrl     String?
+  /// What the site must do (goal, audience, main action, what sets the customer apart, words to avoid...) - lib/sites/strategy.ts. Not part of the engine's content.
+  strategy    Json?
+  /// The content being worked on, saved automatically while the editor is open (it need not pass the contract yet). Null = the newest version is the work.
+  draft       Json?
+  draftAt     DateTime?
+  draftByName String?
   createdById String?
   createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime        @default(now())

@@ -1,0 +1,136 @@
+/*
+ * A site's strategy: what it must do before anyone talks about how it looks.
+ * Filled in as the first stage of the Website-builder's flow and saved on the
+ * Site (not in the engine's content). The særpræg checks (distinct.ts) hold
+ * the content up against it: the main action must be there, what sets the
+ * customer apart must be on the front page, the words they don't want must
+ * not be. Shared by the editor (client) and the server, which normalizes
+ * whatever it gets before saving.
+ */
+
+export const MAIN_ACTIONS = [
+  ["ring", "Ringe"],
+  ["formular", "Skrive (formular)"],
+  ["book", "Booke"],
+  ["koeb", "Købe"],
+  ["tilmeld", "Tilmelde sig"],
+  ["besoeg", "Komme forbi"],
+] as const;
+export type MainAction = (typeof MAIN_ACTIONS)[number][0];
+
+/** What the engine can do today - the site's strategy picks among these. */
+export const MODULES = [
+  ["kontakt", "Kontaktformular", "Henvendelser lander i Arpo under Henvendelser"],
+  ["ring", "Ring-knap på mobil", "Fast knap i bunden af skærmen på telefoner"],
+  ["team", "Medarbejdere", "Rigtige personer med foto, rolle og direkte telefon"],
+  ["priser", "Priser", "Pakker med pris, indhold og knap"],
+  ["faq", "Spørgsmål og svar", "Også som svar, Google og AI kan citere"],
+  ["nyheder", "Nyheder", "Liste eller kort med dato"],
+  ["tilmeld", "Tilmelding", "Fx venteliste eller nyhedsbrev"],
+  ["trin", "Sådan foregår det", "Trin for trin"],
+  ["fakta", "Tal og fakta", "Kun tal, der er sande og kan dokumenteres"],
+  ["maaling", "Cookiefri besøgstal", "Side og dag, intet om den besøgende"],
+  ["sporing", "Google/Meta-sporing", "Kun efter samtykke"],
+  ["seo", "Google og AI-svar", "Sitemap, llms.txt og struktureret data er altid med"],
+] as const;
+export type ModuleId = (typeof MODULES)[number][0];
+
+/** Checks only a person can do - the strongest ones against a generic site. */
+export const MANUAL_CHECKS = [
+  ["bytte", "Byttetesten: kan en konkurrent sætte sit navn på forsiden, uden at andet skal ændres? (Svaret skal være nej)"],
+  ["billede", "Der er mindst ét billede, kun denne kunde kunne have (deres sted, folk, ting)"],
+  ["stemme", "Teksterne lyder som kunden, når de selv forklarer det - ikke som en brochure"],
+  ["modigt", "Designet har én bevidst ting, der skiller sig ud (en farve, en skrift, et layout)"],
+  ["kunden", "Kunden har set siden og genkender sig selv i den"],
+] as const;
+export type ManualCheck = (typeof MANUAL_CHECKS)[number][0];
+
+export type Strategy = {
+  /** What the site must achieve for the customer - measurable if possible. */
+  goal: string;
+  /** Who it is for, and what they come looking for. */
+  audience: string;
+  mainAction: MainAction | "";
+  /** The number, the address or what the button says. */
+  mainActionNote: string;
+  /** What sets them apart - true, concrete things (one per line). */
+  special: string[];
+  /** Proof: customers, numbers, awards, reviews. */
+  proof: string;
+  /** How they talk: words they use themselves. */
+  voice: string;
+  /** Words and things the customer does not want on the site. */
+  avoid: string[];
+  /** The customer's own colours (#rrggbb). */
+  brandColors: string[];
+  /** Sites they like, and why. */
+  references: string;
+  /** Who they must stand apart from. */
+  competitors: string;
+  /** What their customers search for. */
+  keywords: string[];
+  /** Have we got our own pictures? Nextview can film and photograph. */
+  ownImages: "ja" | "delvis" | "nej" | "";
+  modules: ModuleId[];
+  /** What the site should do that the engine can't yet - goes on the list. */
+  wishes: string;
+  review: Partial<Record<ManualCheck, boolean>>;
+};
+
+export const EMPTY_STRATEGY: Strategy = {
+  goal: "",
+  audience: "",
+  mainAction: "",
+  mainActionNote: "",
+  special: [],
+  proof: "",
+  voice: "",
+  avoid: [],
+  brandColors: [],
+  references: "",
+  competitors: "",
+  keywords: [],
+  ownImages: "",
+  modules: [],
+  wishes: "",
+  review: {},
+};
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
+const list = (v: unknown, max: number, each: number, ok: (s: string) => boolean = () => true) =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").map((x) => x.slice(0, each)).filter(ok).slice(0, max) : [];
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[]): T | "" => (allowed.includes(v as T) ? (v as T) : "");
+
+/** Anything into a Strategy: unknown keys dropped, lengths capped - it is saved as it comes back. */
+export function strategyOf(raw: unknown): Strategy {
+  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const review = o.review && typeof o.review === "object" ? (o.review as Record<string, unknown>) : {};
+  return {
+    goal: str(o.goal, 600),
+    audience: str(o.audience, 600),
+    mainAction: oneOf(o.mainAction, MAIN_ACTIONS.map(([k]) => k)),
+    mainActionNote: str(o.mainActionNote, 200),
+    special: list(o.special, 12, 200),
+    proof: str(o.proof, 1000),
+    voice: str(o.voice, 600),
+    avoid: list(o.avoid, 30, 60),
+    brandColors: list(o.brandColors, 4, 7, (s) => /^#[0-9a-f]{6}$/i.test(s)),
+    references: str(o.references, 1000),
+    competitors: str(o.competitors, 1000),
+    keywords: list(o.keywords, 20, 60),
+    ownImages: oneOf(o.ownImages, ["ja", "delvis", "nej"] as const),
+    modules: list(o.modules, MODULES.length, 20, (s) => MODULES.some(([k]) => k === s)) as ModuleId[],
+    wishes: str(o.wishes, 1000),
+    review: Object.fromEntries(MANUAL_CHECKS.filter(([k]) => review[k] === true).map(([k]) => [k, true])),
+  };
+}
+
+/** The strategy's must-haves, missing ones named. */
+export function strategyGaps(s: Strategy): string[] {
+  return [
+    !s.goal.trim() && "målet",
+    !s.audience.trim() && "målgruppen",
+    !s.mainAction && "hovedhandlingen",
+    !s.special.some((x) => x.trim()) && "hvad der gør dem særlige",
+  ].filter((x): x is string => Boolean(x));
+}
