@@ -1,0 +1,29 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import { ctx, telHref } from "../../site";
+type B = Extract<Block, { type: "hours" }>;
+const b = (Astro.props as { block: B }).block;
+const { business } = ctx(Astro).site;
+const a = business.address;
+const showContact = b.contact && Boolean(a || business.phone || business.email);
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class:list={["wrap", "hours", { "with-contact": showContact }]}>
+    <div>
+      <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+      <dl class="hours-list">
+        {b.rows.map((r) => <div><dt>{r.label}</dt><dd>{r.time}</dd></div>)}
+      </dl>
+      {b.note && <p class="muted hours-note">{b.note}</p>}
+    </div>
+    {showContact && (
+      <address class="hours-contact">
+        <b>{business.name}</b>
+        {a && <span>{a.street}<br />{a.zip} {a.city}</span>}
+        {business.phone && <a href={telHref(business.phone)}>{business.phone}</a>}
+        {business.email && <a href={`mailto:${business.email}`}>{business.email}</a>}
+      </address>
+    )}
+  </div>
+</section>

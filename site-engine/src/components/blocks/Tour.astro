@@ -1,0 +1,25 @@
+---
+/*
+ * The 360° tour on the page - our edge over a plain website. The frame is
+ * only loaded when the visitor clicks (a tour is heavy on a phone), and
+ * "Åbn i fuld skærm" opens it on its own.
+ */
+import { tourOf, type Block } from "../../schema";
+import Head from "../Head.astro";
+type B = Extract<Block, { type: "tour" }>;
+const b = (Astro.props as { block: B }).block;
+const src = tourOf(b.url)!;
+const name = b.title ? b.title.replace(/\*/g, "") : "360° rundvisning";
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <div class="embed tour" data-embed={src} data-title={name}>
+      {b.poster && <img src={b.poster.src} alt={b.poster.alt} width="1600" height="900" loading="lazy" />}
+      <div class="embed-face">
+        <button type="button" class="btn btn-main play">{b.label}</button>
+      </div>
+    </div>
+    <p class="embed-links"><a href={src} target="_blank" rel="noopener">Åbn i fuld skærm</a></p>
+  </div>
+</section>

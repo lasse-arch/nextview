@@ -1,0 +1,26 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import Actions from "../Actions.astro";
+type B = Extract<Block, { type: "reviews" }>;
+const b = (Astro.props as { block: B }).block;
+const stars = (n: number) => "★".repeat(n) + "☆".repeat(5 - n);
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} center={b.variant === "quote"} />
+    <div class:list={["reviews", { single: b.variant === "quote" }]}>
+      {b.items.map((r) => (
+        <figure class="review">
+          {r.rating && <p class="stars" aria-label={`${r.rating} ud af 5 stjerner`}>{stars(r.rating)}</p>}
+          <blockquote><p>{r.quote}</p></blockquote>
+          <figcaption>
+            {r.photo && <img src={r.photo.src} alt={r.photo.alt || r.name} width="96" height="96" loading="lazy" />}
+            <span><b>{r.name}</b>{(r.role || r.source) && <span class="muted">{[r.role, r.source].filter(Boolean).join(", ")}</span>}</span>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+    {b.more && <Actions actions={[b.more]} />}
+  </div>
+</section>

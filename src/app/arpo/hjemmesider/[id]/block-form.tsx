@@ -32,6 +32,13 @@ export const TEMPLATES: Record<string, { name: string; about: string; make: () =
   signup: { name: "Tilmelding", about: "Venteliste eller nyhedsbrev om ét emne.", make: () => ({ type: "signup", title: "", lead: "", topic: "", submitLabel: "", tone: "soft" }) },
   cta: { name: "Opfordring", about: "Én tydelig handling, gerne med de personer, man kommer til at tale med.", make: () => ({ type: "cta", variant: "dark", title: "", text: "", actions: [link()], people: [], tone: "plain" }) },
   text: { name: "Tekst", about: "Ren tekst med overskrift (fx vilkår eller en længere historie).", make: () => ({ type: "text", title: "", body: "", tone: "plain" }) },
+  gallery: { name: "Galleri", about: "Kundens egne billeder. Swipe-udgaven er god på mobil (linjer, værelser, retter).", make: () => ({ type: "gallery", variant: "grid", eyebrow: "", title: "", intro: "", images: [image()], tone: "plain" }) },
+  reviews: { name: "Udtalelser", about: "Rigtige udtalelser fra kundens kunder, kun med tilladelse. Aldrig skrevet af os eller nextviewAI.", make: () => ({ type: "reviews", variant: "cards", eyebrow: "", title: "", intro: "", items: [{ quote: "", name: "", role: "", source: "", rating: "" }], tone: "plain" }) },
+  hours: { name: "Åbningstider", about: "Åbnings- eller kontortider, med adresse og telefon ved siden af.", make: () => ({ type: "hours", eyebrow: "", title: "", intro: "", rows: [{ label: "", time: "" }], note: "", contact: true, tone: "plain" }) },
+  map: { name: "Kort", about: "Kort over adressen med \"Find vej\". Hentes først fra Google, når den besøgende klikker.", make: () => ({ type: "map", eyebrow: "", title: "", intro: "", address: "", tone: "plain" }) },
+  video: { name: "Video", about: "YouTube, Vimeo eller en .mp4-fil. Spiller først ved klik, med kundens eget stillbillede.", make: () => ({ type: "video", eyebrow: "", title: "", intro: "", url: "", poster: image(), tone: "plain" }) },
+  tour: { name: "360° rundvisning", about: "Kundens Nextview360-tour direkte på siden. Hentes først ved klik, så siden er hurtig på mobil.", make: () => ({ type: "tour", eyebrow: "", title: "", intro: "", url: "", poster: image(), tone: "plain" }) },
+  logos: { name: "Logoer", about: "Kunder, samarbejdspartnere eller certificeringer, kun med deres tilladelse.", make: () => ({ type: "logos", eyebrow: "", title: "", intro: "", items: [{ image: image(), href: "" }, { image: image(), href: "" }], tone: "plain" }) },
 };
 
 /** The shape of a new item in a list, where the block's own template has none. */
@@ -40,6 +47,10 @@ const ITEM_SHAPES: Record<string, unknown> = {
   "cta.people": image(),
   "team.people": { name: "", role: "", phone: "", email: "", photo: image(), areas: [] },
   "textImage.steps": { title: "", text: "" },
+  "gallery.images": image(),
+  "reviews.items": { quote: "", name: "", role: "", source: "", rating: "", photo: image() },
+  "hours.rows": { label: "", time: "" },
+  "logos.items": { image: image(), href: "" },
   actions: link(),
   social: link(),
 };
@@ -56,6 +67,8 @@ const VARIANTS: Record<string, [string, string][]> = {
   news: [["list", "Liste"], ["cards", "Kort"]],
   contact: [["form", "Formular"], ["info", "Kun oplysninger"]],
   cta: [["dark", "Mørk"], ["band", "Bånd"]],
+  gallery: [["grid", "Gitter"], ["swipe", "Swipe (række)"]],
+  reviews: [["cards", "Kort"], ["quote", "Ét stort citat"]],
 };
 const TONES: [string, string][] = [["plain", "Sidens egen"], ["soft", "Blød"], ["dark", "Mørk"]];
 const ENGINE_ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart"];
@@ -69,8 +82,10 @@ const LABELS: Record<string, string> = {
   fields: "Felter i formularen", interests: "\"Hvad er du interesseret i?\" (ét valg pr. linje)", note: "Note", thanks: "Tak-besked", submitLabel: "Tekst på send-knappen",
   privacy: "Tekst om persondata", topic: "Emne (kort, små bogstaver)", badge: "Mærkat", price: "Pris", unit: "Enhed", features: "Indhold (én pr. linje)", featured: "Fremhævet",
   footnote: "Fodnote", linkLabel: "Tekst på linket", icon: "Ikon", anchor: "Anker (#)", id: "Id",
+  images: "Billeder", quote: "Udtalelse (kundens egne ord)", rating: "Stjerner (1-5)", source: "Kilde (fx Google)", rows: "Rækker", time: "Tid", contact: "Vis adresse og telefon ved siden af",
+  address: "Adresse (tom = virksomhedens egen)", url: "Link", poster: "Stillbillede",
 };
-const LONG = new Set(["body", "text", "lead", "intro", "a", "excerpt", "privacy", "note"]);
+const LONG = new Set(["body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote"]);
 const HIDDEN = new Set(["type", "id"]);
 const HINTS: Record<string, string> = {
   title: "*ord* i stjerner bliver fremhævet. Sig noget, kun denne kunde kan sige.",
@@ -79,6 +94,8 @@ const HINTS: Record<string, string> = {
   alt: "Hvad viser billedet? Læses op for blinde og bruges af Google.",
   value: "Kun sande tal, der kan dokumenteres.",
   body: "Afsnit, - lister, **fed**, *kursiv* og [links](https://...).",
+  quote: "Kun rigtige udtalelser, med tilladelse fra den, der har sagt det.",
+  url: "Video: YouTube, Vimeo eller /site/...mp4. Rundvisning: tour.nextview360.dk/... eller my.matterport.com.",
 };
 
 const emptyLike = (v: unknown): unknown =>
@@ -213,6 +230,21 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
         </div>
       </div>
     );
+  if (name === "rating")
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <select className={input} value={String(value ?? "")} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : "")}>
+          <option value="">Ingen stjerner</option>
+          {[5, 4, 3, 2, 1].map((n) => (
+            <option key={n} value={n}>
+              {"★".repeat(n)}
+            </option>
+          ))}
+        </select>
+        <p className="text-[12px] leading-snug text-[#8e8e93]">Kun det antal, personen selv gav (fx på Google).</p>
+      </div>
+    );
   if (typeof value === "boolean")
     return (
       <label className="flex items-center gap-2 text-[14px]">
@@ -315,6 +347,6 @@ function summary(item: unknown): string {
   if (typeof item === "string") return item;
   if (!item || typeof item !== "object") return "";
   const o = item as Record<string, unknown>;
-  for (const k of ["title", "name", "q", "label", "alt", "date"]) if (typeof o[k] === "string" && o[k]) return o[k] as string;
+  for (const k of ["title", "name", "q", "label", "alt", "date", "quote"]) if (typeof o[k] === "string" && o[k]) return o[k] as string;
   return "";
 }
