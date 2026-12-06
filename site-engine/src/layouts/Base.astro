@@ -83,6 +83,8 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 <link rel="canonical" href={url} />
 <meta name="robots" content={INDEXABLE && !page.noindex ? "index,follow,max-image-preview:large" : "noindex,nofollow"} />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
+{tags.googleVerification && <meta name="google-site-verification" content={tags.googleVerification} />}
+{tags.bingVerification && <meta name="msvalidate.01" content={tags.bingVerification} />}
 <meta property="og:type" content="website" />
 <meta property="og:locale" content={locale} />
 <meta property="og:site_name" content={business.name} />
