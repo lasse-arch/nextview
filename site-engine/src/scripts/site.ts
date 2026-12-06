@@ -5,6 +5,21 @@ export {};
  * to it (Consent.astro).
  */
 
+// Cookieless counting (only on the published site - Arpo sets data-count there - and never as a bot that says so):
+// anonymous totals per page and day of what was seen and used. No cookie, nothing kept in the browser, no id.
+const count = document.body.dataset.count;
+const counting = Boolean(count) && !navigator.webdriver;
+const send = (d: Record<string, unknown> = {}) => {
+  if (counting) navigator.sendBeacon(count!, JSON.stringify({ p: location.pathname, ...d }));
+};
+/** The block (its number on the page) an element is in. */
+const blockOf = (el: Element | null) => {
+  const b = el?.closest<HTMLElement>("[data-b]");
+  return b?.dataset.b ? Number(b.dataset.b) : null;
+};
+/** Leads and contacts also go to Google/Meta as conversions - set only once the visitor has said yes (below). */
+let tagged: ((event: "lead" | "contact") => void) | null = null;
+
 // Menu on phones
 const bar = document.getElementById("top");
 const toggle = bar?.querySelector<HTMLButtonElement>(".menu-toggle");
@@ -37,6 +52,8 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
       if (!res.ok) throw new Error(j.error || "");
       ok.hidden = false;
       btn.textContent = "Sendt";
+      send({ e: "f", b: blockOf(f) });
+      tagged?.("lead");
       f.querySelectorAll<HTMLInputElement>("input,select,textarea").forEach((x) => (x.disabled = true));
     } catch (x) {
       btn.disabled = false;
@@ -88,6 +105,10 @@ if (box) {
       w._linkedin_partner_id = li;
       load("https://snap.licdn.com/li.lms-analytics/insight.min.js");
     }
+    tagged = (event) => {
+      if (ga4 || ads) w.gtag("event", event === "lead" ? "generate_lead" : "contact");
+      if (meta) w.fbq?.("track", event === "lead" ? "Lead" : "Contact");
+    };
   };
   let saved: string | null = null;
   try {
@@ -113,7 +134,41 @@ if (box) {
   document.querySelector("[data-consent-open]")?.addEventListener("click", () => (box.hidden = false));
 }
 
-// Cookieless counting: one anonymous "this page was seen" per view - no cookie, nothing kept in the browser, no id.
-// Only on the published site (Arpo sets data-count there), and never as a bot that says so.
-const count = document.body.dataset.count;
-if (count && !navigator.webdriver) navigator.sendBeacon(count, JSON.stringify({ p: location.pathname }));
+// What was seen and used, counted: the view, links and buttons (by their text, a phone number only as "tel"),
+// and on leaving how far down the page got and which blocks were on the screen.
+if (counting) {
+  send();
+  document.addEventListener("click", (e) => {
+    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
+    if (!a) return;
+    const href = a.getAttribute("href") ?? "";
+    const kind = href.startsWith("tel:") ? "tel" : href.startsWith("mailto:") ? "mail" : "";
+    const where = blockOf(a) ?? (a.closest("#top") ? "top" : a.closest("footer") ? "bund" : "fast");
+    send({ e: "k", b: where, k: kind || (a.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 60) });
+    if (kind) tagged?.("contact");
+  });
+  const seen = new Set<number>();
+  const io = new IntersectionObserver(
+    (entries) => entries.forEach((x) => x.isIntersecting && seen.add(Number((x.target.parentElement as HTMLElement).dataset.b))),
+    { threshold: 0.35 }
+  );
+  document.querySelectorAll<HTMLElement>("[data-b]").forEach((b) => b.firstElementChild && io.observe(b.firstElementChild));
+  let depth = 0;
+  const measure = () => {
+    const d = Math.min(100, Math.round(((scrollY + innerHeight) / document.documentElement.scrollHeight) * 100));
+    if (d > depth) depth = d;
+  };
+  addEventListener("scroll", measure, { passive: true });
+  measure();
+  const sent = new Set<number>();
+  let sentDepth = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden") return;
+    const fresh = [...seen].filter((b) => !sent.has(b));
+    const bucket = [100, 75, 50, 25].find((x) => depth >= x) ?? 0;
+    if (!fresh.length && bucket <= sentDepth) return;
+    fresh.forEach((b) => sent.add(b));
+    send({ e: "s", b: fresh, d: bucket > sentDepth ? bucket : undefined });
+    sentDepth = Math.max(sentDepth, bucket);
+  });
+}

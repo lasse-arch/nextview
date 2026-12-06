@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { linksOf, type SiteContent } from "./content";
 
 /**
  * The addresses a site's own pages are served from: its domain (with and
@@ -7,7 +8,9 @@ import { prisma } from "@/lib/db";
  * counts for the site (CORS) - another site can't post in its name from a
  * browser. Null when the site doesn't exist or isn't published.
  */
-type Known = { id: string; origins: Set<string>; paths: Set<string> };
+/** Per page of the live version: its blocks' types and the button/link texts on it - all a count may name. */
+export type KnownPage = { blocks: string[]; labels: Set<string> };
+type Known = { id: string; origins: Set<string>; paths: Set<string>; pages: Map<string, KnownPage>; shared: Set<string> };
 /** Kept a minute per server instance - every page view asks, and a site changes when it is published. */
 const cache = new Map<string, { at: number; v: Known | null }>();
 
@@ -25,12 +28,16 @@ async function readOrigins(siteId: string): Promise<Known | null> {
   const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, liveVersion: true, liveUrl: true } });
   if (!site?.liveVersion) return null;
   const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId, number: site.liveVersion } }, select: { content: true } });
-  const content = live?.content as { domain?: string; pages?: { slug: string }[] } | null;
+  const content = live?.content as SiteContent | null;
   const origins = new Set<string>();
   if (site.liveUrl) origins.add(new URL(site.liveUrl).origin);
   if (content?.domain) for (const h of [content.domain, `www.${content.domain}`]) origins.add(`https://${h}`);
-  const paths = new Set((content?.pages ?? []).map((p) => (p.slug ? `/${p.slug}` : "/")));
-  return { id: site.id, origins, paths };
+  const clean = (t: string) => t.replace(/\s+/g, " ").trim().slice(0, 60);
+  const pages = new Map<string, KnownPage>();
+  for (const p of content?.pages ?? []) pages.set(p.slug ? `/${p.slug}` : "/", { blocks: p.blocks.map((b) => b.type), labels: new Set(p.blocks.flatMap((b) => linksOf(b).map((l) => clean(l.label)))) });
+  // The top bar's and the footer's links: the menu, the main button and the footer's columns.
+  const shared = new Set([...(content?.pages ?? []).flatMap((p) => (p.nav ? [p.nav.label] : [])), ...(content?.header?.cta ? [content.header.cta.label] : []), ...(content?.footer?.columns ?? []).flatMap((c) => c.links.map((l) => l.label))].map(clean));
+  return { id: site.id, origins, paths: new Set(pages.keys()), pages, shared };
 }
 
 /** Is this the site's own page asking? Cloudflare's preview addresses of a deployment (<hash>.<project>.pages.dev) count too. */

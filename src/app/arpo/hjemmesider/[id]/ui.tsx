@@ -118,7 +118,7 @@ export const ICONS = {
   indhold: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   saerpraeg: '<path d="M12 2l2.9 6.2 6.6.6-5 4.5 1.5 6.7L12 16.6 6 20l1.5-6.7-5-4.5 6.6-.6z"/>',
   udgiv: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M5 20h14"/>',
-  henvendelser: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/>',
+  resultater: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   drejebog: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   sidebar: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',

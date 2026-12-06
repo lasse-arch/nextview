@@ -2660,13 +2660,13 @@ model SeoAudit {
 /// (site-engine/dist-renderer, lib/sites/renderer.ts) and publishing puts a version out on Cloudflare
 /// (lib/sites/publish.ts). nextview360.dk is site #0.
 model Site {
-  id          String          @id @default(cuid())
+  id          String           @id @default(cuid())
   /// Short name in addresses: the Cloudflare project is nv-site-<slug>, the site's own files are in site-engine/sites/<slug>/public.
-  slug        String          @unique
+  slug        String           @unique
   name        String
   /// The customer it is for - null for our own site.
   dealId      String?
-  deal        Deal?           @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  deal        Deal?            @relation(fields: [dealId], references: [id], onDelete: SetNull)
   /// The version that is out on Cloudflare - null until the first publication.
   liveVersion Int?
   liveAt      DateTime?
@@ -2679,12 +2679,13 @@ model Site {
   draftAt     DateTime?
   draftByName String?
   createdById String?
-  createdBy   User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
-  createdAt   DateTime        @default(now())
-  updatedAt   DateTime        @updatedAt
+  createdBy   User?            @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
   versions    SiteVersion[]
   leads       SiteLead[]
   stats       SiteDailyStat[]
+  events      SiteDailyEvent[]
   files       SiteFile[]
 }
 
@@ -2751,4 +2752,18 @@ model SiteDailyStat {
   views  Int      @default(0)
 
   @@id([siteId, day, path])
+}
+
+/// What visitors used and saw on a published site, counted without cookies (site-engine/src/scripts/site.ts): totals per page, day and thing - never anything about a person.
+/// kind: "klik" (key = "<block|top|bund|fast>:<button text>" or ":tel"/":mail"), "form" (key = block number), "set" (key = block number seen), "dybde" (key = 25/50/75/100 % of the page).
+model SiteDailyEvent {
+  siteId String
+  site   Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  day    DateTime @db.Date
+  path   String
+  kind   String
+  key    String
+  count  Int      @default(0)
+
+  @@id([siteId, day, path, kind, key])
 }
