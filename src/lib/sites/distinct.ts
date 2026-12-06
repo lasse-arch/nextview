@@ -256,5 +256,12 @@ export const BLOCK_NAMES: Record<string, string> = {
   steps: "Trin",
   pricing: "Priser",
   text: "Tekst",
+  gallery: "Galleri",
+  reviews: "Udtalelser",
+  hours: "Åbningstider",
+  map: "Kort",
+  video: "Video",
+  tour: "360° rundvisning",
+  logos: "Logoer",
 };
 export const blockName = (type: string) => BLOCK_NAMES[type] ?? type;

@@ -1,0 +1,32 @@
+---
+/*
+ * A map that asks Google for nothing until the visitor clicks "Vis kortet"
+ * (src/scripts/site.ts swaps the button for the frame): no cookies, no
+ * request with the visitor's address before they choose it. "Find vej"
+ * opens Google Maps' route in a new tab.
+ */
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import { ctx } from "../../site";
+type B = Extract<Block, { type: "map" }>;
+const b = (Astro.props as { block: B }).block;
+const { business } = ctx(Astro).site;
+const a = business.address;
+const where = b.address || (a ? `${a.street}, ${a.zip} ${a.city}` : "");
+const q = encodeURIComponent(where ? `${business.name}, ${where}` : business.name);
+const embed = `https://maps.google.com/maps?q=${q}&output=embed`;
+const route = `https://www.google.com/maps/dir/?api=1&destination=${q}`;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <div class="embed map" data-embed={embed} data-title={`Kort over ${where || business.name}`}>
+      <div class="embed-face">
+        {where && <p class="embed-where">{where}</p>}
+        <button type="button" class="btn btn-main">{b.label}</button>
+        <p class="embed-note">Kortet hentes fra Google Maps, når du klikker.</p>
+      </div>
+    </div>
+    <p class="embed-links"><a href={route} target="_blank" rel="noopener">Find vej</a></p>
+  </div>
+</section>

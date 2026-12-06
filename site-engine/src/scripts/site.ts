@@ -64,6 +64,24 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
   });
 });
 
+// Map, video and tour: the frame is made only when the visitor clicks (nothing is fetched from Google,
+// YouTube, Vimeo or Matterport before that). Its address was worked out and checked when the page was built.
+document.querySelectorAll<HTMLElement>("[data-embed]").forEach((box) => {
+  const btn = box.querySelector<HTMLButtonElement>("button");
+  btn?.addEventListener("click", () => {
+    const src = box.dataset.embed ?? "";
+    if (!src.startsWith("https://")) return;
+    const frame = document.createElement("iframe");
+    frame.src = src;
+    frame.title = box.dataset.title ?? "";
+    frame.allow = "autoplay; fullscreen; picture-in-picture; xr-spatial-tracking; gyroscope; accelerometer";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    box.replaceChildren(frame);
+    send({ e: "k", b: blockOf(box), k: (btn.textContent ?? "").trim().slice(0, 60) });
+  });
+});
+
 // Consent: Google (Consent Mode v2), Meta and LinkedIn only after "Ja tak"
 const box = document.querySelector<HTMLElement>("[data-consent]");
 if (box) {

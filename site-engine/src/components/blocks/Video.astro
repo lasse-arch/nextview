@@ -1,0 +1,32 @@
+---
+/*
+ * A video that loads nothing from YouTube or Vimeo until the visitor
+ * clicks (src/scripts/site.ts): the poster is the site's own picture, and
+ * YouTube plays from youtube-nocookie.com, Vimeo with "do not track". A
+ * file on the site is a plain <video> that fetches nothing before play.
+ */
+import { videoOf, type Block } from "../../schema";
+import Head from "../Head.astro";
+type B = Extract<Block, { type: "video" }>;
+const b = (Astro.props as { block: B }).block;
+const v = videoOf(b.url)!;
+const name = b.title ? b.title.replace(/\*/g, "") : "Video";
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    {v.kind === "file" ? (
+      <div class="embed video">
+        <video controls playsinline preload="none" poster={b.poster?.src} aria-label={name}><source src={v.src} type="video/mp4" /></video>
+      </div>
+    ) : (
+      <div class="embed video" data-embed={v.embed} data-title={name}>
+        {b.poster && <img src={b.poster.src} alt={b.poster.alt} width="1600" height="900" loading="lazy" />}
+        <div class="embed-face">
+          <button type="button" class="btn btn-main play">{b.label}</button>
+        </div>
+      </div>
+    )}
+    {v.kind !== "file" && <p class="embed-links muted">Videoen hentes fra {v.kind === "youtube" ? "YouTube" : "Vimeo"}, når du klikker.</p>}
+  </div>
+</section>

@@ -30,6 +30,27 @@ const link = z.object({ label: text(60), href: safeHref });
 /** Rich text: paragraphs, - lists, **fed**, *kursiv* and [links](https://…). */
 const rich = text(6000);
 
+/** A video link as what the page plays: YouTube (no-cookie) and Vimeo (do not track) by their id, or a file. Anything else = null. */
+export function videoOf(url: string): { kind: "youtube" | "vimeo"; id: string; embed: string } | { kind: "file"; src: string } | null {
+  const v = url.trim();
+  const yt = /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[?&#].*)?$/.exec(v);
+  if (yt) return { kind: "youtube", id: yt[1], embed: `https://www.youtube-nocookie.com/embed/${yt[1]}?autoplay=1&rel=0` };
+  const vm = /^https:\/\/(?:www\.|player\.)?vimeo\.com\/(?:video\/)?(\d{6,12})(?:[/?#].*)?$/.exec(v);
+  if (vm) return { kind: "vimeo", id: vm[1], embed: `https://player.vimeo.com/video/${vm[1]}?dnt=1&autoplay=1` };
+  if (/^(https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]+)\.mp4$/i.test(v)) return { kind: "file", src: v };
+  return null;
+}
+
+/** A 360° tour link as the address the page frames: our own tours and Matterport, nothing else. */
+export function tourOf(url: string): string | null {
+  const v = url.trim();
+  const own = /^https:\/\/tour\.nextview360\.dk\/([a-z0-9-]{1,80})\/?(\?[A-Za-z0-9=&,._-]{0,200})?$/.exec(v);
+  if (own) return `https://tour.nextview360.dk/${own[1]}${own[2] ?? ""}`;
+  const mp = /^https:\/\/my\.matterport\.com\/show\/?\?(?:[A-Za-z0-9=&,._-]*&)?m=([A-Za-z0-9]{8,20})([A-Za-z0-9=&,._-]{0,200})$/.exec(v);
+  if (mp) return `https://my.matterport.com/show/?m=${mp[1]}${mp[2] ?? ""}`;
+  return null;
+}
+
 /** Fonts the engine has as its own files (no calls to Google). */
 export const FONTS = ["Hanken Grotesk", "Newsreader", "Inter", "Fraunces", "DM Sans", "Manrope", "Source Serif 4", "Plus Jakarta Sans"] as const;
 
@@ -185,6 +206,78 @@ export const blockSchema = z.discriminatedUnion("type", [
     footnote: text(200).optional(),
   }),
   z.object({ ...blockBase, type: z.literal("text"), title: text(120).optional(), body: rich }),
+  z.object({
+    ...blockBase,
+    type: z.literal("gallery"),
+    /** grid = all at once; swipe = a row you swipe through on phones (and scroll on computers). */
+    variant: z.enum(["grid", "swipe"]).default("grid"),
+    title: text(120).optional(),
+    intro: text(400).optional(),
+    images: z.array(image).min(1).max(24),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal("reviews"),
+    variant: z.enum(["cards", "quote"]).default("cards"),
+    title: text(120).optional(),
+    intro: text(400).optional(),
+    /** Only real ones, given with permission - written by the customer's customers, never by us or an AI. */
+    items: z
+      .array(z.object({ quote: text(600), name: text(80), role: text(120).optional(), rating: z.number().int().min(1).max(5).optional(), source: text(40).optional(), photo: image.optional() }))
+      .min(1)
+      .max(12),
+    more: link.optional(),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal("hours"),
+    title: text(120),
+    intro: text(400).optional(),
+    /** "Mandag-torsdag" / "8-16"; one line per row, in the order they're read. */
+    rows: z.array(z.object({ label: text(60), time: text(60) })).min(1).max(14),
+    note: text(200).optional(),
+    /** Shows the business's address, phone and e-mail next to the hours. */
+    contact: z.boolean().default(true),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal("map"),
+    title: text(120).optional(),
+    intro: text(400).optional(),
+    /** Where to point the map; left out = the business's own address. */
+    address: text(200).optional(),
+    /** The map is fetched from Google only when the visitor clicks (no request to Google before that). */
+    label: text(40).default("Vis kortet"),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal("video"),
+    title: text(120).optional(),
+    intro: text(400).optional(),
+    /** YouTube or Vimeo, or a video file on the site (.mp4). Only played when the visitor clicks. */
+    url: z.string().trim().max(300).refine((v) => videoOf(v) !== null, "Video skal være et YouTube- eller Vimeo-link eller en .mp4-fil på siden"),
+    /** The still shown before it plays (no picture = a plain box, so nothing is fetched from YouTube before the click). */
+    poster: image.optional(),
+    label: text(40).default("Afspil video"),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal("tour"),
+    title: text(120).optional(),
+    intro: text(400).optional(),
+    /** The 360° tour: tour.nextview360.dk/<tour> or a Matterport link. Loaded only when the visitor clicks. */
+    url: z.string().trim().max(300).refine((v) => tourOf(v) !== null, "Rundvisningen skal være et link til tour.nextview360.dk eller my.matterport.com"),
+    poster: image.optional(),
+    label: text(40).default("Se stedet i 360°"),
+  }),
+  z.object({
+    ...blockBase,
+    type: z.literal("logos"),
+    title: text(120).optional(),
+    intro: text(400).optional(),
+    /** Customers, partners or certifications - only with their permission. */
+    items: z.array(z.object({ image, href: safeHref.optional() })).min(2).max(24),
+  }),
 ]);
 
 export const pageSchema = z.object({

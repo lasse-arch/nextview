@@ -14,7 +14,14 @@ import Cta from "./blocks/Cta.astro";
 import Steps from "./blocks/Steps.astro";
 import Pricing from "./blocks/Pricing.astro";
 import Text from "./blocks/Text.astro";
-const COMPONENTS = { hero: Hero, facts: Facts, services: Services, textImage: TextImage, team: Team, news: News, faq: Faq, contact: Contact, signup: Signup, cta: Cta, steps: Steps, pricing: Pricing, text: Text } as const;
+import Gallery from "./blocks/Gallery.astro";
+import Reviews from "./blocks/Reviews.astro";
+import Hours from "./blocks/Hours.astro";
+import MapBlock from "./blocks/Map.astro";
+import Video from "./blocks/Video.astro";
+import Tour from "./blocks/Tour.astro";
+import Logos from "./blocks/Logos.astro";
+const COMPONENTS = { hero: Hero, facts: Facts, services: Services, textImage: TextImage, team: Team, news: News, faq: Faq, contact: Contact, signup: Signup, cta: Cta, steps: Steps, pricing: Pricing, text: Text, gallery: Gallery, reviews: Reviews, hours: Hours, map: MapBlock, video: Video, tour: Tour, logos: Logos } as const;
 const { block, index } = Astro.props as { block: Block; index?: number };
 const C = COMPONENTS[block.type];
 ---

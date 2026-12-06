@@ -1,0 +1,14 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+type B = Extract<Block, { type: "gallery" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <div class:list={["gallery", { swipe: b.variant === "swipe" }]}>
+      {b.images.map((i) => <figure><img src={i.src} alt={i.alt} width="900" height="675" loading="lazy" />{i.caption && <figcaption>{i.caption}</figcaption>}</figure>)}
+    </div>
+  </div>
+</section>
