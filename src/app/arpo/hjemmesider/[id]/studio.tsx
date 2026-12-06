@@ -13,6 +13,8 @@ import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
 import { LaunchStage, type Missing } from "./launch-stage";
 import { DesignRounds, type DesignData } from "./design-rounds";
+import { InspirationStage } from "./inspiration";
+import type { Inspiration } from "@/lib/sites/inspiration";
 import { designApproved } from "@/lib/sites/design";
 import { ResultsView, type Lead } from "./results-view";
 import type { SiteResults } from "@/lib/sites/results";
@@ -35,6 +37,8 @@ type Props = {
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
   design: DesignData;
+  /** Inspiration: the sites the customer likes, read for the mix. */
+  inspirations: Inspiration[];
   versions: Version[];
   content: SiteContent;
   strategy: Strategy;
@@ -56,7 +60,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles, profiles, missing, design, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -71,7 +75,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   });
   const [page, setPage] = useState("");
   /** The Design stage's two parts: the rounds with the customer, and the directions themselves. */
-  const [designPart, setDesignPart] = useState<"kunden" | "stil">(() => (design.rounds.length || openTab === "design" ? "kunden" : "stil"));
+  const [designPart, setDesignPart] = useState<"kunden" | "stil" | "inspiration">(() => (design.rounds.length || openTab === "design" ? "kunden" : "stil"));
   const [openBlock, setOpenBlock] = useState<number | null>(null);
   /** A suggestion from Resultater handed to nextviewAI for the block it points at. */
   const [ask, setAsk] = useState<string>("");
@@ -402,11 +406,16 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "opstart" && <OnboardingStage s={strategy} set={editStrategy} c={content} edit={edit} profiles={profiles} done={flow.done} liveAt={site.liveAt} designApprovedBy={design.rounds.find((r) => r.kind === "udkast" && r.answer === "godkendt")?.answeredByName ?? (approved ? "kunden" : null)} />}
               {tab === "strategi" && <StrategyStage s={strategy} set={editStrategy} domain={content.domain} />}
               {tab === "struktur" && <StructureStage c={content} edit={edit} onPage={(slug) => (setPage(slug), setOpenBlock(null), setTab("indhold"))} />}
-              {tab === "design" && !site.own && (
-                <Choice value={designPart} options={[["kunden", `Med kunden${design.notes.some((n) => n.status === "ny") ? ` (${design.notes.filter((n) => n.status === "ny").length})` : ""}`], ["stil", "Retninger og stil"]] as const} onChange={setDesignPart} />
+              {tab === "design" && (
+                <Choice
+                  value={site.own && designPart === "kunden" ? "stil" : designPart}
+                  options={[...(site.own ? [] : [["kunden", `Med kunden${design.notes.some((n) => n.status === "ny") ? ` (${design.notes.filter((n) => n.status === "ny").length})` : ""}`] as const]), ["inspiration", "Inspiration"] as const, ["stil", "Retninger og stil"] as const]}
+                  onChange={setDesignPart}
+                />
               )}
               {tab === "design" && !site.own && designPart === "kunden" && <DesignRounds siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} data={design} flush={flush} />}
-              {tab === "design" && (site.own || designPart === "stil") && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
+              {tab === "design" && designPart === "inspiration" && <InspirationStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} initial={inspirations} />}
+              {tab === "design" && (designPart === "stil" || (site.own && designPart === "kunden")) && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} />}
               {tab === "seo" && <SeoStage c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
               {tab === "saerpraeg" && (
