@@ -7,6 +7,7 @@ import { strategyOf } from "@/lib/sites/strategy";
 import { siteFiles } from "@/lib/sites/files";
 import { siteResults } from "@/lib/sites/results";
 import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
+import { siteProfiles } from "@/lib/sites/profiles-db";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -44,7 +45,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
-  const [leads, files, results] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null]);
+  const [leads, files, results, profiles] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null, siteProfiles()]);
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
   // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
   const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
@@ -53,7 +54,8 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   return (
     <SiteStudio
       key={`${site.versions[0].number}-${site.draftAt ? "d" : "v"}`}
-      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl }}
+      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG }}
+      profiles={profiles}
       versions={site.versions.map((v) => ({ number: v.number, note: v.note, by: v.createdByName, at: v.createdAt.toISOString(), publishedAt: v.publishedAt?.toISOString() ?? null }))}
       content={content}
       strategy={strategyOf(site.strategy)}

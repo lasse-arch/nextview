@@ -2666,6 +2666,16 @@ model SeoAudit {
 /// A website on the engine (site-engine/): its content lives here as versions, the engine renders it
 /// (site-engine/dist-renderer, lib/sites/renderer.ts) and publishing puts a version out on Cloudflare
 /// (lib/sites/publish.ts). nextview360.dk is site #0.
+/// A branch profile for new websites (Hjemmesider -> Brancher): the head start a new site gets - main action, pages that win, the front page's order, schema type, the branch's requirements and extra checklist items. Data, not code: lib/sites/profiles.ts has the defaults and the shape.
+model SiteProfile {
+  id            String   @id @default(cuid())
+  key           String   @unique
+  data          Json
+  updatedByName String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
 model Site {
   id          String           @id @default(cuid())
   /// Short name in addresses: the Cloudflare project is nv-site-<slug>, the site's own files are in site-engine/sites/<slug>/public.

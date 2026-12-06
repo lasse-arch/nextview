@@ -8,6 +8,8 @@
  * whatever it gets before saving.
  */
 
+import { EMPTY_ONBOARDING, onboardingOf, type Onboarding } from "./profiles";
+
 export const MAIN_ACTIONS = [
   ["ring", "Ringe"],
   ["formular", "Skrive (formular)"],
@@ -75,6 +77,10 @@ export type Strategy = {
   /** What the site should do that the engine can't yet - goes on the list. */
   wishes: string;
   review: Partial<Record<ManualCheck, boolean>>;
+  /** The branch profile the site started from (SiteProfile.key), "" = none. */
+  profile: string;
+  /** Kundeopstart: the meeting, the checklist and the customer's approvals (lib/sites/profiles.ts). */
+  onboarding: Onboarding;
 };
 
 export const EMPTY_STRATEGY: Strategy = {
@@ -94,6 +100,8 @@ export const EMPTY_STRATEGY: Strategy = {
   modules: [],
   wishes: "",
   review: {},
+  profile: "",
+  onboarding: EMPTY_ONBOARDING,
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -122,6 +130,8 @@ export function strategyOf(raw: unknown): Strategy {
     modules: list(o.modules, MODULES.length, 20, (s) => MODULES.some(([k]) => k === s)) as ModuleId[],
     wishes: str(o.wishes, 1000),
     review: Object.fromEntries(MANUAL_CHECKS.filter(([k]) => review[k] === true).map(([k]) => [k, true])),
+    profile: typeof o.profile === "string" && /^[a-z0-9-]{1,40}$/.test(o.profile) ? o.profile : "",
+    onboarding: onboardingOf(o.onboarding),
   };
 }
 

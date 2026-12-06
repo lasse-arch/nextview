@@ -41,7 +41,7 @@ export default async function SitesPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-[28px] font-semibold tracking-tight text-slate-900">Hjemmesider</h1>
-        <p className="mt-1 text-sm text-slate-500">Hjemmesider på vores egen motor, bygget i trin fra strategi til udgivelse: hurtige, bygget til Google og AI, og tjekket for AI-look. Se <Link href="/arpo/hjemmesider/drejebog" className="underline">Drejebogen</Link>.</p>
+        <p className="mt-1 text-sm text-slate-500">Hjemmesider på vores egen motor, bygget i trin fra opstart til udgivelse: hurtige, bygget til Google og AI, og tjekket for AI-look. Se <Link href="/arpo/hjemmesider/drejebog" className="underline">Drejebogen</Link> og <Link href="/arpo/hjemmesider/brancher" className="underline">Brancheprofilerne</Link>.</p>
       </div>
 
       <NewSite hasOwn={hasOwn} />
@@ -55,7 +55,7 @@ export default async function SitesPage() {
               const domain = content?.domain;
               const pages = (content?.pages ?? []).length;
               const n = numbers.get(s.id);
-              const flow = content ? flowOf(content, strategyOf(s.strategy), { liveVersion: s.liveVersion, latest: last?.number ?? 0, hasDraft: Boolean(s.draft) }) : null;
+              const flow = content ? flowOf(content, strategyOf(s.strategy), { liveVersion: s.liveVersion, latest: last?.number ?? 0, hasDraft: Boolean(s.draft), own: s.slug === "nextview360" }) : null;
               return (
                 <li key={s.id}>
                   <Link href={`/arpo/hjemmesider/${s.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-slate-50 sm:grid-cols-[minmax(0,1fr)_260px_auto]">

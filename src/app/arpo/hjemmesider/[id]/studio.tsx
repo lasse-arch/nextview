@@ -9,6 +9,7 @@ import { flowOf, STAGES, type FlowStage } from "@/lib/sites/flow";
 import type { Strategy } from "@/lib/sites/strategy";
 import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
 import { MediaContext, type SiteFile } from "./media";
+import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { ResultsView, type Lead } from "./results-view";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
@@ -25,7 +26,8 @@ import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
 type Props = {
-  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null };
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean };
+  profiles: ProfileOption[];
   versions: Version[];
   content: SiteContent;
   strategy: Strategy;
@@ -45,7 +47,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, newFile, files: initialFiles, profiles }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -54,7 +56,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   const [strategy, setStrategy] = useState(initialStrategy);
   const [tab, setTab] = useState<Tab>(() => {
     if (openResults) return "resultater";
-    const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft) }).current;
+    const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft), own: site.own }).current;
     return at === "live" ? "udgiv" : at;
   });
   const [page, setPage] = useState("");
@@ -196,7 +198,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     window.dispatchEvent(new Event(WIDE));
   };
 
-  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft }), [content, strategy, site.liveVersion, latest.number, hasDraft]);
+  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own }), [content, strategy, site.liveVersion, latest.number, hasDraft, site.own]);
 
   /** Per block on a page: how many of its visitors saw it (%), from the live site - only while the page's blocks are as they are live. */
   const seenOf = useCallback(
@@ -384,6 +386,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   </button>
                 </div>
               )}
+              {tab === "opstart" && <OnboardingStage s={strategy} set={editStrategy} c={content} edit={edit} profiles={profiles} done={flow.done} liveAt={site.liveAt} />}
               {tab === "strategi" && <StrategyStage s={strategy} set={editStrategy} domain={content.domain} />}
               {tab === "struktur" && <StructureStage c={content} edit={edit} onPage={(slug) => (setPage(slug), setOpenBlock(null), setTab("indhold"))} />}
               {tab === "design" && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
