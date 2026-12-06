@@ -1,16 +1,19 @@
 import type { SiteContent } from "./content";
 import { distinctCheck, type Finding } from "./distinct";
 import { strategyGaps, type Strategy } from "./strategy";
+import { missingOf } from "./profiles";
 
 /*
  * The Website-builder's flow: a site is built in stages, in this order -
- * strategy first (what it must do), then structure, design, content, the
+ * the kick-off with the customer (checklist, branch profile), then strategy
+ * (what it must do), structure, design, content, the
  * særpræg check and publishing. Each stage is done when its own conditions
  * hold, so the list of sites and the editor's menu show where every site is
  * without anyone ticking boxes. Pure code: the editor runs it on every change.
  */
 
 export const STAGES = [
+  ["opstart", "Opstart"],
   ["strategi", "Strategi"],
   ["struktur", "Struktur"],
   ["design", "Design"],
@@ -22,12 +25,16 @@ export type FlowStage = (typeof STAGES)[number][0];
 
 export type FlowState = { done: Record<FlowStage, boolean>; current: FlowStage | "live"; findings: Finding[]; red: number; yellow: number };
 
-export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVersion: number | null; latest: number; hasDraft: boolean }): FlowState {
+/** live.own: our own site (no customer) has no kick-off. */
+export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVersion: number | null; latest: number; hasDraft: boolean; own?: boolean }): FlowState {
   const findings = distinctCheck(content, strategy);
   const red = findings.filter((f) => f.rule.level === "red");
   const redIn = (stage: string) => red.some((f) => f.rule.stage === stage);
   const pages = content.pages ?? [];
+  const ob = strategy.onboarding;
   const done: Record<FlowStage, boolean> = {
+    // Kick-off: the meeting held, a branch profile chosen and nothing on the checklist still missing.
+    opstart: Boolean(live.own) || (Boolean(ob.meeting) && Boolean(strategy.profile) && missingOf(ob).length === 0),
     strategi: strategyGaps(strategy).length === 0,
     struktur: pages.length > 0 && pages.every((p) => p.title.trim() && p.description.trim().length >= 50) && pages.some((p) => p.nav) && (pages.find((p) => p.slug === "")?.blocks.length ?? 0) >= 2,
     design: content.theme !== "start" && !redIn("design"),

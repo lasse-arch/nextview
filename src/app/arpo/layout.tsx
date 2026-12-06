@@ -101,6 +101,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       items: admin
         ? [
             { href: "/arpo/hjemmesider", label: "Hjemmesider", icon: "home" as const },
+            { href: "/arpo/hjemmesider/brancher", label: "Brancheprofiler", icon: "building" as const },
             { href: "/arpo/hjemmesider/drejebog", label: "Drejebog mod AI-look", icon: "checkCircle" as const },
           ]
         : [],
