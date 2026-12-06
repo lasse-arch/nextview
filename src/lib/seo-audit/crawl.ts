@@ -1,7 +1,7 @@
 import "server-only";
 import { BlockedAddress, readLimited, safeFetchTo } from "@/lib/safe-fetch";
 import { publicWebUrl } from "@/lib/public-host";
-import { readPage, readRobots, readSitemap, type PageFacts, type SiteFacts } from "@/lib/seo-audit/checks";
+import { platformOf, readPage, readRobots, readSitemap, shopOf, type PageFacts, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
 
 /*
  * Reads a website the way a search engine does: robots.txt, the sitemap,
@@ -72,7 +72,7 @@ async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Prom
   return out;
 }
 
-export type Crawl = { site: SiteFacts; pages: PageFacts[]; start: string; homeText: string };
+export type Crawl = { site: SiteFacts; pages: PageFacts[]; start: string; homeText: string; shop: ShopFacts };
 
 /** The whole site read. Throws with a reason in Danish when the front page can't be read at all. */
 export async function crawlSite(address: string): Promise<Crawl> {
@@ -96,15 +96,24 @@ export async function crawlSite(address: string): Promise<Crawl> {
   // The sitemap: from robots.txt, else the usual address - one level of sitemap index followed.
   let sitemapUrls: string[] = [];
   let sitemapFound = false;
+  // What a sitemap says a page is (WordPress/Yoast and others split them: product-sitemap.xml, product_cat-sitemap.xml …).
+  const fromProducts = new Set<string>();
+  const fromCategories = new Set<string>();
   for (const sm of (robots.sitemaps.length ? robots.sitemaps : [`${origin}/sitemap.xml`]).filter((s) => sameSite(s, host)).slice(0, 2)) {
     const r = await get(sm, 5_000_000, 15_000);
     if (!r || r.status !== 200 || !/<(urlset|sitemapindex)\b/i.test(r.text)) continue;
     sitemapFound = true;
     const locs = readSitemap(r.text);
     if (/<sitemapindex\b/i.test(r.text)) {
-      for (const child of locs.filter((l) => sameSite(l, host)).slice(0, 3)) {
+      // Product and page sitemaps first (WordPress/Shopify split them by kind).
+      const rank = (l: string) => (/product_cat|product-cat|product_tag|pa_|categor|kategori|collection|tag/i.test(l) ? 2 : /product|produkt/i.test(l) ? 0 : /page|side/i.test(l) ? 1 : 3);
+      for (const child of locs.filter((l) => sameSite(l, host)).sort((a, b) => rank(a) - rank(b)).slice(0, 4)) {
         const c = await get(child, 5_000_000, 15_000);
-        if (c?.status === 200) sitemapUrls.push(...readSitemap(c.text));
+        if (c?.status !== 200) continue;
+        const urls = readSitemap(c.text);
+        sitemapUrls.push(...urls);
+        if (/product_cat|product-cat|product_tag|product_brand|pa_|categor|kategori|collection|tag/i.test(child)) for (const u of urls) fromCategories.add(norm(u));
+        else if (/product|produkt/i.test(child)) for (const u of urls) fromProducts.add(norm(u));
       }
     } else sitemapUrls.push(...locs);
   }
@@ -112,8 +121,23 @@ export async function crawlSite(address: string): Promise<Crawl> {
 
   // Which pages: the front page, what it links to (the menu first), then the sitemap.
   const home = norm(first.url);
-  const queue = [...new Set([...linksOn(first.text, first.url, host), ...sitemapUrls])].filter((u) => u !== home).slice(0, MAX_PAGES - 1);
+  // A webshop: a couple of categories and products first, so the shop itself is in what's read (and photographed).
+  const all = [...new Set([...linksOn(first.text, first.url, host), ...sitemapUrls])].filter((u) => u !== home);
+  const PRODUCT = /\/(products?|produkt(er)?|vare)\/[^/]+$/i;
+  const CATEGORY = /\/(collections?|kategori(er)?|category|product-category|shop|butik)(\/[^/]+)?$/i;
+  const isProduct = (u: string) => fromProducts.has(norm(u)) || PRODUCT.test(new URL(u).pathname);
+  const isCategory = (u: string) => !isProduct(u) && (fromCategories.has(norm(u)) || CATEGORY.test(new URL(u).pathname));
+  const cats = all.filter(isCategory);
+  const prods = all.filter(isProduct);
+  const others = all.filter((u) => !isCategory(u) && !isProduct(u));
+  // A mix: a few categories and products, the other pages (about, delivery, contact …), then the rest.
+  const queue = [...new Set([...cats.slice(0, 4), ...prods.slice(0, 4), ...others, ...cats, ...prods])].slice(0, MAX_PAGES - 1);
   const rest = await pool(queue, 4, (u) => get(u));
+  // Products only linked from the categories (common in WooCommerce): a few of them from there.
+  if (!rest.some((r) => r && (isProduct(r.url) || /single-product|template-product/i.test(r.text.slice(0, 50_000))))) {
+    const fromCats = [...new Set(rest.filter((r) => r && r.status === 200 && isCategory(r.url)).flatMap((r) => linksOn(r!.text, r!.url, host)).filter((u) => isProduct(u) || /\/shop\/[^/]+\/.+/.test(new URL(u).pathname)))].slice(0, 3);
+    rest.push(...(await pool(fromCats, 3, (u) => get(u))));
+  }
   const pages: PageFacts[] = [readPage(first.url, first.text, first)];
   const seen = new Set([home]);
   for (const r of rest) {
@@ -122,7 +146,8 @@ export async function crawlSite(address: string): Promise<Crawl> {
     if (seen.has(key)) continue;
     seen.add(key);
     if (r.status >= 200 && r.status < 300 && !/html/i.test(r.type)) continue;
-    pages.push(r.status >= 200 && r.status < 300 ? readPage(r.url, r.text, r) : { ...readPage(r.url, "", r), status: r.status });
+    const hint = isProduct(r.url) ? "product" : isCategory(r.url) ? "category" : undefined;
+    pages.push(r.status >= 200 && r.status < 300 ? readPage(r.url, r.text, { ...r, hint }) : { ...readPage(r.url, "", r), status: r.status });
   }
 
   const homeText = first.text
@@ -136,6 +161,7 @@ export async function crawlSite(address: string): Promise<Crawl> {
     start: first.url,
     homeText,
     pages,
+    shop: shopOf(platformOf(first.text), pages),
     site: {
       host,
       https: first.url.startsWith("https://"),

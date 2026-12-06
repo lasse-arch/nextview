@@ -1,12 +1,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
-import { AREA_NAMES, PRIORITY_NAMES, SEVERITY_NAMES, scoreTone } from "@/lib/seo-audit/labels";
+import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone } from "@/lib/seo-audit/labels";
 import type { AuditResult } from "@/lib/seo-audit/run";
 
 /*
  * The analysis as an A4 report - the PDF (pdf.ts) that's downloaded and sent
  * to the customer. Everything from the site or from nextviewAI is escaped.
+ * It only ever gets `result` - never the team's question or nextviewAI's
+ * internal assessment (SeoAudit.question / .internal).
  */
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -79,12 +81,28 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
   </style></head><body>
   <div class="top"><div><div class="eyebrow">SEO- og AI-analyse</div><h1>${esc(r.name)}</h1><div class="muted">${esc(r.site.host)}, ${esc(fmtDate(a.createdAt))}</div></div>${logo() ? `<img src="${logo()}" alt="Nextview360">` : ""}</div>
 
-  <div class="scores">${ring("Samlet", s.total, true)}${ring("SEO", s.seo)}${ring("AI-synlighed", s.geo)}${ring("Teknik", s.tech)}${ring("Indhold", s.content)}</div>
+  <div class="scores">${ring("Samlet", s.total, true)}${ring("SEO", s.seo)}${ring("AI-synlighed", s.geo)}${ring("Teknik", s.tech)}${ring("Indhold", s.content)}${s.shop != null ? ring("Webshop", s.shop) : ""}</div>
   <p class="muted" style="font-size:9pt">0-100. Over 80 er godt, under 55 koster synlighed.</p>
 
   ${a.summary ? `<div class="summary"><h3>Kort fortalt</h3><p>${esc(a.summary)}</p></div>` : ""}
 
-  ${ai?.recommendations.length ? `<h2>Det vigtigste at gøre</h2>${ai.recommendations.map((x) => `<div class="rec"><div><span class="badge p${x.priority}">${esc(PRIORITY_NAMES[x.priority])}</span></div><div><h3>${esc(x.title)}</h3>${x.why ? `<p class="muted">${esc(x.why)}</p>` : ""}${x.how ? `<p>${esc(x.how)}</p>` : ""}</div></div>`).join("")}` : ""}
+  ${ai?.recommendations.length ? `<h2>Det vigtigste at gøre</h2>${ai.recommendations.map((x) => `<div class="rec"><div><span class="badge p${x.priority}">${esc(PRIORITY_NAMES[x.priority])}</span></div><div><h3>${esc(x.title)} <span class="muted" style="font-weight:400;font-size:8.5pt">${esc(REC_AREA_NAMES[x.area] ?? "")}</span></h3>${x.why ? `<p class="muted">${esc(x.why)}</p>` : ""}${x.how ? `<p>${esc(x.how)}</p>` : ""}</div></div>`).join("")}` : ""}
+
+  ${ai?.ux?.length ? `<h2>Sådan er siden at bruge</h2><p class="muted">Set på skærmbilleder af siden på mobil og computer.</p>${ai.ux.map((x) => `<div class="issue"><h3>${esc(x.title)}</h3>${x.detail ? `<p>${esc(x.detail)}</p>` : ""}<div class="pages">${esc([x.where, x.device === "begge" ? "mobil og computer" : x.device].filter(Boolean).join(", "))}</div></div>`).join("")}` : ""}
+
+  ${r.shop?.isShop ? `<h2>Webshop</h2><p>${esc(r.shop.platform ?? "Ukendt system")}.</p><table><tbody>${(
+    [
+      ["Søgefelt på forsiden", r.pages[0]?.signals?.search],
+      ["Produkterne beskrevet som data med pris", r.pages.some((p) => p.kind === "product" && p.products?.price)],
+      ["Lagerstatus i produktdata", r.pages.some((p) => p.kind === "product" && p.products?.availability)],
+      ["Brødkrummer", r.pages.some((p) => (p.kind === "product" || p.kind === "category") && p.signals?.breadcrumbs)],
+      ["Anmeldelser", r.pages.some((p) => p.signals?.reviews)],
+      ["Fragt og retur nævnt", r.pages.some((p) => p.signals?.shipping && p.signals?.returns)],
+      ["Betalingsmåder vist", r.pages.some((p) => p.signals?.payment)],
+    ] as const
+  )
+    .map(([label, ok]) => `<tr><td>${esc(label)}</td><td>${ok ? `<span class="badge ok-b">Ja</span>` : `<span class="badge high">Nej</span>`}</td></tr>`)
+    .join("")}</tbody></table>` : ""}
 
   ${ai?.searches.length ? `<h2>Bliver I fundet, når kunder spørger?</h2>
   <p>Vi søgte på ${ai.searches.length} spørgsmål, som jeres kunder kunne stille Google eller en AI-assistent. Jeres side var blandt resultaterne i <b>${found} af ${ai.searches.length}</b>.</p>

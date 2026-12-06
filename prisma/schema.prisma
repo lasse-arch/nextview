@@ -2633,8 +2633,12 @@ model SeoAudit {
   createdById String?
   /// Scores (lib/seo-audit/checks.ts)
   scores      Json?
-  /// Site facts, pages, findings, AI searches and recommendations
+  /// What the team asked ("Hvad vil I vide?")
+  question    String?
+  /// Site facts, pages, findings, AI searches and recommendations - may reach the customer (the PDF)
   result      Json?
+  /// nextviewAI's assessment for the team only (can we make a difference, the pitch) - never in the PDF, the mail or /kunde
+  internal    Json?
   summary     String?
   /// Visible to the customer in /kunde from this time
   sharedAt    DateTime?

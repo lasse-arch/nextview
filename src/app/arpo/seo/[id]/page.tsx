@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 import { dealName } from "@/lib/labels";
 import { auditState, type AuditResult } from "@/lib/seo-audit/run";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
-import { AREA_NAMES, PRIORITY_NAMES, SEVERITY_NAMES } from "@/lib/seo-audit/labels";
+import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES } from "@/lib/seo-audit/labels";
+import type { Internal } from "@/lib/seo-audit/ai";
 import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
 import { NewAudit } from "../new-audit";
 import { ScorePill } from "../score";
@@ -73,7 +74,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
       <div className="space-y-6">
         {head}
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{a.error ?? "Analysen blev ikke færdig."}</div>
-        <NewAudit dealId={a.dealId ?? undefined} initialUrl={a.url} label="Prøv igen" />
+        <NewAudit dealId={a.dealId ?? undefined} initialUrl={a.url} initialQuestion={a.question ?? ""} label="Prøv igen" />
       </div>
     );
 
@@ -81,6 +82,9 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
   const s = a.scores as unknown as Scores;
   const found = r.ai?.searches.filter((x) => x.position != null).length ?? 0;
   const blocked = r.site.aiBots.filter((b) => !b.allowed);
+  const internal = a.internal as unknown as Internal | null;
+  const VERDICT = { ja: "bg-emerald-100 text-emerald-800", måske: "bg-amber-100 text-amber-800", nej: "bg-rose-100 text-rose-800" } as const;
+  const shopPages = r.pages.filter((p) => p.kind === "product" || p.kind === "category");
 
   return (
     <div className="space-y-5">
@@ -96,10 +100,47 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         sentTo={a.sentTo}
         defaultTo={a.deal?.contactEmail ?? ""}
         mailApproved={SEO_AUDIT_MAIL_APPROVED}
+        question={a.question}
       />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        {([["Samlet", s.total], ["SEO", s.seo], ["AI-synlighed", s.geo], ["Teknik", s.tech], ["Indhold", s.content]] as const).map(([label, n]) => (
+      {(internal || a.question) && (
+        <section className="rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/60 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-semibold text-slate-900">Kun til os</h2>
+            <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">Kommer aldrig i PDF&apos;en eller hos kunden</span>
+            {internal && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${VERDICT[internal.verdict]}`}>Kan vi gøre en forskel: {internal.verdict}</span>}
+          </div>
+          {a.question && <p className="mt-2 text-sm text-slate-500">Spørgsmål: <span className="text-slate-700">{a.question}</span></p>}
+          {internal ? (
+            <div className="mt-3 space-y-4 text-[15px] leading-relaxed text-slate-800">
+              {internal.answer && <p className="whitespace-pre-line">{internal.answer}</p>}
+              {internal.bigWins.length > 0 && (
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-900">De største løft</h3>
+                  <ol className="mt-1 space-y-2">
+                    {internal.bigWins.map((w, i) => (
+                      <li key={i} className="rounded-xl bg-white p-3">
+                        <div className="font-medium">{i + 1}. {w.title}</div>
+                        {w.why && <p className="mt-0.5 text-sm text-slate-600">{w.why}</p>}
+                        {w.effect && <p className="mt-0.5 text-sm text-violet-800">Effekt: {w.effect}</p>}
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+              {internal.weBuild && <div><h3 className="text-sm font-semibold text-slate-900">Det ville vi bygge</h3><p className="mt-0.5 whitespace-pre-line text-sm">{internal.weBuild}</p></div>}
+              {internal.estimate && <div><h3 className="text-sm font-semibold text-slate-900">Omfang</h3><p className="mt-0.5 text-sm">{internal.estimate}</p></div>}
+              {internal.pitch && <div><h3 className="text-sm font-semibold text-slate-900">Til mødet</h3><p className="mt-0.5 text-sm italic">{internal.pitch}</p></div>}
+              {internal.risks && <div><h3 className="text-sm font-semibold text-slate-900">Risici</h3><p className="mt-0.5 text-sm">{internal.risks}</p></div>}
+            </div>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">{r.ai || r.aiError ? "nextviewAI svarede ikke på spørgsmålet denne gang. Kør analysen igen." : "nextviewAI er ikke sat op, så spørgsmålet er ikke besvaret."}</p>
+          )}
+        </section>
+      )}
+
+      <div className={`grid grid-cols-2 gap-3 ${s.shop != null ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
+        {([["Samlet", s.total], ["SEO", s.seo], ["AI-synlighed", s.geo], ["Teknik", s.tech], ["Indhold", s.content], ...(s.shop != null ? [["Webshop", s.shop] as const] : [])] as const).map(([label, n]) => (
           <div key={label} className={`rounded-2xl border border-slate-200 bg-white p-3 text-center ${label === "Samlet" ? "col-span-2 sm:col-span-1" : ""}`}>
             <ScorePill n={n} size="lg" />
             <div className="mt-1 text-xs font-medium text-slate-500">{label}</div>
@@ -123,7 +164,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
               <li key={i} className="flex gap-3 py-3 first:pt-0 last:pb-0">
                 <span className={`mt-0.5 h-fit shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${PRIO[x.priority]}`}>{PRIORITY_NAMES[x.priority]}</span>
                 <div className="min-w-0">
-                  <div className="font-medium text-slate-900">{x.title}</div>
+                  <div className="font-medium text-slate-900">{x.title} <span className="text-xs font-normal text-slate-400">{REC_AREA_NAMES[x.area] ?? ""}</span></div>
                   {x.why && <p className="mt-0.5 text-sm text-slate-500">{x.why}</p>}
                   {x.how && <p className="mt-1 text-sm text-slate-700">{x.how}</p>}
                 </div>
@@ -132,6 +173,44 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
           </ol>
         </Section>
       ) : null}
+
+      {r.ai?.ux?.length ? (
+        <Section title="Sådan er siden at bruge" sub={`Set af nextviewAI på skærmbilleder af ${[...new Set((r.shots ?? []).map((x) => x.label.toLowerCase()))].join(", ") || "siden"} på mobil og computer.`}>
+          <ul className="divide-y divide-slate-100">
+            {r.ai.ux.map((x, i) => (
+              <li key={i} className="py-3 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <span className="font-medium text-slate-900">{x.title}</span>
+                  <span className="text-xs text-slate-500">{[x.where, x.device === "begge" ? "mobil og computer" : x.device].filter(Boolean).join(", ")}</span>
+                </div>
+                {x.detail && <p className="mt-0.5 text-sm text-slate-600">{x.detail}</p>}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      ) : null}
+
+      {r.shop?.isShop && (
+        <Section title="Webshop" sub={`${r.shop.platform ?? "Ukendt system"}. ${shopPages.filter((p) => p.kind === "product").length} produktsider og ${shopPages.filter((p) => p.kind === "category").length} kategorisider blandt de læste.`}>
+          <div className="grid gap-1.5 sm:grid-cols-2">
+            {([
+              ["Søgefelt på forsiden", r.pages[0]?.signals?.search],
+              ["Produktdata med pris", shopPages.some((p) => p.kind === "product" && p.products.price)],
+              ["Lagerstatus i produktdata", shopPages.some((p) => p.kind === "product" && p.products.availability)],
+              ["Brødkrummer", shopPages.some((p) => p.signals?.breadcrumbs)],
+              ["Anmeldelser", r.pages.some((p) => p.signals?.reviews)],
+              ["Fragt og retur nævnt", r.pages.some((p) => p.signals?.shipping && p.signals?.returns)],
+              ["Betalingsmåder vist", r.pages.some((p) => p.signals?.payment)],
+            ] as const).map(([label, ok]) => (
+              <div key={label} className="flex items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
+                <span className="text-slate-800">{label}</span>
+                <span className={`text-xs font-semibold ${ok ? "text-emerald-700" : "text-rose-700"}`}>{ok ? "Ja" : "Nej"}</span>
+              </div>
+            ))}
+          </div>
+          {r.pages[0] && <p className="mt-3 text-sm text-slate-500">Menuen på forsiden har {r.pages[0].navLinks} links.</p>}
+        </Section>
+      )}
 
       {r.ai?.searches.length ? (
         <Section title="Bliver de fundet, når kunder spørger?" sub={`Siden var blandt resultaterne i ${found} af ${r.ai.searches.length} søgninger.`}>
@@ -192,6 +271,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
                 <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="block truncate font-medium text-slate-900 hover:underline">{pathOf(p.url)}</a>
                 <div className="truncate text-xs text-slate-500">{p.title || "(ingen titel)"}</div>
               </div>
+              {p.kind && p.kind !== "page" && <span className="hidden shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 sm:inline">{{ product: "Produkt", category: "Kategori", cart: "Kurv" }[p.kind]}</span>}
               <span className="shrink-0 text-xs tabular-nums text-slate-500">{p.words} ord</span>
               {p.status !== 200 && <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">{p.status || "fejl"}</span>}
             </li>

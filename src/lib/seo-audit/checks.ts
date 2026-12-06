@@ -32,7 +32,17 @@ export type PageFacts = {
   hreflang: number;
   /** Little text in the HTML itself but scripts that build the page: AI crawlers (that don't run JavaScript) see almost nothing. */
   clientRendered: boolean;
+  /** What kind of page, for a webshop: a product, a category (list of products), the basket - or anything else. */
+  kind: "product" | "category" | "cart" | "page";
+  /** Product JSON-LD on the page: how many, and whether they carry a price and stock status (Google Shopping, AI shopping answers). */
+  products: { count: number; price: boolean; availability: boolean };
+  /** Links in the header/menu - how big the navigation is. */
+  navLinks: number;
+  /** What a shopper looks for, found in the page's words and markup. */
+  signals: { search: boolean; breadcrumbs: boolean; reviews: boolean; shipping: boolean; returns: boolean; payment: boolean; addToCart: boolean };
 };
+
+export type ShopFacts = { isShop: boolean; platform: string | null };
 
 export type SiteFacts = {
   host: string;
@@ -44,10 +54,10 @@ export type SiteFacts = {
   llms: { found: boolean; bytes: number };
 };
 
-export type Area = "seo" | "geo" | "tech" | "content";
+export type Area = "seo" | "geo" | "tech" | "content" | "shop";
 export type Severity = "high" | "medium" | "low";
 export type Issue = { id: string; area: Area; severity: Severity; title: string; detail: string; pages: string[] };
-export type Scores = { seo: number; geo: number; tech: number; content: number; total: number; ai: number | null };
+export type Scores = { seo: number; geo: number; tech: number; content: number; total: number; ai: number | null; shop?: number | null };
 
 /** The crawlers behind AI answers - who reads the site for ChatGPT, Claude, Perplexity, Gemini and Apple. */
 export const AI_BOTS: { bot: string; who: string }[] = [
@@ -83,7 +93,7 @@ const meta = (html: string, key: string) => {
 };
 
 /** schema.org types in a JSON-LD value (with @graph and nested items), and the business's facts if it's there. */
-function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org"] }, depth = 0) {
+function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org"]; products?: PageFacts["products"] }, depth = 0) {
   if (depth > 6 || value == null || typeof value !== "object") return;
   if (Array.isArray(value)) {
     for (const v of value.slice(0, 50)) readJsonLd(v, types, org, depth + 1);
@@ -93,6 +103,13 @@ function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org
   const t = o["@type"];
   const list = (Array.isArray(t) ? t : [t]).filter((x): x is string => typeof x === "string").map((x) => x.replace(/^https?:\/\/schema\.org\//, "").slice(0, 40));
   for (const x of list) types.add(x);
+  if (list.includes("Product") || list.includes("ProductGroup")) {
+    const p = (org.products ??= { count: 0, price: false, availability: false });
+    p.count++;
+    const offers = [o.offers, (o.offers as Record<string, unknown> | undefined)?.offers].flat().filter((x): x is Record<string, unknown> => x != null && typeof x === "object");
+    if (offers.some((x) => x.price != null || x.lowPrice != null)) p.price = true;
+    if (offers.some((x) => typeof x.availability === "string")) p.availability = true;
+  }
   // The business: any typed thing with a name and a phone or an address (Florist, Dentist, LegalService …) - not a
   // person, a place or a page. The most complete one wins.
   const NOT_ORG = /^(Person|PostalAddress|Place|City|Country|AdministrativeArea|GeoCoordinates|WebSite|WebPage|CollectionPage|AboutPage|ContactPage|BreadcrumbList|ListItem|ItemList|Offer|AggregateOffer|Product|Brand|Question|Answer|FAQPage|ImageObject|Review|Rating|AggregateRating|OpeningHoursSpecification|SearchAction|EntryPoint)$/;
@@ -107,14 +124,14 @@ function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org
 }
 
 /** One page's HTML as facts. `url` is where it ended up (after redirects). */
-export function readPage(url: string, html: string, meta2: { status: number; ms: number; bytes: number }): PageFacts {
+export function readPage(url: string, html: string, meta2: { status: number; ms: number; bytes: number; hint?: "product" | "category" }): PageFacts {
   const host = new URL(url).hostname.replace(/^www\./, "");
   const head = html.slice(0, 200_000);
   const body = html.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ");
   const text = strip(body.replace(/<head\b[\s\S]*?<\/head>/i, " "));
   const words = text ? text.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length : 0;
   const types = new Set<string>();
-  const org = { v: null as PageFacts["org"] };
+  const org: { v: PageFacts["org"]; products?: PageFacts["products"] } = { v: null };
   for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       readJsonLd(JSON.parse(m[1].trim()), types, org);
@@ -136,6 +153,30 @@ export function readPage(url: string, html: string, meta2: { status: number; ms:
   const scripts = (html.match(/<script\b[^>]*\bsrc=/gi) ?? []).length;
   const headings = [...inner(body, "h2"), ...inner(body, "h3")];
   const canonicalTag = tags(head, "link").find((l) => attr(l, "rel").toLowerCase() === "canonical");
+  const lower = text.toLowerCase();
+  const nav = [...body.matchAll(/<(nav|header)\b[\s\S]*?<\/\1>/gi)].map((m) => m[0]).join(" ");
+  const products = org.products ?? { count: 0, price: false, availability: false };
+  const path = new URL(url).pathname.toLowerCase();
+  const signals = {
+    search: /<input\b[^>]*(type\s*=\s*["']?search|name\s*=\s*["']?(q|s|search|query|soeg|sog)["'\s>])/i.test(body) || /role\s*=\s*["']search/i.test(body),
+    breadcrumbs: types.has("BreadcrumbList") || /breadcrumb/i.test(body),
+    reviews: types.has("AggregateRating") || types.has("Review") || /trustpilot|anmeldelse|kundeanmeld|reviews?\b/i.test(html),
+    shipping: /fri fragt|gratis fragt|levering|fragt|forsendelse|free shipping|delivery/i.test(lower),
+    returns: /retur|fortrydelsesret|bytte|returns?\b/i.test(lower),
+    payment: /mobilepay|klarna|dankort|visa|mastercard|apple pay|google pay|viabill|paypal/i.test(html),
+    addToCart: /læg i kurv|tilføj til kurv|læg i indkøbskurv|køb nu|add to cart|add to bag|in den warenkorb/i.test(lower),
+  };
+  // The shop system's own marks on the page: WooCommerce/Shopify body classes, og:type.
+  const bodyClass = attr(tags(html, "body")[0] ?? "", "class");
+  const ogType = meta(head, "og:type").toLowerCase();
+  const kind: PageFacts["kind"] =
+    /\/(cart|kurv|basket|indkobskurv|indkoebskurv|checkout)(\/|$)/.test(path) || /woocommerce-cart|template-cart/.test(bodyClass) ? "cart"
+    : /single-product|template-product|product-template/.test(bodyClass) || ogType === "product" || ogType === "og:product" ? "product"
+    : /tax-product_cat|tax-product_tag|tax-pa_|post-type-archive-product|template-collection|woocommerce-shop/.test(bodyClass) ? "category"
+    : meta2.hint ? meta2.hint
+    : products.count === 1 || /\/(products?|produkt(er)?|vare)\/[^/]+/.test(path) || (signals.addToCart && products.count > 0 && products.count < 3) ? "product"
+    : /\/(collections?|kategori(er)?|category|product-category|shop|butik)(\/|$)/.test(path) || types.has("CollectionPage") || products.count >= 3 ? "category"
+    : "page";
   return {
     url,
     status: meta2.status,
@@ -159,6 +200,10 @@ export function readPage(url: string, html: string, meta2: { status: number; ms:
     internalLinks: internal,
     hreflang: tags(head, "link").filter((l) => attr(l, "rel").toLowerCase() === "alternate" && attr(l, "hreflang")).length,
     clientRendered: words < 80 && scripts >= 2 && /<div[^>]+id=["'](root|app|__next|__nuxt)["']/i.test(html),
+    kind,
+    products,
+    navLinks: tags(nav, "a").length,
+    signals,
   };
 }
 
@@ -197,6 +242,31 @@ export function readRobots(text: string | null): { sitemaps: string[]; blockedAl
   return { sitemaps, blockedAll: blocked("*"), aiBots: AI_BOTS.map((b) => ({ ...b, allowed: !blocked(b.bot) })) };
 }
 
+/** Which shop or site system a page is built with, from its HTML. */
+export function platformOf(html: string): string | null {
+  const h = html.slice(0, 600_000);
+  if (/cdn\.shopify\.com|Shopify\.theme|myshopify\.com/i.test(h)) return "Shopify";
+  if (/woocommerce/i.test(h)) return "WooCommerce";
+  if (/Magento_|mage\/cookies|\/static\/version\d+\/frontend/i.test(h)) return "Magento";
+  if (/prestashop/i.test(h)) return "PrestaShop";
+  if (/dandomain|smartweb|\/upload_dir\/shop/i.test(h)) return "DanDomain/SmartWeb";
+  if (/shoporama/i.test(h)) return "Shoporama";
+  if (/wixstatic\.com|_wixCssImports|wix-code/i.test(h)) return "Wix";
+  if (/squarespace/i.test(h)) return "Squarespace";
+  if (/webflow\.(com|io)|data-wf-page/i.test(h)) return "Webflow";
+  if (/bigcommerce/i.test(h)) return "BigCommerce";
+  if (/wp-content|wp-includes/i.test(h)) return "WordPress";
+  return null;
+}
+
+const SHOP_PLATFORMS = new Set(["Shopify", "WooCommerce", "Magento", "PrestaShop", "DanDomain/SmartWeb", "Shoporama", "BigCommerce"]);
+
+/** Is it a webshop: a shop system, or products and a basket on the pages read. */
+export function shopOf(platform: string | null, pages: PageFacts[]): ShopFacts {
+  const productish = pages.filter((p) => p.kind === "product" || p.kind === "category").length;
+  return { platform, isShop: (platform != null && SHOP_PLATFORMS.has(platform)) || productish >= 2 || pages.some((p) => p.signals.addToCart && p.products.count > 0) };
+}
+
 /** The `<loc>` addresses in a sitemap (or sitemap index). */
 export function readSitemap(xml: string): string[] {
   return [...xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/gi)].map((m) => decode(m[1])).slice(0, 5000);
@@ -205,7 +275,7 @@ export function readSitemap(xml: string): string[] {
 const SEVERITY_WEIGHT: Record<Severity, number> = { high: 18, medium: 9, low: 4 };
 
 /** The findings: what's wrong, how much it matters, and on which pages. */
-export function findIssues(site: SiteFacts, pages: PageFacts[]): Issue[] {
+export function findIssues(site: SiteFacts, pages: PageFacts[], shop: ShopFacts = { isShop: false, platform: null }): Issue[] {
   const ok = pages.filter((p) => p.status >= 200 && p.status < 300);
   const issues: Issue[] = [];
   const add = (id: string, area: Area, severity: Severity, title: string, detail: string, list: PageFacts[] | string[] = []) =>
@@ -278,11 +348,31 @@ export function findIssues(site: SiteFacts, pages: PageFacts[]): Issue[] {
   }
   if (home && home.description.length < 50 && !orgOn) add("about", "geo", "medium", "Forsiden siger ikke klart, hvem I er", "AI-svar bygger på en kort, faktuel beskrivelse: hvad I laver, for hvem og hvor. Den mangler i forsidens beskrivelse og data.", [home]);
 
+  // Webshop - what a shopper (and Google Shopping) needs to find, trust and buy
+  if (shop.isShop) {
+    const productPages = where((p) => p.kind === "product");
+    const listPages = where((p) => p.kind === "category" || p.kind === "product");
+    const noData = productPages.filter((p) => p.products.count === 0 || !p.products.price);
+    if (noData.length) add("shop-schema", "shop", "high", "Produkterne er ikke beskrevet som data", "Produktsiderne mangler strukturerede produktdata med pris og lagerstatus. Det er det, Google Shopping, gratis produktvisninger og AI-shoppingsvar bruger.", noData);
+    else if (productPages.some((p) => !p.products.availability)) add("shop-stock", "shop", "low", "Lagerstatus mangler i produktdata", "Produktdata har pris, men ikke om varen er på lager. Google viser det direkte i søgeresultatet.", productPages.filter((p) => !p.products.availability));
+    if (home && !home.signals.search) add("shop-search", "shop", "medium", "Ingen søgning på forsiden", "Kunder, der ved, hvad de vil have, søger. Uden et synligt søgefelt skal de klikke sig frem gennem menuen, og mange giver op.", [home]);
+    const noCrumbs = listPages.filter((p) => !p.signals.breadcrumbs);
+    if (noCrumbs.length && noCrumbs.length === listPages.length) add("shop-crumbs", "shop", "low", "Ingen brødkrummer", "En sti som Forside > Kategori > Produkt viser kunden, hvor de er, og gør det nemt at gå et niveau op. Google viser den også i søgeresultatet.", noCrumbs);
+    if (!ok.some((p) => p.signals.reviews)) add("shop-reviews", "shop", "medium", "Ingen anmeldelser at se", "Anmeldelser (fx Trustpilot eller stjerner på produkterne) er en af de stærkeste grunde til at turde købe i en ukendt webshop.");
+    const trustOn = [home, ...productPages].filter((p): p is PageFacts => Boolean(p));
+    if (trustOn.length && !trustOn.some((p) => p.signals.shipping && p.signals.returns)) add("shop-trust", "shop", "medium", "Levering og retur står ikke tydeligt", "Fragtpris, leveringstid og returret er det, kunder tjekker lige før de køber. Det skal kunne ses på forsiden og ved produktet.", trustOn);
+    if (trustOn.length && !trustOn.some((p) => p.signals.payment)) add("shop-payment", "shop", "low", "Betalingsmåder vises ikke", "MobilePay, Dankort og Klarna vist ved produktet og i bunden giver tryghed, før kunden når kassen.");
+    if (home && home.navLinks > 80) add("shop-menu", "shop", "medium", "Menuen er meget stor", `Menuen har ${home.navLinks} links. Så mange valg gør det svært at finde vej, især på mobil. Saml dem i få hovedkategorier.`, [home]);
+    const thinProducts = productPages.filter((p) => p.words < 150);
+    if (thinProducts.length) add("shop-thin", "shop", "low", "Korte produkttekster", "Produktsider med under 150 ord giver Google og AI lidt at matche søgninger med. Skriv om brug, mål, materiale og hvem varen passer til.", thinProducts);
+    if (!productPages.length) add("shop-no-products", "shop", "low", "Ingen produktsider blev fundet", "Analysen fandt ikke produktsider via menuen eller sitemappet. Det kan betyde, at produkterne er svære at nå for både kunder og søgemaskiner.");
+  }
+
   return issues.sort((a, b) => SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity]);
 }
 
 /** 0-100 per area: 100 minus the findings, weighted by how serious they are. `ai` = share of the AI searches that found the site. */
-export function scoreOf(issues: Issue[], ai: { found: number; of: number } | null): Scores {
+export function scoreOf(issues: Issue[], ai: { found: number; of: number } | null, isShop = false): Scores {
   const area = (a: Area) => Math.max(0, Math.min(100, 100 - issues.filter((i) => i.area === a).reduce((s, i) => s + SEVERITY_WEIGHT[i.severity], 0)));
   const seo = area("seo");
   const tech = area("tech");
@@ -290,5 +380,7 @@ export function scoreOf(issues: Issue[], ai: { found: number; of: number } | nul
   const aiScore = ai && ai.of > 0 ? Math.round((ai.found / ai.of) * 100) : null;
   // GEO: the site's readiness, and - when it was measured - whether AI searches actually find it.
   const geo = aiScore == null ? area("geo") : Math.round(area("geo") * 0.6 + aiScore * 0.4);
-  return { seo, geo, tech, content, total: Math.round(seo * 0.3 + geo * 0.3 + tech * 0.25 + content * 0.15), ai: aiScore };
+  if (!isShop) return { seo, geo, tech, content, total: Math.round(seo * 0.3 + geo * 0.3 + tech * 0.25 + content * 0.15), ai: aiScore, shop: null };
+  const shop = area("shop");
+  return { seo, geo, tech, content, shop, total: Math.round(seo * 0.25 + geo * 0.25 + tech * 0.2 + content * 0.1 + shop * 0.2), ai: aiScore };
 }
