@@ -64,8 +64,11 @@ export async function checkPruned(raw: unknown): Promise<CheckResult & { content
   return res.ok ? { ...res, content } : { ok: false, issues: danishIssues(res.issues, content), content };
 }
 
-/** One page of a site as HTML for the preview iframe; `base` is the preview's own address for the site's links. */
-export async function previewPage(siteId: string, raw: unknown, base: string, path: string[]): Promise<Response> {
+/**
+ * One page of a site as HTML for the preview iframe; `base` is the preview's own address for the site's links.
+ * `files` and `media` move the engine's own files and the site's pictures elsewhere (the team's /web/ for site #0).
+ */
+export async function previewPage(siteId: string, raw: unknown, base: string, path: string[], at: { files?: string; media?: string; endpoint?: string } = {}): Promise<Response> {
   const checked = await checkPruned(raw);
   if (!checked.ok) {
     const list = checked.issues
@@ -79,12 +82,14 @@ export async function previewPage(siteId: string, raw: unknown, base: string, pa
   }
   const r = await renderer();
   const page = `/${path.map((p) => encodeURIComponent(p)).join("/")}`;
-  const res = await r.render(page, { site: checked.site, indexable: false, endpoint: `/api/sites/${siteId}/proeve-formular` });
+  const res = await r.render(page, { site: checked.site, indexable: false, endpoint: at.endpoint ?? `/api/sites/${siteId}/proeve-formular` });
+  const files = at.files ?? "/api/sites/filer";
+  const media = at.media ?? `/api/sites/${siteId}/medier`;
   const type = res.headers.get("content-type") ?? "text/html; charset=utf-8";
   let body = await res.text();
   if (type.startsWith("text/html")) {
     const to = (p: string) =>
-      /^\/(_astro|fonts)\//.test(p) ? `/api/sites/filer${p}` : p.startsWith("/site/") ? `/api/sites/${siteId}/medier${p.slice(5)}` : `${base}${p === "/" ? "" : p}`;
+      /^\/(_astro|fonts)\//.test(p) ? `${files}${p}` : p.startsWith("/site/") ? `${media}${p.slice(5)}` : `${base}${p === "/" ? "" : p}`;
     body = body.replace(/(href|src)="(\/(?!\/)[^"]*)"/g, (_m, attr: string, p: string) => `${attr}="${to(p)}"`);
     // The design's fonts point here too - and that style's hash in the page's policy follows it, or the browser would (rightly) refuse it.
     const hashes: [string, string][] = [];

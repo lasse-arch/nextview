@@ -73,7 +73,99 @@
  },
  "footer": {
   "tagline": "Vi viser jeres verden frem. Online.",
-  "columns": []
+  "columns": [
+   {
+    "title": "Ydelser",
+    "links": [
+     {
+      "label": "Virtuel rundvisning",
+      "href": "/virtuel-rundvisning"
+     },
+     {
+      "label": "Droneoptagelser",
+      "href": "/droneoptagelser"
+     },
+     {
+      "label": "Hjemmeside",
+      "href": "/hjemmeside"
+     },
+     {
+      "label": "SEO og AI-synlighed",
+      "href": "/seo"
+     },
+     {
+      "label": "Priser",
+      "href": "/priser"
+     }
+    ]
+   },
+   {
+    "title": "Brancher",
+    "links": [
+     {
+      "label": "Restauranter",
+      "href": "/brancher/restauranter"
+     },
+     {
+      "label": "Hoteller og kroer",
+      "href": "/brancher/hoteller-og-kroer"
+     },
+     {
+      "label": "Fitness og wellness",
+      "href": "/brancher/fitness"
+     },
+     {
+      "label": "Efterskoler og højskoler",
+      "href": "/brancher/efterskoler"
+     },
+     {
+      "label": "Campingpladser",
+      "href": "/brancher/campingpladser"
+     },
+     {
+      "label": "Butikker og showrooms",
+      "href": "/brancher/butikker-og-showrooms"
+     },
+     {
+      "label": "Alle brancher",
+      "href": "/brancher"
+     }
+    ]
+   },
+   {
+    "title": "Nextview360",
+    "links": [
+     {
+      "label": "Cases",
+      "href": "/cases"
+     },
+     {
+      "label": "Om os",
+      "href": "/om-os"
+     },
+     {
+      "label": "Kontakt",
+      "href": "/kontakt"
+     },
+     {
+      "label": "Aalborg",
+      "href": "/aalborg"
+     },
+     {
+      "label": "Nordjylland",
+      "href": "/nordjylland"
+     },
+     {
+      "label": "Hele Danmark",
+      "href": "/danmark"
+     },
+     {
+      "label": "Er du blevet ringet op?",
+      "href": "/ringet-op"
+     }
+    ]
+   }
+  ]
  },
  "pages": [
   {
@@ -212,6 +304,44 @@
      ]
     },
     {
+     "type": "services",
+     "variant": "grid",
+     "anchor": "ydelser",
+     "eyebrow": "Det kan vi hjælpe med",
+     "title": "Rundvisning, drone, hjemmeside og SEO",
+     "intro": "Fra hvordan I ser ud online til, om kunderne finder jer. Alt fra én, der kender jer.",
+     "items": [
+      {
+       "icon": "screen",
+       "title": "Virtuel rundvisning",
+       "text": "Lad kunderne gå rundt hos jer, før de træder ind. Med menu, speak og knapper til booking.",
+       "href": "/virtuel-rundvisning",
+       "linkLabel": "Om virtuel rundvisning"
+      },
+      {
+       "icon": "map",
+       "title": "Droneoptagelser",
+       "text": "Luftfoto og panoramaer, der viser hele området, også bygget ind i rundvisningen.",
+       "href": "/droneoptagelser",
+       "linkLabel": "Om droneoptagelser"
+      },
+      {
+       "icon": "building",
+       "title": "Hjemmeside",
+       "text": "En side bygget ud fra, hvad den skal opnå, med jeres egne billeder og ord.",
+       "href": "/hjemmeside",
+       "linkLabel": "Om hjemmesider"
+      },
+      {
+       "icon": "globe",
+       "title": "SEO og AI-synlighed",
+       "text": "Bliv fundet på Google og i svar fra ChatGPT, Gemini og Claude.",
+       "href": "/seo",
+       "linkLabel": "Om SEO"
+      }
+     ]
+    },
+    {
      "type": "steps",
      "tone": "soft",
      "eyebrow": "Sådan foregår det",
@@ -310,9 +440,10 @@
      ],
      "interests": [
       "Virtuel rundvisning",
-      "Hjemmeside",
-      "Rundvisning og hjemmeside",
       "Droneoptagelser",
+      "Hjemmeside",
+      "SEO og AI-synlighed",
+      "Rundvisning og hjemmeside",
       "Ved ikke endnu"
      ],
      "submitLabel": "Send",
@@ -638,7 +769,7 @@
    "description": "Klare priser: virtuel rundvisning fra 500 kr. om måneden + 5.000 kr. i opstart. Droneoptagelser fra 2.500 kr. Alle priser ekskl. moms.",
    "nav": {
     "label": "Priser",
-    "order": 2
+    "order": 5
    },
    "blocks": [
     {
@@ -703,6 +834,10 @@
       {
        "q": "Hvad er bindingsperioden på rundvisning?",
        "a": "Abonnementet løber over 36 måneder. Derefter fortsætter det måned for måned."
+      },
+      {
+       "q": "Hvad koster en hjemmeside eller SEO?",
+       "a": "Det afhænger af omfanget. I får altid en fast pris, før vi går i gang. Læs mere om [hjemmesider](/hjemmeside) og [SEO](/seo)."
       }
      ]
     },
@@ -742,10 +877,6 @@
    "slug": "om-os",
    "title": "Om os – holdet bag Nextview360 i Aalborg",
    "description": "Mød Gustav, Victor og Lasse: et hands-on team i Aalborg, der optager, designer og bygger virtuelle rundvisninger, som får virksomheder valgt.",
-   "nav": {
-    "label": "Om os",
-    "order": 3
-   },
    "blocks": [
     {
      "type": "hero",
@@ -889,7 +1020,7 @@
    "description": "Fortæl os kort om jeres virksomhed, så vender vi tilbage samme dag på hverdage. Danmarksgade 23, st., 9000 Aalborg.",
    "nav": {
     "label": "Kontakt",
-    "order": 4
+    "order": 7
    },
    "blocks": [
     {
@@ -969,6 +1100,4331 @@
       {
        "title": "Live og opfølgning",
        "text": "Vi lægger det online, sætter det op på Google og hjælper, når I har brug for det."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "hjemmeside",
+   "title": "Hjemmeside til virksomheder | Nextview360",
+   "description": "Nextview360 bygger hjemmesider ud fra, hvad de skal opnå: flere opkald, bookinger og henvendelser. Med jeres egne billeder og ord, synlig på Google og i AI-svar.",
+   "nav": {
+    "label": "Hjemmeside",
+    "order": 3
+   },
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "minimal",
+     "eyebrow": "Hjemmeside",
+     "title": "En hjemmeside, der får folk til at *handle*",
+     "lead": "Vi bygger jeres hjemmeside ud fra, hvad den skal opnå: flere opkald, bookinger eller henvendelser. Med jeres egne billeder og jeres egne ord, ikke en skabelon.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "eyebrow": "Sådan bygger vi den",
+     "title": "Først hvad siden skal kunne. Så hvordan den ser ud.",
+     "items": [
+      {
+       "title": "Strategien først",
+       "text": "Hvem skal siden tale til, hvad skal de gøre, og hvad gør jer anderledes end de andre? Det aftaler vi, før der bliver skrevet eller designet noget."
+      },
+      {
+       "title": "Jeres design",
+       "text": "Jeres farver, skrift og logo. Vi tjekker hver side for de typiske AI- og skabelontræk, så den ligner jer og ikke alle andre."
+      },
+      {
+       "title": "Jeres egne billeder og ord",
+       "text": "Ingen stockfotos og ingen tomme vendinger. Tal, steder og fakta, som kun I har, er det, der får kunderne til at vælge jer."
+      },
+      {
+       "title": "Bygget til mobilen",
+       "text": "De fleste besøg kommer fra en telefon. Telefonnummer og hovedknap er altid ét tryk væk."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "eyebrow": "Det følger med",
+     "title": "Mere end en flot side",
+     "items": [
+      {
+       "icon": "globe",
+       "title": "Synlig på Google og i AI-svar",
+       "text": "Titler, beskrivelser, struktureret data, sitemap og en fil til AI-tjenesterne er bygget ind fra start, så Google, ChatGPT og de andre forstår, hvem I er."
+      },
+      {
+       "icon": "mail",
+       "title": "Henvendelser direkte til jer",
+       "text": "Kontaktformularen sender beskeden til jer med det samme, og I kan se alle henvendelser i kundeportalen."
+      },
+      {
+       "icon": "chart",
+       "title": "Tal uden cookie-banner",
+       "text": "Vi tæller besøg, klik og formularer uden cookies. Google Analytics og Meta kan sættes på og bliver først indlæst, når den besøgende har sagt ja."
+      },
+      {
+       "icon": "star",
+       "title": "Vi gør den bedre",
+       "text": "Tallene viser, hvor folk stopper, og hvilke knapper ingen bruger. Det retter vi løbende, så siden giver flere henvendelser over tid."
+      },
+      {
+       "icon": "shield",
+       "title": "Sikker og hurtig",
+       "text": "Siden ligger på et hurtigt netværk med servere over hele verden og er beskyttet mod de typiske angreb."
+      },
+      {
+       "icon": "camera",
+       "title": "Rundvisning og drone",
+       "text": "Har I en virtuel rundvisning eller droneoptagelser fra os, får de en plads på siden, hvor de gør mest gavn."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "eyebrow": "Sådan foregår det",
+     "title": "Fra første snak til en side, der virker",
+     "items": [
+      {
+       "title": "Uforpligtende snak",
+       "text": "Vi tager et møde, gerne hos jer, og finder ud af, hvad siden skal opnå."
+      },
+      {
+       "title": "Tilbud og plan",
+       "text": "Du får en fast pris og en tidsplan, før vi går i gang."
+      },
+      {
+       "title": "Vi bygger, I retter",
+       "text": "Vi skriver, designer og bygger. I ser siden undervejs og giver rettelser, før den går live."
+      },
+      {
+       "title": "Live og opfølgning",
+       "text": "Siden går live, og vi følger tallene og gør den bedre."
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål om hjemmesider",
+     "items": [
+      {
+       "q": "Hvad koster en hjemmeside?",
+       "a": "Det afhænger af, hvor mange sider der skal være, og hvad siden skal kunne. I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
+      },
+      {
+       "q": "Kan vi få både hjemmeside og virtuel rundvisning?",
+       "a": "Ja. Vi laver begge dele, og rundvisningen kan få sin egen plads på den nye side."
+      },
+      {
+       "q": "Hvorfor skal vi ikke bare bruge en skabelon?",
+       "a": "En skabelon ser ud som tusindvis af andre sider. Jeres kunder skal kunne se, hvorfor de skal vælge netop jer, og det kræver jeres egne ord, billeder og fakta."
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "seo",
+   "title": "SEO og AI-synlighed | Nextview360",
+   "description": "Bliv fundet på Google og i AI-svar fra ChatGPT, Gemini og Claude. Nextview360 analyserer jeres hjemmeside og giver en plan med det vigtigste først.",
+   "nav": {
+    "label": "SEO",
+    "order": 4
+   },
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "minimal",
+     "eyebrow": "SEO og AI-synlighed",
+     "title": "Bliv fundet på Google og i *AI-svar*",
+     "lead": "Flere og flere spørger ChatGPT, Gemini og Google, før de vælger. Vi finder ud af, hvor I står i dag, og hvad der skal til, for at det er jer, de finder.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "eyebrow": "Analysen",
+     "title": "Det starter med at se jeres side, som Google og AI ser den",
+     "items": [
+      {
+       "title": "Point for det, der tæller",
+       "text": "SEO, AI-synlighed, teknik og indhold, hver med sit eget tal, så I kan se, hvor der er mest at hente."
+      },
+      {
+       "title": "Vi søger som jeres kunder",
+       "text": "Vi stiller de spørgsmål, jeres kunder ville stille, og ser, om I dukker op i svarene."
+      },
+      {
+       "title": "Må AI-tjenesterne læse jer?",
+       "text": "Vi tjekker, om ChatGPT, Claude, Gemini og de andre har adgang til siden, eller om den er lukket for dem."
+      },
+      {
+       "title": "Det vigtigste først",
+       "text": "Alle fund er sorteret efter, hvor meget de betyder, så I ikke bruger tid på det, der ikke flytter noget."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "eyebrow": "I dybden",
+     "title": "En plan, I kan gå i gang med",
+     "items": [
+      {
+       "icon": "check",
+       "title": "Trin for trin",
+       "text": "Hvert fund kommer med en vejledning og færdige tekster eller kode, der kan kopieres direkte ind."
+      },
+      {
+       "icon": "star",
+       "title": "Nye titler og beskrivelser",
+       "text": "Forslag til titel og beskrivelse side for side, skrevet til det, jeres kunder søger på."
+      },
+      {
+       "icon": "chart",
+       "title": "Indhold, der mangler",
+       "text": "De spørgsmål, kunderne stiller, som siden ikke svarer på i dag, og hvad der bør skrives."
+      },
+      {
+       "icon": "people",
+       "title": "Konkurrenterne",
+       "text": "Hvordan jeres konkurrenter står, og hvad de gør, som I ikke gør."
+      }
+     ]
+    },
+    {
+     "type": "steps",
+     "eyebrow": "Sådan foregår det",
+     "title": "Fra analyse til plan",
+     "items": [
+      {
+       "title": "Vi analyserer jeres side",
+       "text": "Vi læser jeres sider, som Google og AI-tjenesterne gør, og søger, som jeres kunder ville."
+      },
+      {
+       "title": "Vi gennemgår den med jer",
+       "text": "I får rapporten som PDF og i kundeportalen, og vi gennemgår den sammen."
+      },
+      {
+       "title": "I får en plan",
+       "text": "Det vigtigste først, med konkrete tekster og rettelser."
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål om SEO",
+     "items": [
+      {
+       "q": "Hvad er AI-synlighed?",
+       "a": "Når nogen spørger ChatGPT, Gemini eller Claude om en anbefaling, svarer de ud fra det, de kan læse om jer. AI-synlighed handler om, at det er jer, de nævner."
+      },
+      {
+       "q": "Skal vi have en ny hjemmeside?",
+       "a": "Nej. Analysen virker på jeres nuværende side, uanset hvad den er lavet i. Bygger vi jeres nye hjemmeside, er SEO og AI-synlighed bygget ind fra start."
+      },
+      {
+       "q": "Hvad koster det?",
+       "a": "Det afhænger af omfanget. I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher",
+   "title": "Virtuel rundvisning til alle brancher | Nextview360",
+   "description": "Se hvordan restauranter, hoteller, fitness, skoler, butikker og mange flere bruger virtuelle rundvisninger fra Nextview360. Vi hjælper alle brancher.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "minimal",
+     "eyebrow": "Brancher",
+     "title": "Vi kender jeres hverdag, uanset branche",
+     "lead": "Et hotel skal sælge værelser, en efterskole skal gøre forældre trygge, og en frisør skal fylde kalenderen. Rundvisningen skal løse netop jeres opgave. Find din branche og se, hvordan vi griber den an.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "title": "Find din branche",
+     "items": [
+      {
+       "title": "Restauranter",
+       "text": "Vis stemningen, før gæsten booker bordet.",
+       "href": "/brancher/restauranter",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Caféer og bagerier",
+       "text": "Lad kunderne mærke hyggen, før de træder ind.",
+       "href": "/brancher/cafeer",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Hoteller og kroer",
+       "text": "Vis værelserne, før gæsten trykker book.",
+       "href": "/brancher/hoteller-og-kroer",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Selskabslokaler og festlokaler",
+       "text": "Sælg festen, før gæsterne har set lokalet.",
+       "href": "/brancher/selskabslokaler",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Fitness og wellness",
+       "text": "Lad nye medlemmer se centret hjemmefra.",
+       "href": "/brancher/fitness",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Padel og tennis",
+       "text": "Vis banerne og loungen til spillere og firmaer.",
+       "href": "/brancher/padel",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Idrætscentre og træningslejre",
+       "text": "Vis haller, værelser og mødelokaler til dem, der booker.",
+       "href": "/brancher/idraetscentre-og-hoteller",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Oplevelsessteder og parker",
+       "text": "Sælg hele dagen, før gæsterne kører hjemmefra.",
+       "href": "/brancher/oplevelsessteder",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Campingpladser og feriecentre",
+       "text": "Vis hytter, pladser og faciliteter til gæster langvejs fra.",
+       "href": "/brancher/campingpladser",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Efterskoler og højskoler",
+       "text": "Gør det trygt for elever og forældre at vælge jer.",
+       "href": "/brancher/efterskoler",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Hundepensioner og dyreklinikker",
+       "text": "Vis ejerne, hvor deres dyr skal bo.",
+       "href": "/brancher/hundepensioner",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Frisører, saloner og klinikker",
+       "text": "Lad nye kunder se salonen, før de booker tid.",
+       "href": "/brancher/frisoerer-og-saloner",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Butikker og showrooms",
+       "text": "Åbn butikken online, døgnet rundt.",
+       "href": "/brancher/butikker-og-showrooms",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Bilforhandlere og værksteder",
+       "text": "Vis showroom og værksted til købere og kunder.",
+       "href": "/brancher/bilforhandlere",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Ejendomsmæglere og udlejere",
+       "text": "Spar fremvisninger og få mere seriøse købere.",
+       "href": "/brancher/ejendomsmaeglere",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Erhvervslokaler og kontorer",
+       "text": "Vis lokaler til leje uden at køre ud til hver fremvisning.",
+       "href": "/brancher/erhverv-og-lager",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Opbevaring og depotrum",
+       "text": "Lad kunderne se rummene og vælge størrelse hjemmefra.",
+       "href": "/brancher/opbevaring",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Skovbegravelse og mindesteder",
+       "text": "Lad pårørende se stedet i ro og mag.",
+       "href": "/brancher/skovbegravelse-og-mindesteder",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Håndværkere og byggefirmaer",
+       "text": "Vis kvaliteten af jeres arbejde, også når I er ude.",
+       "href": "/brancher/haandvaerkere",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Tandlæger og sundhedsklinikker",
+       "text": "Gør nye patienter trygge, før de kommer.",
+       "href": "/brancher/klinikker",
+       "linkLabel": "Se hvordan"
+      },
+      {
+       "title": "Står din branche ikke her?",
+       "text": "Vi laver rundvisninger til alle brancher. Kontakt os, så hjælper vi dig.",
+       "href": "/kontakt",
+       "linkLabel": "Kontakt os"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Samme metode, tilpasset jer",
+     "body": "Vi optager selv, bygger selv og følger selv op. Det, der skifter fra branche til branche, er hvad kunderne skal se først, og hvad de skal gøre bagefter: booke, købe, melde sig ind eller ringe.\n\nDerfor starter vi altid med en snak om jeres kunder, før vi optager eller designer noget.\n\n[Se vores cases](/cases)"
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "cases",
+   "title": "Cases: virtuelle rundvisninger i Aalborg og Danmark",
+   "description": "Se virtuelle rundvisninger fra Nextview360: Stidsholt Efterskole, Fitness United, Fun Art Blokhus, Mik Mik, Yumi Sushi og flere.",
+   "nav": {
+    "label": "Cases",
+    "order": 6
+   },
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "minimal",
+     "eyebrow": "Cases og referencer",
+     "title": "Virtuelle rundvisninger, vi har lavet",
+     "lead": "Se eksempler på vores arbejde for efterskoler, fitnesscentre, restauranter, oplevelsessteder og butikker i Aalborg, Nordjylland og resten af Danmark. Gå selv rundt i touren, og læs hele historien, hvor vi har skrevet en case."
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "title": "Rundvisninger",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "label": "Efterskole, Sæby",
+       "text": "Gør forældre trygge, før de har besøgt skolen. Flere elever klikker videre til Bliv elev. Bruges fra første klik til første skoledag.",
+       "image": {
+        "src": "/site/img/t-stidsholt.webp",
+        "alt": "Virtuel rundvisning for Stidsholt Efterskole"
+       },
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen"
+      },
+      {
+       "title": "Halvorsminde Efterskole",
+       "label": "Efterskole og fri fagskole",
+       "text": "Skolen fra luften med klikbare steder. \"Vis mig rundt\" med speak. Find dit værksted og dit værelse.",
+       "image": {
+        "src": "/site/img/t-halvorsminde.webp",
+        "alt": "Nextview360 Tour for Halvorsminde Efterskole"
+       },
+       "note": "Lanceres snart"
+      },
+      {
+       "title": "Tolne Efterskole",
+       "label": "Efterskole, Tolne",
+       "text": "Helt enkel og rolig, bygget til eleverne. \"Se en dag på skolen\" time for time. Forældre og elever ser skolen hjemmefra.",
+       "image": {
+        "src": "/site/img/t-tolne.webp",
+        "alt": "Nextview360 Tour for Tolne Efterskole"
+       },
+       "note": "Lanceres snart"
+      },
+      {
+       "title": "Decoflame",
+       "label": "Showroom for biopejse",
+       "text": "Drone-intro og velkomst i brandets design. Hop direkte til den pejsetype, man drømmer om. Book et besøg i showroomet.",
+       "image": {
+        "src": "/site/img/t-decoflame.webp",
+        "alt": "Nextview360 Tour for Decoflame"
+       },
+       "note": "Lanceres snart"
+      },
+      {
+       "title": "Fitness United Aalborg",
+       "label": "Fitnesscenter, Aalborg",
+       "text": "Nye medlemmer ser centret, før de melder sig ind. Færre spørgsmål om udstyr og omklædning. Synlig på Google døgnet rundt.",
+       "image": {
+        "src": "/site/img/case-fitness-clean.webp",
+        "alt": "Virtuel rundvisning for Fitness United Aalborg"
+       },
+       "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg",
+       "linkLabel": "Se Nextview360 Tour"
+      },
+      {
+       "title": "Fun Art Blokhus",
+       "label": "Oplevelsescenter, Blokhus",
+       "text": "Familier planlægger dagen hjemmefra. Viser hele parken, også fra luften. Flere vælger jer frem for alternativet.",
+       "image": {
+        "src": "/site/img/case-funart-clean.webp",
+        "alt": "Virtuel rundvisning for Fun Art Blokhus"
+       },
+       "href": "https://explore.nextview360.dk/da/tour/funartblokhus",
+       "linkLabel": "Se Nextview360 Tour"
+      },
+      {
+       "title": "Skovbegravelse Stensballegaard",
+       "label": "Skovbegravelsesplads, Horsens",
+       "text": "Pårørende ser stedet i ro og mag. Skaber tryghed i et svært valg. Færre spørgsmål før første besøg.",
+       "image": {
+        "src": "/site/img/case-skov-clean.webp",
+        "alt": "Virtuel rundvisning for Skovbegravelse Stensballegaard"
+       },
+       "href": "https://explore.nextview360.dk/da/tour/stensballegaardskovbegravelsesplads",
+       "linkLabel": "Se Nextview360 Tour"
+      },
+      {
+       "title": "Mik Mik",
+       "label": "Thai restaurant, Aalborg",
+       "text": "Gæsterne ser restauranten, før de booker. Viser stemningen bedre end billeder. Hjælper selskaber med at vælge jer.",
+       "image": {
+        "src": "/site/img/t-mikmik.webp",
+        "alt": "Virtuel rundvisning for Mik Mik"
+       },
+       "href": "https://explore.nextview360.dk/da/tour/mikmikaalborg",
+       "linkLabel": "Se Nextview360 Tour"
+      },
+      {
+       "title": "Boxdepotet Horsens",
+       "label": "Opbevaring og depotrum, Horsens",
+       "text": "Kunderne vælger rumstørrelse hjemmefra. Færre fremvisninger, flere bookinger. Viser adgang og sikkerhed med det samme.",
+       "image": {
+        "src": "/site/img/t-boxdepotet.webp",
+        "alt": "Virtuel rundvisning for Boxdepotet Horsens"
+       },
+       "href": "https://explore.nextview360.dk/da/tour/boxdepotet-horsens",
+       "linkLabel": "Se Nextview360 Tour"
+      },
+      {
+       "title": "Fitness United Risskov",
+       "label": "Fitnesscenter, Risskov",
+       "text": "Nye medlemmer ser centret, før de melder sig ind. Samme oplevelse på tværs af centre. Flere klik videre til indmeldelse.",
+       "image": {
+        "src": "/site/img/t-fu-risskov.webp",
+        "alt": "Virtuel rundvisning for Fitness United Risskov"
+       },
+       "href": "https://explore.nextview360.dk/da/tour/fitnessunitedrisskov",
+       "linkLabel": "Se Nextview360 Tour"
+      },
+      {
+       "title": "Yumi Sushi",
+       "label": "Sushirestaurant, Aalborg",
+       "text": "Gæsterne ser restauranten, før de kommer. Kan deles på sociale medier og Google. Bruges i kampagner med QR-kode.",
+       "image": {
+        "src": "/site/img/t-yumi.webp",
+        "alt": "Virtuel rundvisning for Yumi Sushi"
+       },
+       "href": "https://explore.nextview360.dk/da/tour/yumisushi",
+       "linkLabel": "Se Nextview360 Tour"
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "dark",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "cases/stidsholt-efterskole",
+   "title": "Case: Virtuel rundvisning for Stidsholt Efterskole",
+   "description": "Se hvordan Stidsholt Efterskole ved Sæby bruger en virtuel rundvisning fra Nextview360, der følger eleven fra første klik til første uge på skolen.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Stidsholt Efterskole",
+     "lead": "Nordjyllands Idrætsefterskole. En virtuel rundvisning, der følger eleven hele vejen. Fra første klik på hjemmesiden til første uge på skolen.",
+     "actions": [
+      {
+       "label": "Åbn rundvisningen",
+       "href": "https://explore.nextview360.dk/tour/stidsholtefterskole"
+      }
+     ],
+     "image": {
+      "src": "/site/img/st-velkommen.webp",
+      "alt": "Velkomst fra forstanderen i Stidsholts rundvisning"
+     }
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Én rundvisning. Hele elevrejsen.",
+     "body": "At vælge efterskole er en stor beslutning, både for den unge og for forældrene. Mange bor langt fra skolen og når kun at besøge den én gang, hvis overhovedet.\n\nDerfor har vi bygget en rundvisning af Stidsholt, der ikke kun ligger på hjemmesiden. Den er lavet til at blive brugt gennem hele forløbet: når eleven læser om skolen første gang, når familien skal beslutte sig, og når den nye elev skal falde til.\n\n- **Kunde:** Stidsholt Efterskole\n- **Sted:** Ved Sæby, Nordjylland\n- **Leverance:** Virtuel rundvisning, drone og eget menudesign\n- **Menu:** Velkomst, årshjul, hverdag, skoledag og hjem\n- **Boliger:** Sommerhus, Hus 1 og Hus 2\n- **Forløb:** Fra hjemmeside til første skoledag"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "eyebrow": "Fortæller en historie",
+     "title": "Touren starter med et velkommen, ikke med en gang",
+     "body": "Første stop er forstanderen, der byder velkommen direkte på væggen i touren. Teksten møder den unge, hvor de er: \"er det her noget for mig?\"\n\nDerfra går historien videre gennem årshjulet, hverdagen, skoledagen og elevernes hjem. Man går ikke bare rundt i rum. Man får fortalt, hvordan det er at gå på Stidsholt.",
+     "image": {
+      "src": "/site/img/st-velkommen.webp",
+      "alt": "Velkomst fra forstanderen i Stidsholts rundvisning"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "soft",
+     "eyebrow": "Interaktiv",
+     "title": "Klik på et værelse, og læs om livet der",
+     "body": "Infopunkter i hvert rum åbner korte kort med fakta og stemning. På 4-mandsværelset står der, hvor mange der bor der, at der er eget bad og aflåseligt skab, og at eleverne bytter værelse tre gange om året.\n\nHvert kort slutter med Book rundvisning og Se ledige pladser, så den, der er blevet nysgerrig, kan tage næste skridt med det samme.",
+     "image": {
+      "src": "/site/img/st-vaerelse.webp",
+      "alt": "Infokort om et 4-mandsværelse i Stidsholts rundvisning"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "eyebrow": "Skaber tillid",
+     "title": "En menu bygget efter forældrenes spørgsmål",
+     "body": "Hvor skal mit barn bo? Hvordan ser en skoledag ud? Hvad laver de om aftenen? Menuen svarer i den rækkefølge, og telefon, mail og booking af rundvisning er altid synlige.\n\nSkolens eget logo og farver gør, at touren føles som Stidsholt og ikke som en teknisk løsning. Det giver ro, både hos den unge og hos forældrene.",
+     "image": {
+      "src": "/site/img/st-menu.webp",
+      "alt": "Menuen i Stidsholts rundvisning på mobilen"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "soft",
+     "eyebrow": "Animation",
+     "title": "Årshjulet: et år på Stidsholt på ét minut",
+     "body": "Til touren har vi også lavet en animeret video, der viser hele skoleåret: skolestart, linjetur til La Santa, idrætsdag og galla. Måned for måned, med skolens egne billeder.\n\nDen ligger under Årshjul i menuen og giver eleven et billede af, hvad et helt år byder på. Videoen kan også bruges på hjemmesiden, på messer og på sociale medier.",
+     "image": {
+      "src": "/site/img/stidsholt-aar-poster.webp",
+      "alt": "Årshjulet fra Stidsholts rundvisning"
+     }
+    },
+    {
+     "type": "steps",
+     "eyebrow": "Kunderejsen",
+     "title": "Sådan bruges touren gennem hele elevrejsen",
+     "intro": "Den samme rundvisning gør noget forskelligt, afhængigt af hvor eleven og forældrene er i beslutningen.",
+     "items": [
+      {
+       "title": "Eleven læser om skolen",
+       "text": "Touren ligger ved linjefag, værelser og skolens hverdag på hjemmesiden. Den kommende elev kan gå fra opholdsstuen til spisesalen og videre til sit mulige værelse, i stedet for at bladre i billeder."
+      },
+      {
+       "title": "Familien beslutter sig sammen",
+       "text": "Linket kan sendes til forældre og bedsteforældre, så hele familien ser det samme hjemmefra. \"Ledige pladser\" og \"Bliv elev\" ligger direkte i touren, så næste skridt er ét klik væk."
+      },
+      {
+       "title": "Skolen bliver husket",
+       "text": "Familier, der har været på hjemmesiden eller til åbent hus, kan mødes igen med annoncer, der linker direkte ind i touren. De genkender stedet og kan gå rundt igen."
+      },
+      {
+       "title": "Tryghed i månederne før",
+       "text": "Når eleven har fået plads, kan touren sendes med i velkomstmails og nyhedsbreve. Eleven kan se sit hus og sit værelse, og forældrene ved, hvor deres barn skal bo."
+      },
+      {
+       "title": "Find vej på skolen",
+       "text": "Klasselokale, fysiklokale, musiklokale og spisesal ligger som punkter i touren. Nye elever kan bruge den på mobilen til at finde rundt de første dage."
+      },
+      {
+       "title": "Messer og markedsføring",
+       "text": "Touren kan vises på skærm eller tablet på efterskolemesser og deles med en QR-kode på brochurer og visitkort. Den samme optagelse arbejder videre år efter år."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "tone": "soft",
+     "eyebrow": "Forløbet",
+     "title": "Fra første snak til levering",
+     "items": [
+      {
+       "title": "Planlægning",
+       "text": "Menu, rute og rum aftalt med skolen, så optagelsen passede ind i skolens hverdag."
+      },
+      {
+       "title": "Optagelse",
+       "text": "Indendørs i skarp 4K og udendørs med drone, så man ser hele området."
+      },
+      {
+       "title": "Menu og tekster",
+       "text": "Egen menu og infopunkter med tekster, der giver stemning og tryghed."
+      },
+      {
+       "title": "Levering og deling",
+       "text": "Ét link til hjemmeside, Google, mails, annoncer og QR-koder."
+      }
+     ],
+     "variant": "numbered"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Er I også en efterskole?",
+     "text": "Vi bygger rundvisninger til efterskoler og højskoler i hele landet, så nye elever og forældre kan se skolen, før de vælger.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Rundvisning til efterskoler",
+       "href": "/brancher/efterskoler"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/restauranter",
+   "title": "Virtuel rundvisning til restauranter | Nextview360",
+   "description": "Vis stemningen, før gæsten booker bordet. Nextview360 laver virtuelle rundvisninger til restauranter i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til restauranter",
+     "lead": "Vis stemningen, før gæsten booker bordet. Gæster vælger restaurant med øjnene. En rundvisning viser borde, bar, terrasse og selskabslokale, og den kan ligge på Google, så den dukker op, når nogen søger efter et sted at spise.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger restauranter en rundvisning",
+     "body": "Gæster vælger restaurant med øjnene. En rundvisning viser borde, bar, terrasse og selskabslokale, og den kan ligge på Google, så den dukker op, når nogen søger efter et sted at spise.\n\n- Vis selskabslokaler til fester og firmaarrangementer\n- Link direkte til bordbooking fra touren\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan rundvisningen hjælpe med at sælge selskaber?",
+       "a": "Ja. Mange, der booker en fest, har aldrig været i lokalet. Med en rundvisning kan de se pladsen, bordopstillingen og stemningen og sende linket videre til resten af familien."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for restauranter?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/cafeer",
+   "title": "Virtuel rundvisning til caféer og bagerier | Nextview360",
+   "description": "Lad kunderne mærke hyggen, før de træder ind. Nextview360 laver virtuelle rundvisninger til caféer og bagerier i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til caféer og bagerier",
+     "lead": "Lad kunderne mærke hyggen, før de træder ind. En café sælger en stemning. En rundvisning viser lyset, hjørnerne og disken, så nye kunder ved, hvad de går ind til.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger caféer og bagerier en rundvisning",
+     "body": "En café sælger en stemning. En rundvisning viser lyset, hjørnerne og disken, så nye kunder ved, hvad de går ind til.\n\n- Fremhæv hyggekroge og udeservering\n- Kobling til Google Business og Instagram\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Er en rundvisning ikke for meget for en lille café?",
+       "a": "Nej. Touren optages på få timer og koster fra 500 kr. om måneden. Den arbejder for jer på Google døgnet rundt."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for caféer og bagerier?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/hoteller-og-kroer",
+   "title": "Virtuel rundvisning til hoteller og kroer | Nextview360",
+   "description": "Vis værelserne, før gæsten trykker book. Nextview360 laver virtuelle rundvisninger til hoteller og kroer i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til hoteller og kroer",
+     "lead": "Vis værelserne, før gæsten trykker book. Gæster vil se værelset, morgenmadssalen og omgivelserne, før de booker. En rundvisning viser det hele og giver færre overraskelser ved ankomst.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger hoteller og kroer en rundvisning",
+     "body": "Gæster vil se værelset, morgenmadssalen og omgivelserne, før de booker. En rundvisning viser det hele og giver færre overraskelser ved ankomst.\n\n- Gå rundt i hver værelsestype\n- Vis konference- og selskabslokaler\n- Driv gæster mod direkte booking\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan touren kobles på vores bookingsystem?",
+       "a": "Ja. Vi kan sætte knapper ind i touren, der linker direkte til jeres bookingside for det værelse, gæsten kigger på."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for hoteller og kroer?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/selskabslokaler",
+   "title": "Virtuel rundvisning til selskabslokaler og festlokaler | Nextview360",
+   "description": "Sælg festen, før gæsterne har set lokalet. Nextview360 laver virtuelle rundvisninger til selskabslokaler og festlokaler i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til selskabslokaler og festlokaler",
+     "lead": "Sælg festen, før gæsterne har set lokalet. Den, der booker et selskabslokale, skal ofte overbevise resten af familien. Et link til en rundvisning gør det nemt at vise lokalet, køkkenet og udendørsarealerne.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger selskabslokaler og festlokaler en rundvisning",
+     "body": "Den, der booker et selskabslokale, skal ofte overbevise resten af familien. Et link til en rundvisning gør det nemt at vise lokalet, køkkenet og udendørsarealerne.\n\n- Vis lokalet med borde opstillet\n- Kapacitet og plantegning direkte i touren\n- Forespørgsel med dato og antal gæster\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan vi vise forskellige opstillinger?",
+       "a": "Ja. Vi kan optage lokalet opstillet til fest og supplere med billeder af andre opstillinger direkte i touren."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for selskabslokaler og festlokaler?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/fitness",
+   "title": "Virtuel rundvisning til fitness og wellness | Nextview360",
+   "description": "Lad nye medlemmer se centret hjemmefra. Nextview360 laver virtuelle rundvisninger til fitness og wellness i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til fitness og wellness",
+     "lead": "Lad nye medlemmer se centret hjemmefra. Nye medlemmer vil se udstyret, omklædningen og holdsalene, før de melder sig ind. Med en rundvisning kan de gøre det fra sofaen.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/case-fitness.webp",
+      "alt": "Virtuel rundvisning til fitness og wellness"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger fitness og wellness en rundvisning",
+     "body": "Nye medlemmer vil se udstyret, omklædningen og holdsalene, før de melder sig ind. Med en rundvisning kan de gøre det fra sofaen.\n\n- En tour pr. center med fælles design\n- Klikbare punkter på maskiner og hold\n- Direkte link til indmeldelse\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Hvad hvis vi har flere centre?",
+       "a": "Vi optager hvert center og giver dem samme design og menu, ligesom vi har gjort for Fitness United."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for fitness og wellness?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/padel",
+   "title": "Virtuel rundvisning til padel og tennis | Nextview360",
+   "description": "Vis banerne og loungen til spillere og firmaer. Nextview360 laver virtuelle rundvisninger til padel og tennis i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til padel og tennis",
+     "lead": "Vis banerne og loungen til spillere og firmaer. Padelcentre lever af nye spillere og firmaarrangementer. En rundvisning viser baner, lounge og omklædning og er nem at sende til en kollega, der skal booke.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/padel.webp",
+      "alt": "Virtuel rundvisning til padel og tennis"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger padel og tennis en rundvisning",
+     "body": "Padelcentre lever af nye spillere og firmaarrangementer. En rundvisning viser baner, lounge og omklædning og er nem at sende til en kollega, der skal booke.\n\n- Vis baner, lounge og bar\n- Fremhæv firmaarrangementer\n- Link til banebooking\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan touren bruges til at sælge firmaarrangementer?",
+       "a": "Ja. Det er en af de mest brugte måder. Kontaktpersonen sender linket rundt internt, og alle kan se stedet."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for padel og tennis?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/idraetscentre-og-hoteller",
+   "title": "Virtuel rundvisning til idrætscentre og træningslejre | Nextview360",
+   "description": "Vis haller, værelser og mødelokaler til dem, der booker. Nextview360 laver virtuelle rundvisninger til idrætscentre og træningslejre i Aalborg, Nordjylland og hele Danmar",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til idrætscentre og træningslejre",
+     "lead": "Vis haller, værelser og mødelokaler til dem, der booker. Træningslejre, stævner og konferencer bliver booket af nogen, der ikke har været der. En rundvisning viser alt fra hal til værelse og kan sendes rundt i foreningen.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger idrætscentre og træningslejre en rundvisning",
+     "body": "Træningslejre, stævner og konferencer bliver booket af nogen, der ikke har været der. En rundvisning viser alt fra hal til værelse og kan sendes rundt i foreningen.\n\n- Hele huset i én tour: hal, pool, værelser, café\n- Særskilte indgange til forening og firma\n- Drone, der viser hele anlægget\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan vi få hele centret med i én tour?",
+       "a": "Ja. Vi optager hele huset og laver en menu, så man kan hoppe direkte til hallen, værelserne eller mødelokalerne."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for idrætscentre og træningslejre?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/oplevelsessteder",
+   "title": "Virtuel rundvisning til oplevelsessteder og parker | Nextview360",
+   "description": "Sælg hele dagen, før gæsterne kører hjemmefra. Nextview360 laver virtuelle rundvisninger til oplevelsessteder og parker i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til oplevelsessteder og parker",
+     "lead": "Sælg hele dagen, før gæsterne kører hjemmefra. Familier planlægger dagen hjemmefra. En rundvisning kombineret med droneoptagelser viser hele området og gør det nemmere at vælge jer.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/case-funart.webp",
+      "alt": "Virtuel rundvisning til oplevelsessteder og parker"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger oplevelsessteder og parker en rundvisning",
+     "body": "Familier planlægger dagen hjemmefra. En rundvisning kombineret med droneoptagelser viser hele området og gør det nemmere at vælge jer.\n\n- Drone over hele parken\n- Klikbare punkter på hver aktivitet\n- Link til billetkøb\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Hvornår skal vi optage, hvis vi har sæsonåbent?",
+       "a": "Helst lige før sæsonen, når alt står klar. Fun Art Blokhus fik deres tour leveret lige til højsæsonen."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for oplevelsessteder og parker?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/campingpladser",
+   "title": "Virtuel rundvisning til campingpladser og feriecentre | Nextview360",
+   "description": "Vis hytter, pladser og faciliteter til gæster langvejs fra. Nextview360 laver virtuelle rundvisninger til campingpladser og feriecentre i Aalborg, Nordjylland og hele Dan",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til campingpladser og feriecentre",
+     "lead": "Vis hytter, pladser og faciliteter til gæster langvejs fra. Campinggæster vil vide, hvor de skal bo, og hvad der er tæt på. En rundvisning af hytter og servicebygninger og et dronebillede af pladsen svarer på det.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Virtuel rundvisning til campingpladser og feriecentre"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger campingpladser og feriecentre en rundvisning",
+     "body": "Campinggæster vil vide, hvor de skal bo, og hvad der er tæt på. En rundvisning af hytter og servicebygninger og et dronebillede af pladsen svarer på det.\n\n- Tour af hytter og servicebygninger\n- Drone med overblik over pladsen\n- Booking og priser samlet\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan I lave touren på flere sprog?",
+       "a": "Ja. Menuen og infopunkterne i touren kan laves på dansk, tysk og engelsk."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for campingpladser og feriecentre?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/efterskoler",
+   "title": "Virtuel rundvisning til efterskoler og højskoler | Nextview360",
+   "description": "Gør det trygt for elever og forældre at vælge jer. Nextview360 laver virtuelle rundvisninger til efterskoler og højskoler i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til efterskoler og højskoler",
+     "lead": "Gør det trygt for elever og forældre at vælge jer. Elever og forældre kan gå skolen igennem, se værelser, hal og spisesal, længe før åbent hus. Det gør valget trygt, også for familier langt væk.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger efterskoler og højskoler en rundvisning",
+     "body": "Elever og forældre kan gå skolen igennem, se værelser, hal og spisesal, længe før åbent hus. Det gør valget trygt, også for familier langt væk.\n\n- Se værelser, spisesal og faglokaler\n- Brug touren på messer og i annoncer\n- Gør det trygt for nye elever at finde rundt\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan touren bruges, når eleverne er startet?",
+       "a": "Ja. Mange nye elever bruger den til at finde rundt de første dage, og forældre kan se, hvor deres barn bor."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for efterskoler og højskoler?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/hundepensioner",
+   "title": "Virtuel rundvisning til hundepensioner og dyreklinikker | Nextview360",
+   "description": "Vis ejerne, hvor deres dyr skal bo. Nextview360 laver virtuelle rundvisninger til hundepensioner og dyreklinikker i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til hundepensioner og dyreklinikker",
+     "lead": "Vis ejerne, hvor deres dyr skal bo. Ejere afleverer ikke deres hund et sted, de ikke har set. En rundvisning viser boksene, løbegården og rengøringen og skaber tryghed hjemmefra.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger hundepensioner og dyreklinikker en rundvisning",
+     "body": "Ejere afleverer ikke deres hund et sted, de ikke har set. En rundvisning viser boksene, løbegården og rengøringen og skaber tryghed hjemmefra.\n\n- Vis bokse, løbegård og indretning\n- Skab tryghed før første ophold\n- Link til booking og priser\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Bliver dyrene forstyrret under optagelsen?",
+       "a": "Nej. Optagelsen tager få timer, og vi tilpasser os jeres rutiner."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for hundepensioner og dyreklinikker?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/frisoerer-og-saloner",
+   "title": "Virtuel rundvisning til frisører, saloner og klinikker | Nextview360",
+   "description": "Lad nye kunder se salonen, før de booker tid. Nextview360 laver virtuelle rundvisninger til frisører, saloner og klinikker i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til frisører, saloner og klinikker",
+     "lead": "Lad nye kunder se salonen, før de booker tid. En rundvisning viser salonen, stolene og stemningen, så nye kunder føler sig hjemme fra første besøg.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger frisører, saloner og klinikker en rundvisning",
+     "body": "En rundvisning viser salonen, stolene og stemningen, så nye kunder føler sig hjemme fra første besøg.\n\n- Vis salon og behandlingsrum\n- Link til online booking\n- Priser og behandlinger samlet\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Hvad koster en virtuel rundvisning for frisører, saloner og klinikker?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/butikker-og-showrooms",
+   "title": "Virtuel rundvisning til butikker og showrooms | Nextview360",
+   "description": "Åbn butikken online, døgnet rundt. Nextview360 laver virtuelle rundvisninger til butikker og showrooms i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til butikker og showrooms",
+     "lead": "Åbn butikken online, døgnet rundt. Med produkt-tags i rundvisningen kan kunderne klikke på varer i butikken og gå direkte til webshoppen.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/butik.webp",
+      "alt": "Virtuel rundvisning til butikker og showrooms"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger butikker og showrooms en rundvisning",
+     "body": "Med produkt-tags i rundvisningen kan kunderne klikke på varer i butikken og gå direkte til webshoppen.\n\n- Klikbare produkter med link til webshop\n- Vis hele sortimentet, som det står\n- Åbent online, også når butikken er lukket\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan kunderne købe direkte fra touren?",
+       "a": "Ja. Vi sætter klikbare punkter på varerne, der linker til produktet i jeres webshop."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for butikker og showrooms?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/bilforhandlere",
+   "title": "Virtuel rundvisning til bilforhandlere og værksteder | Nextview360",
+   "description": "Vis showroom og værksted til købere og kunder. Nextview360 laver virtuelle rundvisninger til bilforhandlere og værksteder i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til bilforhandlere og værksteder",
+     "lead": "Vis showroom og værksted til købere og kunder. En rundvisning af showroom og værksted viser, at I er en seriøs forhandler, og hjælper købere langvejs fra med at tage beslutningen.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger bilforhandlere og værksteder en rundvisning",
+     "body": "En rundvisning af showroom og værksted viser, at I er en seriøs forhandler, og hjælper købere langvejs fra med at tage beslutningen.\n\n- Vis showroom og værksted\n- Byg tillid hos købere langvejs fra\n- Booking af værkstedstid\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan touren vise de biler, vi har til salg?",
+       "a": "Touren viser showroomet, som det ser ud ved optagelsen. Lagerbiler vises bedst på jeres hjemmeside, som kan opdateres løbende."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for bilforhandlere og værksteder?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/ejendomsmaeglere",
+   "title": "Virtuel rundvisning til ejendomsmæglere og udlejere | Nextview360",
+   "description": "Spar fremvisninger og få mere seriøse købere. Nextview360 laver virtuelle rundvisninger til ejendomsmæglere og udlejere i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til ejendomsmæglere og udlejere",
+     "lead": "Spar fremvisninger og få mere seriøse købere. En rundvisning med mål lader købere og lejere gå boligen igennem i deres eget tempo. De, der kommer til fremvisning, er allerede interesserede.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger ejendomsmæglere og udlejere en rundvisning",
+     "body": "En rundvisning med mål lader købere og lejere gå boligen igennem i deres eget tempo. De, der kommer til fremvisning, er allerede interesserede.\n\n- Mål og plantegning direkte i touren\n- Færre spildte fremvisninger\n- Del linket i annoncer og på boligportaler\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan man måle op i touren?",
+       "a": "Ja. Man kan måle afstande direkte i rundvisningen."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for ejendomsmæglere og udlejere?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/erhverv-og-lager",
+   "title": "Virtuel rundvisning til erhvervslokaler og kontorer | Nextview360",
+   "description": "Vis lokaler til leje uden at køre ud til hver fremvisning. Nextview360 laver virtuelle rundvisninger til erhvervslokaler og kontorer i Aalborg, Nordjylland og hele Danmar",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til erhvervslokaler og kontorer",
+     "lead": "Vis lokaler til leje uden at køre ud til hver fremvisning. Kontorer og erhvervslokaler kan vises 24/7. Det sparer fremvisninger og giver mere seriøse henvendelser.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger erhvervslokaler og kontorer en rundvisning",
+     "body": "Kontorer og erhvervslokaler kan vises 24/7. Det sparer fremvisninger og giver mere seriøse henvendelser.\n\n- Vis ledige lokaler døgnet rundt\n- Mål og plantegning i touren\n- Del linket med interesserede lejere\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Kan vi opdatere touren, når et lokale bliver ledigt igen?",
+       "a": "Ja. Vi kan optage enkelte lokaler igen og opdatere touren."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for erhvervslokaler og kontorer?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/opbevaring",
+   "title": "Virtuel rundvisning til opbevaring og depotrum | Nextview360",
+   "description": "Lad kunderne se rummene og vælge størrelse hjemmefra. Nextview360 laver virtuelle rundvisninger til opbevaring og depotrum i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til opbevaring og depotrum",
+     "lead": "Lad kunderne se rummene og vælge størrelse hjemmefra. Kunder, der skal leje et depotrum, vil se størrelsen, adgangen og sikkerheden. En rundvisning viser det hele, så de kan booke uden at køre ud først.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger opbevaring og depotrum en rundvisning",
+     "body": "Kunder, der skal leje et depotrum, vil se størrelsen, adgangen og sikkerheden. En rundvisning viser det hele, så de kan booke uden at køre ud først.\n\n- Vis rum i forskellige størrelser\n- Fremhæv adgang og sikkerhed\n- Egen menu i jeres farver\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Har I lavet det for andre opbevaringsfirmaer?",
+       "a": "Ja, blandt andet for Boxdepotet, hvor touren har en menu i deres egen grønne farve."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for opbevaring og depotrum?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/skovbegravelse-og-mindesteder",
+   "title": "Virtuel rundvisning til skovbegravelse og mindesteder | Nextview360",
+   "description": "Lad pårørende se stedet i ro og mag. Nextview360 laver virtuelle rundvisninger til skovbegravelse og mindesteder i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til skovbegravelse og mindesteder",
+     "lead": "Lad pårørende se stedet i ro og mag. Valget af gravsted er følsomt. En rundvisning lader familier gå stierne og se stedet i deres eget tempo, før de besøger det.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/case-skov.webp",
+      "alt": "Virtuel rundvisning til skovbegravelse og mindesteder"
+     }
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger skovbegravelse og mindesteder en rundvisning",
+     "body": "Valget af gravsted er følsomt. En rundvisning lader familier gå stierne og se stedet i deres eget tempo, før de besøger det.\n\n- Rolig tour gennem stier og mindesteder\n- Varme farver og enkel menu\n- Visitkort med QR-kode til touren\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Hvordan sikrer I, at det bliver værdigt?",
+       "a": "Vi optager i stille perioder og laver menu og farver sammen med jer, ligesom for Skovbegravelse Stensballegaard."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for skovbegravelse og mindesteder?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/haandvaerkere",
+   "title": "Virtuel rundvisning til håndværkere og byggefirmaer | Nextview360",
+   "description": "Vis kvaliteten af jeres arbejde, også når I er ude. Nextview360 laver virtuelle rundvisninger til håndværkere og byggefirmaer i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til håndværkere og byggefirmaer",
+     "lead": "Vis kvaliteten af jeres arbejde, også når I er ude. En rundvisning af et færdigt projekt eller jeres showroom viser kvaliteten af jeres arbejde bedre end billeder.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger håndværkere og byggefirmaer en rundvisning",
+     "body": "En rundvisning af et færdigt projekt eller jeres showroom viser kvaliteten af jeres arbejde bedre end billeder.\n\n- Vis færdige projekter og jeres showroom\n- Klikbare punkter på materialer og løsninger\n- Del linket med kunder, før de beder om et tilbud\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Hvad koster en virtuel rundvisning for håndværkere og byggefirmaer?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Tandlæger og sundhedsklinikker](/brancher/klinikker)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "brancher/klinikker",
+   "title": "Virtuel rundvisning til tandlæger og sundhedsklinikker | Nextview360",
+   "description": "Gør nye patienter trygge, før de kommer. Nextview360 laver virtuelle rundvisninger til tandlæger og sundhedsklinikker i Aalborg, Nordjylland og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Branche",
+     "title": "Virtuel rundvisning til tandlæger og sundhedsklinikker",
+     "lead": "Gør nye patienter trygge, før de kommer. Mange er nervøse for at gå til tandlæge eller fysioterapeut. En rundvisning af venteværelse og behandlingsrum gør første besøg mindre fremmed.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "textImage",
+     "variant": "imageRight",
+     "tone": "soft",
+     "eyebrow": "Virtuel rundvisning",
+     "title": "Sådan bruger tandlæger og sundhedsklinikker en rundvisning",
+     "body": "Mange er nervøse for at gå til tandlæge eller fysioterapeut. En rundvisning af venteværelse og behandlingsrum gør første besøg mindre fremmed.\n\n- Vis venteværelse og behandlingsrum\n- Online booking og priser\n- Skab tryghed hos nye patienter\n\n[Om virtuel rundvisning](/virtuel-rundvisning)"
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "tone": "plain",
+     "eyebrow": "Droneoptagelser",
+     "title": "Luftfoto inde i touren",
+     "body": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.\n\n[Om droneoptagelser](/droneoptagelser)",
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelse fra luften"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "plain",
+     "eyebrow": "Case",
+     "title": "Sådan bruger vores kunder en rundvisning",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "soft",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Er det ikke svært at optage i en travl klinik?",
+       "a": "Vi optager uden for åbningstid eller på en stille dag, så det ikke forstyrrer patienterne."
+      },
+      {
+       "q": "Hvad koster en virtuel rundvisning for tandlæger og sundhedsklinikker?",
+       "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+      },
+      {
+       "q": "Hvor holder I til?",
+       "a": "Vi holder til i Aalborg og arbejder i hele Nordjylland og resten af Danmark."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "plain",
+     "title": "Andre brancher",
+     "body": "- [Restauranter](/brancher/restauranter)\n- [Caféer og bagerier](/brancher/cafeer)\n- [Hoteller og kroer](/brancher/hoteller-og-kroer)\n- [Selskabslokaler og festlokaler](/brancher/selskabslokaler)\n- [Fitness og wellness](/brancher/fitness)\n- [Padel og tennis](/brancher/padel)\n- [Idrætscentre og træningslejre](/brancher/idraetscentre-og-hoteller)\n- [Oplevelsessteder og parker](/brancher/oplevelsessteder)\n- [Campingpladser og feriecentre](/brancher/campingpladser)\n- [Efterskoler og højskoler](/brancher/efterskoler)\n- [Hundepensioner og dyreklinikker](/brancher/hundepensioner)\n- [Frisører, saloner og klinikker](/brancher/frisoerer-og-saloner)\n- [Butikker og showrooms](/brancher/butikker-og-showrooms)\n- [Bilforhandlere og værksteder](/brancher/bilforhandlere)\n- [Ejendomsmæglere og udlejere](/brancher/ejendomsmaeglere)\n- [Erhvervslokaler og kontorer](/brancher/erhverv-og-lager)\n- [Opbevaring og depotrum](/brancher/opbevaring)\n- [Skovbegravelse og mindesteder](/brancher/skovbegravelse-og-mindesteder)\n- [Håndværkere og byggefirmaer](/brancher/haandvaerkere)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "aalborg",
+   "title": "Virtuel rundvisning i Aalborg | Nextview360",
+   "description": "Nextview360 holder til på Danmarksgade i Aalborg. Vi laver virtuelle rundvisninger med droneoptagelser for virksomheder i hele Aalborg Kommune. Ring +45 20 91 02 94.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Område",
+     "title": "Virtuel rundvisning i Aalborg",
+     "lead": "Nextview360 holder til på Danmarksgade i Aalborg. Vi laver virtuelle rundvisninger (Nextview360 Tour) med droneoptagelser for virksomheder i hele Aalborg Kommune.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Virtuel rundvisning i Aalborg"
+     }
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Lokale, der kommer ud til jer",
+     "body": "Vi er lokale, så vi kommer selv ud og optager. Det gælder både midtbyen, Nørresundby, Aalborg Øst, Hasseris og City Syd, og vi kan som regel optage inden for få dage.\n\nVi arbejder også i Nørresundby, Aalborg Øst, Hasseris, Gug, Svenstrup og Vodskov."
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "eyebrow": "Nextview360 Tour",
+     "title": "Virtuel rundvisning",
+     "body": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.\n\n- Skarpe optagelser i 4K\n- Menu, logo og knapper i jeres design\n- Klikbare punkter til booking og webshop\n- Mål besøgene med GA4\n\n**Fra 500 kr./md.**",
+     "image": {
+      "src": "/site/img/st-velkommen.webp",
+      "alt": "Stidsholt Efterskoles rundvisning med tourens menu"
+     },
+     "actions": [
+      {
+       "label": "Læs om rundvisning",
+       "href": "/virtuel-rundvisning"
+      },
+      {
+       "label": "Se eksempler",
+       "href": "/virtuel-rundvisning#eksempler"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Cases",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      },
+      {
+       "title": "Fitness United Aalborg",
+       "text": "Nye medlemmer ser centret, før de melder sig ind, og der kommer færre spørgsmål om udstyr og omklædning.",
+       "label": "Virtuel rundvisning",
+       "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg",
+       "linkLabel": "Se Nextview360 Tour",
+       "image": {
+        "src": "/site/img/case-fitness-clean.webp",
+        "alt": "Rundvisning for Fitness United Aalborg"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "plain",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Laver I virtuelle rundvisninger i Aalborg?",
+       "a": "Ja. Vi er lokale, så vi kommer selv ud og optager. Det gælder både midtbyen, Nørresundby, Aalborg Øst, Hasseris og City Syd, og vi kan som regel optage inden for få dage."
+      },
+      {
+       "q": "Kommer I ud til os?",
+       "a": "Ja, vi kommer gerne forbi til et uforpligtende møde og viser eksempler."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Andre områder",
+     "body": "- [Nordjylland](/nordjylland)\n- [Hjørring](/hjoerring)\n- [Frederikshavn](/frederikshavn)\n- [hele Danmark](/danmark)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "nordjylland",
+   "title": "Virtuel rundvisning i Nordjylland | Nextview360",
+   "description": "Vi kører i hele Nordjylland og har kunder fra Skagen til Hobro. Rundvisninger med droneoptagelser til restau Ring +45 20 91 02 94.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Område",
+     "title": "Virtuel rundvisning i Nordjylland",
+     "lead": "Vi kører i hele Nordjylland og har kunder fra Skagen til Hobro. Rundvisninger med droneoptagelser til restauranter, oplevelsessteder, fitness og skoler.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Virtuel rundvisning i Nordjylland"
+     }
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Lokale, der kommer ud til jer",
+     "body": "Mange af vores kunder ligger i Vendsyssel og ved vestkysten, blandt andet i Frederikshavn og Blokhus. Vi optager på stedet og leverer typisk inden for et par uger.\n\nVi arbejder også i Hjørring, Frederikshavn, Brønderslev, Thisted, Skagen, Hobro, Blokhus og Løkken."
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "eyebrow": "Nextview360 Tour",
+     "title": "Virtuel rundvisning",
+     "body": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.\n\n- Skarpe optagelser i 4K\n- Menu, logo og knapper i jeres design\n- Klikbare punkter til booking og webshop\n- Mål besøgene med GA4\n\n**Fra 500 kr./md.**",
+     "image": {
+      "src": "/site/img/st-velkommen.webp",
+      "alt": "Stidsholt Efterskoles rundvisning med tourens menu"
+     },
+     "actions": [
+      {
+       "label": "Læs om rundvisning",
+       "href": "/virtuel-rundvisning"
+      },
+      {
+       "label": "Se eksempler",
+       "href": "/virtuel-rundvisning#eksempler"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Cases",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      },
+      {
+       "title": "Fun Art Blokhus",
+       "text": "Familier planlægger dagen hjemmefra og ser hele parken, også fra luften.",
+       "label": "Virtuel rundvisning",
+       "href": "https://explore.nextview360.dk/da/tour/funartblokhus",
+       "linkLabel": "Se Nextview360 Tour",
+       "image": {
+        "src": "/site/img/case-funart-clean.webp",
+        "alt": "Rundvisning for Fun Art Blokhus"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "plain",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Laver I virtuelle rundvisninger i Nordjylland?",
+       "a": "Ja. Mange af vores kunder ligger i Vendsyssel og ved vestkysten, blandt andet i Frederikshavn og Blokhus. Vi optager på stedet og leverer typisk inden for et par uger."
+      },
+      {
+       "q": "Kommer I ud til os?",
+       "a": "Ja, vi kommer gerne forbi til et uforpligtende møde og viser eksempler."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Andre områder",
+     "body": "- [Aalborg](/aalborg)\n- [Hjørring](/hjoerring)\n- [Frederikshavn](/frederikshavn)\n- [hele Danmark](/danmark)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "hjoerring",
+   "title": "Virtuel rundvisning i Hjørring | Nextview360",
+   "description": "Vi laver virtuelle rundvisninger til virksomheder i Hjørring og omegn, fra butikker i gågaden til idrætsc Ring +45 20 91 02 94.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Område",
+     "title": "Virtuel rundvisning i Hjørring",
+     "lead": "Vi laver virtuelle rundvisninger til virksomheder i Hjørring og omegn, fra butikker i gågaden til idrætscentre og hoteller.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Virtuel rundvisning i Hjørring"
+     }
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Lokale, der kommer ud til jer",
+     "body": "Hjørring er en halv times kørsel fra vores kontor i Aalborg. Vi optager på stedet, også med drone.\n\nVi arbejder også i Hirtshals, Løkken, Vrå, Sindal og Tårs."
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "eyebrow": "Nextview360 Tour",
+     "title": "Virtuel rundvisning",
+     "body": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.\n\n- Skarpe optagelser i 4K\n- Menu, logo og knapper i jeres design\n- Klikbare punkter til booking og webshop\n- Mål besøgene med GA4\n\n**Fra 500 kr./md.**",
+     "image": {
+      "src": "/site/img/st-velkommen.webp",
+      "alt": "Stidsholt Efterskoles rundvisning med tourens menu"
+     },
+     "actions": [
+      {
+       "label": "Læs om rundvisning",
+       "href": "/virtuel-rundvisning"
+      },
+      {
+       "label": "Se eksempler",
+       "href": "/virtuel-rundvisning#eksempler"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Cases",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      },
+      {
+       "title": "Fun Art Blokhus",
+       "text": "Familier planlægger dagen hjemmefra og ser hele parken, også fra luften.",
+       "label": "Virtuel rundvisning",
+       "href": "https://explore.nextview360.dk/da/tour/funartblokhus",
+       "linkLabel": "Se Nextview360 Tour",
+       "image": {
+        "src": "/site/img/case-funart-clean.webp",
+        "alt": "Rundvisning for Fun Art Blokhus"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "plain",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Laver I virtuelle rundvisninger i Hjørring?",
+       "a": "Ja. Hjørring er en halv times kørsel fra vores kontor i Aalborg. Vi optager på stedet, også med drone."
+      },
+      {
+       "q": "Kommer I ud til os?",
+       "a": "Ja, vi kommer gerne forbi til et uforpligtende møde og viser eksempler."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Andre områder",
+     "body": "- [Aalborg](/aalborg)\n- [Nordjylland](/nordjylland)\n- [Frederikshavn](/frederikshavn)\n- [hele Danmark](/danmark)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "frederikshavn",
+   "title": "Virtuel rundvisning i Frederikshavn | Nextview360",
+   "description": "I Frederikshavn har vi blandt andet lavet rundvisninger for Padel99 og Sportshallen. Vi hjælper lokale virksomheder med  Ring +45 20 91 02 94.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Område",
+     "title": "Virtuel rundvisning i Frederikshavn",
+     "lead": "I Frederikshavn har vi blandt andet lavet rundvisninger for Padel99 og Sportshallen. Vi hjælper lokale virksomheder med at blive set online.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Virtuel rundvisning i Frederikshavn"
+     }
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Lokale, der kommer ud til jer",
+     "body": "Vi kender byen og kører gerne derop for at optage. Rundvisningen kan ligge på jeres hjemmeside, Google og sociale medier.\n\nVi arbejder også i Sæby, Skagen, Strandby og Ålbæk."
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "eyebrow": "Nextview360 Tour",
+     "title": "Virtuel rundvisning",
+     "body": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.\n\n- Skarpe optagelser i 4K\n- Menu, logo og knapper i jeres design\n- Klikbare punkter til booking og webshop\n- Mål besøgene med GA4\n\n**Fra 500 kr./md.**",
+     "image": {
+      "src": "/site/img/st-velkommen.webp",
+      "alt": "Stidsholt Efterskoles rundvisning med tourens menu"
+     },
+     "actions": [
+      {
+       "label": "Læs om rundvisning",
+       "href": "/virtuel-rundvisning"
+      },
+      {
+       "label": "Se eksempler",
+       "href": "/virtuel-rundvisning#eksempler"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Cases",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      },
+      {
+       "title": "Fun Art Blokhus",
+       "text": "Familier planlægger dagen hjemmefra og ser hele parken, også fra luften.",
+       "label": "Virtuel rundvisning",
+       "href": "https://explore.nextview360.dk/da/tour/funartblokhus",
+       "linkLabel": "Se Nextview360 Tour",
+       "image": {
+        "src": "/site/img/case-funart-clean.webp",
+        "alt": "Rundvisning for Fun Art Blokhus"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "plain",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Laver I virtuelle rundvisninger i Frederikshavn?",
+       "a": "Ja. Vi kender byen og kører gerne derop for at optage. Rundvisningen kan ligge på jeres hjemmeside, Google og sociale medier."
+      },
+      {
+       "q": "Kommer I ud til os?",
+       "a": "Ja, vi kommer gerne forbi til et uforpligtende møde og viser eksempler."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Andre områder",
+     "body": "- [Aalborg](/aalborg)\n- [Nordjylland](/nordjylland)\n- [Hjørring](/hjoerring)\n- [hele Danmark](/danmark)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "danmark",
+   "title": "Virtuel rundvisning i hele Danmark | Nextview360",
+   "description": "Vi startede i Nordjylland, men laver rundvisninger for virksomheder i hele landet. Fitness United har fx  Ring +45 20 91 02 94.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Område",
+     "title": "Virtuel rundvisning i hele Danmark",
+     "lead": "Vi startede i Nordjylland, men laver rundvisninger for virksomheder i hele landet. Fitness United har fx centre flere steder i Jylland.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Virtuel rundvisning i hele Danmark"
+     }
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Lokale, der kommer ud til jer",
+     "body": "Rundvisninger kræver, at vi optager på stedet, og vi planlægger turene, så det passer med jeres kalender.\n\nVi arbejder også i Aarhus, Odense, København, Kolding, Randers, Horsens, Vejle og Esbjerg."
+    },
+    {
+     "type": "textImage",
+     "variant": "imageLeft",
+     "eyebrow": "Nextview360 Tour",
+     "title": "Virtuel rundvisning",
+     "body": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.\n\n- Skarpe optagelser i 4K\n- Menu, logo og knapper i jeres design\n- Klikbare punkter til booking og webshop\n- Mål besøgene med GA4\n\n**Fra 500 kr./md.**",
+     "image": {
+      "src": "/site/img/st-velkommen.webp",
+      "alt": "Stidsholt Efterskoles rundvisning med tourens menu"
+     },
+     "actions": [
+      {
+       "label": "Læs om rundvisning",
+       "href": "/virtuel-rundvisning"
+      },
+      {
+       "label": "Se eksempler",
+       "href": "/virtuel-rundvisning#eksempler"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Cases",
+     "items": [
+      {
+       "title": "Stidsholt Efterskole",
+       "text": "Én rundvisning, der bruges gennem hele elevrejsen: på hjemmesiden, i valget hjemme ved køkkenbordet og i månederne før skolestart.",
+       "label": "Virtuel rundvisning",
+       "href": "/cases/stidsholt-efterskole",
+       "linkLabel": "Læs casen",
+       "image": {
+        "src": "/site/img/st-velkommen.webp",
+        "alt": "Rundvisning for Stidsholt Efterskole"
+       }
+      },
+      {
+       "title": "Fitness United Aalborg",
+       "text": "Nye medlemmer ser centret, før de melder sig ind, og der kommer færre spørgsmål om udstyr og omklædning.",
+       "label": "Virtuel rundvisning",
+       "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg",
+       "linkLabel": "Se Nextview360 Tour",
+       "image": {
+        "src": "/site/img/case-fitness-clean.webp",
+        "alt": "Rundvisning for Fitness United Aalborg"
+       }
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "plain",
+     "title": "Spørgsmål og svar",
+     "items": [
+      {
+       "q": "Laver I virtuelle rundvisninger i hele Danmark?",
+       "a": "Ja. Rundvisninger kræver, at vi optager på stedet, og vi planlægger turene, så det passer med jeres kalender."
+      },
+      {
+       "q": "Kommer I ud til os?",
+       "a": "Ja, vi kommer gerne forbi til et uforpligtende møde og viser eksempler."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "tone": "soft",
+     "title": "Andre områder",
+     "body": "- [Aalborg](/aalborg)\n- [Nordjylland](/nordjylland)\n- [Hjørring](/hjoerring)\n- [Frederikshavn](/frederikshavn)"
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "droneoptagelser",
+   "title": "Droneoptagelser og luftfoto – fra 2.500 kr. | Nextview360",
+   "description": "Droneoptagelser og luftfoto til virksomheder, oplevelsessteder og ejendomme. Kan bygges ind i jeres virtuelle rundvisning. Fra 2.500 kr. Aalborg og hele Danmark.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "Drone",
+     "title": "Droneoptagelser, der giver det store overblik",
+     "lead": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.",
+     "actions": [
+      {
+       "label": "Få et uforpligtende tilbud",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "image": {
+      "src": "/site/img/drone.webp",
+      "alt": "Droneoptagelser, der giver det store overblik"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Det kan vi lave",
+     "items": [
+      {
+       "title": "Luftfoto til hjemmesiden",
+       "text": "Skarpe billeder fra luften til forsiden, Google og sociale medier."
+      },
+      {
+       "title": "Panorama fra luften",
+       "text": "Panoramaer, kunderne selv kan dreje rundt i, bygget ind i touren."
+      },
+      {
+       "title": "Overblik over store områder",
+       "text": "Perfekt til parker, campingpladser, idrætscentre og erhvervsområder."
+      }
+     ]
+    },
+    {
+     "type": "faq",
+     "tone": "plain",
+     "title": "Spørgsmål om drone",
+     "items": [
+      {
+       "q": "Hvad koster droneoptagelser?",
+       "a": "Droneoptagelser starter fra 2.500 kr. og kan lægges sammen med en rundvisning."
+      },
+      {
+       "q": "Må I flyve over alle områder?",
+       "a": "Vi flyver efter de danske droneregler og tjekker altid området på forhånd. Enkelte zoner kræver tilladelse, som vi søger om."
+      }
+     ]
+    },
+    {
+     "type": "cta",
+     "variant": "band",
+     "title": "Skal vi tage en uforpligtende snak?",
+     "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
+     "actions": [
+      {
+       "label": "Book et gratis møde",
+       "href": "/kontakt"
+      },
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ],
+     "people": [
+      {
+       "src": "/site/img/gustav.webp",
+       "alt": "Gustav Enström, Sales Manager"
+      },
+      {
+       "src": "/site/img/victor.webp",
+       "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+      },
+      {
+       "src": "/site/img/lasse.webp",
+       "alt": "Lasse Sander Larsen, Sales & Account Manager"
+      }
+     ]
+    }
+   ],
+   "nav": {
+    "label": "Droneoptagelser",
+    "order": 2
+   }
+  },
+  {
+   "slug": "ringet-op",
+   "title": "Er du blevet ringet op af Nextview360? Se vores numre",
+   "description": "Har du et ubesvaret opkald fra et ukendt nummer? Se alle Nextview360's telefonnumre, og hvem der har prøvet at få fat i dig.",
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "minimal",
+     "title": "Har du et ubesvaret opkald fra os?",
+     "lead": "Så er det Nextview360 fra Aalborg, der har prøvet at få fat i dig. Find nummeret herunder og se, hvem du skal ringe tilbage til, eller ring til vores hovednummer.",
+     "actions": [
+      {
+       "label": "Ring +45 20 91 02 94",
+       "href": "tel:+4520910294"
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Vores numre",
+     "intro": "Find nummeret, der har ringet, og se hvem du skal tale med.",
+     "items": [
+      {
+       "title": "29 89 95 55",
+       "text": "Gustav Enström",
+       "href": "/ringet-op/29899555",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/gustav.webp",
+        "alt": "Gustav Enström"
+       }
+      },
+      {
+       "title": "20 91 02 94",
+       "text": "Victor Emil Rasmussen (hovednummer)",
+       "href": "/ringet-op/20910294",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/victor.webp",
+        "alt": "Victor Emil Rasmussen"
+       }
+      },
+      {
+       "title": "23 27 07 86",
+       "text": "Lasse Sander Larsen",
+       "href": "/ringet-op/23270786",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/lasse.webp",
+        "alt": "Lasse Sander Larsen"
+       }
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "title": "Hvorfor ringede vi?",
+     "intro": "Vi ringer aldrig for at presse et salg igennem. Du får altid en rolig snak og et ærligt svar på, om vi kan hjælpe.",
+     "items": [
+      {
+       "title": "Du er kunde hos os",
+       "text": "Vi følger op på din rundvisning, eller har et spørgsmål om noget, vi er i gang med for dig."
+      },
+      {
+       "title": "Vi vil gerne lære dig at kende",
+       "text": "Vi har set din virksomhed og vil høre, om en virtuel rundvisning med droneoptagelser kunne hjælpe dig."
+      },
+      {
+       "title": "Du har spurgt efter os",
+       "text": "Du har skrevet til os, udfyldt en formular eller mødt os, og vi ringer tilbage som lovet."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "ringet-op/29899555",
+   "title": "29 89 95 55: det var Gustav fra Nextview360, der ringede",
+   "description": "Har du et ubesvaret opkald fra 29 89 95 55? Det var Gustav Enström fra Nextview360 i Aalborg. Ring tilbage eller skriv til Gustav.",
+   "noindex": false,
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "29 89 95 55",
+     "title": "Det var Gustav fra Nextview360, der ringede",
+     "lead": "Gustav Enström har prøvet at få fat i dig. Ring tilbage, når det passer dig, eller send en mail, hvis du hellere vil skrive.",
+     "actions": [
+      {
+       "label": "Ring til Gustav",
+       "href": "tel:+4529899555"
+      },
+      {
+       "label": "Skriv til Gustav",
+       "href": "mailto:gustav@nextview360.dk"
+      }
+     ],
+     "image": {
+      "src": "/site/img/gustav.webp",
+      "alt": "Gustav Enström, Nextview360",
+      "caption": "Gustav Enström, gustav@nextview360.dk"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "title": "Hvorfor ringede vi?",
+     "intro": "Vi ringer aldrig for at presse et salg igennem. Du får altid en rolig snak og et ærligt svar på, om vi kan hjælpe.",
+     "items": [
+      {
+       "title": "Du er kunde hos os",
+       "text": "Vi følger op på din rundvisning, eller har et spørgsmål om noget, vi er i gang med for dig."
+      },
+      {
+       "title": "Vi vil gerne lære dig at kende",
+       "text": "Vi har set din virksomhed og vil høre, om en virtuel rundvisning med droneoptagelser kunne hjælpe dig."
+      },
+      {
+       "title": "Du har spurgt efter os",
+       "text": "Du har skrevet til os, udfyldt en formular eller mødt os, og vi ringer tilbage som lovet."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Vores andre numre",
+     "intro": "Find nummeret, der har ringet, og se hvem du skal tale med.",
+     "items": [
+      {
+       "title": "20 91 02 94",
+       "text": "Victor Emil Rasmussen (hovednummer)",
+       "href": "/ringet-op/20910294",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/victor.webp",
+        "alt": "Victor Emil Rasmussen"
+       }
+      },
+      {
+       "title": "23 27 07 86",
+       "text": "Lasse Sander Larsen",
+       "href": "/ringet-op/23270786",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/lasse.webp",
+        "alt": "Lasse Sander Larsen"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "ringet-op/20910294",
+   "title": "20 91 02 94: det var Victor fra Nextview360, der ringede",
+   "description": "Har du et ubesvaret opkald fra 20 91 02 94? Det var Victor Emil Rasmussen fra Nextview360 i Aalborg. Ring tilbage eller skriv til Victor.",
+   "noindex": false,
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "20 91 02 94",
+     "title": "Det var Victor fra Nextview360, der ringede",
+     "lead": "Victor Emil Rasmussen har prøvet at få fat i dig. Ring tilbage, når det passer dig, eller send en mail, hvis du hellere vil skrive. Det er også vores hovednummer, så du kan altid ringe hertil.",
+     "actions": [
+      {
+       "label": "Ring til Victor",
+       "href": "tel:+4520910294"
+      },
+      {
+       "label": "Skriv til Victor",
+       "href": "mailto:victor@nextview360.dk"
+      }
+     ],
+     "image": {
+      "src": "/site/img/victor.webp",
+      "alt": "Victor Emil Rasmussen, Nextview360",
+      "caption": "Victor Emil Rasmussen, victor@nextview360.dk"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "title": "Hvorfor ringede vi?",
+     "intro": "Vi ringer aldrig for at presse et salg igennem. Du får altid en rolig snak og et ærligt svar på, om vi kan hjælpe.",
+     "items": [
+      {
+       "title": "Du er kunde hos os",
+       "text": "Vi følger op på din rundvisning, eller har et spørgsmål om noget, vi er i gang med for dig."
+      },
+      {
+       "title": "Vi vil gerne lære dig at kende",
+       "text": "Vi har set din virksomhed og vil høre, om en virtuel rundvisning med droneoptagelser kunne hjælpe dig."
+      },
+      {
+       "title": "Du har spurgt efter os",
+       "text": "Du har skrevet til os, udfyldt en formular eller mødt os, og vi ringer tilbage som lovet."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Vores andre numre",
+     "intro": "Find nummeret, der har ringet, og se hvem du skal tale med.",
+     "items": [
+      {
+       "title": "29 89 95 55",
+       "text": "Gustav Enström",
+       "href": "/ringet-op/29899555",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/gustav.webp",
+        "alt": "Gustav Enström"
+       }
+      },
+      {
+       "title": "23 27 07 86",
+       "text": "Lasse Sander Larsen",
+       "href": "/ringet-op/23270786",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/lasse.webp",
+        "alt": "Lasse Sander Larsen"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "ringet-op/23270786",
+   "title": "23 27 07 86: det var Lasse fra Nextview360, der ringede",
+   "description": "Har du et ubesvaret opkald fra 23 27 07 86? Det var Lasse Sander Larsen fra Nextview360 i Aalborg. Ring tilbage eller skriv til Lasse.",
+   "noindex": false,
+   "blocks": [
+    {
+     "type": "hero",
+     "variant": "split",
+     "eyebrow": "23 27 07 86",
+     "title": "Det var Lasse fra Nextview360, der ringede",
+     "lead": "Lasse Sander Larsen har prøvet at få fat i dig. Ring tilbage, når det passer dig, eller send en mail, hvis du hellere vil skrive.",
+     "actions": [
+      {
+       "label": "Ring til Lasse",
+       "href": "tel:+4523270786"
+      },
+      {
+       "label": "Skriv til Lasse",
+       "href": "mailto:lasse@nextview360.dk"
+      }
+     ],
+     "image": {
+      "src": "/site/img/lasse.webp",
+      "alt": "Lasse Sander Larsen, Nextview360",
+      "caption": "Lasse Sander Larsen, lasse@nextview360.dk"
+     }
+    },
+    {
+     "type": "services",
+     "variant": "numbered",
+     "title": "Hvorfor ringede vi?",
+     "intro": "Vi ringer aldrig for at presse et salg igennem. Du får altid en rolig snak og et ærligt svar på, om vi kan hjælpe.",
+     "items": [
+      {
+       "title": "Du er kunde hos os",
+       "text": "Vi følger op på din rundvisning, eller har et spørgsmål om noget, vi er i gang med for dig."
+      },
+      {
+       "title": "Vi vil gerne lære dig at kende",
+       "text": "Vi har set din virksomhed og vil høre, om en virtuel rundvisning med droneoptagelser kunne hjælpe dig."
+      },
+      {
+       "title": "Du har spurgt efter os",
+       "text": "Du har skrevet til os, udfyldt en formular eller mødt os, og vi ringer tilbage som lovet."
+      }
+     ]
+    },
+    {
+     "type": "services",
+     "variant": "grid",
+     "tone": "soft",
+     "title": "Vores andre numre",
+     "intro": "Find nummeret, der har ringet, og se hvem du skal tale med.",
+     "items": [
+      {
+       "title": "29 89 95 55",
+       "text": "Gustav Enström",
+       "href": "/ringet-op/29899555",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/gustav.webp",
+        "alt": "Gustav Enström"
+       }
+      },
+      {
+       "title": "20 91 02 94",
+       "text": "Victor Emil Rasmussen (hovednummer)",
+       "href": "/ringet-op/20910294",
+       "linkLabel": "Se hvem",
+       "image": {
+        "src": "/site/img/victor.webp",
+        "alt": "Victor Emil Rasmussen"
+       }
       }
      ]
     }
