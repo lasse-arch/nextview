@@ -331,3 +331,70 @@ if (reader && "speechSynthesis" in window) {
   });
   addEventListener("pagehide", () => synth.cancel());
 }
+
+// Quiz: each answer gives a point to the results it names; the one with most points is shown first, the next ones
+// (with points too) under "Kig også på". All in the browser - nothing is sent. Without scripts every result is listed.
+document.querySelectorAll<HTMLFormElement>("form[data-quiz]").forEach((form) => {
+  const box = form.nextElementSibling as HTMLElement | null;
+  if (!box?.matches("[data-quiz-results]")) return;
+  const results = [...box.querySelectorAll<HTMLElement>("[data-result]")];
+  const bestLabel = box.querySelector<HTMLElement>("[data-best-label]")!;
+  const alsoLabel = box.querySelector<HTMLElement>("[data-also-label]")!;
+  const also = box.querySelector<HTMLElement>("[data-also]")!;
+  const again = box.querySelector<HTMLButtonElement>("[data-again]")!;
+  const err = form.querySelector<HTMLElement>(".err")!;
+  const reset = () => {
+    results.forEach((r) => {
+      r.hidden = true;
+      r.classList.remove("best");
+      box.insertBefore(r, alsoLabel);
+    });
+    bestLabel.hidden = alsoLabel.hidden = again.hidden = true;
+  };
+  reset();
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const sets = [...form.querySelectorAll("fieldset")];
+    const picked = sets.map((f) => f.querySelector<HTMLInputElement>("input:checked"));
+    if (picked.some((x) => !x)) {
+      err.textContent = err.dataset.missing ?? "";
+      err.hidden = false;
+      sets[picked.findIndex((x) => !x)].scrollIntoView({ block: "center" });
+      return;
+    }
+    err.hidden = true;
+    const points = new Map<string, number>();
+    for (const input of picked) {
+      let to: unknown = [];
+      try {
+        to = JSON.parse(input!.dataset.to ?? "[]");
+      } catch {}
+      if (Array.isArray(to)) for (const t of to) if (typeof t === "string") points.set(t, (points.get(t) ?? 0) + 1);
+    }
+    reset();
+    // Highest first; a tie keeps the order the results are written in.
+    const ranked = results.map((r, i) => ({ r, i, n: points.get(r.dataset.result ?? "") ?? 0 })).sort((a, b) => b.n - a.n || a.i - b.i);
+    const [best, ...rest] = ranked;
+    best.r.hidden = false;
+    best.r.classList.add("best");
+    bestLabel.hidden = false;
+    box.insertBefore(best.r, bestLabel.nextSibling);
+    const more = rest.filter((x) => x.n > 0).slice(0, 2);
+    more.forEach((x) => {
+      x.r.hidden = false;
+      also.append(x.r);
+    });
+    alsoLabel.hidden = more.length === 0;
+    again.hidden = false;
+    form.hidden = true;
+    box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    best.r.querySelector("h3")?.setAttribute("tabindex", "-1");
+    best.r.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
+  });
+  again.addEventListener("click", () => {
+    reset();
+    form.reset();
+    form.hidden = false;
+    form.scrollIntoView({ block: "start" });
+  });
+});

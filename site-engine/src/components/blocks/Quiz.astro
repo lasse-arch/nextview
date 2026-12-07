@@ -1,0 +1,46 @@
+---
+/*
+ * A quiz that points the visitor to what fits them (e.g. an efterskole's lines). Each answer gives a point to the
+ * results it names; the one with most points is shown, the next ones under "Kig også på". Worked out in the browser
+ * (site.ts) - nothing is sent or stored. Without scripts the results are simply listed.
+ */
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+type B = Extract<Block, { type: "quiz" }>;
+const b = (Astro.props as { block: B }).block;
+const id = b.anchor || b.id || "quiz";
+const key = (s: string) => s.trim().toLowerCase();
+---
+<section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
+  <div class="wrap narrow">
+    <Head eyebrow={b.eyebrow} title={b.title} />
+    {b.lead && <p class="lead">{b.lead}</p>}
+    <form class="form quiz" data-quiz novalidate>
+      {b.questions.map((q, qi) => (
+        <fieldset>
+          <legend><span class="quiz-n">{qi + 1}/{b.questions.length}</span> {q.q}</legend>
+          <div class="quiz-answers">
+            {q.answers.map((a, ai) => (
+              <label for={`${id}-${qi}-${ai}`}><input id={`${id}-${qi}-${ai}`} type="radio" name={`q${qi}`} value={ai} data-to={JSON.stringify(a.to.map(key))} />{a.label}</label>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+      <button class="btn btn-main" type="submit">{b.submitLabel}</button>
+      <p class="err" role="alert" data-missing={b.missing} hidden></p>
+    </form>
+    <div class="quiz-results" data-quiz-results role="status" aria-live="polite">
+      <p class="eyebrow" data-best-label hidden>{b.resultLabel}</p>
+      {b.results.map((r) => (
+        <article class="quiz-result" data-result={key(r.name)}>
+          <h3>{r.name}</h3>
+          <p>{r.text}</p>
+          {r.action && <a class="btn btn-line" href={r.action.href}>{r.action.label}</a>}
+        </article>
+      ))}
+      <p class="eyebrow" data-also-label hidden>{b.alsoLabel}</p>
+      <div class="quiz-also" data-also></div>
+      <button class="btn btn-line" type="button" data-again hidden>{b.again}</button>
+    </div>
+  </div>
+</section>

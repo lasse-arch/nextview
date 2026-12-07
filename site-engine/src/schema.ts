@@ -196,6 +196,27 @@ export const blockSchema = z.discriminatedUnion("type", [
     items: z.array(z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), title: text(200), href: safeHref.optional(), excerpt: text(300).optional() })).max(12),
     more: link.optional(),
   }),
+  /**
+   * A quiz that points the visitor to what fits them (an efterskole's lines, a gym's classes): each answer gives points
+   * to one or more results (by their name), and the result with most points is shown. Worked out in the browser -
+   * nothing is sent or stored.
+   */
+  z.object({
+    ...blockBase,
+    type: z.literal("quiz"),
+    title: text(120),
+    lead: text(400).optional(),
+    questions: z
+      .array(z.object({ q: text(160), answers: z.array(z.object({ label: text(100), to: z.array(text(60)).max(6).default([]) })).min(2).max(6) }))
+      .min(1)
+      .max(10),
+    results: z.array(z.object({ name: text(60), text: text(500), action: link.optional() })).min(2).max(12),
+    resultLabel: text(60).default("Det passer måske til dig"),
+    alsoLabel: text(60).default("Kig også på"),
+    submitLabel: text(40).default("Se mit resultat"),
+    again: text(40).default("Tag quizzen igen"),
+    missing: text(120).default("Svar på alle spørgsmålene først."),
+  }),
   z.object({ ...blockBase, type: z.literal("faq"), title: text(120), items: z.array(z.object({ q: text(200), a: rich })).min(1).max(20) }),
   /*
    * The nextview360 skin's own sections (site.skin): one block whose template picks the old site's markup; the texts,
@@ -472,6 +493,20 @@ export const siteSchema = z.object({
     .max(500)
     .default([]),
 }).superRefine((site, ctx) => {
+  // A quiz answer must point at results that exist (by name), or it gives nobody points.
+  site.pages.forEach((p, pi) =>
+    p.blocks.forEach((b, bi) => {
+      if (b.type !== "quiz") return;
+      const names = new Set(b.results.map((r) => r.name.trim().toLowerCase()));
+      b.questions.forEach((q, qi) =>
+        q.answers.forEach((a, ai) =>
+          a.to.forEach((t) => {
+            if (!names.has(t.trim().toLowerCase())) ctx.addIssue({ code: "custom", path: ["pages", pi, "blocks", bi, "questions", qi, "answers", ai, "to"], message: `"${t}" er ikke et af quizzens resultater` });
+          })
+        )
+      );
+    })
+  );
   if (!site.themes[site.theme]) ctx.addIssue({ code: "custom", path: ["theme"], message: `Designet "${site.theme}" findes ikke i themes` });
   const seen = new Set<string>();
   site.pages.forEach((p, i) => {
