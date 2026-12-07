@@ -248,6 +248,24 @@ export const blockSchema = z.discriminatedUnion("type", [
       .object({ name: text(80), role: text(80).optional(), phone: z.string().regex(/^\+?[\d\s]{6,20}$/).optional(), email: z.email().optional() })
       .optional(),
   }),
+  /**
+   * The privacy policy, written from what the site actually uses (src/components/blocks/Privacy.astro): who is
+   * responsible, the forms and what they keep, the counting without cookies, the tags that only load after a yes,
+   * outside services (maps, video, the tour), the family mails and the personal tour link, the rights and where to
+   * complain. Every site has one: a site without a page with this block gets /privatlivspolitik by itself.
+   */
+  z.object({
+    ...blockBase,
+    type: z.literal("privacy"),
+    title: text(120).default("Privatlivspolitik"),
+    intro: text(400).optional(),
+    /** How long messages are kept, in the business's own words (left out = "as long as needed, then deleted"). */
+    retention: text(400).optional(),
+    /** The business's own extra sections (fx about customers, employees or job applications). */
+    extra: rich.optional(),
+    /** When the policy was last changed (YYYY-MM-DD). */
+    updated: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  }),
   z.object({ ...blockBase, type: z.literal("faq"), title: text(120), items: z.array(z.object({ q: text(200), a: rich })).min(1).max(20) }),
   /*
    * The nextview360 skin's own sections (site.skin): one block whose template picks the old site's markup; the texts,
@@ -554,9 +572,26 @@ export const siteSchema = z.object({
     if (seen.has(key.slice(1))) ctx.addIssue({ code: "custom", path: ["redirects", i, "from"], message: `${r.from} er en side på den nye hjemmeside` });
     if ((r.to.replace(/\/+$/, "") || "/") === key) ctx.addIssue({ code: "custom", path: ["redirects", i, "to"], message: `${r.from} peger på sig selv` });
   });
+}).transform((site) => {
+  // Every site has a privacy policy: one written from what the site uses, unless it has its own page for it.
+  if (site.pages.some((p) => p.slug === PRIVACY_SLUG || p.blocks.some((b) => b.type === "privacy"))) return site;
+  const page: Page = {
+    slug: PRIVACY_SLUG,
+    title: `Privatlivspolitik - ${site.business.shortName || site.business.name}`.slice(0, 70),
+    description: `Sådan behandler ${site.business.name} dine personoplysninger, og hvilke rettigheder du har.`.slice(0, 170),
+    noindex: false,
+    crumb: "Privatlivspolitik",
+    blocks: [{ type: "privacy", tone: "plain", title: "Privatlivspolitik" }],
+  };
+  return { ...site, pages: [...site.pages, page] };
 });
 
-export type Site = z.infer<typeof siteSchema>;
+/** Where the privacy policy made by itself lives. */
+export const PRIVACY_SLUG = "privatlivspolitik";
+/** The page with the site's privacy policy (the one with the block, else /privatlivspolitik). */
+export const privacyPage = (site: { pages: Page[] }) => site.pages.find((p) => p.blocks.some((b) => b.type === "privacy")) ?? site.pages.find((p) => p.slug === PRIVACY_SLUG) ?? null;
+
+export type Site = z.output<typeof siteSchema>;
 export type Theme = z.infer<typeof themeSchema>;
 export type Page = z.infer<typeof pageSchema>;
 export type Block = z.infer<typeof blockSchema>;

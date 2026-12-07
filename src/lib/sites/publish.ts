@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { deployPages, ensurePagesProject, type PagesFile } from "@/lib/cloudflare-pages";
-import { engineFile, mediaIn, renderer, sharedFiles, siteMedia, type SiteContent } from "@/lib/sites/renderer";
+import { engineFile, mediaIn, privacyFacts, renderer, sharedFiles, siteMedia, type SiteContent } from "@/lib/sites/renderer";
 import { checkAndStore, redSummary, type MobileCheckResult } from "@/lib/sites/mobile-check";
 import { fillCustomerBand } from "@/lib/site-customers";
 
@@ -68,7 +68,7 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
   const checked = r.check(content);
   if (!checked.ok) throw new Error(`Indholdet passer ikke til kontrakten: ${checked.issues.slice(0, 3).map((i) => `${i.path}: ${i.message}`).join("; ")}`);
   const site: SiteContent = checked.site;
-  const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId) };
+  const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId), facts: await privacyFacts(siteId) };
   const plan = r.plan(site);
   const files: PagesFile[] = [];
 
