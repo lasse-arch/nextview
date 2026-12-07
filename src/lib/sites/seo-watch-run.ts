@@ -10,6 +10,8 @@ import { findIssues, scoreOf } from "@/lib/seo-audit/checks";
 import { searchesOf } from "@/lib/seo-audit/ai";
 import { ringBell } from "@/lib/team-notifications";
 import type { SiteContent } from "./content";
+import { dataForSeoReady, storedVolumes } from "@/lib/dataforseo";
+import { latestRanks, rankSite } from "./site-ranks";
 import { strategyOf, MAIN_ACTIONS, type Strategy } from "./strategy";
 import { RED_PHRASES } from "./distinct";
 import { searchConsoleReport } from "./search-console";
@@ -230,7 +232,7 @@ function gscText(g: GscReport): string {
 
 type OldCard = { id: string; title: string; status: string; doneAt: Date | null; createdAt: Date; outcome: string | null };
 
-function agentData(o: { c: SiteContent; s: Strategy; url: string; r: Omit<SeoCheckResult, "notes" | "rivalsSeen"> & { rivalsSeen: SeoCheckResult["rivalsSeen"] }; prev: SeoCheckResult | null; prevAt: Date | null; cards: OldCard[]; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[] }): string {
+function agentData(o: { c: SiteContent; s: Strategy; url: string; r: Omit<SeoCheckResult, "notes" | "rivalsSeen"> & { rivalsSeen: SeoCheckResult["rivalsSeen"] }; prev: SeoCheckResult | null; prevAt: Date | null; cards: OldCard[]; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[]; volumes: Record<string, number | null> }): string {
   const { c, s, r, prev } = o;
   const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1];
   const prevRank = new Map((prev?.ranks ?? []).map((x) => [x.query.toLowerCase(), x.position]));
@@ -239,7 +241,7 @@ function agentData(o: { c: SiteContent; s: Strategy; url: string; r: Omit<SeoChe
     `Virksomheden: ${c.business.name}${c.business.address?.city ? `, ${c.business.address.city}` : ""}. Hjemmeside: ${o.url}`,
     `Mål: ${s.goal || "ikke udfyldt"}. Målgruppe: ${s.audience || "ikke udfyldt"}. Hovedhandling: ${action ?? "ikke valgt"}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}.`,
     `Det særlige: ${s.special.join("; ") || "ikke udfyldt"}`,
-    `Søgeord: ${s.keywords.join(", ") || "ingen"}. Konkurrenter: ${s.watch.rivals.join(", ") || s.competitors || "ikke udfyldt"}.`,
+    `Søgeord (søgninger om måneden i Danmark, når vi kender dem): ${s.keywords.map((k) => (o.volumes[k.trim().toLowerCase()] != null ? `${k} (${o.volumes[k.trim().toLowerCase()]})` : k)).join(", ") || "ingen"}. Konkurrenter: ${s.watch.rivals.join(", ") || s.competitors || "ikke udfyldt"}.`,
     "",
     "Siderne:",
     pagesText(c),
@@ -250,7 +252,7 @@ function agentData(o: { c: SiteContent; s: Strategy; url: string; r: Omit<SeoChe
     gscText(r.gsc),
     "",
     "Websøgning (placering nu, sidste gang, hvem der lå øverst):",
-    ...(r.ranks.length ? r.ranks.map((x) => `- "${x.query}": ${x.position ?? "ikke i top 10"}${prevRank.has(x.query.toLowerCase()) ? ` (sidst ${prevRank.get(x.query.toLowerCase()) ?? "ikke i top 10"})` : ""}; øverst: ${x.top.slice(0, 3).map((t) => t.host).join(", ")}`) : ["- ingen søgeord"]),
+    ...(r.ranks.length ? r.ranks.map((x) => `- "${x.query}": ${x.position ?? "ikke fundet"}${prevRank.has(x.query.toLowerCase()) ? ` (sidst ${prevRank.get(x.query.toLowerCase()) ?? "ikke fundet"})` : ""}; øverst: ${x.top.slice(0, 3).map((t) => t.host).join(", ")}`) : ["- ingen søgeord"]),
     "",
     `AI-svar (nævnt i ${aiShare(r.ai) ?? 0}% nu${prev ? `, ${aiShare(prev.ai) ?? 0}% sidst` : ""}):`,
     ...r.ai.map((a) => `- "${a.question}": ${a.mentioned ? "nævnt" : "ikke nævnt"}${a.cited ? ", kundens side brugt som kilde" : ""}. Kilder: ${a.sources.join(", ") || "ingen"}. Konkurrenter: ${a.rivals.join(", ") || "ingen"}.`),
@@ -336,7 +338,8 @@ export async function runSeoCheck(id: string, userName: string): Promise<void> {
         }),
       Promise.race([pageSpeed(url).catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 90_000))]),
       searchConsoleReport(host),
-      webRanks(client, meter, s.keywords.slice(0, MAX_RANK_WORDS), host, name).catch((err) => {
+      // Google's own results through DataForSEO (the daily places, today's filled in now) - else a web search.
+      (dataForSeoReady() ? rankSite(site.id).then(() => latestRanks(site.id, host)).catch(() => null) : Promise.resolve(null)).then((r) => r ?? webRanks(client, meter, s.keywords.slice(0, MAX_RANK_WORDS), host, name)).catch((err) => {
         notes.push(`Søgeordene kunne ikke søges (${err instanceof Error ? err.message.slice(0, 80) : "fejl"}).`);
         return [] as WebRank[];
       }),
@@ -382,7 +385,7 @@ export async function runSeoCheck(id: string, userName: string): Promise<void> {
           thinking: { type: "adaptive" },
           output_config: { effort: "medium", format: zodOutputFormat(AgentOut) },
           system: AGENT,
-          messages: [{ role: "user", content: agentData({ c, s, url, r: measured, prev, prevAt: prevRow?.createdAt ?? null, cards: old, changes, rest, learning }) }],
+          messages: [{ role: "user", content: agentData({ c, s, url, r: measured, prev, prevAt: prevRow?.createdAt ?? null, cards: old, changes, rest, learning, volumes: await storedVolumes(s.keywords).catch(() => ({})) }) }],
         },
         { signal: AbortSignal.timeout(150_000) },
       );

@@ -112,7 +112,10 @@ export type SeoCard = {
 };
 
 export type SeoCheckLite = { id: string; status: "RUNNING" | "DONE" | "FAILED"; trigger: string; error: string | null; summary: string | null; at: string; by: string | null };
-export type WatchData = { checks: SeoCheckLite[]; latest: (SeoCheckLite & { result: SeoCheckResult }) | null; history: { at: string; ranks: WebRank[]; ai: AiAnswer[]; gsc: { clicks: number; impressions: number } | null }[]; cards: SeoCard[]; account: string | null; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[] };
+export type WatchData = { checks: SeoCheckLite[]; latest: (SeoCheckLite & { result: SeoCheckResult }) | null; history: { at: string; ranks: WebRank[]; ai: AiAnswer[]; gsc: { clicks: number; impressions: number } | null }[]; cards: SeoCard[]; account: string | null; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[]; google: GoogleRanks };
+
+/** Google's own places, day by day (DataForSEO, lib/sites/site-ranks.ts), and the words' monthly searches. */
+export type GoogleRanks = { ready: boolean; daily: Record<string, { day: string; position: number | null }[]>; volumes: Record<string, number | null> };
 
 export const CARD_AREAS: Record<CardArea, string> = { seo: "SEO", geo: "AI-svar", indhold: "Indhold", teknik: "Teknik" };
 export const CARD_STATUS: Record<CardStatus, string> = { ny: "Ny", "lagt-ind": "Lagt i kladden", udfoert: "Udført", afvist: "Fravalgt" };

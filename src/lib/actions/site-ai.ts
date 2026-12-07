@@ -11,6 +11,7 @@ import { blockName, RED_PHRASES, WEAK_PHRASES } from "@/lib/sites/distinct";
 import { checkPruned } from "@/lib/sites/preview";
 import type { SiteContent } from "@/lib/sites/content";
 import { publicUrl, siteResearch } from "@/lib/site-digest";
+import { dataForSeoReady, searchVolumes, volumeOf } from "@/lib/dataforseo";
 
 /*
  * nextviewAI in the Website-builder: "Skriv blokken". It gets the block's
@@ -165,7 +166,7 @@ Udfyld ud fra det, der faktisk står på siden:
 - special: hvad der gør dem anderledes - sande, konkrete ting fra siden (sted, år, eget værksted, specialer, navne på ydelser). Højst 6. Ikke "kvalitet og service".
 - proof: kunder, tal, priser, anmeldelser og certificeringer, der står på siden - ordret med tallene. Tom hvis der ingen er.
 - voice: hvordan de taler - du eller De, nøgternt eller med humor, og 3-6 ord og vendinger, de selv bruger.
-- keywords: hvad deres kunder vil søge efter på Google (højst 10, korte, på dansk, gerne med by).
+- keywords: hvad deres kunder vil søge efter på Google (op til 20 bud, korte, på dansk, gerne med by - både brede ord og præcise med by). Vi slår bagefter op, hvor mange der faktisk søger på hvert, og beholder de bedste.
 - questions: det vigtigste, vi skal spørge kunden om, fordi det ikke står på siden (fx målet med siden, hvem konkurrenterne er, tal der mangler). Højst 6.
 
 Find ALDRIG på fakta, tal, navne eller anmeldelser. Står det ikke på siden, så lad feltet være tomt og spørg i stedet.`;
@@ -177,6 +178,25 @@ Find ALDRIG på fakta, tal, navne eller anmeldelser. Står det ikke på siden, s
  * actually there, plus what to ask the customer. Nothing is saved here - the
  * editor fills only the fields that are still empty.
  */
+/**
+ * nextviewAI's search words, the 10 most searched kept (Google's monthly searches in Denmark via
+ * DataForSEO). Words Google has no number for come after those that have one; without DataForSEO
+ * the first 10 in nextviewAI's order.
+ */
+async function byVolume(words: string[]): Promise<string[]> {
+  if (!dataForSeoReady() || words.length <= 1) return words.slice(0, 10);
+  const vols = await searchVolumes(words).catch(() => null);
+  if (!vols) return words.slice(0, 10);
+  const order = words.map((w, i) => ({ w, i, v: volumeOf(vols, w) }));
+  // Words nobody searches for (0) are dropped when there are enough others.
+  const searched = order.filter((x) => x.v != null && x.v > 0);
+  const pool = searched.length >= 5 ? searched : order;
+  return pool
+    .sort((a, b) => (b.v ?? -1) - (a.v ?? -1) || a.i - b.i)
+    .slice(0, 10)
+    .map((x) => x.w);
+}
+
 export async function suggestStrategy(siteId: string, address: string): Promise<{ ok: true; strategy: z.infer<typeof StrategyOut> } | { ok: false; error: string }> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Kun admin." };
@@ -208,7 +228,8 @@ export async function suggestStrategy(siteId: string, address: string): Promise<
     const o = r.parsed_output;
     // The same caps as a saved strategy (strategyOf), so nothing oversized reaches the editor.
     const capped = strategyOf({ ...o });
-    return { ok: true, strategy: { ...o, audience: capped.audience, mainAction: capped.mainAction, mainActionNote: capped.mainActionNote, special: capped.special.slice(0, 6), proof: capped.proof, voice: capped.voice, keywords: capped.keywords.slice(0, 10), questions: o.questions.slice(0, 6).map((q) => q.slice(0, 200)) } };
+    const keywords = await byVolume(capped.keywords);
+    return { ok: true, strategy: { ...o, audience: capped.audience, mainAction: capped.mainAction, mainActionNote: capped.mainActionNote, special: capped.special.slice(0, 6), proof: capped.proof, voice: capped.voice, keywords, questions: o.questions.slice(0, 6).map((q) => q.slice(0, 200)) } };
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "nextviewAI-nøglen virker ikke længere." };
     return { ok: false, error: `Kunne ikke få fat i nextviewAI (${err instanceof Error ? err.message : err}).` };

@@ -60,6 +60,10 @@
     {
       "path": "/api/cron/seo-watch",
       "schedule": "25 */2 * * *"
+    },
+    {
+      "path": "/api/cron/site-ranks",
+      "schedule": "40 4 * * *"
     }
   ]
 }

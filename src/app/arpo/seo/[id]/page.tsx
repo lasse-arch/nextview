@@ -242,6 +242,69 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         </Section>
       )}
 
+      {r.market && (r.market.words.length > 0 || r.market.rivals.length > 0 || r.market.own) && (
+        <Section
+          title="Konkurrenterne på Google"
+          sub={`Googles egne resultater i Danmark (DataForSEO).${r.market.own ? ` Siden får anslået ${r.market.own.etv.toLocaleString("da-DK")} besøg om måneden fra Google og er i top 10 på ${r.market.own.top10} søgeord.` : ""}`}
+        >
+          {r.market.words.length > 0 && (
+            <>
+              <h3 className="mb-1 text-sm font-semibold text-slate-700">{r.market.source === "google" ? "Deres vigtigste søgeord, og hvem der ligger over" : "Søgningerne, og hvem der ligger øverst"}</h3>
+              <ul className="mb-4 divide-y divide-slate-100">
+                {r.market.words.map((w) => (
+                  <li key={w.keyword} className="py-2.5 first:pt-0 last:pb-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block text-[15px] text-slate-900">{w.keyword}</span>
+                        <span className="block text-xs text-slate-500">{w.volume != null ? `${w.volume.toLocaleString("da-DK")} søgninger om måneden` : "Søgninger ukendt"}</span>
+                      </span>
+                      {w.position != null ? <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${w.position <= 3 ? "bg-emerald-50 text-emerald-700" : w.position <= 10 ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700"}`}>Nr. {w.position}</span> : <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">Ikke i top 20</span>}
+                    </div>
+                    {w.above.length > 0 && <div className="mt-0.5 text-xs text-slate-500">{w.position != null ? "Over dem" : "Øverst"}: {w.above.map((x) => `${x.domain} (${x.rank})`).join(", ")}</div>}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {r.market.rivals.length > 0 && (
+            <>
+              <h3 className="mb-1 text-sm font-semibold text-slate-700">Sider på de samme søgninger</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-left text-xs text-slate-500">
+                      <th className="py-1 pr-3 font-medium">Side</th>
+                      <th className="py-1 pr-3 text-right font-medium">Besøg fra Google om måneden</th>
+                      <th className="py-1 pr-3 text-right font-medium">Fælles søgeord</th>
+                      <th className="py-1 text-right font-medium">Gns. placering</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {r.market.own && (
+                      <tr className="font-semibold text-slate-900">
+                        <td className="py-1.5 pr-3">{r.site.host} (dem)</td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">{r.market.own.etv.toLocaleString("da-DK")}</td>
+                        <td className="py-1.5 pr-3 text-right">-</td>
+                        <td className="py-1.5 text-right">-</td>
+                      </tr>
+                    )}
+                    {r.market.rivals.map((x) => (
+                      <tr key={x.domain} className="text-slate-700">
+                        <td className="py-1.5 pr-3">{x.domain}</td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">{x.etv.toLocaleString("da-DK")}</td>
+                        <td className="py-1.5 pr-3 text-right tabular-nums">{x.shared}</td>
+                        <td className="py-1.5 text-right tabular-nums">{x.avgPosition.toLocaleString("da-DK")}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="mt-2 text-xs text-slate-500">Besøgene er Googles data omregnet til et skøn, ikke målte tal.</p>
+            </>
+          )}
+        </Section>
+      )}
+
       {r.ai?.searches.length ? (
         <Section title="Bliver de fundet, når kunder spørger?" sub={`Siden var blandt resultaterne i ${found} af ${r.ai.searches.length} søgninger.`}>
           <ul className="divide-y divide-slate-100">

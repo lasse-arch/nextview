@@ -2712,6 +2712,7 @@ model Site {
   designNotes  SiteDesignNote[]
   inspirations SiteInspiration[]
   seoChecks    SiteSeoCheck[]
+  ranks        SiteRank[]
   seoCards     SiteSeoCard[]
   changes      SiteChange[]
 }
@@ -2956,4 +2957,36 @@ model SiteDailyEvent {
   count  Int      @default(0)
 
   @@id([siteId, day, path, kind, key])
+}
+
+/// One search word's place on Google for a live site, one row a day (lib/sites/site-ranks.ts, DataForSEO's Google results for Denmark in Danish). Written by api/cron/site-ranks.
+model SiteRank {
+  id        String   @id @default(cuid())
+  siteId    String
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  query     String
+  day       DateTime @db.Date
+  /// 1-100, null = not in the first 100
+  position  Int?
+  /// The customer's page that came in
+  url       String?
+  /// The first results: [{ host, title }]
+  top       Json?
+  createdAt DateTime @default(now())
+
+  @@unique([siteId, query, day])
+  @@index([siteId, day])
+}
+
+/// How many search a word a month on Google in Denmark (DataForSEO / Google Ads), kept 30 days (lib/dataforseo.ts).
+model KeywordVolume {
+  /// The word in lower case
+  keyword     String   @id
+  volume      Int?
+  cpc         Float?
+  /// LOW | MEDIUM | HIGH
+  competition String?
+  /// [{ year, month, volume }] the last 12 months
+  monthly     Json?
+  fetchedAt   DateTime @default(now())
 }
