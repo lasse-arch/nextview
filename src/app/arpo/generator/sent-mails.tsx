@@ -240,6 +240,7 @@ export async function SentMails({ user, filter }: { user: NonNullable<Awaited<Re
                       (ev.length ? (
                         <DemoVisitsHover
                           links={r.links}
+                          stats={admin}
                           chip={
                             <>
                               Link åbnet {ev.length} gang{ev.length === 1 ? "" : "e"}

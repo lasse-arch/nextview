@@ -60,15 +60,20 @@ export const visitTime = (s: number) =>
 
 /**
  * A chip that shows, on hover (or focus - keyboard and touch), what was seen
- * on one or more showcase links: the latest visits and a way into the tour's
- * own numbers. The padding bridges the gap, so the mouse can move into it.
+ * on one or more showcase links: every visit, newest first, in a box that
+ * scrolls (sellers can't open the tour editor, so nothing is left behind a
+ * link there), and a way into the tour's own numbers. The padding bridges the
+ * gap, so the mouse can move into it.
  */
 export function DemoVisitsHover({
   chip,
   links,
+  stats = false,
 }: {
   chip: React.ReactNode;
   links: { slug: string; name: string; visits: DemoVisit[] }[];
+  /** The link to the tour's own numbers - only for those who may open the tour editor (admins). */
+  stats?: boolean;
 }) {
   return (
     <span className="group relative">
@@ -86,13 +91,8 @@ export function DemoVisitsHover({
                 <b className="text-[13px] font-semibold text-slate-900">
                   {l.name}
                 </b>
+                {stats && (
                 <span className="flex gap-3 text-xs font-medium">
-                  <a
-                    href={`/arpo/tour-lab/${l.slug}/rediger?fane=del`}
-                    className="text-[#0071e3] hover:underline"
-                  >
-                    Alle besøg →
-                  </a>
                   <a
                     href={`/arpo/tour-lab/${l.slug}/rediger?fane=resultater`}
                     className="text-[#0071e3] hover:underline"
@@ -100,6 +100,7 @@ export function DemoVisitsHover({
                     Tourens stats →
                   </a>
                 </span>
+                )}
               </span>
               {l.visits.length > 0 && (
                 <span className="mt-0.5 block text-xs text-slate-500">
@@ -109,18 +110,13 @@ export function DemoVisitsHover({
               )}
               {l.visits.length ? (
                 <ul className="mt-1.5 space-y-1.5">
-                  {l.visits.slice(0, 5).map((v) => (
+                  {l.visits.map((v) => (
                     <DemoVisitRow key={v.session} v={v} />
                   ))}
                 </ul>
               ) : (
                 <span className="mt-1 block text-xs text-slate-400">
                   Ikke åbnet endnu.
-                </span>
-              )}
-              {l.visits.length > 5 && (
-                <span className="mt-1 block text-xs text-slate-400">
-                  + {l.visits.length - 5} besøg mere under Alle besøg.
                 </span>
               )}
             </span>
