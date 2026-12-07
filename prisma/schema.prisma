@@ -2949,6 +2949,18 @@ model SiteLead {
   utmTerm     String?
   adClick     Boolean  @default(false)
   landing     String?
+  /// What it is: "besked" (a contact form), "besoeg" (Ønsk et besøg), "venteliste", "materiale" (for professionals).
+  kind        String   @default("besked")
+  /// Efterskole-CRM (tilvalg "efterskole"): the line, the school year and who is writing (lib/sites/leads.ts ROLES).
+  line        String?
+  schoolYear  String?
+  role        String?
+  /// When to follow up (the school's own reminder), and the agreed visit with who receives them.
+  followUpAt  DateTime?
+  visitAt     DateTime?
+  visitHost   String?
+  /// Ønsk et besøg: the days and times the family wished for ({ days: ["2027-01-12"], times: ["formiddag"] }).
+  visitWishes Json?
   notes     SiteLeadNote[]
   createdAt DateTime @default(now())
 

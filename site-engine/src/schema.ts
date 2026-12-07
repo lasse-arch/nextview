@@ -232,6 +232,10 @@ export const blockSchema = z.discriminatedUnion("type", [
     fields: z.array(z.enum(["phone", "company", "message"])).default(["phone", "message"]),
     /** "Hvad er du interesseret i?" - left out = no such field. */
     interests: z.array(text(60)).max(8).default([]),
+    /** An efterskole's questions (each left out = not asked): which line, which school year, and who is writing. */
+    lines: z.array(text(60)).max(12).default([]),
+    years: z.array(text(20)).max(4).default([]),
+    askRole: z.boolean().default(false),
     /** Shown under the button, and after it's sent. */
     note: text(200).optional(),
     thanks: text(200).default("Tak! Vi har modtaget din besked og vender tilbage hurtigst muligt."),

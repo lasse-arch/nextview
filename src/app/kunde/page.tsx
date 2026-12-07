@@ -189,7 +189,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   // for a role that may see lists of people ("entries"), and only sites on their own deals.
   const leadSites = example
     ? []
-    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null }, features: { has: "crm" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true } });
+    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null }, features: { has: "crm" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, features: true } });
   // The example shows what's the same for every customer - never corrections, contract, users or draws (they'd be someone's).
   const EXAMPLE_PAGES: Page[] = ["hjem", "tal", "hjemmeside", "tips", "hjaelp"];
   const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
@@ -597,7 +597,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                 <p className="mt-1 max-w-2xl text-[15px] text-[#6e6e73]">{t.crm.lead}</p>
               </div>
               <section className={card}>
-                <LeadBoard leads={leads} lang={lang} as={adminActs ? "team" : readOnly ? "view" : "customer"} sites={Object.fromEntries(leadSites.map((x) => [x.id, x.name]))} />
+                <LeadBoard leads={leads} lang={lang} as={adminActs ? "team" : readOnly ? "view" : "customer"} sites={Object.fromEntries(leadSites.map((x) => [x.id, x.name]))} flow={leadSites.some((x) => x.features.includes("efterskole")) ? "efterskole" : "standard"} />
               </section>
             </>
           )}

@@ -39,6 +39,15 @@ const id = b.anchor || b.id || "kontakt";
         {b.interests.length > 0 && (
           <label for={`${id}-hvad`}>Hvad er du interesseret i?<select id={`${id}-hvad`} name="interesse">{b.interests.map((o) => <option>{o}</option>)}</select></label>
         )}
+        {(b.lines.length > 0 || b.years.length > 0) && (
+          <div class="row">
+            {b.lines.length > 0 && <label for={`${id}-linje`}>Hvilken linje?<select id={`${id}-linje`} name="linje"><option value="">Ved ikke endnu</option>{b.lines.map((o) => <option>{o}</option>)}</select></label>}
+            {b.years.length > 0 && <label for={`${id}-aar`}>Hvilket skoleår?<select id={`${id}-aar`} name="skoleaar"><option value="">Ved ikke endnu</option>{b.years.map((o) => <option>{o}</option>)}</select></label>}
+          </div>
+        )}
+        {b.askRole && (
+          <label for={`${id}-rolle`}>Hvem skriver?<select id={`${id}-rolle`} name="rolle"><option value="foraelder">Forælder</option><option value="elev">Den unge selv</option><option value="uu">UU-vejleder</option><option value="kommune">Kommune/sagsbehandler</option><option value="andet">Andet</option></select></label>
+        )}
         {b.fields.includes("message") && <label for={`${id}-besked`}>Besked<textarea id={`${id}-besked`} name="besked" rows="4" maxlength="5000"></textarea></label>}
         <button class="btn btn-main" type="submit">{b.submitLabel}</button>
         {b.note && <p class="note">{b.note}</p>}

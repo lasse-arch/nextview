@@ -4,8 +4,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getCurrentCustomer } from "@/lib/auth";
 import { can } from "@/lib/customer-roles";
-import { changeLead } from "@/lib/sites/leads-db";
-import { isLeadStatus } from "@/lib/sites/leads";
+import { changeLead, cleanChange, type LeadChange } from "@/lib/sites/leads-db";
 
 /*
  * Mini-CRM, the customer's side (/kunde, "Henvendelser"): a status and notes
@@ -17,18 +16,16 @@ import { isLeadStatus } from "@/lib/sites/leads";
 
 type Result = { ok: true } | { ok: false; error: string };
 
-export async function updateLeadAsCustomer(leadId: string, change: { status?: string; note?: string }): Promise<Result> {
+export async function updateLeadAsCustomer(leadId: string, change: LeadChange): Promise<Result> {
   const customer = await getCurrentCustomer();
   if (!customer) return { ok: false, error: "Log ind igen." };
   if (typeof leadId !== "string") return { ok: false, error: "Ukendt henvendelse." };
   const lead = await prisma.siteLead.findUnique({ where: { id: leadId }, select: { site: { select: { dealId: true } } } });
   // The same answer for a lead that doesn't exist and one that isn't theirs.
   if (!lead || !can(customer, lead.site.dealId, "entries")) return { ok: false, error: "Henvendelsen findes ikke." };
-  const status = change?.status;
-  if (status !== undefined && !isLeadStatus(status)) return { ok: false, error: "Ukendt status." };
-  const note = typeof change?.note === "string" ? change.note.trim().slice(0, 2000) : "";
-  if (!status && !note) return { ok: false, error: "Intet at gemme." };
-  await changeLead(leadId, { status, note }, { name: customer.name ?? customer.email, team: false, accountId: customer.id });
+  const clean = cleanChange(change);
+  if (!clean) return { ok: false, error: "Intet at gemme." };
+  await changeLead(leadId, clean, { name: customer.name ?? customer.email, team: false, accountId: customer.id });
   revalidatePath("/kunde");
   return { ok: true };
 }
