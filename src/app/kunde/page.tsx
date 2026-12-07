@@ -34,7 +34,7 @@ import { customerSeoOf } from "@/lib/sites/seo-customer";
 import { googleDashboard, siteDashboard, type Range } from "@/lib/sites/customer-stats";
 import { SiteDashboard } from "./site-dashboard";
 import { SiteReports } from "./site-reports";
-import { textOf, type ReportNumbers } from "@/lib/sites/report-shared";
+import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
 import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { portalUsers } from "@/lib/portal-users";
@@ -112,7 +112,7 @@ async function customerSites(dealIds: string[], withMessages: Set<string>, range
         // Månedsrapporten: only what the team has read and approved.
         prisma.siteReport.findMany({ where: { siteId: s.id, status: "godkendt" }, orderBy: { month: "desc" }, take: 12, select: { id: true, month: true, text: true, numbers: true } }),
       ]);
-      return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo, reports: reports.map((r) => ({ id: r.id, month: r.month, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers })) };
+      return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo, reports: reports.map((r) => ({ id: r.id, month: r.month, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers })) };
     })
   );
 }

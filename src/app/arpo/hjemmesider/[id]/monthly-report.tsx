@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { approveSiteReport, saveSiteReport, writeSiteReport } from "@/lib/actions/site-report";
-import { firstFigure, lastWholeMonth, MAX_PART, monthBefore, monthName, REPORT_PARTS, type ReportNumbers, type ReportText } from "@/lib/sites/report-shared";
+import { firstFigure, isLaunch, lastWholeMonth, MAX_PART, monthBefore, monthName, REPORT_PARTS, type LaunchNumbers, type ReportNumbers, type ReportText } from "@/lib/sites/report-shared";
 import { Area, blueBtn, Group, smallBtn } from "./ui";
 
 /*
@@ -18,7 +18,7 @@ export type SiteReportRow = {
   month: string;
   status: string;
   text: ReportText;
-  numbers: ReportNumbers;
+  numbers: ReportNumbers | LaunchNumbers;
   writtenByName: string | null;
   editedByName: string | null;
   approvedByName: string | null;
@@ -29,7 +29,6 @@ export type SiteReportRow = {
 const day = (iso: string) => new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
 
 export function MonthlyReports({ siteId, live, reports }: { siteId: string; live: boolean; reports: SiteReportRow[] }) {
-  const router = useRouter();
   // The last six whole months, and any older month that has a report.
   const months = useMemo(() => {
     const list = [lastWholeMonth()];
@@ -39,53 +38,6 @@ export function MonthlyReports({ siteId, live, reports }: { siteId: string; live
   }, [reports]);
   const [month, setMonth] = useState(reports[0]?.month ?? months[0]);
   const report = reports.find((r) => r.month === month) ?? null;
-  const [text, setText] = useState<ReportText | null>(report?.text ?? null);
-  const [busy, setBusy] = useState<"" | "write" | "save" | "approve">("");
-  const [error, setError] = useState("");
-  // Another month, or the report written or saved again: start from what is stored.
-  const shownKey = `${month}:${report?.id}:${report?.updatedAt}`;
-  const [seen, setSeen] = useState(shownKey);
-  if (seen !== shownKey) {
-    setSeen(shownKey);
-    setText(report?.text ?? null);
-    setError("");
-  }
-
-  const dirty = Boolean(report && text && REPORT_PARTS.some(([k]) => text[k] !== report.text[k]));
-  const approved = report?.status === "godkendt";
-
-  async function write() {
-    if (report && !confirm("Skriv rapporten igen? Rettelserne i teksten forsvinder.")) return;
-    setBusy("write");
-    setError("");
-    const r = await writeSiteReport(siteId, month).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
-    setBusy("");
-    if (!r.ok) return setError(r.error);
-    router.refresh();
-  }
-  async function save() {
-    if (!report || !text) return;
-    setBusy("save");
-    setError("");
-    const r = await saveSiteReport(siteId, report.id, text).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
-    setBusy("");
-    if (!r.ok) return setError(r.error);
-    router.refresh();
-  }
-  async function approve(on: boolean) {
-    if (!report) return;
-    if (on && dirty) {
-      setBusy("save");
-      const s = await saveSiteReport(siteId, report.id, text!).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
-      if (!s.ok) return (setBusy(""), setError(s.error));
-    }
-    setBusy("approve");
-    setError("");
-    const r = await approveSiteReport(siteId, report.id, on).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
-    setBusy("");
-    if (!r.ok) return setError(r.error);
-    router.refresh();
-  }
 
   if (!live)
     return (
@@ -108,12 +60,72 @@ export function MonthlyReports({ siteId, live, reports }: { siteId: string; live
             );
           })}
         </div>
+      </Group>
+      <ReportWork key={month} siteId={siteId} report={report} empty={`Der er ingen rapport for ${monthName(month)} endnu.`} write={() => writeSiteReport(siteId, month)} figures={report && !isLaunch(report.numbers) ? <ReportFigures n={report.numbers} /> : null} />
+    </>
+  );
+}
+
+type WriteResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * One report: write it (or write it again), its status, the numbers it was written from, and the four parts to correct
+ * and approve. Shared by Månedsrapport and the before-and-after report in Flytning og lancering.
+ */
+export function ReportWork({ siteId, report, empty, write, figures, canWrite = true }: { siteId: string; report: SiteReportRow | null; empty: string; write: () => Promise<WriteResult>; figures: React.ReactNode; canWrite?: boolean }) {
+  const router = useRouter();
+  const [text, setText] = useState<ReportText | null>(report?.text ?? null);
+  const [busy, setBusy] = useState<"" | "write" | "save" | "approve">("");
+  const [error, setError] = useState("");
+  // The report written or saved again: start from what is stored.
+  const shownKey = `${report?.id}:${report?.updatedAt}`;
+  const [seen, setSeen] = useState(shownKey);
+  if (seen !== shownKey) {
+    setSeen(shownKey);
+    setText(report?.text ?? null);
+    setError("");
+  }
+  const dirty = Boolean(report && text && REPORT_PARTS.some(([k]) => text[k] !== report.text[k]));
+  const approved = report?.status === "godkendt";
+  const failed = { ok: false as const, error: "Det gik ikke. Prøv igen." };
+
+  async function doWrite() {
+    if (report && !confirm("Skriv rapporten igen? Rettelserne i teksten forsvinder.")) return;
+    setBusy("write");
+    setError("");
+    const r = await write().catch(() => failed);
+    setBusy("");
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+  async function act(kind: "save" | "approve", fn: () => Promise<WriteResult>) {
+    setBusy(kind);
+    setError("");
+    const r = await fn().catch(() => failed);
+    setBusy("");
+    if (!r.ok) {
+      setError(r.error);
+      return false;
+    }
+    return true;
+  }
+  async function approve(on: boolean) {
+    if (!report) return;
+    if (on && dirty && !(await act("save", () => saveSiteReport(siteId, report.id, text!)))) return;
+    if (await act("approve", () => approveSiteReport(siteId, report.id, on))) router.refresh();
+  }
+
+  return (
+    <>
+      <Group>
         {!report ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="flex-1 text-[14px] text-[#6e6e73]">Der er ingen rapport for {monthName(month)} endnu.</p>
-            <button type="button" className={blueBtn} disabled={Boolean(busy)} onClick={write}>
-              {busy === "write" ? "nextviewAI skriver…" : "Skriv rapporten"}
-            </button>
+            <p className="flex-1 text-[14px] text-[#6e6e73]">{empty}</p>
+            {canWrite && (
+              <button type="button" className={blueBtn} disabled={Boolean(busy)} onClick={doWrite}>
+                {busy === "write" ? "nextviewAI skriver…" : "Skriv rapporten"}
+              </button>
+            )}
           </div>
         ) : (
           <p className="text-[13px] text-[#6e6e73]">
@@ -135,7 +147,7 @@ export function MonthlyReports({ siteId, live, reports }: { siteId: string; live
 
       {report && (
         <>
-          <ReportFigures n={report.numbers} />
+          {figures}
           <Group title="Teksten til kunden">
             {REPORT_PARTS.map(([k, title]) => (
               <div key={k}>
@@ -156,12 +168,14 @@ export function MonthlyReports({ siteId, live, reports }: { siteId: string; live
                   <button type="button" className={blueBtn} disabled={Boolean(busy)} onClick={() => approve(true)}>
                     {busy === "approve" ? "Godkender…" : "Godkend og vis for kunden"}
                   </button>
-                  <button type="button" className={smallBtn} disabled={!dirty || Boolean(busy)} onClick={save}>
+                  <button type="button" className={smallBtn} disabled={!dirty || Boolean(busy)} onClick={() => act("save", () => saveSiteReport(siteId, report.id, text!)).then((ok) => ok && router.refresh())}>
                     {busy === "save" ? "Gemmer…" : "Gem rettelser"}
                   </button>
-                  <button type="button" className={`${smallBtn} ml-auto`} disabled={Boolean(busy)} onClick={write}>
-                    {busy === "write" ? "nextviewAI skriver…" : "Skriv igen"}
-                  </button>
+                  {canWrite && (
+                    <button type="button" className={`${smallBtn} ml-auto`} disabled={Boolean(busy)} onClick={doWrite}>
+                      {busy === "write" ? "nextviewAI skriver…" : "Skriv igen"}
+                    </button>
+                  )}
                 </>
               )}
             </div>

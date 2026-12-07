@@ -16,6 +16,7 @@ import { DesignRounds, type DesignData } from "./design-rounds";
 import { InspirationStage } from "./inspiration";
 import { SeoWatch } from "./seo-watch";
 import { MonthlyReports, type SiteReportRow } from "./monthly-report";
+import type { LaunchWatchView } from "@/lib/sites/launch-watch";
 import type { WatchData } from "@/lib/sites/seo-watch";
 import type { Inspiration } from "@/lib/sites/inspiration";
 import { designApproved } from "@/lib/sites/design";
@@ -57,6 +58,10 @@ type Props = {
   openWatch?: boolean;
   /** The monthly reports, newest month first. */
   reports: SiteReportRow[];
+  /** The launch watch and the before-and-after report (Flytning og lancering). */
+  launchWatch: LaunchWatchView;
+  launchReport: SiteReportRow | null;
+  rankReady: boolean;
   /** Open on Månedsrapport (?fane=rapport). */
   openReports?: boolean;
   /** Open on this stage (the bell's link to a customer's design note or answer). */
@@ -71,7 +76,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, launchWatch, launchReport, rankReady, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -498,7 +503,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   })}
                 />
               )}
-              {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} />}
+              {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} />}

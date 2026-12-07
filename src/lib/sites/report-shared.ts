@@ -10,7 +10,7 @@ export const REPORT_PARTS: [keyof ReportText, string][] = [
   ["happened", "Hvad skete der"],
   ["did", "Hvad gjorde vi"],
   ["gave", "Hvad gav det"],
-  ["next", "Næste måned"],
+  ["next", "Næste måned (det gør vi nu)"],
 ];
 export const MAX_PART = 1500;
 
@@ -87,3 +87,57 @@ export function textOf(v: unknown): ReportText {
 /** The first number card: visits, or page views while the site doesn't count visits yet. */
 export const firstFigure = (n: ReportNumbers): { visits: boolean; v: number; prev: number } =>
   n.site.visitsCounted === false ? { visits: false, v: n.site.views, prev: n.site.prevViews } : { visits: true, v: n.site.visits, prev: n.site.prevVisits };
+
+/* ---------------- The launch watch (lib/sites/launch-watch.ts) ---------------- */
+
+/** How long the watch runs after the domain is moved. */
+export const WATCH_DAYS = 30;
+/** When the before-and-after report is written: the 28 days after the move plus Google's few days behind. */
+export const LAUNCH_REPORT_DAY = 32;
+/** A place below Google's first three pages (we look 30 deep) counts as this. */
+export const NOT_FOUND = 31;
+
+export type LaunchNumbers = {
+  kind: "lancering";
+  /** The day the domain was moved to the new site. */
+  launchDay: string;
+  before: { from: string; to: string };
+  after: { from: string; to: string };
+  google: { clicks: number; prevClicks: number; impressions: number; prevImpressions: number; top10: number; prevTop10: number; through: string | null } | null;
+  /** The new site's own numbers after the move (the old site wasn't counted by us). */
+  site: { visitsCounted: boolean; visits: number; views: number; actions: number; calls: number; leads: number };
+  /** Each word's usual place the week before the move, and the newest. null = not in the first 30. */
+  ranks: { query: string; before: number | null; after: number | null; volume: number | null }[];
+  redirects: number;
+  /** Addresses visitors asked for that the new site doesn't have, since the move. */
+  missing: { hits: number; addresses: number; open: number; top: { path: string; count: number }[] };
+};
+
+export const isLaunch = (n: unknown): n is LaunchNumbers => Boolean(n && typeof n === "object" && (n as { kind?: string }).kind === "lancering");
+
+const median = (xs: number[]) => {
+  const a = [...xs].sort((x, y) => x - y);
+  const m = Math.floor(a.length / 2);
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+};
+const addDay = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Has a word fallen more than it normally moves? The reference is its places the two weeks before the move (or, without
+ * those, its places from 16 to 3 days ago), and "normal" is how much those places varied (at least 3 places). A fall
+ * counts only when the two newest measurements are both below the reference by more than that - one bad day is noise.
+ */
+export function rankDrop(hist: { day: string; position: number | null }[], launchDay: string | null, today: string): { base: number; now: number; limit: number } | null {
+  const p = (x: { position: number | null }) => x.position ?? NOT_FOUND;
+  const sorted = [...hist].sort((a, b) => a.day.localeCompare(b.day));
+  const before = launchDay ? sorted.filter((h) => h.day < launchDay && h.day >= addDay(launchDay, -14)) : [];
+  const ref = before.length >= 2 ? before : sorted.filter((h) => h.day >= addDay(today, -16) && h.day <= addDay(today, -3));
+  if (ref.length < 2) return null;
+  const base = median(ref.map(p));
+  if (base >= NOT_FOUND) return null;
+  const spread = ref.reduce((sum, h) => sum + Math.abs(p(h) - base), 0) / ref.length;
+  const limit = Math.max(3, Math.round(spread * 3));
+  const last = sorted.filter((h) => h.day > (launchDay && before.length >= 2 ? launchDay : addDay(today, -3))).slice(-2);
+  if (last.length < 2 || last.some((h) => p(h) <= base + limit)) return null;
+  return { base: Math.round(base), now: p(last[1]), limit };
+}
