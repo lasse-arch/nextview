@@ -256,6 +256,7 @@ export const BLOCK_NAMES: Record<string, string> = {
   contact: "Kontakt",
   visit: "Ønsk et besøg",
   quiz: "Quiz",
+  support: "Hvad koster det?",
   signup: "Tilmelding",
   cta: "Opfordring",
   steps: "Trin",

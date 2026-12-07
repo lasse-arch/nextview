@@ -241,6 +241,19 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .form legend { font-size: 14px; font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 6px; }
 .form .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .visit .days .row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.support small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.support-out { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 8px 20px; display: grid; }
+.support-out[hidden] { display: none; }
+.support-out p { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.support-out p:last-child { border-bottom: 0; }
+.support-out b { font-size: 18px; white-space: nowrap; }
+.support-out .pay b { font-size: 24px; }
+.support-note { font-size: 14px; color: var(--muted); }
+.support-table { margin-top: 18px; }
+.support-table summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.support-table table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 8px 0 12px; }
+.support-table th, .support-table td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.support-table td:last-child, .support-table th:last-child { text-align: right; white-space: nowrap; }
 .quiz { gap: 26px; }
 .quiz[hidden], [data-quiz-results] [hidden] { display: none; }
 .quiz .quiz-n { display: block; font-size: 13px; font-weight: 600; color: var(--muted, var(--ink)); opacity: .7; margin-bottom: 4px; }

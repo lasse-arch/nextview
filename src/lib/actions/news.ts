@@ -573,6 +573,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Hjemmesider på motoren kan nu have blokken Quiz. Den besøgende svarer på nogle få spørgsmål og får at vide, hvad der passer bedst, fx hvilken linje på en efterskole. Under det bedste svar står op til to andre, der også kan være værd at kigge på, og hvert resultat kan have sin egen knap, fx til linjens side eller til Ønsk et besøg.\n\nI Website-builderen skriver man spørgsmålene, svarene og resultaterne, og ved hvert svar vælger man, hvilke resultater det peger på. Svarene bliver på den besøgendes egen skærm. Intet bliver sendt eller gemt.",
     screenshotUrl: "/news/linje-quiz.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Hvad koster et år? Efterskolens pris med statens elevstøtte",
+    body: "Hjemmesider på motoren kan nu have blokken Hvad koster det?. Familien skriver husstandens indkomst og hvor mange andre børn under 18 der bor hjemme. Så ser de statens støtte pr. uge, hvad de selv betaler pr. uge, og hvad hele året koster. Hele tabellen med satserne kan også foldes ud.\n\nSatserne er statens for skoleåret 2026/27 og ligger i motoren, så skolerne ikke selv skal holde dem ved lige. Vi lægger de nye ind hvert år. Skolen skriver kun sin pris pr. uge og antal uger. Indkomsten bliver på familiens egen skærm. Den bliver hverken sendt eller gemt.",
+    screenshotUrl: "/news/elevstotte.png",
+  },
 ];
 
 /**
