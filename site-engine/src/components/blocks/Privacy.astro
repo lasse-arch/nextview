@@ -1,0 +1,145 @@
+---
+/*
+ * The privacy policy, written from what the site actually uses - so it says what is true and nothing more: who is
+ * responsible, what each form keeps and why, the counting without cookies, the tags that only load after a yes, the
+ * outside services the visitor can open (maps, video, the tour), and - from Arpo (locals.facts) - the inquiry system,
+ * the family mails and the personal tour link. Then the rights and where to complain. The business adds its own
+ * sections (extra) and how long it keeps messages (retention). Danish only for now.
+ * The standard texts here are shown to Lasse for approval before a site goes live with them.
+ */
+import type { Block } from "../../schema";
+import { rich } from "../../richtext";
+import { ctx } from "../../site";
+type B = Extract<Block, { type: "privacy" }>;
+const b = (Astro.props as { block: B }).block;
+const { site, facts, counter } = ctx(Astro);
+const { business, tags } = site;
+const name = business.name;
+const blocks = site.pages.flatMap((p) => p.blocks);
+const has = (t: string) => blocks.some((x) => x.type === t);
+const contact = blocks.filter((x): x is Extract<Block, { type: "contact" }> => x.type === "contact" && x.variant !== "info");
+const fields = new Set<string>(contact.flatMap((c) => c.fields));
+// Ønsk et besøg asks for a phone number and a short message too.
+if (blocks.some((x) => x.type === "visit")) ["phone", "message"].forEach((f) => fields.add(f));
+/** "a, b og c" */
+const and = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} og ${xs[xs.length - 1]}`);
+const school = blocks.some((x) => (x.type === "contact" || x.type === "visit") && (x.lines.length > 0 || x.years.length > 0 || x.askRole));
+const forms = contact.length > 0 || has("visit") || has("signup");
+const google = Boolean(tags.ga4 || tags.googleAds);
+const anyTag = google || Boolean(tags.metaPixel || tags.linkedin);
+const date = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
+type Section = { h: string; p: string[]; list?: string[] };
+const out: Section[] = [];
+const a = business.address;
+out.push({
+  h: "Hvem er ansvarlig for dine oplysninger?",
+  p: [`${name} er dataansvarlig for de personoplysninger, vi får gennem hjemmesiden.`],
+  list: [a && `${a.street}, ${a.zip} ${a.city}`, business.cvr && `CVR ${business.cvr}`, business.email && `E-mail: ${business.email}`, business.phone && `Telefon: ${business.phone}`].filter((x): x is string => Boolean(x)),
+});
+if (forms) {
+  const optional = [fields.has("phone") && "dit telefonnummer", fields.has("company") && "din virksomhed", fields.has("message") && "en besked"].filter((x): x is string => Boolean(x));
+  out.push({
+    h: "Når du skriver til os",
+    p: [
+      `Når du sender en formular på siden, får vi dit navn og din e-mail.${optional.length ? ` Skriver du også ${and(optional)}, får vi det.` : ""}${school ? " Spørger formularen om linje, skoleår eller hvem der skriver, får vi også det." : ""}${has("visit") ? " Ønsker du et besøg, får vi også de dage og tidspunkter, du foreslår." : ""}`,
+      `Vi får også at vide, hvordan du fandt siden, fx fra Google, en annonce eller en anden hjemmeside, og hvilken side du kom ind på. Det ser vi ud fra adressen og den side, du kom fra.${anyTag ? " Har du sagt ja til cookies, husker siden det, indtil du lukker fanen, så vi også ved det, når du skriver fra en anden side." : ""}`,
+      "Vi bruger oplysningerne til at svare dig og følge op på det, du har spurgt om. Grundlaget er, at du selv har bedt os om det, og vores legitime interesse i at svare og følge op (databeskyttelsesforordningens artikel 6, stk. 1, litra b og f).",
+      "Skriv ikke følsomme oplysninger, fx om helbred eller diagnoser, i formularen. Er der noget, vi skal vide, taler vi hellere om det.",
+      b.retention || "Vi gemmer din henvendelse, så længe vi har brug for den til at svare dig og følge op. Derefter sletter vi den.",
+    ],
+  });
+}
+if (facts.familyMails) {
+  out.push({
+    h: "Mails om dit besøg",
+    p: ["Når vi har aftalt et besøg, sender vi en bekræftelse, en påmindelse dagen før og en tak dagen efter. Mailene sendes gennem Resend, som behandler din e-mailadresse for os som databehandler."],
+  });
+}
+if (facts.tourLink) {
+  out.push({
+    h: "Personligt link til den virtuelle rundvisning",
+    p: [
+      "Når I har besøgt os, sender vi en mail med et link til vores virtuelle rundvisning. Linket er personligt. Når I bruger det, kan vi se, at I har åbnet rundvisningen, hvilke rum I har kigget i, og hvor længe. Vi bruger det kun til at følge op på jeres besøg, fx så vi ved, hvad I er mest interesserede i, når vi taler sammen.",
+      "Oplysningerne gemmes sammen med jeres henvendelse. Når henvendelsen slettes, slettes også forbindelsen mellem jer og det, I har set. Grundlaget er vores legitime interesse i at følge op på et besøg, I selv har bedt om (databeskyttelsesforordningens artikel 6, stk. 1, litra f).",
+      "Vil I ikke måles, kan I bruge rundvisningen på vores hjemmeside i stedet. Den er ikke knyttet til jer.",
+    ],
+  });
+}
+if (counter || facts.counting) {
+  out.push({
+    h: "Sådan tæller vi besøg",
+    p: ["Vi tæller besøgene på siden uden cookies: hvilke sider der bliver set, hvad der bliver trykket på, og hvor besøgene kommer fra. Det gemmes kun som samlede tal pr. dag. Vi gemmer ikke din IP-adresse og kan ikke se, hvem du er, eller genkende dig næste gang."],
+  });
+}
+if (anyTag) {
+  const who: string[] = [google && "Google (statistik og annoncer)", tags.metaPixel && "Meta (Facebook og Instagram)", tags.linkedin && "LinkedIn"].filter((x): x is string => Boolean(x));
+  out.push({
+    h: "Cookies til statistik og annoncer",
+    p: [
+      "Siger du ja tak i boksen om cookies, bruger vi cookies fra:",
+    ],
+    list: who,
+  });
+  out.push({
+    h: "",
+    p: [
+      "De bruges til at se, hvordan siden bliver brugt, og om vores annoncer virker. Siger du nej tak, bliver de ikke hentet, og siden virker lige godt. Dit valg huskes i din browser, og du kan ændre det når som helst under Cookieindstillinger nederst på siden. Grundlaget er dit samtykke (artikel 6, stk. 1, litra a).",
+      "Tjenesterne er amerikanske. Oplysningerne kan derfor blive behandlet i USA, på grundlag af EU-Kommissionens afgørelse om EU-US Data Privacy Framework.",
+    ],
+  });
+}
+const outside = [
+  has("map") && "Kortet hentes fra Google Maps, først når du trykker på det.",
+  has("video") && "Videoer fra YouTube eller Vimeo hentes først, når du trykker på dem.",
+  has("tour") && "Den virtuelle rundvisning hentes først, når du åbner den. Den bruger Matterport til 3D-billederne.",
+].filter((x): x is string => Boolean(x));
+if (outside.length) {
+  out.push({
+    h: "Indhold fra andre",
+    p: ["Noget af indholdet på siden kommer fra andre tjenester. Når det hentes, får tjenesten din IP-adresse og oplysninger om din browser, ligesom når du besøger deres egen side."],
+    list: outside,
+  });
+}
+if (site.readAloud || has("quiz") || has("support")) {
+  out.push({
+    h: "Det, der bliver på din skærm",
+    p: [[site.readAloud && "Læs op bruger din egen browsers stemme, og teksten sendes ingen steder hen.", has("quiz") && "Dine svar i quizzen bliver i din browser.", has("support") && "Det, du skriver i beregneren, bliver i din browser og bliver hverken sendt eller gemt."].filter(Boolean).join(" ")],
+  });
+}
+out.push({
+  h: "Hvem behandler oplysningerne for os?",
+  p: [
+    `${site.skin ? "" : "Nextview360 driver hjemmesiden og vores system til henvendelser for os som databehandler. "}Siden ligger hos Cloudflare, som behandler din IP-adresse for at kunne vise siden og beskytte den mod angreb. Vi sælger aldrig dine oplysninger og giver dem ikke videre til andre.`,
+  ],
+});
+out.push({
+  h: "Dine rettigheder",
+  p: ["Du har ret til at:"],
+  list: ["få at vide, hvilke oplysninger vi har om dig", "få forkerte oplysninger rettet", "få dine oplysninger slettet", "få behandlingen begrænset", "gøre indsigelse mod behandlingen", "få dine oplysninger udleveret i et almindeligt format", "trække et samtykke tilbage, uden at det påvirker det, der skete før"],
+});
+out.push({
+  h: "",
+  p: [
+    `Vil du bruge dine rettigheder, så skriv til os${business.email ? ` på ${business.email}` : ""}. Du kan også klage til Datatilsynet, Carl Jacobsens Vej 35, 2500 Valby, www.datatilsynet.dk.`,
+  ],
+});
+---
+<section class:list={["sec", `t-${b.tone}`, "privacy"]} id={b.anchor}>
+  <div class="wrap narrow">
+    {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+    <h1>{b.title}</h1>
+    {b.intro && <p class="lead">{b.intro}</p>}
+    <div class="prose">
+      {out.map((s) => (
+        <Fragment>
+          {s.h && <h2>{s.h}</h2>}
+          {s.p.map((t) => <p>{t}</p>)}
+          {s.list && s.list.length > 0 && <ul>{s.list.map((x) => <li>{x}</li>)}</ul>}
+        </Fragment>
+      ))}
+      {b.extra && <div class="prose" set:html={rich(b.extra)} />}
+      {b.updated && <p class="muted">Senest ændret {date(b.updated)}.</p>}
+    </div>
+  </div>
+</section>

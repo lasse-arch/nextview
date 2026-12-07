@@ -1,14 +1,18 @@
 ---
 /** nextview360.dk's footer (the skin): the logo, tagline and contact details, the link columns and the bottom line. */
-import { ctx, telHref } from "../../site";
+import { ctx, pathOf, telHref } from "../../site";
+import { privacyPage } from "../../schema";
 const { site, ext } = ctx(Astro);
 const { business, footer } = site;
 const a = business.address;
+const policy = privacyPage(site);
+// The privacy policy is always in the bottom line (unless the content already links to it there).
+const bottom = policy && !footer.bottom.some((l) => l.href === pathOf(policy)) ? [...footer.bottom, { label: "Privatlivspolitik", href: pathOf(policy) }] : footer.bottom;
 ---
 <footer class="foot"><div class="wrap">
 <div class="grid">
 <div>{business.logoLight && <img src={business.logoLight.src} alt={business.logoLight.alt || business.name} width="188" height="38" loading="lazy" />}{footer.tagline && <p class="f-tag">{footer.tagline}</p>}<ul class="f-contact">{business.phone && <li><span>Ring</span><a href={telHref(business.phone)}>{business.phone}</a></li>}{a && <li><span>Besøg</span>{a.street}, {a.zip} {a.city}</li>}</ul>{footer.cta && <a class="btn btn-white f-btn" href={footer.cta.href}>{footer.cta.label}</a>}</div>
 {footer.columns.map((c) => <div><h2>{c.title}</h2><ul>{c.links.map((l) => <li><a href={l.href} {...ext(l.href)}>{l.label}</a></li>)}</ul></div>)}
 </div>
-<div class="bottom"><span>© {new Date().getFullYear()} {business.name}{business.cvr && `, CVR ${business.cvr}`}</span>{footer.bottom.length > 0 && <span class="blinks">{footer.bottom.map((l) => <a href={l.href}>{l.label}</a>)}</span>}</div>
+<div class="bottom"><span>© {new Date().getFullYear()} {business.name}{business.cvr && `, CVR ${business.cvr}`}</span>{bottom.length > 0 && <span class="blinks">{bottom.map((l) => <a href={l.href}>{l.label}</a>)}</span>}</div>
 </div></footer>

@@ -264,6 +264,8 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .files-contact { font-style: normal; display: grid; gap: 4px; margin-top: 24px; padding: 18px 20px; border-radius: 14px; background: var(--soft); }
 .files-contact a { color: var(--ink); }
 @media (max-width: 520px) { .files-get { display: none; } }
+.privacy h1 { font-size: clamp(32px, 4vw, 48px); margin-bottom: 20px; }
+.privacy .prose h2 { font-size: 22px; margin-top: 18px; }
 .quiz { gap: 26px; }
 .quiz[hidden], [data-quiz-results] [hidden] { display: none; }
 .quiz .quiz-n { display: block; font-size: 13px; font-weight: 600; color: var(--muted, var(--ink)); opacity: .7; margin-bottom: 4px; }

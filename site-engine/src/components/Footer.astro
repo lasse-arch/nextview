@@ -1,9 +1,11 @@
 ---
 import { ctx, telHref, pathOf } from "../site";
+import { privacyPage } from "../schema";
 const { menu, site, ext } = ctx(Astro);
 const { business, footer, tags } = site;
 const hasTags = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
 const year = new Date().getFullYear();
+const policy = privacyPage(site);
 // A link already in the menu column isn't repeated in an extra column.
 const inMenu = new Set(menu.map(pathOf));
 const columns = footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => !inMenu.has(l.href.replace(/\/$/, "") || "/")) })).filter((c) => c.links.length);
@@ -33,6 +35,7 @@ const columns = footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => 
     </div>
     <div class="bottom">
       <span>© {year} {business.name}{business.cvr && `, CVR ${business.cvr}`}</span>
+      {policy && <a href={pathOf(policy)}>Privatlivspolitik</a>}
       {hasTags && <button type="button" data-consent-open>Cookieindstillinger</button>}
     </div>
   </div>

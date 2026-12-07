@@ -1,7 +1,7 @@
 import "server-only";
 import { fillCustomerBand } from "@/lib/site-customers";
 import { createHash } from "node:crypto";
-import { renderer, type CheckResult } from "./renderer";
+import { privacyFacts, renderer, type CheckResult } from "./renderer";
 import { danishIssues } from "./issues";
 
 /*
@@ -83,7 +83,7 @@ export async function previewPage(siteId: string, raw: unknown, base: string, pa
   }
   const r = await renderer();
   const page = `/${path.map((p) => encodeURIComponent(p)).join("/")}`;
-  const res = await r.render(page, { site: checked.site, indexable: false, endpoint: at.endpoint ?? `/api/sites/${siteId}/proeve-formular` });
+  const res = await r.render(page, { site: checked.site, indexable: false, endpoint: at.endpoint ?? `/api/sites/${siteId}/proeve-formular`, facts: await privacyFacts(siteId) });
   const files = at.files ?? "/api/sites/filer";
   const media = at.media ?? `/api/sites/${siteId}/medier`;
   const type = res.headers.get("content-type") ?? "text/html; charset=utf-8";
