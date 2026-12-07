@@ -567,6 +567,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Hjemmesider på motoren kan nu få knappen Læs op. Den står nederst til venstre, på mobilen lige over ring-knappen. Når man trykker på den, læses siden højt med den stemme, der er indbygget i telefonen eller computeren. Oplæsningen starter ved det, man kigger på, og den del, der bliver læst, er markeret. Man stopper den med samme knap.\n\nDen er lavet til de besøgende, der har svært ved lange tekster, fx de unge og forældrene på en specialefterskole. Teksten bliver ikke sendt nogen steder hen, og der bruges ingen cookies. Knappen vises kun i browsere, der kan læse op.\n\nDen slås til i Website-builderen under Struktur, Toppen og bunden, ved siden af ring-knappen.",
     screenshotUrl: "/news/laes-op.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Quiz: hvilken linje passer til dig?",
+    body: "Hjemmesider på motoren kan nu have blokken Quiz. Den besøgende svarer på nogle få spørgsmål og får at vide, hvad der passer bedst, fx hvilken linje på en efterskole. Under det bedste svar står op til to andre, der også kan være værd at kigge på, og hvert resultat kan have sin egen knap, fx til linjens side eller til Ønsk et besøg.\n\nI Website-builderen skriver man spørgsmålene, svarene og resultaterne, og ved hvert svar vælger man, hvilke resultater det peger på. Svarene bliver på den besøgendes egen skærm. Intet bliver sendt eller gemt.",
+    screenshotUrl: "/news/linje-quiz.png",
+  },
 ];
 
 /**
