@@ -1,0 +1,23 @@
+---
+/*
+ * "Touren indefra" on a case page: a row per item, the picture in a browser frame beside the text (number, the small
+ * line, heading, text). tags "rev" puts the picture on the right, "phone" draws a phone frame, "tall" a taller picture; an item whose link is
+ * an .mp4 on the site shows that film (the picture is its still).
+ */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import { inline, rich } from "../../../richtext";
+import Btns from "../Btns.astro";
+const b = (Astro.props as { block: Section }).block;
+const tag = (t: string | undefined, w: string) => (t ?? "").split(/\s+/).includes(w);
+const film = (h: string | undefined) => (h && /^\/[^\s]+\.mp4$/i.test(h) ? h : null);
+---
+<section class:list={sec(b, "showcase")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} />{b.items.map((i, n) => (
+<div class:list={["srow", { rev: tag(i.tags, "rev"), phone: tag(i.tags, "phone") }]}><div class="svis">{film(i.href) ? (
+<div class="vframe"><video autoplay muted loop playsinline preload="metadata" poster={i.image?.src} aria-label={i.image?.alt}><source src={film(i.href)} type="video/mp4" /></video></div>
+) : tag(i.tags, "phone") ? (
+<div class="pframe">{i.image && <img src={i.image.src} alt={i.image.alt} width="726" height="1676" loading="lazy" />}</div>
+) : (
+<div class="bframe"><div class="bbar"><i></i><i></i><i></i><span>{i.kicker || "explore.nextview360.dk"}</span></div>{i.image && <img src={i.image.src} alt={i.image.alt} width="1600" height={tag(i.tags, "tall") ? "1203" : "912"} loading="lazy" />}</div>
+)}</div><div class="stxt"><p class="snum"><span>{String(n + 1).padStart(2, "0")}</span>{i.label}</p><h3>{i.title}</h3>{i.text && <Fragment set:html={rich(i.text)} />}{i.list.length > 0 && <ul class="checks">{i.list.map((l) => <li set:html={inline(l)} />)}</ul>}<Btns actions={i.actions} first="btn-navy" /></div></div>
+))}</div></section>

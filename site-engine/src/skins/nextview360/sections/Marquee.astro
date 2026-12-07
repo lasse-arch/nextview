@@ -1,0 +1,9 @@
+---
+/** "Rundvisninger vi har lavet": the band of tours that glides by on its own. */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import { ctx } from "../../../site";
+const b = (Astro.props as { block: Section }).block;
+const { ext } = ctx(Astro);
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /></div><div class="marquee" aria-label={b.title}><div class="mq-track">{b.items.map((i) => <a class="mq-card" title={i.title} href={i.href} {...ext(i.href ?? "")}><div class="mq-img">{i.image && <img src={i.image.src} alt={i.image.alt} width="773" height="578" loading="lazy" />}</div><h3>{i.title}</h3>{i.text && <p>{i.text}</p>}{i.linkLabel && <span class="txt-link">{i.linkLabel}</span>}</a>)}</div></div></section>

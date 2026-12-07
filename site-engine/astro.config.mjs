@@ -15,6 +15,29 @@ import { defineConfig } from "astro/config";
  */
 const RENDERER = process.env.SITE_RENDERER === "1";
 
+/**
+ * The engine's stylesheet stays off a page with a design of its own (site.skin - nextview360.dk's own site, whose
+ * <body> has class "nv"): every rule is put under :where(body:not(.nv)), which adds no weight, so the engine's
+ * own pages look exactly as before.
+ */
+const scopeEngineCss = {
+  postcssPlugin: "engine-scope",
+  /** @param {any} root @param {any} helpers */
+  Once(root, helpers) {
+    if (!String(root.source?.input?.file ?? "").endsWith("/styles/engine.css")) return;
+    root.walkRules((/** @type {any} */ rule) => {
+      if (rule.parent?.type === "atrule" && /keyframes$/i.test(rule.parent.name)) return;
+      rule.selectors = rule.selectors.map((/** @type {string} */ sel) => {
+        const t = sel.trim();
+        if (t === ":root" || t === "html" || t === "*" || t.startsWith("@")) return sel;
+        if (/^body\b/.test(t)) return t.replace(/^body/, "body:not(.nv)");
+        return `:where(body:not(.nv)) ${t}`;
+      });
+    });
+    void helpers;
+  },
+};
+
 /** A minimal adapter: the server entry is renderer/entry.mjs and nothing else. */
 const renderer = {
   name: "nextview-renderer",
@@ -40,6 +63,7 @@ export default defineConfig({
   markdown: { syntaxHighlight: false },
   image: { service: { entrypoint: "astro/assets/services/noop" } },
   vite: {
+    css: { postcss: { plugins: [scopeEngineCss] } },
     define: { "import.meta.env.SITE_RENDERER": JSON.stringify(RENDERER) },
     ...(RENDERER ? { ssr: { noExternal: true } } : {}),
   },
@@ -47,6 +71,8 @@ export default defineConfig({
     csp: {
       directives: ["default-src 'self'", "img-src 'self' https: data:", "font-src 'self'", "connect-src 'self' https:", "frame-src https:", "base-uri 'self'", "form-action 'self'", "object-src 'none'"],
       scriptDirective: { resources: ["'self'"] },
+      // A skin's stylesheet is a file of the site's own (/skins/…); every other style is hashed.
+      styleDirective: { resources: ["'self'"] },
     },
   },
 });

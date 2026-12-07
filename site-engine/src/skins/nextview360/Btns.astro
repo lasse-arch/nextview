@@ -1,0 +1,13 @@
+---
+/** The skin's button row: the first button in the section's own style, the rest as outlines without the arrow. */
+import { ctx } from "../../site";
+interface Props { actions: { label: string; href: string }[]; first?: string; rest?: string; class?: string }
+const { actions, first = "btn-navy", rest = "btn-line no-arrow", class: cls } = Astro.props;
+const { ext } = ctx(Astro);
+const btnClass = (own: string) => [...new Set(["btn", ...own.split(/\s+/)])].join(" ");
+---
+{actions.length > 0 && (
+  <div class:list={["btn-row", cls]}>
+    {actions.map((a, i) => <a class={btnClass(i === 0 ? first : rest)} href={a.href} {...ext(a.href)}>{a.label}</a>)}
+  </div>
+)}

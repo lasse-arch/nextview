@@ -1,4 +1,5 @@
 import "server-only";
+import { fillCustomerBand } from "@/lib/site-customers";
 import { createHash } from "node:crypto";
 import { renderer, type CheckResult } from "./renderer";
 import { danishIssues } from "./issues";
@@ -89,8 +90,9 @@ export async function previewPage(siteId: string, raw: unknown, base: string, pa
   let body = await res.text();
   if (type.startsWith("text/html")) {
     const to = (p: string) =>
-      /^\/(_astro|fonts)\//.test(p) ? `${files}${p}` : p.startsWith("/site/") ? `${media}${p.slice(5)}` : `${base}${p === "/" ? "" : p}`;
-    body = body.replace(/(href|src)="(\/(?!\/)[^"]*)"/g, (_m, attr: string, p: string) => `${attr}="${to(p)}"`);
+      /^\/(_astro|fonts|skins)\//.test(p) ? `${files}${p}` : p.startsWith("/site/") ? `${media}${p.slice(5)}` : `${base}${p === "/" ? "" : p}`;
+    // A film's still and its full-quality file (data-hd) point at the site's files too.
+    body = body.replace(/(href|src|poster|data-hd)="(\/(?!\/)[^"]*)"/g, (_m, attr: string, p: string) => `${attr}="${to(p)}"`);
     // The design's fonts point here too - and that style's hash in the page's policy follows it, or the browser would (rightly) refuse it.
     const hashes: [string, string][] = [];
     body = body.replace(/<style>([^<]*url\(\/fonts\/[^<]*)<\/style>/g, (_m, css: string) => {
@@ -99,6 +101,8 @@ export async function previewPage(siteId: string, raw: unknown, base: string, pa
       return `<style>${moved}</style>`;
     });
     for (const [was, now] of hashes) body = body.replace(`'${was}'`, `'${now}'`);
+    // nextview360.dk's own front page: the customers who are online now (after the addresses above are moved - the logos are where they are).
+    body = await fillCustomerBand(body);
   }
   return new Response(body, {
     status: res.status,

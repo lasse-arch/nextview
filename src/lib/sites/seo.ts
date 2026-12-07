@@ -33,7 +33,9 @@ export function pageText(p: SitePage): string {
 }
 
 /** The page's one big heading (the first block's title when it is an opening). */
-export const headingOf = (p: SitePage) => (p.blocks[0]?.type === "hero" ? String(p.blocks[0].title ?? "").replace(/\*/g, "") : "");
+/** The block that opens a page with its H1: an opening, or the contact page's own opening (contact, variant "page"). */
+const opens = (b: SitePage["blocks"][number] | undefined) => b?.type === "hero" || (b?.type === "contact" && b.variant === "page");
+export const headingOf = (p: SitePage) => (opens(p.blocks[0]) ? String(p.blocks[0].title ?? "").replace(/\*/g, "") : "");
 
 /** For each search word: the pages that have it in the title, the heading or anywhere. */
 export function keywordCoverage(c: SiteContent, keywords: string[]) {
@@ -63,7 +65,7 @@ export function seoCheck(c: SiteContent, s: Strategy): SeoFinding[] {
     else byDesc.set(d, [...(byDesc.get(d) ?? []), p]);
     if (t && (t.length < TITLE_GOOD[0] || t.length > TITLE_GOOD[1])) out.push({ level: "yellow", text: `Titlen på ${where(p)} er ${t.length} tegn (bedst ${TITLE_GOOD[0]}-${TITLE_GOOD[1]})`, page: p.slug });
     if (d.length >= 50 && (d.length < DESC_GOOD[0] || d.length > DESC_GOOD[1])) out.push({ level: "yellow", text: `Beskrivelsen på ${where(p)} er ${d.length} tegn (bedst ${DESC_GOOD[0]}-${DESC_GOOD[1]})`, page: p.slug });
-    if (!p.noindex && p.blocks[0]?.type !== "hero") out.push({ level: "yellow", text: `${where(p)} starter ikke med en åbning, så den har ingen hovedoverskrift (H1)`, page: p.slug });
+    if (!p.noindex && !opens(p.blocks[0])) out.push({ level: "yellow", text: `${where(p)} starter ikke med en åbning, så den har ingen hovedoverskrift (H1)`, page: p.slug });
   }
   for (const group of byTitle.values()) if (group.length > 1) out.push({ level: "red", text: `Samme titel på ${group.map(where).join(", ")}`, page: group[1].slug });
   for (const group of byDesc.values()) if (group.length > 1) out.push({ level: "red", text: `Samme beskrivelse på ${group.map(where).join(", ")}`, page: group[1].slug });

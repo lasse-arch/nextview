@@ -537,6 +537,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Når en hjemmeside udgives fra Website-builderen, åbner Arpo nu først hver side i en rigtig browser, som en telefon på 390 px. Forsiden og menuens sider tjekkes også på en lille telefon og på en computer. Det er præcis de filer, der skal ud, der bliver tjekket.\n\nRødt stopper udgivelsen: en side, der er bredere end skærmen, et script, der fejler, et billede, der ikke vises, eller brødtekst under 15 px. Gult er knapper, der er for små til tommelfingeren. Det stopper ikke udgivelsen, men står på listen.\n\nResultatet står under Udgivelse med fundene side for side og billeder af siderne. \"Tjek på mobil nu\" kører tjekket på det, man arbejder på, uden at udgive. Skal en side ud trods rødt, kan en admin vælge \"Udgiv alligevel\", og så gemmes navnet ved tjekket.",
     screenshotUrl: "/news/mobiltjek.png",
   },
+  {
+    minutesAgo: 0,
+    title: "nextview360.dk i Website-builderen, nu som den side vi har i dag",
+    body: "Vores egen hjemmeside i Website-builderen er nu en tro kopi af den side, der ligger på nextview360.dk i dag. Det gælder alle 40 sider: forsiden, Løsninger, branchesiderne, byerne, cases, Om os, Kontakt og sitemap. Designet er det samme, også de svævende kort i toppen, filmen, kundebåndet med logoerne, brancheværktøjet og \"Find din branche\". De nye sider Hjemmeside og SEO er med under Løsninger i samme design.\n\nSiden er ikke låst fast. Hver sektion er en blok, som kan rettes under Indhold: tekster, billeder, knapper, punkter og priser. Menuen og bunden af siden rettes samme sted som på kundernes sider.\n\nSiden har det samme mobiltjek og særpræg-tjek som alle andre sider på motoren. Én sætning er fjernet, fordi særpræg-tjekket markerede den som en floskel.",
+    screenshotUrl: "/news/nextview360-1-1.png",
+  },
 ];
 
 /**

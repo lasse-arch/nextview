@@ -1,0 +1,42 @@
+---
+/*
+ * The skin's contact form (the engine's own form handling, src/scripts/site.ts: data-form, sent to Arpo as JSON,
+ * a hidden field for bots). form = the front page's section; page = the contact page's opening, with the details
+ * in a list beside the form.
+ */
+import type { Block } from "../../schema";
+import { ctx, telHref } from "../../site";
+type B = Extract<Block, { type: "contact" }>;
+const b = (Astro.props as { block: B }).block;
+const { site, formAction: action } = ctx(Astro);
+const { business } = site;
+const a = business.address;
+const id = "k";
+const fallback = business.phone ? `Beskeden kunne ikke sendes. Ring gerne på ${business.phone}.` : "Beskeden kunne ikke sendes. Prøv igen om lidt.";
+---
+{b.variant === "page" ? (
+<section class="khero" id={b.anchor}><div class="wrap"><div class="khero-in">
+<div class="kh-l">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h1>{b.title}</h1>{b.lead && <p class="lead">{b.lead}</p>}
+<ul class="kh-list">{business.phone && <li><span>Telefon</span><a href={telHref(business.phone)}>{business.phone}</a></li>}{business.email && <li><span>E-mail</span><a href={`mailto:${business.email}`}>{business.email}</a></li>}{a && <li><span>Adresse</span>{a.street}, {a.zip} {a.city}</li>}{business.cvr && <li><span>CVR</span>{business.cvr}</li>}{b.answerTime && <li><span>Svartid</span>{b.answerTime}</li>}</ul></div>
+<div class="kh-r"><form class="form" data-form data-action={action} data-fallback={fallback} novalidate>
+<label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+<div class="row"><label for={`${id}-navn`}>Navn *<input id={`${id}-navn`} name="navn" autocomplete="name" required maxlength="120" /></label>{b.fields.includes("company") && <label for={`${id}-firma`}>Virksomhed<input id={`${id}-firma`} name="firma" autocomplete="organization" maxlength="160" /></label>}</div>
+<div class="row"><label for={`${id}-mail`}>E-mail *<input id={`${id}-mail`} type="email" name="email" autocomplete="email" required maxlength="200" /></label>{b.fields.includes("phone") && <label for={`${id}-tlf`}>Telefon<input id={`${id}-tlf`} type="tel" name="telefon" autocomplete="tel" maxlength="40" /></label>}</div>
+{b.interests.length > 0 && <label for={`${id}-hvad`}>Hvad er du interesseret i?<select id={`${id}-hvad`} name="interesse">{b.interests.map((o) => <option>{o}</option>)}</select></label>}
+{b.fields.includes("message") && <label for={`${id}-besked`}>Besked<textarea id={`${id}-besked`} name="besked" rows="4" maxlength="5000" placeholder="Fortæl kort om jeres virksomhed"></textarea></label>}
+<button class="btn btn-blue" type="submit">{b.submitLabel}</button>
+{b.note && <p class="note">{b.note}</p>}<p class="err" role="alert" hidden></p><p class="ok" role="status" hidden>{b.thanks}</p></form></div></div></div></section>
+) : (
+<section class:list={["sec", { soft: b.tone === "soft" }]} id={b.anchor ?? "kontakt"}><div class="wrap contact"><div>{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h2>{b.title}</h2>{b.lead && <p class="lead">{b.lead}</p>}
+<div class="contact-list">{business.phone && <a href={telHref(business.phone)}><i>☎</i>{business.phone}</a>}{a && <span><i>⌂</i>{a.street}, {a.zip} {a.city}</span>}</div></div>
+{b.variant === "form" && (
+<form class="form" data-form data-action={action} data-fallback={fallback} novalidate>
+<label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+<div class="row"><label for={`${id}-navn`}>Navn *<input id={`${id}-navn`} name="navn" autocomplete="name" required maxlength="120" /></label>{b.fields.includes("company") && <label for={`${id}-firma`}>Virksomhed<input id={`${id}-firma`} name="firma" autocomplete="organization" maxlength="160" /></label>}</div>
+<div class="row"><label for={`${id}-mail`}>E-mail *<input id={`${id}-mail`} type="email" name="email" autocomplete="email" required maxlength="200" /></label>{b.fields.includes("phone") && <label for={`${id}-tlf`}>Telefon<input id={`${id}-tlf`} type="tel" name="telefon" autocomplete="tel" maxlength="40" /></label>}</div>
+{b.interests.length > 0 && <label for={`${id}-hvad`}>Hvad er du interesseret i?<select id={`${id}-hvad`} name="interesse">{b.interests.map((o) => <option>{o}</option>)}</select></label>}
+{b.fields.includes("message") && <label for={`${id}-besked`}>Besked<textarea id={`${id}-besked`} name="besked" rows="4" maxlength="5000" placeholder="Fortæl kort om jeres virksomhed"></textarea></label>}
+<button class="btn btn-blue" type="submit">{b.submitLabel}</button>
+{b.note && <p class="note">{b.note}</p>}<p class="err" role="alert" hidden></p><p class="ok" role="status" hidden>{b.thanks}</p></form>
+)}</div></section>
+)}

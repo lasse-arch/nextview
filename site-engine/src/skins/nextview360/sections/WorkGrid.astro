@@ -1,0 +1,13 @@
+---
+/** The cases page's grid: a card per tour with its points, a "new"/"case" badge and buttons (or "Lanceres snart"). */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import { inline } from "../../../richtext";
+import { ctx } from "../../../site";
+const b = (Astro.props as { block: Section }).block;
+const { ext } = ctx(Astro);
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="wk-grid">{b.items.map((i) => (
+<article class="wk" data-kind={i.tags || "tour"}><div class="wk-img">{i.image && <img src={i.image.src} alt={i.image.alt} width="1200" height="750" loading="lazy" />}</div><div class="wk-b"><div class="wk-top">{i.kicker && <p class="wk-kind">{i.kicker}</p>}{i.value && <span class="wk-badge">{i.value}</span>}</div><h3>{i.title}</h3>{i.label && <p class="wk-sub">{i.label}</p>}{i.list.length > 0 && <ul class="checks wk-pts">{i.list.map((l) => <li set:html={inline(l)} />)}</ul>}
+{i.actions.length > 0 ? <div class="wk-btns">{i.actions.map((a, n) => <a class:list={["btn", n === 0 ? "btn-navy" : "btn-line", "wk-btn", { "no-arrow": n > 0 || i.actions.length === 1 }]} href={a.href} {...ext(a.href)}>{a.label}</a>)}</div> : i.text && <span class="wk-soon">{i.text}</span>}</div></article>
+))}</div></div></section>

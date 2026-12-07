@@ -1,0 +1,16 @@
+---
+/** "Sådan virker det": the text and steps on the navy band, and the tour in the middle with the names around it (list). */
+import type { Section } from "./types";
+import Btns from "../Btns.astro";
+import { ctx } from "../../../site";
+const b = (Astro.props as { block: Section }).block;
+const { site } = ctx(Astro);
+const logo = site.business.logoLight;
+---
+<section class="how" id={b.anchor}><div class="wrap how-in">
+<div class="how-txt">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}{b.title && <h2>{b.title}</h2>}{b.lead && <p class="lead">{b.lead}</p>}
+{b.items.length > 0 && <ol class="how-steps">{b.items.map((i) => <li><b>{i.title}</b><span>{i.text}</span></li>)}</ol>}
+<Btns actions={b.actions} first="btn-white" /></div>
+<div class="orb" aria-hidden="true"><div class="orb-ring r1"></div><div class="orb-ring r2"></div><div class="orb-c">{logo && <img src={logo.src} alt="" width="188" height="38" />}{b.note && <span>{b.note}</span>}</div>
+{b.list.slice(0, 9).map((l) => <span class="on"><b>{l}</b></span>)}
+</div></div></section>

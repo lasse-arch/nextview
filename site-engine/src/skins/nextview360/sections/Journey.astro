@@ -1,0 +1,10 @@
+---
+/** "Kunderejsen" on the case page: a tab per step (number, name, the short line) and its panel (heading, text, where it's used). */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+const n = b.items.length;
+---
+<section class:list={sec(b, "journey-sec")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="journey"><div class="jtabs" role="tablist" aria-label={b.note || "Trin"}>
+{b.items.map((i, k) => <button role="tab" id={`jt${k}`} aria-controls={`jp${k}`} aria-selected={k === 0 ? "true" : "false"} tabindex={k === 0 ? undefined : "-1"}><span>{String(k + 1).padStart(2, "0")}</span><b>{i.title}</b><em>{i.label}</em></button>)}
+</div><div class="jpanels">{b.items.map((i, k) => <div class="jpanel" role="tabpanel" id={`jp${k}`} aria-labelledby={`jt${k}`} hidden={k > 0}><p class="jstep">Trin {k + 1} af {n}</p><h3>{i.heading ?? i.label}</h3><p>{i.text}</p>{i.list.length > 0 && <ul class="juse">{i.list.map((l) => <li>{l}</li>)}</ul>}</div>)}</div></div></div></section>

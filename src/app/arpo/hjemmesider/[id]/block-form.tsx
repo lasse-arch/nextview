@@ -51,6 +51,10 @@ const ITEM_SHAPES: Record<string, unknown> = {
   "reviews.items": { quote: "", name: "", role: "", source: "", rating: "", photo: image() },
   "hours.rows": { label: "", time: "" },
   "logos.items": { image: image(), href: "" },
+  "hero.proof": { value: "", text: "" },
+  "section.items": { title: "", text: "", label: "", href: "", linkLabel: "", image: image(), list: [], actions: [] },
+  "section.images": image(),
+  meta: { label: "", value: "" },
   actions: link(),
   social: link(),
 };
@@ -59,19 +63,19 @@ const ORDER = ["variant", "eyebrow", "title", "lead", "intro", "body", "text", "
 const rank = (k: string) => (k === "tone" ? 999 : ORDER.includes(k) ? ORDER.indexOf(k) : 100);
 
 const VARIANTS: Record<string, [string, string][]> = {
-  hero: [["split", "Delt"], ["image", "Stort billede"], ["tiles", "Fliser"], ["band", "Bånd"], ["minimal", "Kun tekst"]],
+  hero: [["split", "Delt"], ["image", "Stort billede"], ["tiles", "Fliser"], ["band", "Bånd"], ["minimal", "Kun tekst"], ["showcase", "Nextview360: forsiden"], ["page", "Nextview360: underside"], ["pageCenter", "Nextview360: centreret"], ["work", "Nextview360: cases"], ["branches", "Nextview360: brancher med søgning"], ["case", "Nextview360: case med film"], ["callers", "Nextview360: ringet op"]],
   facts: [["row", "Række"], ["cards", "Kort"]],
   services: [["list", "Liste"], ["numbered", "Nummereret"], ["grid", "Kort (gitter)"]],
   textImage: [["imageLeft", "Billede til venstre"], ["imageRight", "Billede til højre"]],
   team: [["cards", "Kort"], ["compact", "Kompakt"]],
   news: [["list", "Liste"], ["cards", "Kort"]],
-  contact: [["form", "Formular"], ["info", "Kun oplysninger"]],
+  contact: [["form", "Formular"], ["info", "Kun oplysninger"], ["page", "Nextview360: kontaktsiden"]],
   cta: [["dark", "Mørk"], ["band", "Bånd"]],
   gallery: [["grid", "Gitter"], ["swipe", "Swipe (række)"]],
   reviews: [["cards", "Kort"], ["quote", "Ét stort citat"]],
 };
 const TONES: [string, string][] = [["plain", "Sidens egen"], ["soft", "Blød"], ["dark", "Mørk"]];
-const ENGINE_ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart"];
+const ENGINE_ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart", "burst"];
 const CONTACT_FIELDS: [string, string][] = [["phone", "Telefon"], ["company", "Firma"], ["message", "Besked"]];
 
 const LABELS: Record<string, string> = {
@@ -84,9 +88,11 @@ const LABELS: Record<string, string> = {
   footnote: "Fodnote", linkLabel: "Tekst på linket", icon: "Ikon", anchor: "Anker (#)", id: "Id",
   images: "Billeder", quote: "Udtalelse (kundens egne ord)", rating: "Stjerner (1-5)", source: "Kilde (fx Google)", rows: "Rækker", time: "Tid", contact: "Vis adresse og telefon ved siden af",
   address: "Adresse (tom = virksomhedens egen)", url: "Link", poster: "Stillbillede",
+  list: "Linjer (én pr. linje)", kicker: "Lille linje", heading: "Overskrift i panelet", meta: "Fakta", visual: "Tegning (fast)", tags: "Mærker",
+  proof: "Beviser under knapperne", video: "Film (.mp4)", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
 const LONG = new Set(["body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote"]);
-const HIDDEN = new Set(["type", "id"]);
+const HIDDEN = new Set(["type", "id", "template"]);
 const HINTS: Record<string, string> = {
   title: "*ord* i stjerner bliver fremhævet. Sig noget, kun denne kunde kan sige.",
   label: "Sig, hvad der sker: \"Book en fremvisning\", ikke \"Læs mere\".",

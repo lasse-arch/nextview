@@ -17,6 +17,11 @@ for (const family of FONTS) {
   const slug = fontSlug(family);
   for (const [sub] of FONT_SUBSETS) await cp(path.join(root, `node_modules/@fontsource-variable/${slug}/files/${slug}-${sub}-wght-normal.woff2`), path.join(client, "fonts", `${slug}-${sub}.woff2`));
 }
+// The skins' stylesheet and script (skins/<name>/skin.css and skin.js), published only by a site with that skin.
+await mkdir(path.join(client, "skins"), { recursive: true });
+for (const name of await readdir(path.join(root, "skins"))) {
+  for (const ext of ["css", "js"]) await cp(path.join(root, "skins", name, `skin.${ext}`), path.join(client, "skins", `${name}.${ext}`));
+}
 const TYPES = { css: "text/css", js: "application/javascript", woff2: "font/woff2" };
 const shared = [];
 for (const name of await readdir(path.join(client, "_astro"))) {

@@ -12,6 +12,8 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import CallBar from "../components/CallBar.astro";
 import Consent from "../components/Consent.astro";
+import SkinHeader from "../skins/nextview360/Header.astro";
+import SkinFooter from "../skins/nextview360/Footer.astro";
 import { ctx, pathOf } from "../site";
 import { themeCss, fontFaces } from "../theme";
 import { plain } from "../richtext";
@@ -37,7 +39,9 @@ const url = SITE_URL + pathOf(page);
 const abs = (src: string) => (src.startsWith("https://") ? src : SITE_URL + src);
 const firstImage = page.blocks.map((b) => ("image" in b && b.image ? b.image.src : null)).find(Boolean);
 const share = firstImage ? abs(firstImage) : business.shareImage ? abs(business.shareImage) : null;
-const hasCall = site.callButton && Boolean(business.phone || site.header.cta);
+// nextview360.dk's own site has a design of its own (src/skins/nextview360): its own bar, footer, stylesheet and scripts.
+const skin = site.skin;
+const hasCall = !skin && site.callButton && Boolean(business.phone || site.header.cta);
 
 const org = {
   "@type": business.kind,
@@ -52,6 +56,16 @@ const org = {
   ...(business.address && { address: { "@type": "PostalAddress", streetAddress: business.address.street, postalCode: business.address.zip, addressLocality: business.address.city, addressCountry: business.address.country } }),
   ...(business.social.length && { sameAs: business.social.map((s) => s.href).filter((h) => h.startsWith("https://")) }),
 };
+/** A page's short name in the breadcrumb. */
+const crumbOf = (p: Page) => p.crumb ?? p.nav?.label ?? p.title;
+// The skin's breadcrumb over the opening: Forside, the pages above this one that exist, and this page.
+const crumbs = skin && page.slug && page.slug !== "404"
+  ? page.slug.split("/").map((_, i, parts) => {
+      const slug = parts.slice(0, i + 1).join("/");
+      const p = site.pages.find((x) => x.slug === slug);
+      return p ? { href: `/${slug}`, name: crumbOf(p), current: slug === page.slug } : null;
+    }).filter((c) => c !== null)
+  : [];
 const faq = page.blocks.flatMap((b) => (b.type === "faq" ? b.items : []));
 const graph: object[] = [
   org,
@@ -66,7 +80,7 @@ if (page.slug) {
     itemListElement: [{ "@type": "ListItem", position: 1, name: "Forside", item: `${SITE_URL}/` }, ...parts.map((_, i) => {
       const slug = parts.slice(0, i + 1).join("/");
       const p = site.pages.find((x) => x.slug === slug);
-      return { "@type": "ListItem", position: i + 2, name: p?.nav?.label ?? p?.title ?? slug, item: `${SITE_URL}/${slug}` };
+      return { "@type": "ListItem", position: i + 2, name: p ? crumbOf(p) : slug, item: `${SITE_URL}/${slug}` };
     })],
   });
 }
@@ -97,17 +111,19 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 <style is:inline set:html={designCss}></style>
 {fonts.preload.map((href: string) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+{skin && <link rel="stylesheet" href={`/skins/${skin}.css`} />}
 <script type="application/ld+json" set:html={ld} />
 </head>
-<body class:list={{ "has-callbar": hasCall }} data-count={counter} data-missing={page.slug === "404" ? "1" : undefined}>
+<body class:list={{ "has-callbar": hasCall, nv: Boolean(skin) }} data-count={counter} data-missing={page.slug === "404" ? "1" : undefined}>
 <a class="skip" href="#indhold">Spring til indhold</a>
-<Header current={page.slug} />
-<main id="indhold"><slot /></main>
-<Footer />
+{skin ? <SkinHeader current={page.slug} /> : <Header current={page.slug} />}
+<main id="indhold">{crumbs.length > 0 && <nav class="crumbs wrap" aria-label="Brødkrumme"><a href="/">Forside</a>{crumbs.map((c) => <Fragment><span aria-hidden="true">/</span>{c.current ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</Fragment>)}</nav>}<slot /></main>
+{skin ? <SkinFooter /> : <Footer />}
 {hasCall && <CallBar />}
 <Consent />
 <script>
   import "../scripts/site.ts";
 </script>
+{skin && <script is:inline src={`/skins/${skin}.js`} defer></script>}
 </body>
 </html>

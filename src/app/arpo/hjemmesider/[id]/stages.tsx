@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { FONTS, pageLabel, type SiteContent, type SitePage, type SiteTheme } from "@/lib/sites/content";
 import { contrast, PRESETS, themeFromBrand } from "@/lib/sites/design-presets";
-import { blockName, type Finding } from "@/lib/sites/distinct";
+import { blockLabel, type Finding } from "@/lib/sites/distinct";
 import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites/strategy";
 import { BlockForm, TEMPLATES } from "./block-form";
 import { ImageField, MediaContext } from "./media";
@@ -575,7 +575,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
                   <button type="button" className="flex min-w-0 flex-1 items-center gap-2 text-left" onClick={() => setOpenBlock(openBlock === i ? null : i)}>
                     <span className="flex h-6 w-6 flex-none items-center justify-center rounded-md bg-[#f2f2f7] text-[12px] font-semibold text-[#6e6e73]">{i + 1}</span>
                     <span className="min-w-0">
-                      <span className="block text-[14px] font-medium">{blockName(bl.type)}</span>
+                      <span className="block text-[14px] font-medium">{blockLabel(bl)}</span>
                       <span className="block truncate text-[12px] text-[#8e8e93]">{typeof bl.title === "string" && bl.title ? bl.title.replace(/\*/g, "") : "Uden overskrift"}</span>
                     </span>
                     {seen && (
@@ -587,7 +587,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
                   <IconBtn d={ICONS.up} title="Flyt op" disabled={i === 0} onClick={() => move(i, -1)} />
                   <IconBtn d={ICONS.down} title="Flyt ned" disabled={i === p.blocks.length - 1} onClick={() => move(i, 1)} />
                   <IconBtn d={ICONS.copy} title="Kopiér" onClick={() => edit((d) => void d.pages[pi].blocks.splice(i + 1, 0, structuredClone(bl)))} />
-                  <IconBtn d={ICONS.trash} title="Slet" danger disabled={p.blocks.length === 1} onClick={() => confirm(`Slet blokken "${blockName(bl.type)}"?`) && (edit((d) => void d.pages[pi].blocks.splice(i, 1)), setOpenBlock(null))} />
+                  <IconBtn d={ICONS.trash} title="Slet" danger disabled={p.blocks.length === 1} onClick={() => confirm(`Slet blokken "${blockLabel(bl)}"?`) && (edit((d) => void d.pages[pi].blocks.splice(i, 1)), setOpenBlock(null))} />
                 </div>
                 {openBlock === i && (
                   <div className="space-y-3 border-t border-black/[.06] p-3">

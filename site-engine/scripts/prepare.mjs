@@ -45,4 +45,12 @@ const media = path.join(root, "public/site");
 await rm(media, { recursive: true, force: true });
 if (existsSync(own)) await cp(own, media, { recursive: true, dereference: true });
 
+// A skin's stylesheet and script (the site's own design, src/skins), served at /skins/<name>.css and .js.
+const skinsOut = path.join(root, "public/skins");
+await rm(skinsOut, { recursive: true, force: true });
+if (site.skin) {
+  await mkdir(skinsOut, { recursive: true });
+  for (const ext of ["css", "js"]) await cp(path.join(root, "skins", site.skin, `skin.${ext}`), path.join(skinsOut, `${site.skin}.${ext}`));
+}
+
 console.log(`${site.business.name}: ${site.pages.length} sider, designet "${theme.name}"`);

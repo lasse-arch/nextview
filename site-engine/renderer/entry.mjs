@@ -22,6 +22,7 @@ export async function render(path, locals) {
 
 import { siteSchema } from "../src/schema.ts";
 import { fontFaces } from "../src/theme.ts";
+import { SKIN_MEDIA } from "../src/skins/nextview360/media.ts";
 
 /**
  * Checks content against the contract - the same check the engine makes
@@ -37,10 +38,18 @@ export function check(raw) {
 
 /**
  * What a checked site publishes besides the shared files: every address that
- * becomes a file, and the fonts its design uses.
- * @param {{ pages: { slug: string }[] }} site
+ * becomes a file, the fonts its design uses, and for a site with a skin of its
+ * own its stylesheet and script (/skins/…) and the pictures its fixed drawings use.
+ * @param {{ pages: { slug: string }[], skin?: string }} site
  */
 export function plan(site) {
   const pages = site.pages.map((p) => (p.slug ? `/${p.slug}` : "/"));
-  return { pages, extra: ["/sitemap.xml", "/robots.txt", "/llms.txt"], fonts: fontFaces(/** @type {any} */ (site)).files };
+  const skin = site.skin === "nextview360" ? site.skin : null;
+  return {
+    pages,
+    extra: ["/sitemap.xml", "/robots.txt", "/llms.txt"],
+    fonts: fontFaces(/** @type {any} */ (site)).files,
+    skin: skin ? [`${skin}.css`, `${skin}.js`] : [],
+    media: skin ? SKIN_MEDIA : [],
+  };
 }

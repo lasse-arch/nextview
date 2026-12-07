@@ -1,0 +1,6 @@
+---
+/** "Steder, der allerede viser sig frem": the band of customer logos - filled when the page is sent (Arpo, lib/site-customers.ts). */
+import type { Section } from "./types";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class="cb" id={b.anchor} aria-label={b.note || "Virksomheder, der har valgt Nextview360"}>{b.title && <p>{b.title}</p>}<div class="cb-view"><Fragment set:html="<!--kunder-->" /></div></section>

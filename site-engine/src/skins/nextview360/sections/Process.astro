@@ -1,0 +1,6 @@
+---
+/** Numbered steps beside the heading ("Forløbet", "Hvorfor ringede vi?"). */
+import { sec, type Section } from "./types";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap cproc"><div>{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}{b.title && <h2>{b.title}</h2>}{b.lead && <p class="lead">{b.lead}</p>}</div><ol>{b.items.map((i, n) => <li><span>{String(n + 1).padStart(2, "0")}</span><h3>{i.title}</h3><p>{i.text}</p></li>)}</ol></div></section>

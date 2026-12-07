@@ -201,9 +201,21 @@ async function logoKind(bytes: Buffer): Promise<{ tone: LogoTone; hash: string }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** The band's inside, as HTML: the list twice over, so it can run without a seam. */
-export function customerBandHtml(list: SiteCustomer[]): string {
+/** The band's markup. noStyle: for a page whose security policy allows no style attributes (the site engine) - the band then glides at the stylesheet's own pace. */
+export function customerBandHtml(list: SiteCustomer[], { noStyle = false } = {}): string {
   if (!list.length) return "";
   const one = list.map((c) => `<li><img src="${esc(c.logo)}" alt="${esc(c.name)}" loading="lazy" decoding="async" class="t-${c.tone}"></li>`).join("");
   const dur = Math.max(30, list.length * 4);
-  return `<ul class="cb-track" style="--cb-dur:${dur}s">${one}${one.replace(/<li>/g, '<li aria-hidden="true">')}</ul>`;
+  return `<ul class="cb-track"${noStyle ? "" : ` style="--cb-dur:${dur}s"`}>${one}${one.replace(/<li>/g, '<li aria-hidden="true">')}</ul>`;
+}
+
+/**
+ * A page from the site engine with the customer band filled in where nextview360.dk's own design marks it
+ * (<!--kunder-->, src/skins/nextview360). origin: for a published page, our own logo files ("/…") get Arpo's address.
+ */
+export async function fillCustomerBand(html: string, origin?: string): Promise<string> {
+  if (!html.includes("<!--kunder-->")) return html;
+  const list = await siteCustomers().catch(() => [] as SiteCustomer[]);
+  const out = origin ? list.map((c) => (c.logo.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;
+  return html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true }));
 }

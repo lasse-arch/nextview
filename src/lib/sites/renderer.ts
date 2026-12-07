@@ -19,7 +19,8 @@ export type CheckResult = { ok: true; site: SiteContent } | { ok: false; issues:
 type Renderer = {
   render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string; counter?: string }) => Promise<Response>;
   check: (raw: unknown) => CheckResult;
-  plan: (site: SiteContent) => { pages: string[]; extra: string[]; fonts: string[] };
+  /** skin = the skin's stylesheet and script (skins/<file>), media = the pictures its fixed drawings use (site/<file>). */
+  plan: (site: SiteContent) => { pages: string[]; extra: string[]; fonts: string[]; skin?: string[]; media?: string[] };
 };
 
 export const RENDERER_DIR = path.join(process.cwd(), "site-engine", "dist-renderer");
@@ -41,9 +42,9 @@ export async function sharedFiles(): Promise<{ path: string; type: string }[]> {
 
 const CLIENT = path.join(RENDERER_DIR, "client");
 const TYPES: Record<string, string> = { css: "text/css; charset=utf-8", js: "application/javascript; charset=utf-8", woff2: "font/woff2" };
-/** One of the engine's own files (/_astro/…, /fonts/…), or null - nothing outside those two folders. */
+/** One of the engine's own files (/_astro/…, /fonts/…, a skin's /skins/…), or null - nothing outside those folders. */
 export async function engineFile(rel: string): Promise<{ body: Buffer; type: string } | null> {
-  if (!/^(_astro|fonts)\/[A-Za-z0-9._-]+$/.test(rel) || rel.includes("..")) return null;
+  if (!/^(_astro|fonts|skins)\/[A-Za-z0-9._-]+$/.test(rel) || rel.includes("..")) return null;
   const type = TYPES[rel.split(".").pop() ?? ""];
   if (!type) return null;
   const body = await readFile(path.join(CLIENT, rel)).catch(() => null);
