@@ -51,6 +51,7 @@ export const RULES = [
   { id: "tynd", level: "yellow", area: "Opbygning", stage: "struktur", title: "Ingen tynde sider", why: "En side med én blok har ikke nok at give - slå den sammen med en anden, eller fyld den ud." },
   { id: "rytme", level: "yellow", area: "Opbygning", stage: "indhold", title: "Sektionerne har rytme", why: "Skift mellem lys, blød og mørk baggrund, så siden ikke er én lang ensfarvet strøm." },
   { id: "fakta", level: "yellow", area: "Virksomhed", stage: "indhold", title: "Fakta AI-svar kan citere", why: "Sande fakta (antal kunder, priser, adresse, årstal) gør, at Google og AI kan anbefale netop dem." },
+  { id: "dataansvarlig", level: "red", area: "Virksomhed", stage: "indhold", title: "Privatlivspolitikken kan sige, hvem man skriver til", why: "Loven kræver, at politikken siger, hvem der har oplysningerne, og hvordan man kontakter dem. Det kommer fra virksomhedens e-mail og adresse - mangler de, mangler politikken noget." },
   { id: "kontakt", level: "yellow", area: "Virksomhed", stage: "indhold", title: "Telefon eller e-mail", why: "En besøgende, der er klar, skal kunne komme i kontakt uden at lede." },
   { id: "hovedknap", level: "yellow", area: "Virksomhed", stage: "struktur", title: "En hovedknap i toppen", why: "Knappen i toppen er sidens vigtigste handling - den skal passe til strategien." },
   { id: "strategi", level: "yellow", area: "Strategi", stage: "strategi", title: "Strategien er udfyldt", why: "Uden mål, målgruppe, hovedhandling og det, der gør dem særlige, er der intet at bygge en særegen side på." },
@@ -214,6 +215,8 @@ export function distinctCheck(site: SiteContent, strategy: Strategy): Finding[] 
   const about = (site.business?.about ?? "").trim();
   if (about.length < 40 || low(about) === low(site.business?.name ?? "")) add("om", about ? `"${short(about)}"` : "Om-teksten er tom");
   if (!(site.business?.facts ?? []).some((f) => f.trim())) add("fakta", "Ingen fakta under virksomheden");
+  const missing = [!site.business?.email && "e-mail", !site.business?.address && "adresse"].filter(Boolean);
+  if (missing.length) add("dataansvarlig", `Virksomheden mangler ${missing.join(" og ")}`);
   if (!site.business?.phone && !site.business?.email) add("kontakt", "Hverken telefon eller e-mail");
   if (!site.header?.cta) add("hovedknap", "Ingen knap i toppen");
 
