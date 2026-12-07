@@ -10,6 +10,7 @@ import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
 import { siteProfiles } from "@/lib/sites/profiles-db";
 import { designOf } from "@/lib/sites/design-db";
 import { listInspirations } from "@/lib/sites/inspiration-db";
+import { watchOf } from "@/lib/sites/seo-watch-db";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -56,7 +57,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
-  const [leads, files, results, profiles, missing, design, inspirations] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null, siteProfiles(), missingOf(id), designOf(id), listInspirations(id)]);
+  const [leads, files, results, profiles, missing, design, inspirations, watch] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null, siteProfiles(), missingOf(id), designOf(id), listInspirations(id), watchOf(id)]);
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
   // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
   const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
@@ -79,6 +80,8 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       results={results}
       openResults={fane === "resultater" && Boolean(results)}
       openTab={fane === "design" ? "design" : undefined}
+      watch={watch}
+      openWatch={fane === "overvaagning"}
       newFile={newFile}
       files={files}
     />

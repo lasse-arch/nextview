@@ -14,7 +14,7 @@ import { getVercelOidcTokenSync } from "@vercel/oidc";
  *  - GCP_PROJECT_NUMBER, GCP_WORKLOAD_POOL_ID, GCP_WORKLOAD_PROVIDER_ID, GCP_SERVICE_ACCOUNT_EMAIL
  *  - GOOGLE_WORKSPACE_OU (optional): an organisational unit to keep Arpo inside - new accounts go there, and only
  *    accounts in it are managed. Without it, new accounts go in the top unit and any non-admin can be managed.
- * Only the scope admin.directory.user is asked for. On top of Google's own limits, Arpo only touches accounts on our
+ * Only the scope admin.directory.user is asked for here (Search Console reads with its own read-only scope, lib/sites/search-console.ts). On top of Google's own limits, Arpo only touches accounts on our
  * domain that aren't admins in Google.
  */
 
@@ -31,6 +31,9 @@ function federation() {
   if (!/^\d+$/.test(project) || !/^[a-z0-9-]+$/.test(pool) || !/^[a-z0-9-]+$/.test(provider) || !/^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/.test(account)) return null;
   return { audience: `//iam.googleapis.com/projects/${project}/locations/global/workloadIdentityPools/${pool}/providers/${provider}`, account };
 }
+
+/** The service account's address - what a customer's Search Console property adds as a user (an id, not a secret). */
+export const serviceAccountEmail = (): string | null => federation()?.account ?? null;
 
 /** Is Arpo set up to manage Google accounts? */
 export const workspaceReady = () => federation() != null;
@@ -52,16 +55,26 @@ async function post<T>(url: string, init: { body: string | URLSearchParams; auth
   return { ok: res.ok, status: res.status, data: (await res.json().catch(() => null)) as T | null };
 }
 
-let cached: { token: string; until: number } | null = null;
+const cached = new Map<string, { token: string; until: number }>();
 
 /**
  * An access token for the service account: Vercel's OIDC token → Google STS (a federated token) → the service
  * account's own token, with only the users scope, for 10 minutes. Kept in memory only, never logged.
  */
 async function token(): Promise<string> {
+  return googleToken(SCOPE);
+}
+
+/**
+ * The same service account's token for another Google API - only the scope asked for (e.g. Search Console's
+ * read-only scope, lib/sites/search-console.ts). What it can reach there is what each property has given the
+ * service account, nothing more.
+ */
+export async function googleToken(scope: string): Promise<string> {
   const f = federation();
-  if (!f) throw new Error("Google Workspace er ikke sat op i Arpo endnu.");
-  if (cached && cached.until > Date.now()) return cached.token;
+  if (!f) throw new Error("Googles servicekonto er ikke sat op i Arpo endnu.");
+  const hit = cached.get(scope);
+  if (hit && hit.until > Date.now()) return hit.token;
   let oidc: string;
   try {
     oidc = getVercelOidcTokenSync();
@@ -83,11 +96,27 @@ async function token(): Promise<string> {
   const sa = await post<{ accessToken?: string; error?: { status?: string } }>(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${encodeURIComponent(f.account)}:generateAccessToken`, {
     auth: sts.data.access_token,
     json: true,
-    body: JSON.stringify({ scope: [SCOPE], lifetime: "600s" }),
+    body: JSON.stringify({ scope: [scope], lifetime: "600s" }),
   });
   if (!sa.ok || !sa.data?.accessToken) throw new Error(`Google lod ikke Arpo bruge servicekontoen (${sa.data?.error?.status ?? sa.status}) - tjek rollen Workload Identity User.`);
-  cached = { token: sa.data.accessToken, until: Date.now() + 540_000 };
+  cached.set(scope, { token: sa.data.accessToken, until: Date.now() + 540_000 });
   return sa.data.accessToken;
+}
+
+/**
+ * A call to one of Google's own APIs (https://<name>.googleapis.com only - never an address from outside) with the
+ * service account's token for that scope. Used by Search Console (lib/sites/search-console.ts).
+ */
+export async function googleApi<T>(scope: string, url: string, body?: object): Promise<{ ok: boolean; status: number; data: T | null }> {
+  const u = new URL(url);
+  if (u.protocol !== "https:" || !/^[a-z0-9-]+\.googleapis\.com$/.test(u.hostname)) throw new Error("Kun Googles egne API'er.");
+  const res = await fetch(u, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${await googleToken(scope)}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(20_000),
+  });
+  return { ok: res.ok, status: res.status, data: (await res.json().catch(() => null)) as T | null };
 }
 
 async function call<T>(method: string, path: string, body?: object): Promise<{ status: number; data: T | null }> {
