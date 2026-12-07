@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { BrowserReader } from "@/lib/seo-audit/browser-read";
+import { marketFromSearches, marketOf, type Market } from "@/lib/seo-audit/market";
 import { crawlSite, pageSpeed, type PageSpeed } from "@/lib/seo-audit/crawl";
 import { findIssues, scoreOf, type Issue, type PageFacts, type Scores, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
 import { aiPart, type AiPart, type Internal } from "@/lib/seo-audit/ai";
@@ -30,6 +31,8 @@ export type AuditResult = {
   shop?: ShopFacts;
   /** Which pages were photographed for nextviewAI (the pictures themselves aren't kept). */
   shots?: { label: string; device: Shot["device"]; url: string }[];
+  /** Google's own data (DataForSEO): the site's words, who is above it, the competitors' visits. Absent without DataForSEO. */
+  market?: Market | null;
 };
 
 export const STALE_MS = 10 * 60_000;
@@ -59,6 +62,8 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
     const home = crawl.pages[0];
     const name = audit.deal?.displayName || audit.deal?.companyName || home?.org?.name || home?.title.split(/[|\-–:]/)[0].trim() || crawl.site.host;
     const city = audit.deal?.address?.match(/\d{4}\s+([^,]+)/)?.[1]?.trim() ?? null;
+    // Google's data on the site and its competitors, while nextviewAI works.
+    const marketP = marketOf(crawl.site.host).catch(() => null);
     let ai: AiPart | null = null;
     let aiError: string | undefined;
     try {
@@ -66,6 +71,8 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
     } catch (err) {
       aiError = err instanceof Error ? err.message.slice(0, 200) : "nextviewAI svarede ikke";
     }
+    let market = await marketP;
+    if (market && BUDGET_MS - (Date.now() - started) > 40_000) market = await marketFromSearches(crawl.site.host, market, (ai?.searches ?? []).map((x) => x.query)).catch(() => market);
     const speedIssues: Issue[] = speed && speed.score < 50 ? [{ id: "pagespeed", area: "tech", severity: speed.score < 30 ? "high" : "medium", title: `Forsiden er langsom på mobil (${speed.score}/100 hos Google)`, detail: "Google måler, hvor hurtigt siden er klar på en telefon. Store billeder og meget JavaScript er de typiske syndere.", pages: [crawl.start] }] : [];
     const all = [...issues, ...speedIssues];
     const scores: Scores = scoreOf(all, ai && ai.searches.length ? { found: ai.searches.filter((s) => s.position != null).length, of: ai.searches.length } : null, crawl.shop.isShop, ai?.conversion?.score ?? null);
@@ -81,6 +88,7 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
       pagespeed: speed,
       shop: crawl.shop,
       shots: shots.map((s) => ({ label: s.label, device: s.device, url: s.url })),
+      market,
     };
     await prisma.seoAudit.update({
       where: { id: auditId },

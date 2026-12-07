@@ -1,0 +1,168 @@
+import "server-only";
+import { prisma } from "@/lib/db";
+import { readLimited, safeFetch } from "@/lib/safe-fetch";
+
+/*
+ * DataForSEO (api.dataforseo.com): Google's real results, search volumes and
+ * competitors' estimated traffic, for Denmark in Danish. The API login and API
+ * password live only in Vercel (DATAFORSEO_LOGIN, DATAFORSEO_PASSWORD) and go
+ * in the Basic header - never in a URL, a log or an error message. Every call
+ * is paid per task, so callers ask for what they need and volumes are kept 30
+ * days (KeywordVolume). Without the keys everything here says "not set up"
+ * and the callers carry on without it.
+ */
+
+const API = "https://api.dataforseo.com/v3";
+/** Denmark, Danish. */
+const DK = { location_code: 2208, language_code: "da" } as const;
+const VOLUME_DAYS = 30;
+
+export function dataForSeoReady(): boolean {
+  return Boolean(process.env.DATAFORSEO_LOGIN && process.env.DATAFORSEO_PASSWORD);
+}
+
+export class DataForSeoError extends Error {}
+
+type Task<T> = { status_code: number; status_message: string; cost?: number; result: T[] | null };
+type Envelope<T> = { status_code: number; status_message: string; cost?: number; tasks?: Task<T>[] };
+
+/** One live task. Throws DataForSeoError with a short Danish reason (never the credentials). */
+async function call<T>(path: string, task: object, timeoutMs = 60_000): Promise<{ result: T[]; cost: number }> {
+  const login = process.env.DATAFORSEO_LOGIN;
+  const password = process.env.DATAFORSEO_PASSWORD;
+  if (!login || !password) throw new DataForSeoError("DataForSEO er ikke sat op (DATAFORSEO_LOGIN og DATAFORSEO_PASSWORD i Vercel).");
+  let res: Response;
+  try {
+    res = await safeFetch(`${API}${path}`, {
+      method: "POST",
+      headers: { Authorization: `Basic ${Buffer.from(`${login}:${password}`).toString("base64")}`, "Content-Type": "application/json" },
+      body: JSON.stringify([task]),
+      signal: AbortSignal.timeout(timeoutMs),
+      maxRedirects: 0,
+    });
+  } catch {
+    throw new DataForSeoError("DataForSEO svarede ikke.");
+  }
+  if (res.status === 401) throw new DataForSeoError("DataForSEO afviste login (tjek API-login og API-password i Vercel).");
+  if (res.status === 402) throw new DataForSeoError("Der er ikke flere penge på DataForSEO-kontoen.");
+  const body = await readLimited(res, 20_000_000).catch(() => Buffer.alloc(0));
+  let env: Envelope<T>;
+  try {
+    env = JSON.parse(body.toString("utf8")) as Envelope<T>;
+  } catch {
+    throw new DataForSeoError(`DataForSEO svarede ${res.status}.`);
+  }
+  const t = env.tasks?.[0];
+  if (env.status_code !== 20000 || !t) throw new DataForSeoError(`DataForSEO: ${String(env.status_message ?? res.status).slice(0, 120)}`);
+  if (t.status_code !== 20000) throw new DataForSeoError(`DataForSEO: ${String(t.status_message).slice(0, 120)}`);
+  return { result: t.result ?? [], cost: Number(t.cost ?? env.cost ?? 0) };
+}
+
+// ---- Google's results ----
+
+export type SerpItem = { rank: number; domain: string; url: string; title: string };
+
+/** The organic results for a search on google.dk (desktop), the first `depth` (paid per 10). */
+export async function googleResults(keyword: string, depth = 30): Promise<{ items: SerpItem[]; cost: number }> {
+  type R = { items?: { type: string; rank_group: number; domain?: string; url?: string; title?: string }[] | null };
+  const { result, cost } = await call<R>("/serp/google/organic/live/regular", { keyword: keyword.slice(0, 200), ...DK, device: "desktop", depth });
+  const items = (result[0]?.items ?? [])
+    .filter((i) => i.type === "organic" && i.url)
+    .map((i) => ({ rank: i.rank_group, domain: (i.domain ?? "").replace(/^www\./, "").toLowerCase(), url: i.url!, title: (i.title ?? "").slice(0, 200) }));
+  return { items, cost };
+}
+
+/** Where `host` (or a subdomain of it) is in the results, the first hit. */
+export function placeOf(items: SerpItem[], host: string): SerpItem | null {
+  const h = host.replace(/^www\./, "").toLowerCase();
+  return items.find((i) => i.domain === h || i.domain.endsWith(`.${h}`)) ?? null;
+}
+
+// ---- Search volume ----
+
+export type Volume = { keyword: string; volume: number | null; cpc: number | null; competition: string | null; monthly: { year: number; month: number; volume: number }[] };
+
+const lower = (k: string) => k.trim().toLowerCase().replace(/\s+/g, " ");
+
+/** Monthly searches on Google in Denmark for each word - from the 30-day store, the rest in one paid call. */
+export async function searchVolumes(keywords: string[]): Promise<Map<string, Volume>> {
+  const words = [...new Set(keywords.map(lower).filter((k) => k && k.length <= 80 && k.split(" ").length <= 10))].slice(0, 1000);
+  const out = new Map<string, Volume>();
+  if (!words.length) return out;
+  const kept = await prisma.keywordVolume.findMany({ where: { keyword: { in: words }, fetchedAt: { gt: new Date(Date.now() - VOLUME_DAYS * 86_400_000) } } });
+  for (const k of kept) out.set(k.keyword, { keyword: k.keyword, volume: k.volume, cpc: k.cpc, competition: k.competition, monthly: (k.monthly as Volume["monthly"] | null) ?? [] });
+  const missing = words.filter((w) => !out.has(w));
+  if (!missing.length || !dataForSeoReady()) return out;
+  type R = { keyword: string; search_volume: number | null; cpc: number | null; competition: string | null; monthly_searches: { year: number; month: number; search_volume: number }[] | null };
+  const { result } = await call<R>("/keywords_data/google_ads/search_volume/live", { keywords: missing, ...DK });
+  for (const r of result) {
+    const v: Volume = { keyword: lower(r.keyword), volume: r.search_volume ?? null, cpc: r.cpc ?? null, competition: r.competition ?? null, monthly: (r.monthly_searches ?? []).slice(0, 12).map((m) => ({ year: m.year, month: m.month, volume: m.search_volume })) };
+    out.set(v.keyword, v);
+    await prisma.keywordVolume
+      .upsert({ where: { keyword: v.keyword }, create: { keyword: v.keyword, volume: v.volume, cpc: v.cpc, competition: v.competition, monthly: v.monthly, fetchedAt: new Date() }, update: { volume: v.volume, cpc: v.cpc, competition: v.competition, monthly: v.monthly, fetchedAt: new Date() } })
+      .catch(() => {});
+  }
+  // Google has no number for some words - kept as unknown so they aren't asked again for 30 days.
+  for (const w of missing.filter((w) => !out.has(w))) {
+    out.set(w, { keyword: w, volume: null, cpc: null, competition: null, monthly: [] });
+    await prisma.keywordVolume.upsert({ where: { keyword: w }, create: { keyword: w }, update: { volume: null, fetchedAt: new Date() } }).catch(() => {});
+  }
+  return out;
+}
+
+/** The volumes already fetched (no paid call) - for pages that only show them. */
+export async function storedVolumes(keywords: string[]): Promise<Record<string, number | null>> {
+  const words = [...new Set(keywords.map(lower).filter(Boolean))].slice(0, 200);
+  if (!words.length) return {};
+  const rows = await prisma.keywordVolume.findMany({ where: { keyword: { in: words } }, select: { keyword: true, volume: true } });
+  return Object.fromEntries(rows.map((r) => [r.keyword, r.volume]));
+}
+
+export const volumeOf = (m: Map<string, Volume>, k: string) => m.get(lower(k))?.volume ?? null;
+
+// ---- A domain's place on Google (DataForSEO Labs) ----
+
+export type RankedWord = { keyword: string; volume: number | null; position: number; url: string; etv: number };
+
+/** The words a domain is found on in Google Denmark, the ones that give it most visits first. */
+export async function rankedKeywords(domain: string, limit = 20): Promise<RankedWord[]> {
+  type R = { items?: { keyword_data?: { keyword?: string; keyword_info?: { search_volume?: number | null } }; ranked_serp_element?: { serp_item?: { rank_group?: number; url?: string; etv?: number } } }[] | null };
+  const { result } = await call<R>("/dataforseo_labs/google/ranked_keywords/live", {
+    target: bare(domain),
+    ...DK,
+    item_types: ["organic"],
+    limit,
+    order_by: ["ranked_serp_element.serp_item.etv,desc"],
+  });
+  return (result[0]?.items ?? [])
+    .map((i) => ({ keyword: i.keyword_data?.keyword ?? "", volume: i.keyword_data?.keyword_info?.search_volume ?? null, position: i.ranked_serp_element?.serp_item?.rank_group ?? 0, url: i.ranked_serp_element?.serp_item?.url ?? "", etv: Math.round(i.ranked_serp_element?.serp_item?.etv ?? 0) }))
+    .filter((w) => w.keyword && w.position > 0);
+}
+
+export type Rival = { domain: string; shared: number; avgPosition: number; etv: number; words: number };
+
+/** The domains found on the same Google searches as this one, with their estimated visits a month. */
+export async function competitorDomains(domain: string, limit = 10): Promise<Rival[]> {
+  type M = { organic?: { etv?: number; count?: number } };
+  type R = { items?: { domain?: string; avg_position?: number; intersections?: number; full_domain_metrics?: M }[] | null };
+  const target = bare(domain);
+  const { result } = await call<R>("/dataforseo_labs/google/competitors_domain/live", { target, ...DK, item_types: ["organic"], limit: limit + 1, exclude_top_domains: true });
+  return (result[0]?.items ?? [])
+    .filter((i) => i.domain && bare(i.domain) !== target)
+    .slice(0, limit)
+    .map((i) => ({ domain: bare(i.domain!), shared: i.intersections ?? 0, avgPosition: Math.round((i.avg_position ?? 0) * 10) / 10, etv: Math.round(i.full_domain_metrics?.organic?.etv ?? 0), words: i.full_domain_metrics?.organic?.count ?? 0 }));
+}
+
+export type DomainOverview = { etv: number; words: number; top3: number; top10: number };
+
+/** A domain's estimated visits from Google a month, and how many words it is in the top 3 and top 10 on. */
+export async function domainOverview(domain: string): Promise<DomainOverview | null> {
+  type R = { items?: { metrics?: { organic?: { etv?: number; count?: number; pos_1?: number; pos_2_3?: number; pos_4_10?: number } } }[] | null };
+  const { result } = await call<R>("/dataforseo_labs/google/domain_rank_overview/live", { target: bare(domain), ...DK });
+  const o = result[0]?.items?.[0]?.metrics?.organic;
+  if (!o) return null;
+  const top3 = (o.pos_1 ?? 0) + (o.pos_2_3 ?? 0);
+  return { etv: Math.round(o.etv ?? 0), words: o.count ?? 0, top3, top10: top3 + (o.pos_4_10 ?? 0) };
+}
+
+const bare = (d: string) => d.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");

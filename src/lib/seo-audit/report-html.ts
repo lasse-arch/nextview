@@ -135,6 +135,11 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
     .map(([label, ok]) => `<tr><td>${esc(label)}</td><td>${ok ? `<span class="badge ok-b">Ja</span>` : `<span class="badge high">Nej</span>`}</td></tr>`)
     .join("")}</tbody></table>` : ""}
 
+  ${r.market && (r.market.words.length || r.market.rivals.length) ? `<h2>Konkurrenterne på Google</h2>
+  <p class="muted">Googles egne resultater i Danmark.${r.market.own ? ` Jeres side får anslået ${r.market.own.etv.toLocaleString("da-DK")} besøg om måneden fra Google og er i top 10 på ${r.market.own.top10} søgeord.` : ""}</p>
+  ${r.market.words.length ? `<table><thead><tr><th style="width:34%">Søgeord</th><th style="width:16%">Søgninger/md.</th><th style="width:14%">Jeres side</th><th>Ligger over jer</th></tr></thead><tbody>${r.market.words.map((w) => `<tr><td>${esc(w.keyword)}</td><td>${w.volume != null ? w.volume.toLocaleString("da-DK") : "-"}</td><td>${w.position != null ? `<span class="badge ${w.position <= 3 ? "ok-b" : "medium"}">Nr. ${w.position}</span>` : `<span class="badge high">Ikke i top 20</span>`}</td><td class="muted">${esc(w.above.map((x) => x.domain).join(", "))}</td></tr>`).join("")}</tbody></table>` : ""}
+  ${r.market.rivals.length ? `<table style="margin-top:10px"><thead><tr><th>Side på de samme søgninger</th><th style="width:22%">Besøg fra Google/md.</th><th style="width:18%">Fælles søgeord</th></tr></thead><tbody>${r.market.own ? `<tr><td><b>${esc(r.site.host)} (jer)</b></td><td><b>${r.market.own.etv.toLocaleString("da-DK")}</b></td><td>-</td></tr>` : ""}${r.market.rivals.map((x) => `<tr><td>${esc(x.domain)}</td><td>${x.etv.toLocaleString("da-DK")}</td><td>${x.shared}</td></tr>`).join("")}</tbody></table><p class="muted">Besøgene er et skøn ud fra Googles data, ikke målte tal.</p>` : ""}` : ""}
+
   ${ai?.searches.length ? `<h2>Bliver I fundet, når kunder spørger?</h2>
   <p>Vi søgte på ${ai.searches.length} spørgsmål, som jeres kunder kunne stille Google eller en AI-assistent. Jeres side var blandt resultaterne i <b>${found} af ${ai.searches.length}</b>.</p>
   <table><thead><tr><th style="width:42%">Søgning</th><th style="width:16%">Jeres side</th><th>Hvem bliver vist i stedet</th></tr></thead><tbody>

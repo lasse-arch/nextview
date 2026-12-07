@@ -146,7 +146,8 @@ export function SeoWatch({ siteId, live, c, edit, s, set, initial, go, onNew }: 
       <LearningView rows={data.learning} />
 
       {latest && <GoogleView r={latest.gsc} account={data.account} />}
-      {latest && <RanksView ranks={latest.ranks} history={data.history} keywords={s.keywords} go={go} />}
+      {Object.keys(data.google.daily).length > 0 && <GoogleRanksView google={data.google} keywords={s.keywords} />}
+      {latest && <RanksView ranks={latest.ranks} history={data.history} keywords={s.keywords} go={go} google={Object.keys(data.google.daily).length > 0} />}
       {latest && <AiView latest={latest.ai} history={data.history} />}
 
       {latest && (
@@ -408,10 +409,56 @@ function GoogleView({ r, account }: { r: GscReport; account: string | null }) {
   );
 }
 
-function RanksView({ ranks, history, keywords, go }: { ranks: WebRank[]; history: WatchData["history"]; keywords: string[]; go: Go }) {
-  const past = (q: string) => history.map((h) => h.ranks.find((x) => x.query.toLowerCase() === q.toLowerCase())).filter((x): x is WebRank => Boolean(x));
+/** A word's place day by day as a small line (place 1 at the top). */
+function RankSpark({ seq }: { seq: { day: string; position: number | null }[] }) {
+  const w = 96;
+  const h = 26;
+  const pts = seq.map((x, i) => ({ x: seq.length > 1 ? (i / (seq.length - 1)) * w : w / 2, y: x.position == null ? null : 2 + ((Math.min(x.position, 30) - 1) / 29) * (h - 4) }));
+  const d = pts.reduce((acc, p, i) => (p.y == null ? acc : `${acc}${acc && pts[i - 1]?.y != null ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`), "");
+  const last = [...pts].reverse().find((p) => p.y != null);
   return (
-    <Group title="Søgeordene i websøgning" hint="Hvor siden kommer ind blandt de første 10 resultater i Claudes websøgning - den søgemaskine, AI-assistenter bruger. Googles egne placeringer står under Search Console.">
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="flex-none" aria-hidden>
+      <line x1="0" x2={w} y1={2 + (9 / 29) * (h - 4)} y2={2 + (9 / 29) * (h - 4)} stroke="#e5e5ea" strokeDasharray="2 3" />
+      {d && <path d={d} fill="none" stroke="#0071e3" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
+      {last && <circle cx={last.x} cy={last.y!} r="2.5" fill="#0071e3" />}
+    </svg>
+  );
+}
+
+function GoogleRanksView({ google, keywords }: { google: WatchData["google"]; keywords: string[] }) {
+  const words = [...new Set([...keywords.filter((k) => google.daily[k]), ...Object.keys(google.daily)])];
+  return (
+    <Group title="Søgeordene på Google" hint="Googles egne resultater i Danmark, målt hver morgen (DataForSEO). Placeringen er blandt de første 30. Stregen viser de sidste 90 dage, den stiplede linje er plads 10. Søgninger er pr. måned i Danmark.">
+      <div className="space-y-1.5">
+        {words.map((q) => {
+          const seq = google.daily[q] ?? [];
+          const now = seq[seq.length - 1]?.position ?? null;
+          const weekAgo = seq.length > 7 ? seq[seq.length - 8].position : null;
+          const vol = google.volumes[q.trim().toLowerCase()];
+          return (
+            <div key={q} className="flex items-center justify-between gap-3 border-t border-black/[.05] pt-1.5 text-[13px] first:border-0 first:pt-0">
+              <div className="min-w-0 flex-1">
+                <div className="truncate font-medium">{q}</div>
+                <div className="text-[12px] text-[#6e6e73]">{vol == null ? "Søgninger ukendt" : `${vol.toLocaleString("da-DK")} søgninger om måneden`}</div>
+              </div>
+              {seq.length > 1 && <RankSpark seq={seq} />}
+              <div className="w-20 flex-none text-right">
+                <div className={`text-[16px] font-semibold ${now == null ? "text-[#8e8e93]" : now <= 3 ? "text-[#1e7a36]" : ""}`}>{now ?? "Over 30"}</div>
+                <Change now={now} before={weekAgo} lowerIsBetter />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </Group>
+  );
+}
+
+function RanksView({ ranks, history, keywords, go, google }: { ranks: WebRank[]; history: WatchData["history"]; keywords: string[]; go: Go; google: boolean }) {
+  const past = (q: string) => history.map((h) => h.ranks.find((x) => x.query.toLowerCase() === q.toLowerCase())).filter((x): x is WebRank => Boolean(x));
+  if (google) return null;
+  return (
+    <Group title="Søgeordene i websøgning" hint="Hvor siden kommer ind blandt de første 10 resultater i Claudes websøgning - den søgemaskine, AI-assistenter bruger. Med DataForSEO sat op måles Googles egne placeringer hver dag i stedet.">
       {!ranks.length ? (
         <p className="text-[13px] text-[#8e8e93]">
           {keywords.length ? "Søgeordene blev ikke søgt denne gang." : "Ingen søgeord endnu. "}
