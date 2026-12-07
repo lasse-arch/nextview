@@ -66,7 +66,7 @@ const where = (p: number | null) => (p == null ? "ikke i top 30" : `nr. ${p}`);
 const dayText = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long" });
 const plus = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-export function LaunchStage({ siteId, c, edit, s, set, missing, liveAt, watch, report, rankReady }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; missing: Missing[]; liveAt: string | null; watch: LaunchWatchView; report: SiteReportRow | null; rankReady: boolean }) {
+export function LaunchStage({ siteId, c, edit, s, set, missing, liveAt, watch, report, rankReady, approval, own }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; missing: Missing[]; liveAt: string | null; watch: LaunchWatchView; report: SiteReportRow | null; rankReady: boolean; /** The customer approved the whole site in Kundens gennemsyn. */ approval: { by: string | null; at: string } | null; own: boolean }) {
   const router = useRouter();
   const redirects = (Array.isArray(c.redirects) ? c.redirects : []) as Redirect[];
   const [oldDomain, setOldDomain] = useState("");
@@ -100,6 +100,8 @@ export function LaunchStage({ siteId, c, edit, s, set, missing, liveAt, watch, r
       router.refresh();
     });
   const fell = watch.words.filter((w) => w.fell);
+  /** The launch day waits for the customer's approval (Kundens gennemsyn) - our own site has no customer to wait for. */
+  const locked = !own && !approval && !s.onboarding.launch.godkendt;
   const tick = (key: string, on: boolean) =>
     set((d) => {
       if (on) d.onboarding.launch[key] = new Date().toISOString().slice(0, 10);
@@ -229,15 +231,23 @@ export function LaunchStage({ siteId, c, edit, s, set, missing, liveAt, watch, r
 
       {(["Før", "Lanceringsdagen", "De første 30 dage"] as const).map((when) => (
         <Group key={when} title={when === "Før" ? "Før lanceringen" : when}>
-          {LAUNCH_CHECKLIST.filter((x) => x.when === when).map((x) => (
-            <label key={x.key} className="flex items-start gap-2.5">
-              <input type="checkbox" className="mt-1" checked={Boolean(s.onboarding.launch[x.key])} onChange={(e) => tick(x.key, e.target.checked)} />
-              <span className="text-[14px]">
-                {x.text}
-                {s.onboarding.launch[x.key] && <span className="ml-1.5 text-[12px] text-[#8e8e93]">{s.onboarding.launch[x.key]}</span>}
-              </span>
-            </label>
-          ))}
+          {when === "Lanceringsdagen" && locked && <p className="text-[13px] text-[#a05a00]">Låst, til kunden har godkendt hjemmesiden under Kundens gennemsyn (eller I har sat flueben ved det ovenfor).</p>}
+          {LAUNCH_CHECKLIST.filter((x) => x.when === when).map((x) => {
+            const byReview = x.key === "godkendt" && approval;
+            return (
+              <label key={x.key} className="flex items-start gap-2.5">
+                <input type="checkbox" className="mt-1" checked={Boolean(byReview || s.onboarding.launch[x.key])} disabled={Boolean(byReview) || (when === "Lanceringsdagen" && locked && !s.onboarding.launch[x.key])} onChange={(e) => tick(x.key, e.target.checked)} />
+                <span className="text-[14px]">
+                  {x.text}
+                  {byReview ? (
+                    <span className="ml-1.5 text-[12px] text-[#1e7a36]">i gennemsynet{approval.by ? ` af ${approval.by}` : ""}, {approval.at.slice(0, 10)}</span>
+                  ) : (
+                    s.onboarding.launch[x.key] && <span className="ml-1.5 text-[12px] text-[#8e8e93]">{s.onboarding.launch[x.key]}</span>
+                  )}
+                </span>
+              </label>
+            );
+          })}
         </Group>
       ))}
     </>

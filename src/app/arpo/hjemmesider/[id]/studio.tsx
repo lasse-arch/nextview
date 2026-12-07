@@ -13,6 +13,7 @@ import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
 import { LaunchStage, type Missing } from "./launch-stage";
 import { DesignRounds, type DesignData } from "./design-rounds";
+import { ReviewStage, type ReviewData } from "./review-stage";
 import { InspirationStage } from "./inspiration";
 import { SeoWatch } from "./seo-watch";
 import { MonthlyReports, type SiteReportRow } from "./monthly-report";
@@ -42,6 +43,8 @@ type Props = {
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
   design: DesignData;
+  /** Kundens gennemsyn: the version sent, the customer's feedback and approvals, and the secret link. */
+  review: ReviewData;
   /** Inspiration: the sites the customer likes, read for the mix. */
   inspirations: Inspiration[];
   versions: Version[];
@@ -79,7 +82,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, launchWatch, launchReport, rankReady, mobileCheck, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, launchWatch, launchReport, rankReady, mobileCheck, newFile, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -91,7 +94,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     if (openWatch) return "overvaagning";
     if (openReports) return "rapport";
     if (openTab) return openTab;
-    const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft), own: site.own, designApproved: designApproved(design.rounds) }).current;
+    const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft), own: site.own, designApproved: designApproved(design.rounds), siteApproved: Boolean(review.approvedAny) }).current;
     return at === "live" ? "udgiv" : at;
   });
   const [page, setPage] = useState("");
@@ -238,7 +241,9 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   };
 
   const approved = designApproved(design.rounds);
-  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own, designApproved: approved }), [content, strategy, site.liveVersion, latest.number, hasDraft, site.own, approved]);
+  /** The customer's review feedback nobody has answered yet (the menu's badge). */
+  const newFeedback = review.feedback.filter((f) => f.status === "ny").length;
+  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own, designApproved: approved, siteApproved: Boolean(review.approvedAny) }), [content, strategy, site.liveVersion, latest.number, hasDraft, site.own, approved, review.approvedAny]);
 
   /** Per block on a page: how many of its visitors saw it (%), from the live site - only while the page's blocks are as they are live. */
   const seenOf = useCallback(
@@ -385,7 +390,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             {STAGES.map(([s, name], i) => {
               const done = flow.done[s];
               const current = flow.current === s;
-              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : s === "seo" && flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : null;
+              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : s === "seo" && flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : s === "gennemsyn" && newFeedback ? { n: newFeedback, c: "#0071e3" } : null;
               return (
                 <button key={s} type="button" onClick={() => (setTab(s), setPane("stage"))} className={`group flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] transition ${tab === s ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
                   <span className={`flex h-[24px] w-[24px] flex-none items-center justify-center rounded-full text-[12px] font-semibold ${done ? "bg-[#34c759] text-white" : current ? "bg-[#0071e3] text-white" : "bg-white text-[#8e8e93] ring-1 ring-black/[.08]"}`}>
@@ -479,6 +484,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   }}
                 />
               )}
+              {tab === "gennemsyn" && (site.own ? <p className="text-[14px] text-[#6e6e73]">Vores egen side har ingen kunde at sende til gennemsyn.</p> : <ReviewStage siteId={site.id} c={content} edit={edit} go={go} data={review} latest={latest.number} hasDraft={hasDraft} />)}
               {tab === "udgiv" && (
                 <PublishStage
                   site={site}
@@ -515,7 +521,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   })}
                 />
               )}
-              {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} />}
+              {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} />}

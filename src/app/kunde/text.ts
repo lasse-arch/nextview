@@ -37,6 +37,13 @@ export const TEXT = {
       text: "Se udkastet på jeres egen telefon, skriv noter direkte på siden, og svar, når I er klar.",
       open: "Se designet",
     },
+    siteReview: {
+      kicker: "Jeres nye hjemmeside",
+      title: "Gå hjemmesiden igennem",
+      approved: (n: number, of: number) => `${n} af ${of} sider er godkendt`,
+      text: "Klik på det, der skal ændres, og skriv. Ret tekster direkte på siden, se den på mobil og computer, og godkend side for side.",
+      open: "Start gennemsynet",
+    },
     review: {
       kicker: "Klar til jer",
       title: "Jeres tour er klar til gennemgang",
@@ -286,6 +293,13 @@ export const TEXT = {
       status: (label: string) => `The design: ${label}`,
       text: "See the draft on your own phone, write notes right on the page, and answer when you are ready.",
       open: "See the design",
+    },
+    siteReview: {
+      kicker: "Your new website",
+      title: "Go through your website",
+      approved: (n: number, of: number) => `${n} of ${of} pages approved`,
+      text: "Click what should change and write. Correct texts right on the page, see it on a phone and a computer, and approve it page by page.",
+      open: "Start the review",
     },
     review: {
       kicker: "Ready for you",

@@ -9,6 +9,7 @@ import { siteResults } from "@/lib/sites/results";
 import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
 import { siteProfiles } from "@/lib/sites/profiles-db";
 import { designOf } from "@/lib/sites/design-db";
+import { reviewOf } from "@/lib/sites/review-db";
 import { listInspirations } from "@/lib/sites/inspiration-db";
 import { watchOf } from "@/lib/sites/seo-watch-db";
 import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
@@ -57,13 +58,14 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       draftByName: true,
       dealId: true,
       designToken: true,
+      reviewToken: true,
       versions: { orderBy: { number: "desc" }, take: 100, select: { number: true, note: true, createdByName: true, createdAt: true, publishedAt: true } },
     },
   });
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
-  const [leads, files, results, profiles, missing, design, inspirations, watch, reports] = await Promise.all([
+  const [leads, files, results, profiles, missing, design, inspirations, watch, reports, review] = await Promise.all([
     leadsOf(id),
     siteFiles(id),
     live ? siteResults(id, live.content as unknown as SiteContent) : null,
@@ -73,6 +75,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
     listInspirations(id),
     watchOf(id),
     prisma.siteReport.findMany({ where: { siteId: id }, orderBy: { month: "desc" }, take: 25, select: { id: true, kind: true, month: true, status: true, text: true, numbers: true, writtenByName: true, editedByName: true, approvedByName: true, approvedAt: true, updatedAt: true } }),
+    reviewOf(id),
   ]);
   const launchWatch = await launchWatchOf(id);
   const check = await prisma.siteMobileCheck.findFirst({ where: { siteId: id }, orderBy: { createdAt: "desc" }, select: { id: true, version: true, status: true, result: true, byName: true, overriddenBy: true, createdAt: true } });
@@ -90,6 +93,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       profiles={profiles}
       missing={missing}
       design={{ ...design, token: site.designToken, hasDeal: Boolean(site.dealId) }}
+      review={{ ...review, token: site.reviewToken, hasDeal: Boolean(site.dealId) }}
       inspirations={inspirations}
       versions={site.versions.map((v) => ({ number: v.number, note: v.note, by: v.createdByName, at: v.createdAt.toISOString(), publishedAt: v.publishedAt?.toISOString() ?? null }))}
       content={content}
@@ -99,7 +103,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       leads={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
       results={results}
       openResults={fane === "resultater" && Boolean(results)}
-      openTab={fane === "design" || fane === "udgiv" ? fane : undefined}
+      openTab={fane === "design" || fane === "udgiv" || fane === "gennemsyn" ? fane : undefined}
       watch={watch}
       openWatch={fane === "overvaagning"}
       reports={reports.filter((r) => r.kind === "maaned").map(row)}

@@ -543,6 +543,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Vores egen hjemmeside i Website-builderen er nu en tro kopi af den side, der ligger på nextview360.dk i dag. Det gælder alle 40 sider: forsiden, Løsninger, branchesiderne, byerne, cases, Om os, Kontakt og sitemap. Designet er det samme, også de svævende kort i toppen, filmen, kundebåndet med logoerne, brancheværktøjet og \"Find din branche\". De nye sider Hjemmeside og SEO er med under Løsninger i samme design.\n\nSiden er ikke låst fast. Hver sektion er en blok, som kan rettes under Indhold: tekster, billeder, knapper, punkter og priser. Menuen og bunden af siden rettes samme sted som på kundernes sider.\n\nSiden har det samme mobiltjek og særpræg-tjek som alle andre sider på motoren. Én sætning er fjernet, fordi særpræg-tjekket markerede den som en floskel.",
     screenshotUrl: "/news/nextview360-1-1.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Kundens gennemsyn: kunden går hjemmesiden igennem før lanceringen",
+    body: "Website-builderen har et nyt trin, Kundens gennemsyn, før Udgivelse. Vi sender en gemt version til kunden, og de går den igennem side for side på mobil og computer på /gennemsyn. Kunden finder den også på sin egen kundeside.\n\nDe kan pege og skrive: de klikker på det, der skal ændres, og skriver hvad. De kan rette tekster direkte på siden eller i en liste over alle sidens tekster. For hver ting kan de se, om den er modtaget, rettet, ikke ændret, eller om vi har et spørgsmål. Til sidst godkender de hver side og så hele hjemmesiden. Det låser op for lanceringsdagen under Flytning og lancering.\n\nI Arpo kommer alt samlet side for side med et billede af stedet, som kunden så det. En tekstrettelse sættes ind i kladden med ét tryk. Et større ønske sendes til nextviewAI på den blok, det handler om. Klokken siger til ved ny feedback, og når kunden godkender. Der går ingen mails ud endnu.",
+    screenshotUrl: "/news/kundens-gennemsyn.png",
+  },
 ];
 
 /**

@@ -8,6 +8,7 @@ import type { SiteContent } from "@/lib/sites/content";
 import { flowOf, STAGES } from "@/lib/sites/flow";
 import { strategyOf } from "@/lib/sites/strategy";
 import { approvedDesigns } from "@/lib/sites/design-db";
+import { approvedReviews } from "@/lib/sites/review-db";
 
 export const metadata = { title: "Hjemmesider" };
 
@@ -36,7 +37,7 @@ export default async function SitesPage() {
     },
   });
   const hasOwn = sites.some((s) => s.slug === "nextview360");
-  const [numbers, approved] = await Promise.all([lastMonth(sites.filter((s) => s.liveVersion).map((s) => s.id)), approvedDesigns(sites.map((s) => s.id))]);
+  const [numbers, approved, reviewed] = await Promise.all([lastMonth(sites.filter((s) => s.liveVersion).map((s) => s.id)), approvedDesigns(sites.map((s) => s.id)), approvedReviews(sites.map((s) => s.id))]);
 
   return (
     <div className="space-y-6">
@@ -56,7 +57,7 @@ export default async function SitesPage() {
               const domain = content?.domain;
               const pages = (content?.pages ?? []).length;
               const n = numbers.get(s.id);
-              const flow = content ? flowOf(content, strategyOf(s.strategy), { liveVersion: s.liveVersion, latest: last?.number ?? 0, hasDraft: Boolean(s.draft), own: s.slug === "nextview360", designApproved: approved.has(s.id) }) : null;
+              const flow = content ? flowOf(content, strategyOf(s.strategy), { liveVersion: s.liveVersion, latest: last?.number ?? 0, hasDraft: Boolean(s.draft), own: s.slug === "nextview360", designApproved: approved.has(s.id), siteApproved: reviewed.has(s.id) }) : null;
               return (
                 <li key={s.id}>
                   <Link href={`/arpo/hjemmesider/${s.id}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-4 py-3 hover:bg-slate-50 sm:grid-cols-[minmax(0,1fr)_260px_auto]">

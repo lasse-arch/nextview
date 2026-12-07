@@ -13,8 +13,9 @@ const VIEW_AS_GET_HEADER = "x-arpo-view-get";
 // "/tours" and "/tour-engine": the tours' own files (pictures, sound) and the engine for tours published as files - public like the tours.
 // "/web": the new site's pictures and videos; its pages check for a team login themselves (lib/beta-site.ts).
 // "/udkast": a website's design rounds for the customer - the secret link or their own login, checked on every request (lib/sites/design-db.ts).
+// "/gennemsyn": the customer's review of their website before launch - the secret link or their own login, checked on every request (lib/sites/review-db.ts).
 // "/skaerm": the showroom window screen (Samsung OM55B) - showcase tours and selling slides, read-only (app/skaerm/route.ts).
-const PUBLIC_PATHS = ["/login", "/robots.txt", "/t", "/r", "/p", "/vis", "/site", "/web", "/tours", "/tour-engine", "/oplaeg", "/skaerm", "/udkast"];
+const PUBLIC_PATHS = ["/login", "/robots.txt", "/t", "/r", "/p", "/vis", "/site", "/web", "/tours", "/tour-engine", "/oplaeg", "/skaerm", "/udkast", "/gennemsyn"];
 
 /*
  * Arpo lives under /arpo (the website has "/", customers have /kunde). Its

@@ -246,6 +246,27 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
           .map((s) => ({ id: s.id, name: s.name, token: s.designToken, status: designStatus(s.designRounds), round: Math.max(...s.designRounds.map((r) => r.number)) }))
           .filter((s) => s.status.label !== "Godkendt")
       : [];
+  // Kundens gennemsyn: their new website to go through before launch (only sites on their own deals, a role that may
+  // write corrections or approve) - until they have approved the whole site.
+  const reviews =
+    page === "hjem" && !example
+      ? (
+          await prisma.siteReview.findMany({
+            where: { approvedAt: null, site: { dealId: { in: scope.filter((d) => canOn(d.id, "review") || canOn(d.id, "approve")).map((d) => d.id) } } },
+            orderBy: { createdAt: "desc" },
+            select: { siteId: true, version: true, pages: true, site: { select: { name: true, reviewToken: true, reviews: { orderBy: { createdAt: "desc" }, take: 1, select: { version: true } } } } },
+          })
+        )
+          // Only each site's newest review.
+          .filter((r) => r.site.reviews[0]?.version === r.version)
+          .map((r) => ({ id: r.siteId, version: r.version, name: r.site.name, token: r.site.reviewToken, approved: Object.keys((r.pages as Record<string, unknown> | null) ?? {}).length }))
+      : [];
+  // How many pages the version they review has (for "3 af 7 sider er godkendt").
+  const reviewTotals = new Map(
+    reviews.length
+      ? (await prisma.siteVersion.findMany({ where: { OR: reviews.map((r) => ({ siteId: r.id, number: r.version })) }, select: { siteId: true, content: true } })).map((v) => [v.siteId, ((v.content as { pages?: unknown[] } | null)?.pages ?? []).length] as const)
+      : []
+  );
   // "Her er touren vist": the pages showing their tours (only their own tours - the list above is theirs).
   const embeds = page === "hjemmeside" && !example ? await withSpacing(await tourEmbeds(embedTours.map((x) => x.slug))) : [];
   const feedback =
@@ -409,6 +430,20 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                     )}
                   </section>
                 ))}
+              {reviews.map((r) => (
+                <section key={r.id} className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#0071e3] to-[#0a3d91] p-6 text-white shadow-[0_18px_40px_rgba(0,80,200,.25)] sm:p-8">
+                  <p className="text-[12px] font-bold uppercase tracking-[.14em] text-white/70">{t.siteReview.kicker}: {r.name}</p>
+                  <h2 className="mt-1.5 text-[26px] font-bold leading-tight tracking-tight sm:text-[30px]">{t.siteReview.title}</h2>
+                  <p className="mt-2 max-w-2xl text-[15.5px] leading-relaxed text-white/85">{t.siteReview.text}</p>
+                  {reviewTotals.get(r.id) ? <p className="mt-2 text-[14px] font-semibold text-white/85">{t.siteReview.approved(r.approved, reviewTotals.get(r.id) ?? 0)}</p> : null}
+                  {/* Their own login approves; an admin looking as the customer gets the secret link (feedback only). */}
+                  {(!readOnly || r.token) && (
+                    <a href={readOnly ? `/gennemsyn/${r.token}` : `/gennemsyn/kunde-${r.id}`} className="mt-5 inline-block rounded-full bg-white px-5 py-2.5 text-[15px] font-semibold text-[#0a3d91] hover:bg-white/90">
+                      {t.siteReview.open}
+                    </a>
+                  )}
+                </section>
+              ))}
               {designs.map((d) => (
                 <section key={d.id} className="overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1d1d1f] to-[#3a3a3c] p-6 text-white shadow-[0_18px_40px_rgba(0,0,0,.18)] sm:p-8">
                   <p className="text-[12px] font-bold uppercase tracking-[.14em] text-white/70">{t.design.kicker}: {d.name}</p>
