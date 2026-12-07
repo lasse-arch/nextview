@@ -8,6 +8,7 @@ import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites
 import { BlockForm, TEMPLATES } from "./block-form";
 import { ImageField, MediaContext } from "./media";
 import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
+import { suggestDirections } from "@/lib/actions/site-directions";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
 
 /* The Website-builder's stages, in the flow's order: strategy, structure, design, content, særpræg. */
@@ -234,7 +235,7 @@ const COLOR_NAMES: [keyof SiteTheme["colors"], string][] = [
   ["dark", "Mørk baggrund"],
 ];
 
-export function DesignStage({ c, edit, brand }: { c: SiteContent; edit: Edit; brand: string[] }) {
+export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string; c: SiteContent; edit: Edit; brand: string[]; flush: () => Promise<void> }) {
   const keys = Object.keys(c.themes);
   const t = c.themes[c.theme];
   const newKey = (base: string) => {
@@ -267,6 +268,7 @@ export function DesignStage({ c, edit, brand }: { c: SiteContent; edit: Edit; br
           ))}
         </div>
       </Group>
+      {t && <NewBuds siteId={siteId} chosen={t.name} flush={flush} onAdd={(b) => addTheme(`bud-${slugify(b.name) || "nyt"}`, b)} />}
       <Group title="Ny retning" hint="Udgangspunkter, der er langt fra hinanden. Et uændret udgangspunkt markeres i særpræg-tjekket - gør det til kundens.">
         <div className="grid grid-cols-2 gap-2">
           {PRESETS.map((p) => (
@@ -362,6 +364,82 @@ export function DesignStage({ c, edit, brand }: { c: SiteContent; edit: Edit; br
         </>
       )}
     </>
+  );
+}
+
+/**
+ * "Nye bud fra nextviewAI": the team writes what should be different from the
+ * chosen direction and gets three new directions to add (lib/actions/site-directions.ts).
+ */
+function NewBuds({ siteId, chosen, flush, onAdd }: { siteId: string; chosen: string; flush: () => Promise<void>; onAdd: (t: SiteTheme) => void }) {
+  const [wish, setWish] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [buds, setBuds] = useState<(SiteTheme & { changed: string; added?: boolean })[]>([]);
+  const ask = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await flush();
+      const r = await suggestDirections(siteId, wish);
+      if (r.ok) setBuds(r.directions);
+      else setError(r.error);
+    } catch {
+      setError("Kunne ikke få fat i nextviewAI. Prøv igen.");
+    }
+    setBusy(false);
+  };
+  return (
+    <Group title="Nye bud fra nextviewAI" hint={`Ikke tilfreds? Skriv, hvad der skal være anderledes end "${chosen}", så laver nextviewAI tre nye bud ud fra strategien, kundens farver og inspirationen. Kundens farve bliver ved med at være accenten, og teksten kan altid læses.`}>
+      <Area value={wish} onChange={setWish} rows={2} placeholder="Fx for koldt og stramt. Mere varme og luft, og overskrifter med mere karakter." />
+      <div className="flex items-center gap-2">
+        <button type="button" className={smallBtn} disabled={busy || !wish.trim()} onClick={ask}>
+          {busy ? "nextviewAI tænker …" : buds.length ? "Giv tre andre bud" : "Giv tre nye bud"}
+        </button>
+        {busy && <span className="text-[12px] text-[#8e8e93]">Det tager op til et minut.</span>}
+      </div>
+      {error && <p className="text-[13px] text-[#ff3b30]">{error}</p>}
+      {buds.length > 0 && (
+        <div className="grid grid-cols-1 gap-2">
+          {buds.map((b, i) => (
+            <div key={i} className="rounded-xl p-3 ring-1 ring-black/[.06]" style={{ background: b.colors.background, color: b.colors.ink }}>
+              <div style={{ fontFamily: `"nv ${b.fonts.heading}"`, fontWeight: b.fonts.headingWeight ?? 600, fontSize: 19 }}>{b.name}</div>
+              <div className="mt-0.5 text-[12px]" style={{ fontFamily: `"nv ${b.fonts.body}"`, color: b.colors.muted }}>
+                {b.fonts.heading} og {b.fonts.body}
+              </div>
+              <div className="mt-2">
+                <Swatches t={b} />
+              </div>
+              <p className="mt-2 text-[13px]" style={{ fontFamily: `"nv ${b.fonts.body}"` }}>
+                {b.note}
+              </p>
+              {b.changed && (
+                <p className="mt-1 text-[12px]" style={{ color: b.colors.muted }}>
+                  {b.changed}
+                </p>
+              )}
+              <div className="mt-2 flex items-center gap-2">
+                <span className="inline-block px-3 py-1.5 text-[13px] font-medium" style={{ background: b.colors.accent, color: b.colors.accentInk, borderRadius: Math.min(b.radius.button ?? 6, 999) }}>
+                  Sådan ser en knap ud
+                </span>
+                <button
+                  type="button"
+                  className={smallBtn}
+                  disabled={b.added}
+                  onClick={() => {
+                    const theme: SiteTheme = { name: b.name, note: b.note, colors: b.colors, fonts: b.fonts, radius: b.radius, scale: b.scale, density: b.density, headingCase: b.headingCase };
+                    onAdd(theme);
+                    setBuds((x) => x.map((y, j) => (j === i ? { ...y, added: true } : y)));
+                  }}
+                >
+                  {b.added ? "Tilføjet og valgt" : "Tilføj og vælg"}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Group>
   );
 }
 

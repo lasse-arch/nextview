@@ -16,7 +16,7 @@ export const maxDuration = 300;
  *   POST { url }   reads a public website (after the answer),
  *   DELETE ?id=    removes one.
  * Admins only, like the Website-builder. At most MAX_INSPIRATIONS per site,
- * two at a time, and twelve an hour for the whole team (each reads up to 8
+ * two at a time, and twelve an hour for the whole team (each reads up to 20
  * pages, takes pictures and asks nextviewAI).
  */
 
