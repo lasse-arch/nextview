@@ -39,6 +39,8 @@ export type ActivityFeedItem = {
   actorAvatarUrl: string | null;
   dealId: string | null;
   createdAt: Date;
+  /** For a booked meeting: when the meeting is (wall-clock-as-UTC like Deal.meetingDate), looked up now so a moved meeting shows its new time. */
+  meetingAt: Date | null;
 };
 
 export async function getRecentActivity(limit = 25): Promise<ActivityFeedItem[]> {
@@ -48,6 +50,25 @@ export async function getRecentActivity(limit = 25): Promise<ActivityFeedItem[]>
     include: { actor: { select: { name: true, lastName: true, avatarUrl: true } } },
   });
 
+  // When each booked meeting is: the deal's first meeting, or the follow-up meeting made with that event (the one
+  // created closest to it). A cancelled meeting shows no time.
+  const firstIds = [...new Set(events.filter((e) => e.type === "DEAL_STAGE_MEETING_BOOKED" && e.dealId).map((e) => e.dealId!))];
+  const followIds = [...new Set(events.filter((e) => e.type === "DEAL_FOLLOW_UP_MEETING_BOOKED" && e.dealId).map((e) => e.dealId!))];
+  const [deals, follows] = await Promise.all([
+    firstIds.length ? prisma.deal.findMany({ where: { id: { in: firstIds } }, select: { id: true, meetingDate: true } }) : [],
+    followIds.length ? prisma.followUpMeeting.findMany({ where: { dealId: { in: followIds }, wasFirst: false }, select: { dealId: true, at: true, createdAt: true, cancelledAt: true } }) : [],
+  ]);
+  const firstAt = new Map(deals.map((d) => [d.id, d.meetingDate]));
+  const meetingAt = (e: (typeof events)[number]): Date | null => {
+    if (!e.dealId) return null;
+    if (e.type === "DEAL_STAGE_MEETING_BOOKED") return firstAt.get(e.dealId) ?? null;
+    if (e.type !== "DEAL_FOLLOW_UP_MEETING_BOOKED") return null;
+    const near = follows
+      .filter((f) => f.dealId === e.dealId && Math.abs(f.createdAt.getTime() - e.createdAt.getTime()) < 60_000)
+      .sort((a, b) => Math.abs(a.createdAt.getTime() - e.createdAt.getTime()) - Math.abs(b.createdAt.getTime() - e.createdAt.getTime()))[0];
+    return near && !near.cancelledAt ? near.at : null;
+  };
+
   return events.map((e) => ({
     id: e.id,
     type: e.type,
@@ -56,6 +77,7 @@ export async function getRecentActivity(limit = 25): Promise<ActivityFeedItem[]>
     actorAvatarUrl: e.actor?.avatarUrl ?? null,
     dealId: e.dealId,
     createdAt: e.createdAt,
+    meetingAt: meetingAt(e),
   }));
 }
 

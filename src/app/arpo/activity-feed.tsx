@@ -22,6 +22,9 @@ const TYPE_ICON: Record<string, string> = {
   EMAIL_SENT: "✉️",
 };
 
+// Wall-clock-as-UTC, like Deal.meetingDate - shown as stored.
+const meetingWhen = new Intl.DateTimeFormat("da-DK", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+
 function timeAgo(date: Date): string {
   return formatDistanceToNow(date, { addSuffix: true, locale: da });
 }
@@ -40,6 +43,7 @@ export function ActivityFeed({ items }: { items: ActivityFeedItem[] }) {
               <span className="shrink-0 text-base leading-none">{TYPE_ICON[item.type] ?? "•"}</span>
               <div className="min-w-0">
                 <p className="text-sm text-slate-700">{item.message}</p>
+                {item.meetingAt && <p className="mt-0.5 text-xs font-medium text-slate-600">Mødet er {meetingWhen.format(item.meetingAt)}</p>}
                 <p className="mt-0.5 text-xs text-slate-400">{timeAgo(item.createdAt)}</p>
               </div>
             </div>
