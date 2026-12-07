@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { tooManyFrom } from "@/lib/ip-limit";
 import { webLeadIntoArpo } from "@/lib/sites/web-leads";
+import { leadSourceOf } from "@/lib/sites/leads";
 import { allowedOrigin, corsHeaders, siteOrigins } from "@/lib/sites/origins";
 
 export const runtime = "nodejs";
@@ -51,6 +52,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if ((await prisma.siteLead.count({ where: { siteId: site.id, createdAt: { gte: since } } })) >= PER_DAY) return NextResponse.json({ error: "Beskeden kunne ikke sendes lige nu. Ring eller skriv i stedet." }, { status: 429, headers });
 
   const page = text(data.side, 300);
+  // Where the visit came from (Mini-CRM): the browser's word for it, so checked and cut to size - the channel is worked out here.
+  const source = leadSourceOf(data.kilde);
   const lead = await prisma.siteLead.create({
     data: {
       siteId: site.id,
@@ -60,7 +63,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       company: text(data.firma, 160) || null,
       interest: text(data.interesse, 120) || null,
       message: text(data.besked, 5000) || null,
-      page: page.startsWith("/") ? page : null,
+      page: page.startsWith("/") && !page.startsWith("//") ? page : null,
+      ...source,
     },
     select: { id: true },
   });

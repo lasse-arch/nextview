@@ -37,6 +37,8 @@ import { SiteReports } from "./site-reports";
 import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
 import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
+import { leadsOfSites } from "@/lib/sites/leads-db";
+import { LeadBoard } from "@/components/lead-board";
 import { portalUsers } from "@/lib/portal-users";
 
 /*
@@ -54,7 +56,7 @@ import { portalUsers } from "@/lib/portal-users";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Jeres side - Nextview360", robots: { index: false, follow: false } };
 
-const PAGES = ["hjem", "tal", "hjemmeside", "tips", "rettelser", "kontrakt", "brugere", "lodtraekning", "hjaelp"] as const;
+const PAGES = ["hjem", "tal", "henvendelser", "hjemmeside", "tips", "rettelser", "kontrakt", "brugere", "lodtraekning", "hjaelp"] as const;
 type Page = (typeof PAGES)[number];
 
 /**
@@ -100,13 +102,12 @@ async function customerSites(dealIds: string[], withMessages: Set<string>, range
     rows.map(async (s) => {
       const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: s.id, number: s.liveVersion! } }, select: { content: true } });
       const content = (live?.content ?? null) as unknown as SiteContent | null;
-      const since = new Date(Date.now() - 30 * 86_400_000);
       const w = TEXT[lang].dash;
       const [dash, google, messages, seo, reports] = await Promise.all([
         siteDashboard(s.id, content, range, { front: TEXT[lang].site.front, phone: w.phone, mail: w.mail, form: w.form }),
         googleDashboard(s.id, range).catch(() => null),
         s.dealId && withMessages.has(s.dealId)
-          ? prisma.siteLead.findMany({ where: { siteId: s.id, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } })
+          ? prisma.siteLead.count({ where: { siteId: s.id, status: "NEW" } })
           : Promise.resolve(null),
         customerSeoOf(s.id, content).catch(() => null),
         // Månedsrapporten: only what the team has read and approved.
@@ -179,9 +180,14 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const PAGE_PERM: Partial<Record<Page, CustomerPerm>> = { tal: "stats", hjemmeside: "embed", tips: "embed", rettelser: "review", kontrakt: "contract", brugere: "users" };
   // "Lodtrækning": only when one of their tours has a treasure chest with a draw (set below, once the tours are known).
   let hasContest = false;
+  // "Henvendelser" (Mini-CRM): the messages from their published website's forms - visitors' personal data, so only
+  // for a role that may see lists of people ("entries"), and only sites on their own deals.
+  const leadSites = example
+    ? []
+    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true } });
   // The example shows what's the same for every customer - never corrections, contract, users or draws (they'd be someone's).
   const EXAMPLE_PAGES: Page[] = ["hjem", "tal", "hjemmeside", "tips", "hjaelp"];
-  const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
+  const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
   const scope = sted ? deals.filter((d) => d.id === sted) : deals;
   const root = deals.find((d) => !d.parentDealId || !deals.some((x) => x.id === d.parentDealId)) ?? deals[0];
   const company = root ? dealName(root) : (who.name ?? "Nextview360");
@@ -281,6 +287,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
     : { preset: "7", from: addDays(today, -6), to: today };
   // Their website on our engine (Website-builder), once published: the numbers for a role that sees statistics, and the
   // messages from its forms (visitors' personal data) only for a role that may see lists of people - like a draw's entries.
+  const leads = page === "henvendelser" ? await leadsOfSites(leadSites.filter((x) => !sted || x.dealId === sted).map((x) => x.id)) : [];
   const sites =
     page === "tal" && !example
       ? await customerSites(
@@ -338,6 +345,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const nav: [Page, string, React.ReactNode][] = [
     ["hjem", t.nav.hjem, <path key="i" d="M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-3.5v-4.5h-5V18H4a1 1 0 0 1-1-1v-6.5Z" />],
     ["tal", t.nav.tal, <path key="i" d="M4 17V9m6 8V4m6 13v-6" strokeLinecap="round" />],
+    ["henvendelser", t.nav.henvendelser, <path key="i" d="M3 6.5 10 11l7-4.5M4.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14V6a1.5 1.5 0 0 1 1.5-1.5Z" strokeLinejoin="round" />],
     ["hjemmeside", t.nav.hjemmeside, <path key="i" d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9ZM3 8h14M8 11l-2 1.5L8 14m4-3 2 1.5-2 1.5" strokeLinejoin="round" />],
     ["tips", t.nav.tips, <path key="i" d="M10 2.5v2M4.7 4.7l1.4 1.4M2.5 10h2m11 0h2m-3.2-5.3-1.4 1.4M7.5 14.5h5M8 17.5h4M10 6.5a3.5 3.5 0 0 0-2 6.4v1.6h4v-1.6a3.5 3.5 0 0 0-2-6.4Z" strokeLinecap="round" strokeLinejoin="round" />],
     ["rettelser", t.nav.rettelser, <path key="i" d="M4 14.5V16h1.5l8.6-8.6-1.5-1.5L4 14.5Zm10.2-10.2 1.5 1.5M4 3.5h6m-6 3h3" strokeLinecap="round" strokeLinejoin="round" />],
@@ -577,6 +585,18 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
             </>
           )}
 
+          {page === "henvendelser" && (
+            <>
+              <div className="pt-1">
+                <h1 className="text-[30px] font-bold tracking-tight">{t.crm.title}</h1>
+                <p className="mt-1 max-w-2xl text-[15px] text-[#6e6e73]">{t.crm.lead}</p>
+              </div>
+              <section className={card}>
+                <LeadBoard leads={leads} lang={lang} as={adminActs ? "team" : readOnly ? "view" : "customer"} sites={Object.fromEntries(leadSites.map((x) => [x.id, x.name]))} />
+              </section>
+            </>
+          )}
+
           {page === "tal" && (
             <>
               <div className="pt-1">
@@ -603,33 +623,15 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
               )}
               {sites.map((site) => (
                 <SiteDashboard key={site.id} title={many || sites.length > 1 ? `${t.site.title}: ${site.domain || site.name}` : t.site.title} lang={lang} period={period} site={site.dash} google={site.google} seo={site.seo}>
-                  {site.messages && (
-                    <section className={card}>
-                      <>
-                        <h3 className="text-[15px] font-semibold">{t.site.inbox}</h3>
-                        {site.messages.length === 0 ? (
-                          <p className="mt-1 text-[14px] text-[#6e6e73]">{t.site.none}</p>
-                        ) : (
-                          <ul className="mt-1 divide-y divide-black/[.06]">
-                            {site.messages.map((m) => (
-                              <li key={m.id} className="py-2.5 text-[14px]">
-                                <div className="flex items-baseline justify-between gap-2">
-                                  <span className="truncate font-semibold">{m.company ? `${m.name}, ${m.company}` : m.name}</span>
-                                  <span className="shrink-0 text-[12px] text-[#6e6e73]">{fmtDate(m.createdAt, lang)}</span>
-                                </div>
-                                <p className="truncate text-[#6e6e73]">
-                                  <a href={`mailto:${m.email}`} className="text-[#0071e3]">{m.email}</a>
-                                  {m.phone && <>, <a href={`tel:${m.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">{m.phone}</a></>}
-                                </p>
-                                {m.interest && <p className="text-[13px] text-[#6e6e73]">{m.interest}</p>}
-                                {m.message && <p className="mt-1 line-clamp-4 whitespace-pre-line">{m.message}</p>}
-                                {m.page && <p className="mt-0.5 text-[12px] text-[#aeaeb2]">{t.site.from(m.page)}</p>}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </>
-                    </section>
+                  {site.messages !== null && (
+                    <a href={href({ side: "henvendelser" })} className={`${card} flex items-center gap-3 hover:bg-[#fafafc]`}>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-[15px] font-semibold">{t.crm.title}</h3>
+                        <p className="text-[14px] text-[#6e6e73]">{site.messages ? t.crm.newOnes(site.messages) : t.crm.noneNew}</p>
+                      </div>
+                      {site.messages > 0 && <span className="rounded-full bg-[#0071e3] px-2 py-0.5 text-[13px] font-semibold text-white">{site.messages}</span>}
+                      <span className="text-[#aeaeb2]" aria-hidden>›</span>
+                    </a>
                   )}
                 </SiteDashboard>
               ))}

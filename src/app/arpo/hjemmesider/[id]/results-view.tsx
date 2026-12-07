@@ -13,19 +13,17 @@ import { Group, smallBtn } from "./ui";
  * and per page how far down visitors get. All counted without cookies.
  */
 
-export type Lead = { id: string; name: string; email: string; phone: string | null; company: string | null; interest: string | null; message: string | null; page: string | null; createdAt: string };
-const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 const WHERE: Record<string, string> = { top: "toppen", bund: "bunden", fast: "ring-knappen" };
 
-export function ResultsView({ r, leads, live, goal, go }: { r: SiteResults | null; leads: Lead[]; live: boolean; goal: string; go: Go }) {
+export function ResultsView({ r, leads, live, goal, go, openLeads }: { r: SiteResults | null; leads: number; live: boolean; goal: string; go: Go; openLeads: () => void }) {
   if (!live || !r)
     return (
       <>
         <Group title="Resultater">
           <p className="text-[14px] text-[#6e6e73]">Tallene kommer, når siden er udgivet. Siden tæller uden cookies: besøg, hvad der bliver brugt (knapper, telefon, e-mail, formularer), hvor langt besøgende kommer ned, og hvilke blokke de ser. Intet om den enkelte besøgende.</p>
         </Group>
-        <Leads leads={leads} />
+        <Leads n={leads} open={openLeads} />
       </>
     );
   return (
@@ -68,7 +66,7 @@ export function ResultsView({ r, leads, live, goal, go }: { r: SiteResults | nul
           ))}
         </div>
       </Group>
-      <Leads leads={leads} />
+      <Leads n={leads} open={openLeads} />
     </>
   );
 }
@@ -169,39 +167,15 @@ function PageRow({ p, go }: { p: SiteResults["pages"][number]; go: Go }) {
   );
 }
 
-function Leads({ leads }: { leads: Lead[] }) {
+function Leads({ n, open }: { n: number; open: () => void }) {
   return (
-    <Group title={`Henvendelser${leads.length ? ` (${leads.length})` : ""}`}>
-      {leads.length === 0 ? (
-        <p className="text-[14px] text-[#8e8e93]">Ingen henvendelser endnu. Beskeder fra sidens formularer kommer her.</p>
-      ) : (
-        <ul className="-my-1 divide-y divide-black/[.06]">
-          {leads.map((l) => (
-            <li key={l.id} className="py-2.5 text-[14px]">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate font-medium">{l.company ? `${l.name}, ${l.company}` : l.name}</span>
-                <span className="shrink-0 text-[12px] text-[#8e8e93]">{when(l.createdAt)}</span>
-              </div>
-              <div className="truncate text-[#6e6e73]">
-                <a href={`mailto:${l.email}`} className="text-[#0071e3]">
-                  {l.email}
-                </a>
-                {l.phone && (
-                  <>
-                    {", "}
-                    <a href={`tel:${l.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">
-                      {l.phone}
-                    </a>
-                  </>
-                )}
-              </div>
-              {l.interest && <div className="text-[12px] text-[#8e8e93]">{l.interest}</div>}
-              {l.message && <p className="mt-1 whitespace-pre-line">{l.message}</p>}
-              {l.page && <div className="mt-1 text-[12px] text-[#aeaeb2]">Sendt fra {l.page}</div>}
-            </li>
-          ))}
-        </ul>
-      )}
+    <Group title="Henvendelser">
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-[14px] text-[#6e6e73]">{n ? `${n} beskeder fra sidens formularer, med status og noter.` : "Ingen henvendelser endnu."}</p>
+        <button type="button" className={`${smallBtn} flex-none`} onClick={open}>
+          Åbn
+        </button>
+      </div>
     </Group>
   );
 }

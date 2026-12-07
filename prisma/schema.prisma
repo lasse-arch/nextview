@@ -2932,12 +2932,45 @@ model SiteLead {
   /// The lead in Arpo it became (or was added to) - only for our own site's forms.
   dealId    String?
   deal      Deal?    @relation(fields: [dealId], references: [id], onDelete: SetNull)
-  /// NEW, CONTACTED, WON, LOST.
+  /// NEW, CONTACTED, OFFER, WON, LOST (Mini-CRM, lib/sites/leads.ts).
   status    String   @default("NEW")
+  /// When the status was last changed (null = never since it came in).
+  statusAt  DateTime?
+  /// Where the visit came from (lib/sites/leads.ts LeadSource): the channel as in the statistics, the other
+  /// site's name (no path), the campaign tags of the address, whether it was an ad click, and the page the
+  /// visit began on. Only what the address and the page before say - nothing about the visitor.
+  channel     String?
+  referrer    String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmTerm     String?
+  adClick     Boolean  @default(false)
+  landing     String?
+  notes     SiteLeadNote[]
   createdAt DateTime @default(now())
 
   @@index([siteId, createdAt])
   @@index([dealId])
+}
+
+/// A note on a message from a site's form (Mini-CRM), written by the customer in /kunde or the team in Arpo,
+/// or a line saying the status was changed (kind "status", text = the new status).
+model SiteLeadNote {
+  id        String   @id @default(cuid())
+  leadId    String
+  lead      SiteLead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  /// "note" or "status".
+  kind      String   @default("note")
+  text      String
+  byName    String?
+  /// Written by the team (Arpo) rather than the customer.
+  byTeam    Boolean  @default(false)
+  userId    String?
+  accountId String?
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
 }
 
 /// Cookieless counting: page views per site, day and page - no cookies, no addresses, nothing that points to a person.

@@ -29,6 +29,47 @@ const arrival = (): Record<string, unknown> => {
   const tag = (k: string) => q.get(k)?.slice(0, 40) || undefined;
   return { n: 1, r: from.slice(0, 100), us: tag("utm_source"), um: tag("utm_medium"), ad: q.has("gclid") || q.has("fbclid") || q.has("msclkid") || q.has("gbraid") || q.has("wbraid") ? 1 : undefined };
 };
+/**
+ * Where the visit came from, sent with a form's message (Mini-CRM: "kilde" on the lead): known when the visit began on
+ * this page (the page before was not on this site) - the other site's name, the campaign tags in the address
+ * (source, medium, campaign, keyword), an ad click, and this page. A visit that came from another page of the site is
+ * only known if the visitor said yes to measuring (the consent below): then the first page's source is kept in this
+ * tab until it is closed (sessionStorage) - never without a yes, never anything about the visitor.
+ */
+const VISIT_KEY = "kilde-v1";
+const visitHere = ((): Record<string, unknown> | null => {
+  let from = "";
+  try {
+    const r = new URL(document.referrer);
+    if (r.host === location.host) return null;
+    from = r.hostname;
+  } catch {
+    /* no page before: typed in, a bookmark or an app */
+  }
+  const q = new URLSearchParams(location.search);
+  const tag = (k: string) => q.get(k)?.slice(0, 80) || undefined;
+  return { r: from.slice(0, 100), us: tag("utm_source"), um: tag("utm_medium"), uc: tag("utm_campaign"), ut: tag("utm_term"), ad: q.has("gclid") || q.has("fbclid") || q.has("msclkid") || q.has("gbraid") || q.has("wbraid") ? 1 : undefined, lp: location.pathname };
+})();
+let keepsVisit = false;
+/** Called once the visitor has said yes: the source of the visit is kept for the next pages of it. */
+const keepVisit = () => {
+  keepsVisit = true;
+  try {
+    if (visitHere) sessionStorage.setItem(VISIT_KEY, JSON.stringify(visitHere));
+  } catch {
+    /* not kept */
+  }
+};
+const visitSource = (): unknown => {
+  if (visitHere) return visitHere;
+  if (!keepsVisit) return undefined;
+  try {
+    return JSON.parse(sessionStorage.getItem(VISIT_KEY) ?? "null") ?? undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 /** The block (its number on the page) an element is in. */
 const blockOf = (el: Element | null) => {
   const b = el?.closest<HTMLElement>("[data-b]");
@@ -57,8 +98,9 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
     const btn = f.querySelector<HTMLButtonElement>("button[type=submit]")!;
     const ok = f.querySelector<HTMLElement>(".ok")!;
     const err = f.querySelector<HTMLElement>(".err")!;
-    const data: Record<string, string> = { side: location.pathname };
+    const data: Record<string, unknown> = { side: location.pathname };
     new FormData(f).forEach((v, k) => (data[k] = String(v)));
+    data.kilde = visitSource();
     const label = btn.textContent;
     btn.disabled = true;
     btn.textContent = "Sender…";
@@ -120,6 +162,7 @@ if (box) {
   const yes = () => {
     if (loaded) return;
     loaded = true;
+    keepVisit();
     const { ga4, ads, meta, li } = box.dataset;
     w.gtag("consent", "update", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted", analytics_storage: "granted" });
     if (ga4 || ads) {
@@ -164,6 +207,11 @@ if (box) {
   box.querySelector("[data-consent-yes]")?.addEventListener("click", () => (remember("ja"), yes()));
   box.querySelector("[data-consent-no]")?.addEventListener("click", () => {
     remember("nej");
+    try {
+      sessionStorage.removeItem(VISIT_KEY);
+    } catch {
+      /* nothing kept */
+    }
     if (loaded) location.reload();
   });
   document.querySelector("[data-consent-open]")?.addEventListener("click", () => (box.hidden = false));

@@ -549,6 +549,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Website-builderen har et nyt trin, Kundens gennemsyn, før Udgivelse. Vi sender en gemt version til kunden, og de går den igennem side for side på mobil og computer på /gennemsyn. Kunden finder den også på sin egen kundeside.\n\nDe kan pege og skrive: de klikker på det, der skal ændres, og skriver hvad. De kan rette tekster direkte på siden eller i en liste over alle sidens tekster. For hver ting kan de se, om den er modtaget, rettet, ikke ændret, eller om vi har et spørgsmål. Til sidst godkender de hver side og så hele hjemmesiden. Det låser op for lanceringsdagen under Flytning og lancering.\n\nI Arpo kommer alt samlet side for side med et billede af stedet, som kunden så det. En tekstrettelse sættes ind i kladden med ét tryk. Et større ønske sendes til nextviewAI på den blok, det handler om. Klokken siger til ved ny feedback, og når kunden godkender. Der går ingen mails ud endnu.",
     screenshotUrl: "/news/kundens-gennemsyn.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Henvendelser: beskeder fra hjemmesiden bliver til leads med status, noter og kilde",
+    body: "Beskederne fra en kundes hjemmeside på motoren er nu et lille CRM. Kunden finder dem under Henvendelser i /kunde, og vi ser de samme i Website-builderen under Henvendelser.\n\nHver henvendelse får en status: Ny, Kontaktet, Tilbud sendt, Vundet eller Tabt. Kunden og vi kan skrive noter til den, så alle kan se, hvad der er aftalt og af hvem.\n\nVi kan også se, hvor henvendelsen kom fra: Google, en annonce med kampagne og søgeord, en anden hjemmeside eller touren, og hvilken side besøget begyndte på. Det tager vi kun fra adressen og siden før. Når besøget begyndte på en anden side end formularen, husker siden kun kilden, hvis den besøgende har sagt ja til måling.\n\nUnder Statistik viser kortet, hvor mange nye henvendelser der venter. Kun ejere og medarbejdere kan se dem, for de indeholder personoplysninger.",
+    screenshotUrl: "/news/mini-crm.png",
+  },
 ];
 
 /**

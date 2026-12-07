@@ -5,7 +5,7 @@ export type Lang = "da" | "en";
 export const TEXT = {
   da: {
     title: "Jeres side - Nextview360",
-    nav: { hjem: "Hjem", tal: "Statistik", hjemmeside: "På hjemmesiden", tips: "Brug touren", rettelser: "Rettelser", kontrakt: "Kontrakt", brugere: "Brugere", lodtraekning: "Lodtrækning", hjaelp: "Hjælp" },
+    nav: { hjem: "Hjem", tal: "Statistik", henvendelser: "Henvendelser", hjemmeside: "På hjemmesiden", tips: "Brug touren", rettelser: "Rettelser", kontrakt: "Kontrakt", brugere: "Brugere", lodtraekning: "Lodtrækning", hjaelp: "Hjælp" },
     allLocations: "Alle afdelinger",
     seen: (d: string) => `Sidst logget ind ${d}`,
     notSeen: "Har ikke logget ind endnu",
@@ -64,6 +64,12 @@ export const TEXT = {
     allTogether: (n: number) => `Alle ${n} afdelinger samlet`,
     statsTitle: "Statistik",
     seo: { title: "SEO- og AI-analyse", lead: "Hvordan jeres hjemmeside klarer sig på Google, og om den bliver fundet, når kunder spørger AI. Tallet er ud af 100.", download: "Hent PDF" },
+    crm: {
+      title: "Henvendelser",
+      lead: "Beskederne fra jeres hjemmesides formularer. Giv hver en status, skriv noter til hinanden, og se hvor de kom fra: Google, en annonce, en anden side eller touren.",
+      newOnes: (n: number) => (n === 1 ? "1 ny henvendelse venter" : `${n} nye henvendelser venter`),
+      noneNew: "Ingen nye. Se alle henvendelser med status og noter.",
+    },
     site: {
       title: "Jeres hjemmeside",
       lead: "De sidste 30 dage. Vi tæller uden cookies og ved ikke, hvem de besøgende er.",
@@ -266,7 +272,7 @@ export const TEXT = {
   },
   en: {
     title: "Your page - Nextview360",
-    nav: { hjem: "Home", tal: "Statistics", hjemmeside: "On your website", tips: "Use the tour", rettelser: "Changes", kontrakt: "Contract", brugere: "Users", lodtraekning: "Prize draw", hjaelp: "Help" },
+    nav: { hjem: "Home", tal: "Statistics", henvendelser: "Enquiries", hjemmeside: "On your website", tips: "Use the tour", rettelser: "Changes", kontrakt: "Contract", brugere: "Users", lodtraekning: "Prize draw", hjaelp: "Help" },
     allLocations: "All locations",
     seen: (d: string) => `Last logged in ${d}`,
     notSeen: "Hasn't logged in yet",
@@ -325,6 +331,12 @@ export const TEXT = {
     allTogether: (n: number) => `All ${n} locations together`,
     statsTitle: "Statistics",
     seo: { title: "SEO and AI analysis", lead: "How your website does on Google, and whether it is found when customers ask AI. The score is out of 100.", download: "Download PDF" },
+    crm: {
+      title: "Enquiries",
+      lead: "The messages from your website's forms. Give each a status, write notes to each other, and see where they came from: Google, an ad, another site or the tour.",
+      newOnes: (n: number) => (n === 1 ? "1 new enquiry waiting" : `${n} new enquiries waiting`),
+      noneNew: "None new. See all enquiries with status and notes.",
+    },
     site: {
       title: "Your website",
       lead: "The last 30 days. We count without cookies and don't know who the visitors are.",
