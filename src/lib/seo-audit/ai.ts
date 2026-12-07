@@ -16,7 +16,7 @@ import type { Shot } from "@/lib/seo-audit/shots";
  * instructions.
  */
 
-export type AiSearch = { query: string; position: number | null; mentioned: boolean; top: { title: string; host: string }[] };
+export type AiSearch = { query: string; position: number | null; mentioned: boolean; top: { title: string; host: string }[]; /** The address of the site's own result, when it came in. */ hit?: string | null };
 export type Recommendation = { title: string; why: string; how: string; area: "seo" | "geo" | "tech" | "content" | "shop" | "ux"; priority: 1 | 2 | 3 };
 /** What nextviewAI saw in the pictures: how it is to find your way and buy - for the customer's report too. */
 export type UxNote = { title: string; detail: string; where: string; device: "mobil" | "computer" | "begge" };
@@ -100,6 +100,7 @@ export function searchesOf(content: Anthropic.ContentBlock[], host: string, name
         position: idx >= 0 ? idx + 1 : null,
         mentioned: nameLc.length > 2 && results.some((r) => (r.title ?? "").toLowerCase().includes(nameLc)),
         top: results.slice(0, 6).map((r) => ({ title: (r.title ?? "").slice(0, 140), host: hostOf(r.url) })),
+        hit: idx >= 0 ? results[idx].url.slice(0, 300) : null,
       });
     }
   }

@@ -19,6 +19,8 @@
  * Pure code (editor and server).
  */
 
+import type { LearningRow, PageRest, SiteChangeView } from "./seo-changes";
+
 export type GscQuery = { query: string; clicks: number; impressions: number; position: number; prevPosition: number | null; prevClicks: number | null };
 export type GscPage = { url: string; clicks: number; impressions: number; position: number; prevClicks: number | null; prevImpressions: number | null };
 export type GscReport =
@@ -28,7 +30,7 @@ export type GscReport =
   | { state: "ok"; property: string; from: string; to: string; totals: { clicks: number; impressions: number; prevClicks: number; prevImpressions: number }; queries: GscQuery[]; pages: GscPage[] };
 
 /** One search word in web search: where the site came in (1-based, null = not in the results) and who came first. */
-export type WebRank = { query: string; position: number | null; top: { title: string; host: string }[] };
+export type WebRank = { query: string; position: number | null; top: { title: string; host: string }[]; /** The customer's page that came in (its path), when one did. */ page?: string | null };
 
 /** One question asked to an AI assistant with web search. */
 export type AiAnswer = {
@@ -44,9 +46,11 @@ export type AiAnswer = {
   rivals: string[];
   /** The answer's start, or the lines around the customer's name (for the team). */
   excerpt: string;
+  /** The customer's own pages among the sources (paths). */
+  pages?: string[];
 };
 
-export type TechIssue = { area: string; severity: string; title: string; pages: number };
+export type TechIssue = { area: string; severity: string; title: string; pages: number; /** The pages it was found on (paths, the first 20). */ paths?: string[] };
 
 export type SeoCheckResult = {
   url: string;
@@ -102,11 +106,13 @@ export type SeoCard = {
   doneByName: string | null;
   doneAt: string | null;
   outcome: string | null;
+  /** The page it is about ("" = the front page), null = the whole site or a new page. */
+  slug: string | null;
   createdAt: string;
 };
 
 export type SeoCheckLite = { id: string; status: "RUNNING" | "DONE" | "FAILED"; trigger: string; error: string | null; summary: string | null; at: string; by: string | null };
-export type WatchData = { checks: SeoCheckLite[]; latest: (SeoCheckLite & { result: SeoCheckResult }) | null; history: { at: string; ranks: WebRank[]; ai: AiAnswer[]; gsc: { clicks: number; impressions: number } | null }[]; cards: SeoCard[]; account: string | null };
+export type WatchData = { checks: SeoCheckLite[]; latest: (SeoCheckLite & { result: SeoCheckResult }) | null; history: { at: string; ranks: WebRank[]; ai: AiAnswer[]; gsc: { clicks: number; impressions: number } | null }[]; cards: SeoCard[]; account: string | null; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[] };
 
 export const CARD_AREAS: Record<CardArea, string> = { seo: "SEO", geo: "AI-svar", indhold: "Indhold", teknik: "Teknik" };
 export const CARD_STATUS: Record<CardStatus, string> = { ny: "Ny", "lagt-ind": "Lagt i kladden", udfoert: "Udført", afvist: "Fravalgt" };

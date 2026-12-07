@@ -2713,6 +2713,7 @@ model Site {
   inspirations SiteInspiration[]
   seoChecks    SiteSeoCheck[]
   seoCards     SiteSeoCard[]
+  changes      SiteChange[]
 }
 
 /// One SEO watch of a live site (lib/sites/seo-watch.ts): the site read again with the analysis's checks, Search Console's numbers, the search words' places in web search, whether AI answers name the customer - and the SEO agent's summary. Weekly by api/cron/seo-watch, or when the team asks.
@@ -2760,12 +2761,46 @@ model SiteSeoCard {
   key        String
   doneByName String?
   doneAt     DateTime?
-  /// What it gave, written by a later watch.
+  /// What it gave, written by a later watch (or by the change's measured before and after).
   outcome    String?
+  /// The page it is about ("" = the front page), null = the whole site or a new page.
+  slug       String?
   createdAt  DateTime  @default(now())
 
   @@index([siteId, status])
   @@index([siteId, createdAt])
+}
+
+/// A change to one page of a live site, written when a version is published (lib/sites/seo-changes.ts): what changed (title, text, FAQ, a new page...), from which SEO cards or by hand - and, once the page has rested long enough for its traffic, its clicks, impressions and place in Google (and in web search and AI answers) before against after, and the verdict. The verdicts of all customers' changes together say which kinds of change work.
+model SiteChange {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// The page ("" = the front page).
+  slug          String
+  /// titel | overskrift | ny-side | faq | tekst | blokke | skjult
+  kinds         String[]
+  /// What changed, in a line for the team.
+  what          String
+  version       Int
+  /// The SEO cards it carried out (none = changed by hand).
+  cardIds       String[]
+  publishedAt   DateTime
+  /// When the page has rested long enough to be judged (from its own traffic: a busy page sooner, a quiet page later).
+  judgeAt       DateTime
+  /// The numbers before and after (lib/sites/seo-changes.ts ChangeEffect).
+  effect        Json?
+  /// bedre | vaerre | uaendret | for-lidt-data - null = not judged yet
+  verdict       String?
+  /// gsc (Google's own numbers) | web (web search and AI answers, when Search Console isn't open to Arpo)
+  verdictBy     String?
+  verdictAt     DateTime?
+  note          String?
+  createdByName String?
+  createdAt     DateTime  @default(now())
+
+  @@index([siteId, publishedAt])
+  @@index([verdict])
 }
 
 /// A website the customer likes, read by Arpo for the Design stage's "Inspiration" (lib/sites/inspiration.ts): its structure, design, functions and tone, described by nextviewAI in its own words - never a copy of the page's text or pictures.

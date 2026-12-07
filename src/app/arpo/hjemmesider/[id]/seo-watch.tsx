@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SiteContent, SiteBlock } from "@/lib/sites/content";
+import { type SiteContent, type SiteBlock } from "@/lib/sites/content";
+import { CHANGE_KINDS, VERDICTS, customers, restReason, type LearningRow, type PageRest, type SiteChangeView, type Verdict } from "@/lib/sites/seo-changes";
 import type { Strategy } from "@/lib/sites/strategy";
 import { aiShare, CARD_AREAS, CARD_STATUS, type CardStatus, type GscReport, type SeoCard, type WatchData, type WebRank } from "@/lib/sites/seo-watch";
 import { setSeoCardStatus } from "@/lib/actions/site-seo-watch";
@@ -15,7 +16,9 @@ import { blueBtn, Choice, Field, Fold, Group, Lines, smallBtn } from "./ui";
  * why, how and the expected effect, some ready to put in the draft or as a
  * brief for a new page - then Google's numbers from Search Console, the
  * search words in web search, whether AI answers name the customer, and the
- * settings (questions and competitors).
+ * settings (questions and competitors). "Ændringer og effekt" is the change
+ * log (lib/sites/seo-changes.ts): each page's changes, its rest and what the
+ * changes gave; "Hvad virker" is every customer's measured changes together.
  */
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -135,9 +138,12 @@ export function SeoWatch({ siteId, live, c, edit, s, set, initial, go, onNew }: 
         />
         {!shown.length && <p className="text-[13px] text-[#8e8e93]">{show === "open" ? "Ingen åbne forslag." : "Ingen endnu."}</p>}
         {shown.map((k) => (
-          <CardView key={k.id} k={k} host={latest?.host ?? c.domain} onStatus={(to) => status(k, to)} onFix={() => putFix(k)} onBrief={() => putBrief(k)} />
+          <CardView key={k.id} k={k} rest={k.slug != null ? data.rest.find((r) => r.slug === k.slug) : undefined} host={latest?.host ?? c.domain} onStatus={(to) => status(k, to)} onFix={() => putFix(k)} onBrief={() => putBrief(k)} />
         ))}
       </Group>
+
+      {live && <ChangesView c={c} changes={data.changes} rest={data.rest} />}
+      <LearningView rows={data.learning} />
 
       {latest && <GoogleView r={latest.gsc} account={data.account} />}
       {latest && <RanksView ranks={latest.ranks} history={data.history} keywords={s.keywords} go={go} />}
@@ -216,7 +222,7 @@ export function SeoWatch({ siteId, live, c, edit, s, set, initial, go, onNew }: 
   );
 }
 
-function CardView({ k, host, onStatus, onFix, onBrief }: { k: SeoCard; host: string; onStatus: (to: CardStatus) => void; onFix: () => void; onBrief: () => void }) {
+function CardView({ k, rest, host, onStatus, onFix, onBrief }: { k: SeoCard; rest?: PageRest; host: string; onStatus: (to: CardStatus) => void; onFix: () => void; onBrief: () => void }) {
   return (
     <Fold
       open={k.status === "ny" && k.priority === 1}
@@ -241,6 +247,9 @@ function CardView({ k, host, onStatus, onFix, onBrief }: { k: SeoCard; host: str
         <p>
           <b className="font-semibold">Forventet effekt:</b> {k.effect}
         </p>
+        {rest?.until && (k.status === "ny" || k.status === "lagt-ind") && (
+          <p className="rounded-lg bg-[#fff4e5] px-2 py-1.5 text-[#a05a00]">Siden hviler til {date(rest.until)}, så effekten af den sidste ændring kan måles. Vent med at udgive dette til da, medmindre det er en fejl.</p>
+        )}
         {k.outcome && (
           <p className="rounded-lg bg-[#e9f7ee] px-2 py-1.5">
             <b className="font-semibold">Hvad det gav:</b> {k.outcome}
@@ -478,6 +487,110 @@ function AiView({ latest, history }: { latest: WatchData["history"][number]["ai"
             </Fold>
           ))}
         </>
+      )}
+    </Group>
+  );
+}
+
+const VERDICT_STYLE: Record<Verdict, string> = { bedre: "bg-[#e9f7ee] text-[#1e7a36]", vaerre: "bg-[#fdecea] text-[#c4271c]", uaendret: "bg-[#f2f2f7] text-[#6e6e73]", "for-lidt-data": "bg-[#f2f2f7] text-[#8e8e93]" };
+
+function ChangesView({ c, changes, rest }: { c: SiteContent; changes: SiteChangeView[]; rest: PageRest[] }) {
+  const label = (slug: string) => {
+    const p = c.pages.find((x) => x.slug === slug);
+    return p?.nav?.label || (slug ? `/${slug}` : "Forsiden");
+  };
+  const active = rest.filter((r) => r.until || changes.some((x) => x.slug === r.slug));
+  const ready = rest.filter((r) => !active.includes(r));
+  return (
+    <Group
+      title="Ændringer og effekt"
+      hint="Hver udgivelse skrives her side for side, både forslag og ændringer i hånden. Bagefter hviler siden, til den har haft tid til at vise, hvad ændringen gav: en side med mange visninger i Google i 3 uger, en stille side op til 8. Imens foreslår SEO-agenten ikke nye ændringer til den, medmindre noget er i stykker."
+    >
+      {!active.length && <p className="text-[13px] text-[#8e8e93]">Ingen ændringer siden lanceringen. De kommer her, når en ny version udgives.</p>}
+      {active.map((r) => {
+        const mine = changes.filter((x) => x.slug === r.slug);
+        return (
+          <div key={r.slug} className="space-y-1.5 border-t border-black/[.05] pt-2 first:border-0 first:pt-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-[14px] font-medium">{label(r.slug)}</span>{r.slug && label(r.slug) !== `/${r.slug}` && <span className="text-[12px] text-[#8e8e93]"> /{r.slug}</span>}
+              </div>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.until ? "bg-[#fff4e5] text-[#a05a00]" : "bg-[#e9f7ee] text-[#1e7a36]"}`}>{r.until ? `Hviler til ${date(r.until)}` : "Klar til nye forslag"}</span>
+            </div>
+            <div className="text-[12px] text-[#6e6e73]">Takt: {restReason(r)}.</div>
+            {mine.slice(0, 5).map((x) => (
+              <div key={x.id} className="rounded-xl bg-[#f9f9fb] p-2.5 text-[13px] leading-snug">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[12px] text-[#6e6e73]">{date(x.publishedAt)}</span>
+                  {x.kinds.map((k) => (
+                    <span key={k} className="rounded-full bg-white px-1.5 text-[11px] text-[#3a3a3c] ring-1 ring-black/[.06]">
+                      {CHANGE_KINDS[k] ?? k}
+                    </span>
+                  ))}
+                  {x.verdict ? (
+                    <span className={`rounded-full px-1.5 text-[11px] font-semibold ${VERDICT_STYLE[x.verdict]}`}>{VERDICTS[x.verdict]}</span>
+                  ) : (
+                    <span className="rounded-full bg-[#f2f2f7] px-1.5 text-[11px] text-[#6e6e73]">Måles fra {date(x.judgeAt)}</span>
+                  )}
+                </div>
+                <p className="mt-1">{x.what}</p>
+                <p className="text-[12px] text-[#6e6e73]">
+                  {x.cards.length ? `Fra forslag: ${x.cards.map((k) => k.title).join("; ")}` : "Rettet i hånden"}
+                  {x.by ? `, udgivet af ${x.by}` : ""}.
+                </p>
+                {x.note && (
+                  <p className="mt-1 text-[12px] text-[#3a3a3c]">
+                    <b className="font-medium">{x.verdict ? (x.verdictBy === "gsc" ? "Målt i Google: " : "Målt i websøgning og AI-svar: ") : "Indtil nu: "}</b>
+                    {x.note}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {ready.length > 0 && (
+        <p className="text-[12px] text-[#6e6e73]">
+          {ready.length} {ready.length === 1 ? "side er" : "sider er"} klar til nye forslag og uden ændringer siden lanceringen: {ready.slice(0, 6).map((r) => label(r.slug)).join(", ")}
+          {ready.length > 6 ? ` og ${ready.length - 6} flere` : ""}.
+        </p>
+      )}
+    </Group>
+  );
+}
+
+function LearningView({ rows }: { rows: LearningRow[] }) {
+  return (
+    <Group title="Hvad virker hos alle kunder" hint="Alle kunders målte ændringer samlet, uden navne. SEO-agenten bruger det, når den vælger forslag. Klik er ud over, hvad resten af kundens side gjorde i samme tid. Få målinger betyder usikre tal.">
+      {!rows.length ? (
+        <p className="text-[13px] text-[#8e8e93]">Ingen målte ændringer endnu. Tallene kommer, efterhånden som ændringer har haft ro til at blive målt.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="text-left text-[12px] text-[#6e6e73]">
+                <th className="py-1 font-medium">Ændring</th>
+                <th className="py-1 pl-3 text-right font-medium">Bedre</th>
+                <th className="py-1 pl-3 text-right font-medium">Uændret</th>
+                <th className="py-1 pl-3 text-right font-medium">Værre</th>
+                <th className="py-1 pl-3 text-right font-medium whitespace-nowrap">Klik</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.kind} className="border-t border-black/[.05]">
+                  <td className="py-1 pr-2">
+                    {CHANGE_KINDS[r.kind] ?? r.kind} <span className="text-[11px] text-[#8e8e93]">({customers(r.sites)})</span>
+                  </td>
+                  <td className="py-1 text-right text-[#1e7a36]">{r.better}</td>
+                  <td className="py-1 text-right">{r.same}</td>
+                  <td className="py-1 text-right text-[#c4271c]">{r.worse}</td>
+                  <td className="py-1 text-right">{r.medianClicksPct == null ? "-" : `${r.medianClicksPct >= 0 ? "+" : ""}${r.medianClicksPct}%`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </Group>
   );
