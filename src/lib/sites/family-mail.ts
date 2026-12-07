@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { resendReady, sendResendOnly } from "@/lib/system-mail";
 import type { SiteContent } from "./content";
 import { domainOf } from "./mail-domain";
-import { fillText, settingsOf, STANDARD_TEXTS, textsOf, type FamilyMailKey, type VisitSettings } from "./family-mail-text";
+import { tourLinkFor } from "./tour-link";
+import { fillText, settingsOf, STANDARD_TEXTS, textsOf, TOUR_LINK_NOTICE, type FamilyMailKey, type VisitSettings } from "./family-mail-text";
 
 /*
  * The mails to the families who wished to visit a school (Ønsk et besøg):
@@ -83,10 +84,13 @@ export async function sendFamilyMail(leadId: string, key: FamilyMailKey): Promis
       telefon: settings.phone || business?.phone || "",
       parkering: settings.parking,
       program: settings.program,
-      link: settings.tourUrl,
+      // The family's own link (the school sees they opened it), only when the school has a tour.
+      link: /^https:\/\//.test(settings.tourUrl) ? tourLinkFor(lead.id) : settings.tourUrl,
     };
     const subject = fillText(text.subject, values).replace(/\n/g, " ");
-    const body = fillText(text.body, values);
+    const filled = fillText(text.body, values);
+    // Whatever the school wrote, a mail with the family's own tour link always says what it does.
+    const body = values.link && filled.includes(values.link) && values.link !== settings.tourUrl ? `${filled}\n\n${TOUR_LINK_NOTICE}` : filled;
     await sendResendOnly({ to: [lead.email], subject, bodyText: body, bodyHtml: htmlOf(body), fromName: sender.fromName, fromAddress: sender.fromAddress, replyTo: sender.replyTo });
     await prisma.$transaction([
       prisma.siteLeadNote.create({ data: { leadId: lead.id, kind: "mail", text: subject, byName: null, byTeam: false } }),

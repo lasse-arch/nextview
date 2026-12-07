@@ -79,3 +79,9 @@ export function fillText(text: string, values: Record<string, string>): string {
   });
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
 }
+
+/**
+ * Put under every mail that has the family's own tour link (lib/sites/tour-link.ts), whatever the school wrote.
+ * Approved by Lasse 2026-12-07.
+ */
+export const TOUR_LINK_NOTICE = "Når du åbner linket til den virtuelle rundvisning i en mail fra os, kan vi se, at du har åbnet den, så vi kan følge op på dit besøg.";
