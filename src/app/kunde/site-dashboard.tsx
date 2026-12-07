@@ -22,6 +22,16 @@ const card = "min-w-0 rounded-3xl bg-white p-4 sm:p-5";
 
 type Words = (typeof TEXT)["da"]["dash"];
 
+/** A country's name from its code ("DK" -> Danmark), in the customer's language. */
+function countryName(code: string, lang: Lang, other: string): string {
+  if (!/^[A-Z]{2}$/.test(code)) return other;
+  try {
+    return new Intl.DisplayNames([lang === "en" ? "en" : "da"], { type: "region" }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+}
+
 const fmtN = (n: number, lang: Lang) => n.toLocaleString(lang === "en" ? "en-GB" : "da-DK");
 const change = (v: number, prev: number) => (prev > 0 ? ((v - prev) / prev) * 100 : null);
 
@@ -294,14 +304,34 @@ export function SiteDashboard({ title, lang, period, site, google, seo, children
       {tab === "site" ? (
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {site.visitsSince && <Kpi label={w.visits} icon="eye" value={site.visits} prev={site.prevVisits} note={w.visitsNote} compare={compare} words={w} lang={lang} />}
             <Kpi label={w.views} icon="eye" value={site.views} prev={site.prevViews} note={w.viewsNote} compare={compare} words={w} lang={lang} />
             <Kpi label={w.actions} icon="cursor" value={site.actions} prev={site.prevActions} note={w.actionsNote} compare={compare} words={w} lang={lang} />
-            <Kpi label={w.calls} icon="phone" value={site.calls} prev={site.prevCalls} note={w.callsNote} compare={compare} words={w} lang={lang} />
+            {!site.visitsSince && <Kpi label={w.calls} icon="phone" value={site.calls} prev={site.prevCalls} note={w.callsNote} compare={compare} words={w} lang={lang} />}
             <Kpi label={w.leads} icon="mail" value={site.leads} prev={site.prevLeads} note={w.leadsNote} compare={compare} words={w} lang={lang} />
           </div>
-          <Panel title={w.viewsOverTime} note={w.cookieFree}>
-            <Curve points={site.daily.map((d) => ({ day: d.day, v: d.views, prev: d.prev }))} compare={compare} words={w} lang={lang} unit={w.views} />
-          </Panel>
+          {site.visitsSince && site.visitsSince <= site.range.from ? (
+            <Panel title={w.visitsOverTime} note={w.cookieFree}>
+              <Curve points={site.daily.map((d) => ({ day: d.day, v: d.visits, prev: d.prevVisits }))} compare={compare} words={w} lang={lang} unit={w.visits} />
+            </Panel>
+          ) : (
+            <Panel title={w.viewsOverTime} note={`${w.cookieFree}${site.visitsSince ? ` ${w.visitsSince(fmtDay(site.visitsSince))}` : ""}`}>
+              <Curve points={site.daily.map((d) => ({ day: d.day, v: d.views, prev: d.prev }))} compare={compare} words={w} lang={lang} unit={w.views} />
+            </Panel>
+          )}
+          {site.channels.length > 0 && (
+            <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
+              <Panel title={w.channels}>
+                <BarList rows={site.channels.map((r) => ({ ...r, name: w.channelNames[r.name] ?? r.name }))} compare={compare} words={w} lang={lang} />
+              </Panel>
+              <Panel title={w.devices}>
+                <BarList rows={site.devices.map((r) => ({ ...r, name: w.deviceNames[r.name] ?? r.name }))} compare={compare} words={w} lang={lang} />
+              </Panel>
+              <Panel title={w.countries}>
+                <BarList rows={site.countries.map((r) => ({ ...r, name: countryName(r.name, lang, w.other) }))} compare={compare} words={w} lang={lang} />
+              </Panel>
+            </div>
+          )}
           <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
             <Panel title={w.pages}>
               <BarList rows={site.pages} compare={compare} words={w} lang={lang} />
@@ -310,10 +340,19 @@ export function SiteDashboard({ title, lang, period, site, google, seo, children
               <BarList rows={site.used} compare={compare} words={w} lang={lang} />
             </Panel>
           </div>
-          {site.actionPages.length > 0 && (
-            <Panel title={w.actionPages}>
-              <BarList rows={site.actionPages} compare={compare} words={w} lang={lang} />
-            </Panel>
+          {(site.actionPages.length > 0 || site.referrers.length > 0) && (
+            <div className="grid gap-3 sm:gap-4 lg:grid-cols-2">
+              {site.actionPages.length > 0 && (
+                <Panel title={w.actionPages}>
+                  <BarList rows={site.actionPages} compare={compare} words={w} lang={lang} />
+                </Panel>
+              )}
+              {site.referrers.length > 0 && (
+                <Panel title={w.referrers}>
+                  <BarList rows={site.referrers.map((r) => ({ ...r, name: r.name === "andet" ? w.other : r.name }))} compare={compare} words={w} lang={lang} />
+                </Panel>
+              )}
+            </div>
           )}
           {children}
         </>

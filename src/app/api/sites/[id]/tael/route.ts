@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { tooManyFrom } from "@/lib/ip-limit";
+import { channelOf, countryOf, deviceOf, refHost } from "@/lib/sites/arrivals";
 import { allowedOrigin, siteOrigins, type KnownPage } from "@/lib/sites/origins";
 
 export const runtime = "nodejs";
@@ -12,7 +13,9 @@ export const runtime = "nodejs";
  * that points to a person. Public by necessity, so nothing is taken on trust:
  * only from the site's own addresses, only its own pages, only block numbers
  * the page has and button texts that are on it (anything else counts as
- * "andet"), and a limit per address.
+ * "andet"), and a limit per address. The first view of a visit also counts
+ * its channel, the other site's name, the kind of device and the country -
+ * as totals, never anything that could know the visitor again.
  */
 
 type Hit = { kind: string; key: string };
@@ -97,6 +100,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       () => prisma.siteDailyStat.upsert({ where, create: { siteId: site.id, day, path, views: 1 }, update: { views: { increment: 1 } } }),
       () => prisma.siteDailyStat.update({ where, data: { views: { increment: 1 } } })
     );
+  }
+  // The first page view of a visit: where it came from, on what and from which country (lib/sites/arrivals.ts).
+  if (body.e === undefined && body.n === 1) {
+    const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 100) : "");
+    const from = refHost(str(body.r));
+    hits.push(
+      { kind: "kilde", key: channelOf({ from, source: str(body.us), medium: str(body.um), ad: body.ad === 1 }) },
+      { kind: "enhed", key: deviceOf(request.headers.get("user-agent") ?? "") },
+      { kind: "land", key: countryOf(request.headers.get("x-vercel-ip-country")) },
+    );
+    // The other site by name, at most 200 different ones a day per site (the rest as "andet").
+    if (from) {
+      const known = await prisma.siteDailyEvent.count({ where: { siteId: site.id, day, kind: "fra" } });
+      const exists = known >= 200 ? await prisma.siteDailyEvent.findFirst({ where: { siteId: site.id, day, kind: "fra", key: from }, select: { count: true } }) : true;
+      hits.push({ kind: "fra", key: exists ? from : "andet" });
+    }
   }
   for (const { kind, key } of hits) {
     const where = { siteId_day_path_kind_key: { siteId: site.id, day, path, kind, key } };

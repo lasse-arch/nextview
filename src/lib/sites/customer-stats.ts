@@ -10,9 +10,10 @@ import type { SeoCheckResult } from "./seo-watch";
  *
  *  - Hjemmeside: our own cookie-free counts (SiteDailyStat, SiteDailyEvent)
  *    and the forms' messages (SiteLead) - page views, actions, calls and
- *    e-mails, per day and per page, and which buttons are used. Nothing about
- *    a person, and nothing we don't count (no traffic sources, devices or
- *    countries - the tracking doesn't know them).
+ *    e-mails, per day and per page, and which buttons are used; and from the
+ *    first page view of each visit, where it came from, the kind of device
+ *    and the country (lib/sites/arrivals.ts). Totals only, nothing about a
+ *    person.
  *  - Google-søgning: Search Console, read live for the period with Arpo's own
  *    read-only service account on the property the SEO watch already found
  *    for this site (lib/sites/search-console.ts). null when the site has no
@@ -47,8 +48,18 @@ export type SiteDash = {
   prevCalls: number;
   leads: number;
   prevLeads: number;
+  /** Visits (the first page view of each), counted since `visitsSince`. */
+  visits: number;
+  prevVisits: number;
+  /** The first day visits were counted on this site, or null when none yet. */
+  visitsSince: string | null;
   /** Per day of the period, with the same day of the period before (by position). */
-  daily: { day: string; views: number; prev: number }[];
+  daily: { day: string; views: number; prev: number; visits: number; prevVisits: number }[];
+  /** Visits by channel, device and country (keys: lib/sites/arrivals.ts, country codes), and the other sites by name. */
+  channels: DashRow[];
+  devices: DashRow[];
+  countries: DashRow[];
+  referrers: DashRow[];
   pages: DashRow[];
   /** The buttons, phone numbers and e-mail addresses visitors used. */
   used: DashRow[];
@@ -66,11 +77,13 @@ function mainButtons(content: SiteContent | null): Set<string> {
 export async function siteDashboard(siteId: string, content: SiteContent | null, range: Range, labels: { front: string; phone: string; mail: string; form: string }): Promise<SiteDash> {
   const prevRange = previousOf(range);
   const span = { gte: at(prevRange.from), lte: at(range.to) };
-  const [stats, events, leads, prevLeads] = await Promise.all([
+  const [stats, events, leads, prevLeads, arrivals, first] = await Promise.all([
     prisma.siteDailyStat.findMany({ where: { siteId, day: span }, select: { day: true, path: true, views: true } }),
     prisma.siteDailyEvent.findMany({ where: { siteId, day: span, kind: { in: ["klik", "form"] } }, select: { day: true, path: true, kind: true, key: true, count: true } }),
     prisma.siteLead.count({ where: { siteId, createdAt: { gte: at(range.from), lt: new Date(at(range.to).getTime() + DAY) } } }),
     prisma.siteLead.count({ where: { siteId, createdAt: { gte: at(prevRange.from), lt: at(range.from) } } }),
+    prisma.siteDailyEvent.findMany({ where: { siteId, day: span, kind: { in: ["kilde", "enhed", "land", "fra"] } }, select: { day: true, kind: true, key: true, count: true } }),
+    prisma.siteDailyEvent.findFirst({ where: { siteId, kind: "kilde" }, orderBy: { day: "asc" }, select: { day: true } }),
   ]);
   const main = mainButtons(content);
   const isAction = (kind: string, key: string) => kind === "form" || (kind === "klik" && (key.endsWith(":tel") || key.endsWith(":mail") || main.has(key.slice(key.indexOf(":") + 1))));
@@ -82,7 +95,7 @@ export async function siteDashboard(siteId: string, content: SiteContent | null,
   };
 
   const n = daysBetween(range.from, range.to);
-  const daily = Array.from({ length: n }, (_, i) => ({ day: shift(range.from, i), views: 0, prev: 0 }));
+  const daily = Array.from({ length: n }, (_, i) => ({ day: shift(range.from, i), views: 0, prev: 0, visits: 0, prevVisits: 0 }));
   const pages = new Map<string, DashRow>();
   const row = (m: Map<string, DashRow>, name: string) => m.get(name) ?? m.set(name, { name, value: 0, prev: 0 }).get(name)!;
   let views = 0;
@@ -120,8 +133,42 @@ export async function siteDashboard(siteId: string, content: SiteContent | null,
     else prevActions += e.count;
     row(actionPages, label(e.path))[now ? "value" : "prev"] += e.count;
   }
+  const groups = { kilde: new Map<string, DashRow>(), enhed: new Map<string, DashRow>(), land: new Map<string, DashRow>(), fra: new Map<string, DashRow>() };
+  let visits = 0;
+  let prevVisits = 0;
+  for (const e of arrivals) {
+    const now = inNow(e.day);
+    row(groups[e.kind as keyof typeof groups], e.key)[now ? "value" : "prev"] += e.count;
+    if (e.kind !== "kilde") continue;
+    const i = Math.round((e.day.getTime() - at(now ? range.from : prevRange.from).getTime()) / DAY);
+    if (daily[i]) daily[i][now ? "visits" : "prevVisits"] += e.count;
+    if (now) visits += e.count;
+    else prevVisits += e.count;
+  }
   const top = (m: Map<string, DashRow>, k = 8) => [...m.values()].filter((r) => r.value > 0).sort((a, b) => b.value - a.value).slice(0, k);
-  return { range, prevRange, views, prevViews, actions, prevActions, calls, prevCalls, leads, prevLeads, daily, pages: top(pages), used: top(used), actionPages: top(actionPages, 6) };
+  return {
+    range,
+    prevRange,
+    views,
+    prevViews,
+    actions,
+    prevActions,
+    calls,
+    prevCalls,
+    leads,
+    prevLeads,
+    visits,
+    prevVisits,
+    visitsSince: first ? ymd(first.day) : null,
+    daily,
+    pages: top(pages),
+    used: top(used),
+    actionPages: top(actionPages, 6),
+    channels: top(groups.kilde),
+    devices: top(groups.enhed, 3),
+    countries: top(groups.land, 6),
+    referrers: top(groups.fra, 6),
+  };
 }
 
 /* ---------------- Google-søgning ---------------- */
