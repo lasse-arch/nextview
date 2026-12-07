@@ -69,3 +69,31 @@ test("webshop: platform, product pages and shop findings", async () => {
   assert.ok(!ids.includes("shop-schema"));
   assert.notEqual(scoreOf(findIssues(site, [home, product], shop), null, true).shop, null);
 });
+
+test("a firewall's wait page is recognised and left out", () => {
+  const wall = `<html><head><title>One moment, please...</title></head><body><p>Please wait while your request is being verified...</p><form id="lsrecaptcha"></form></body></html>`;
+  assert.equal(readPage("https://shop.dk/kategori/a", wall, { status: 200, ms: 100, bytes: wall.length }).botWall, true);
+  assert.equal(readPage("https://shop.dk/", `<html><head><title>Et øjeblik…</title></head><body></body></html>`, { status: 200, ms: 100, bytes: 50 }).botWall, true);
+  assert.equal(readPage("https://www.firma.dk/", html, { status: 200, ms: 300, bytes: html.length }).botWall, false);
+});
+
+test("a shop without search, filters, free shipping or delivery time is told so, and a good one is not", () => {
+  const site: SiteFacts = { host: "shop.dk", https: true, httpRedirects: true, robots: { found: true, sitemaps: [], blockedAll: false }, aiBots: [], sitemap: { found: true, urls: 10 }, llms: { found: true, bytes: 100 } };
+  const shop = { isShop: true, platform: "WooCommerce" };
+  const bare = (body: string) => `<html lang="da"><head><title>Butik</title><meta name="viewport" content="x"></head><body>${body}</body></html>`;
+  const poor = [
+    readPage("https://shop.dk/", bare("<h1>Tøj</h1><p>Velkommen</p>"), { status: 200, ms: 1, bytes: 1 }),
+    readPage("https://shop.dk/kategori/polo", bare("<h1>Polo</h1>"), { status: 200, ms: 1, bytes: 1, hint: "category" }),
+    readPage("https://shop.dk/produkt/polo-1", bare("<h1>Polo</h1><p>Størrelse: S M L XL</p><button>Læg i kurv</button>"), { status: 200, ms: 1, bytes: 1, hint: "product" }),
+  ];
+  const ids = findIssues(site, poor, shop).map((i) => i.id);
+  for (const id of ["shop-search", "shop-filters", "shop-free-shipping", "shop-delivery-time", "shop-size-guide"]) assert.ok(ids.includes(id), id);
+  const good = [
+    readPage("https://shop.dk/", bare('<header><a href="/search" aria-label="Søg">Søg</a></header><p>Fri fragt over 499 kr.</p><a href="tel:+4512345678">Ring</a>'), { status: 200, ms: 1, bytes: 1 }),
+    readPage("https://shop.dk/kategori/polo", bare('<div class="facets">Filtrer</div><select name="sort_by"></select>'), { status: 200, ms: 1, bytes: 1, hint: "category" }),
+    readPage("https://shop.dk/produkt/polo-1", bare("<p>Størrelse: S M L XL</p><a>Størrelsesguide</a><p>På lager. Levering 1-2 hverdage. Fri fragt.</p><button>Læg i kurv</button>"), { status: 200, ms: 1, bytes: 1, hint: "product" }),
+  ];
+  const ids2 = findIssues(site, good, shop).map((i) => i.id);
+  for (const id of ["shop-search", "shop-filters", "shop-free-shipping", "shop-delivery-time", "shop-size-guide", "shop-cart"]) assert.ok(!ids2.includes(id), id);
+  assert.ok(scoreOf(findIssues(site, poor, shop), null, true).total < scoreOf(findIssues(site, good, shop), null, true).total);
+});

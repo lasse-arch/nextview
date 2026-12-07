@@ -39,7 +39,35 @@ export type PageFacts = {
   /** Links in the header/menu - how big the navigation is. */
   navLinks: number;
   /** What a shopper looks for, found in the page's words and markup. */
-  signals: { search: boolean; breadcrumbs: boolean; reviews: boolean; shipping: boolean; returns: boolean; payment: boolean; addToCart: boolean };
+  signals: {
+    search: boolean;
+    breadcrumbs: boolean;
+    reviews: boolean;
+    shipping: boolean;
+    returns: boolean;
+    payment: boolean;
+    addToCart: boolean;
+    /** Filters (size, colour, price …) on a list of products. */
+    filters: boolean;
+    /** Sorting (price, newest …) on a list of products. */
+    sorting: boolean;
+    /** Free shipping (or free delivery over an amount) said on the page. */
+    freeShipping: boolean;
+    /** When it arrives: "1-3 hverdage", "sendes i dag" … */
+    deliveryTime: boolean;
+    /** In stock / sold out said on the page. */
+    stock: boolean;
+    /** A size guide (clothes, shoes). */
+    sizeGuide: boolean;
+    /** Sizes to choose between on the page (clothes, shoes) - where a size guide is expected. */
+    sizes: boolean;
+    /** A phone number or a chat to ask. */
+    contact: boolean;
+    /** Stars or reviews on this page itself (not only a Trustpilot link in the footer). */
+    productReviews: boolean;
+  };
+  /** A wait or "are you a robot" page (Cloudflare, LiteSpeed, captcha …) instead of the page itself. */
+  botWall: boolean;
 };
 
 export type ShopFacts = { isShop: boolean; platform: string | null };
@@ -52,6 +80,8 @@ export type SiteFacts = {
   aiBots: { bot: string; who: string; allowed: boolean }[];
   sitemap: { found: boolean; urls: number };
   llms: { found: boolean; bytes: number };
+  /** Pages that kept showing a wait or "are you a robot" page instead of the page (left out of the findings). */
+  walled?: number;
 };
 
 export type Area = "seo" | "geo" | "tech" | "content" | "shop";
@@ -158,13 +188,31 @@ export function readPage(url: string, html: string, meta2: { status: number; ms:
   const products = org.products ?? { count: 0, price: false, availability: false };
   const path = new URL(url).pathname.toLowerCase();
   const signals = {
-    search: /<input\b[^>]*(type\s*=\s*["']?search|name\s*=\s*["']?(q|s|search|query|soeg|sog)["'\s>])/i.test(body) || /role\s*=\s*["']search/i.test(body),
+    search:
+      /<input\b[^>]*(type\s*=\s*["']?search|name\s*=\s*["']?(q|s|search|query|soeg|sog)["'\s>])/i.test(body) ||
+      /role\s*=\s*["']search/i.test(body) ||
+      /<a\b[^>]*href\s*=\s*["'][^"']*\/(search|soeg|sog)(\?|["'/])/i.test(body) ||
+      /aria-label\s*=\s*["'][^"']*\b(søg|search)/i.test(body) ||
+      /predictive-search|search-modal|header__search|search-form|searchform|clerk-search|hellosearch|doofinder|addsearch/i.test(html) ||
+      // Search that is drawn by script (headless shops): the site says so in its
+      // schema, or ships a search component the page loads.
+      /"@type"\s*:\s*"SearchAction"/.test(html) ||
+      /\b(bento-search|search-(bar|box|overlay|drawer|button|dialog)|SearchBar|SearchOverlay|SearchDrawer)\b/.test(html),
     breadcrumbs: types.has("BreadcrumbList") || /breadcrumb/i.test(body),
     reviews: types.has("AggregateRating") || types.has("Review") || /trustpilot|anmeldelse|kundeanmeld|reviews?\b/i.test(html),
     shipping: /fri fragt|gratis fragt|levering|fragt|forsendelse|free shipping|delivery/i.test(lower),
     returns: /retur|fortrydelsesret|bytte|returns?\b/i.test(lower),
     payment: /mobilepay|klarna|dankort|visa|mastercard|apple pay|google pay|viabill|paypal/i.test(html),
     addToCart: /læg i kurv|tilføj til kurv|læg i indkøbskurv|køb nu|add to cart|add to bag|in den warenkorb/i.test(lower),
+    filters: /facet|filter\.v\.|data-filter|\bwpf[_-]|berocket|\bwoof\b|yith-wcan|filter-group|collection-filters|filter-drawer|product-filter|\bfilter__|js-filter|\?filter_|[?&]pa_[a-z]/i.test(body) || /\b(filtrer|filtre|filter)\b/i.test(lower),
+    sorting: /name\s*=\s*["'](orderby|sort_by|sort)["']|[?&](sort_by|orderby)=|\bsortér|\bsorter efter|\bsort by\b/i.test(body),
+    freeShipping: /(fri|gratis) (fragt|levering|forsendelse)|free (shipping|delivery)/i.test(lower),
+    deliveryTime: /\d+\s*[-–]\s*\d+\s*(hverdage|arbejdsdage|dage)|\b\d+\s*(hverdage|arbejdsdage)|levering (i morgen|næste dag)|sendes (i dag|samme dag|indenfor|inden for)|leveringstid|levertid|bestil inden/i.test(lower),
+    stock: products.availability || /på lager|udsolgt|få på lager|lagerstatus|in stock|sold out/i.test(lower),
+    sizeGuide: /størrelsesguide|størrelses-guide|størrelsesskema|størrelsestabel|size ?guide|size ?chart|pasformsguide|find din størrelse/i.test(lower),
+    sizes: /\b(XS|S|M|L|XL|XXL)\b.{0,40}\b(XS|S|M|L|XL|XXL)\b/.test(text) && /størrelse|size/i.test(lower),
+    contact: /href\s*=\s*["']tel:/i.test(body) || /tawk\.to|zendesk|intercom|crisp\.chat|livechat|freshchat|gorgias|tidio|messenger-chat|chat-widget/i.test(html),
+    productReviews: types.has("AggregateRating") || types.has("Review") || /star-rating|stjerner|rating__|jdgm-|yotpo|stamped|trustpilot-widget|loox|okendo|reviews-io|anmeldelser\s*\(\d+\)/i.test(body),
   };
   // The shop system's own marks on the page: WooCommerce/Shopify body classes, og:type.
   const bodyClass = attr(tags(html, "body")[0] ?? "", "class");
@@ -204,7 +252,16 @@ export function readPage(url: string, html: string, meta2: { status: number; ms:
     products,
     navLinks: tags(nav, "a").length,
     signals,
+    botWall: isBotWall(html, words),
   };
+}
+
+/** A wait or "are you a robot" page from a firewall (Cloudflare, LiteSpeed, SiteGround, Imunify, captcha …) instead of the page itself. */
+export function isBotWall(html: string, words?: number): boolean {
+  const title = (/<title[^>]*>([^<]*)<\/title>/i.exec(html)?.[1] ?? "").trim();
+  if (/^(et øjeblik|one moment,? please|just a moment|attention required|checking your browser|vent venligst|please wait|access denied|verifying you are human|security check|ddos-guard)/i.test(decode(title))) return true;
+  const n = words ?? strip(html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ")).split(/\s+/).length;
+  return n < 80 && /cf-chl|challenge-platform|sgcaptcha|imunify|lsrecaptcha|captcha_incorrect|g-recaptcha|hcaptcha|turnstile|bot verification/i.test(html);
 }
 
 /** robots.txt: is each AI crawler let in (a "Disallow: /" in its own group, or in * when it has none, shuts it out)? */
@@ -276,7 +333,8 @@ const SEVERITY_WEIGHT: Record<Severity, number> = { high: 18, medium: 9, low: 4 
 
 /** The findings: what's wrong, how much it matters, and on which pages. */
 export function findIssues(site: SiteFacts, pages: PageFacts[], shop: ShopFacts = { isShop: false, platform: null }): Issue[] {
-  const ok = pages.filter((p) => p.status >= 200 && p.status < 300);
+  // A wait or robot-check page is not the page: it is left out, and said once.
+  const ok = pages.filter((p) => p.status >= 200 && p.status < 300 && !p.botWall);
   const issues: Issue[] = [];
   const add = (id: string, area: Area, severity: Severity, title: string, detail: string, list: PageFacts[] | string[] = []) =>
     issues.push({ id, area, severity, title, detail, pages: list.map((p) => (typeof p === "string" ? p : p.url)).slice(0, 25) });
@@ -284,6 +342,15 @@ export function findIssues(site: SiteFacts, pages: PageFacts[], shop: ShopFacts 
   const home = ok[0];
 
   // Technical
+  const walled = site.walled ?? pages.filter((p) => p.botWall).length;
+  if (walled)
+    add(
+      "bot-wall",
+      "tech",
+      walled >= ok.length ? "high" : "medium",
+      "Siden viser en ventside til automatiske besøg",
+      `${walled} af ${walled + ok.length} sider viste en "Et øjeblik"- eller robottjek-side i stedet for indholdet, selv da vi læste langsomt. Den samme spærre kan ramme AI-crawlere og prissammenligning. Siderne er ikke med i resten af analysen.`,
+    );
   if (!site.https) add("https", "tech", "high", "Siden kører ikke på https", "Browsere viser 'Ikke sikker', og Google rangerer sider uden https lavere.");
   if (site.httpRedirects === false) add("http-redirect", "tech", "medium", "http:// sender ikke videre til https://", "Den samme side findes på to adresser. Sæt en permanent omdirigering (301) fra http til https.");
   const broken = pages.filter((p) => p.status >= 400 || p.status === 0);
@@ -355,7 +422,20 @@ export function findIssues(site: SiteFacts, pages: PageFacts[], shop: ShopFacts 
     const noData = productPages.filter((p) => p.products.count === 0 || !p.products.price);
     if (noData.length) add("shop-schema", "shop", "high", "Produkterne er ikke beskrevet som data", "Produktsiderne mangler strukturerede produktdata med pris og lagerstatus. Det er det, Google Shopping, gratis produktvisninger og AI-shoppingsvar bruger.", noData);
     else if (productPages.some((p) => !p.products.availability)) add("shop-stock", "shop", "low", "Lagerstatus mangler i produktdata", "Produktdata har pris, men ikke om varen er på lager. Google viser det direkte i søgeresultatet.", productPages.filter((p) => !p.products.availability));
-    if (home && !home.signals.search) add("shop-search", "shop", "medium", "Ingen søgning på forsiden", "Kunder, der ved, hvad de vil have, søger. Uden et synligt søgefelt skal de klikke sig frem gennem menuen, og mange giver op.", [home]);
+    if (!ok.some((p) => p.signals.search)) add("shop-search", "shop", "high", "Ingen søgning i butikken", "Kunder, der ved, hvad de vil have, søger, og de køber oftere end dem, der klikker rundt. Uden søgefelt skal de finde vej gennem menuen, og mange giver op.");
+    else if (home && !home.signals.search) add("shop-search", "shop", "medium", "Ingen søgning på forsiden", "Kunder, der ved, hvad de vil have, søger. Søgefeltet skal kunne ses i toppen af alle sider, også forsiden.", [home]);
+    const catPages = where((p) => p.kind === "category");
+    if (catPages.length && !catPages.some((p) => p.signals.filters)) add("shop-filters", "shop", "high", "Ingen filtre på kategorierne", "Kunden kan ikke vælge størrelse, farve, pris eller mærke og må bladre gennem alle varer. Filtre er det, der gør en stor kategori til noget, man kan købe fra.", catPages);
+    if (catPages.length && !catPages.some((p) => p.signals.sorting)) add("shop-sorting", "shop", "low", "Ingen sortering på kategorierne", "Sortering efter pris, nyeste og mest populære hjælper kunden hurtigt hen til det rigtige.", catPages);
+    const buyPages = [home, ...productPages, ...catPages].filter((p): p is PageFacts => Boolean(p));
+    if (buyPages.length && !buyPages.some((p) => p.signals.freeShipping)) add("shop-free-shipping", "shop", "medium", "Fri fragt nævnes ikke", "Uventede fragtudgifter er den hyppigste grund til, at kunder forlader kurven. Fri fragt, eller fri fragt over et beløb, skal stå i toppen af siden og ved produktet.", buyPages);
+    if (productPages.length && !productPages.some((p) => p.signals.deliveryTime)) add("shop-delivery-time", "shop", "medium", "Leveringstid står ikke ved produktet", "Kunden vil vide, hvornår varen kommer, før de køber, fx '1-2 hverdage' eller 'bestil inden kl. 15, sendt i dag'.", productPages);
+    if (productPages.length && !productPages.some((p) => p.signals.stock)) add("shop-stock-shown", "shop", "low", "Lagerstatus vises ikke", "'På lager' eller 'få tilbage' ved produktet giver tryghed og lidt fart på beslutningen.", productPages);
+    const sized = productPages.filter((p) => p.signals.sizes);
+    if (sized.length && !sized.some((p) => p.signals.sizeGuide)) add("shop-size-guide", "shop", "medium", "Ingen størrelsesguide", "Kunder, der er i tvivl om størrelsen, køber ikke, eller køber to og sender den ene retur. En størrelsesguide ved produktet sparer både salg og returer.", sized);
+    if (productPages.length && productPages.every((p) => !p.signals.addToCart)) add("shop-cart", "shop", "high", "Ingen tydelig køb-knap på produkterne", "Produktsiderne har ingen 'Læg i kurv' eller 'Køb nu', som kunden kan se uden at lede.", productPages);
+    if (productPages.length && ok.some((p) => p.signals.reviews) && !productPages.some((p) => p.signals.productReviews)) add("shop-product-reviews", "shop", "low", "Ingen anmeldelser ved produkterne", "Butikken har anmeldelser, men de står ikke ved produktet, hvor kunden beslutter sig. Stjerner og et par citater ved varen løfter salget.", productPages);
+    if (![home, ...productPages].some((p) => p?.signals.contact)) add("shop-contact", "shop", "low", "Svært at spørge om noget", "Ingen telefon eller chat at se på forsiden eller ved produkterne. Et hurtigt svar på et spørgsmål kan være forskellen på et køb og ingen.");
     const noCrumbs = listPages.filter((p) => !p.signals.breadcrumbs);
     if (noCrumbs.length && noCrumbs.length === listPages.length) add("shop-crumbs", "shop", "low", "Ingen brødkrummer", "En sti som Forside > Kategori > Produkt viser kunden, hvor de er, og gør det nemt at gå et niveau op. Google viser den også i søgeresultatet.", noCrumbs);
     if (!ok.some((p) => p.signals.reviews)) add("shop-reviews", "shop", "medium", "Ingen anmeldelser at se", "Anmeldelser (fx Trustpilot eller stjerner på produkterne) er en af de stærkeste grunde til at turde købe i en ukendt webshop.");
@@ -371,8 +451,8 @@ export function findIssues(site: SiteFacts, pages: PageFacts[], shop: ShopFacts 
   return issues.sort((a, b) => SEVERITY_WEIGHT[b.severity] - SEVERITY_WEIGHT[a.severity]);
 }
 
-/** 0-100 per area: 100 minus the findings, weighted by how serious they are. `ai` = share of the AI searches that found the site. */
-export function scoreOf(issues: Issue[], ai: { found: number; of: number } | null, isShop = false): Scores {
+/** 0-100 per area: 100 minus the findings, weighted by how serious they are. `ai` = share of the AI searches that found the site; `conversion` = nextviewAI's judgement of how easy the shop is to buy in (ai.ts CONVERSION_POINTS). */
+export function scoreOf(issues: Issue[], ai: { found: number; of: number } | null, isShop = false, conversion: number | null = null): Scores {
   const area = (a: Area) => Math.max(0, Math.min(100, 100 - issues.filter((i) => i.area === a).reduce((s, i) => s + SEVERITY_WEIGHT[i.severity], 0)));
   const seo = area("seo");
   const tech = area("tech");
@@ -381,6 +461,8 @@ export function scoreOf(issues: Issue[], ai: { found: number; of: number } | nul
   // GEO: the site's readiness, and - when it was measured - whether AI searches actually find it.
   const geo = aiScore == null ? area("geo") : Math.round(area("geo") * 0.6 + aiScore * 0.4);
   if (!isShop) return { seo, geo, tech, content, total: Math.round(seo * 0.3 + geo * 0.3 + tech * 0.25 + content * 0.15), ai: aiScore, shop: null };
-  const shop = area("shop");
-  return { seo, geo, tech, content, shop, total: Math.round(seo * 0.25 + geo * 0.25 + tech * 0.2 + content * 0.1 + shop * 0.2), ai: aiScore };
+  // The shop: the checks of the HTML, and - when nextviewAI judged the pictures - that judgement as half.
+  const shop = conversion == null ? area("shop") : Math.round(area("shop") * 0.5 + conversion * 0.5);
+  // A webshop lives by what it sells: whether a visitor can find, trust and buy weighs most.
+  return { seo, geo, tech, content, shop, total: Math.round(seo * 0.2 + geo * 0.2 + tech * 0.15 + content * 0.1 + shop * 0.35), ai: aiScore };
 }

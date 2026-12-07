@@ -1,14 +1,17 @@
 import "server-only";
 import { BlockedAddress, readLimited, safeFetchTo } from "@/lib/safe-fetch";
 import { publicWebUrl } from "@/lib/public-host";
-import { platformOf, readPage, readRobots, readSitemap, shopOf, type PageFacts, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
+import { isBotWall, platformOf, readPage, readRobots, readSitemap, shopOf, type PageFacts, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
 
 /*
  * Reads a website the way a search engine does: robots.txt, the sitemap,
  * llms.txt, the front page and up to MAX_PAGES pages it links to. Only public
  * addresses (safeFetch checks every redirect and, in production, the IP at
- * connect time), only GET, a few at a time, each with a size and time limit.
- * Read-only - nothing is ever sent to the site.
+ * connect time), only GET, two at a time, each with a size and time limit.
+ * Read-only - nothing is ever sent to the site. Always as ArpoSEO, never as a
+ * browser: a site whose firewall shows a wait or robot-check page gets a
+ * slower crawl and one more try a few seconds later, and pages that still
+ * show it are left out and counted - we never try to get past the check.
  */
 
 const UA = "Mozilla/5.0 (compatible; ArpoSEO/1.0; +https://nextview360.dk)";
@@ -60,6 +63,14 @@ function linksOn(html: string, base: string, host: string): string[] {
   return out;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The pace of a crawl: a short gap between pages, a long one once the site has shown a wait page. */
+class Pace {
+  slow = false;
+  wait = () => sleep(this.slow ? 2500 : 250);
+}
+
 async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let i = 0;
@@ -78,8 +89,15 @@ export type Crawl = { site: SiteFacts; pages: PageFacts[]; start: string; homeTe
 export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<Crawl> {
   const start = await publicWebUrl(address);
   if (!start) throw new Error("Adressen er ikke en offentlig hjemmeside.");
-  const first = await get(start.href);
+  let first = await get(start.href);
   if (!first) throw new Error("Adressen er ikke en offentlig hjemmeside.");
+  const pace = new Pace();
+  if (first.status === 200 && isBotWall(first.text)) {
+    pace.slow = true;
+    await sleep(5000);
+    first = (await get(start.href)) ?? first;
+    if (isBotWall(first.text)) throw new Error(`${start.hostname} viser en ventside ("Et øjeblik") til automatiske besøg i stedet for forsiden, så den kan ikke læses lige nu. Prøv igen om lidt.`);
+  }
   if (first.status === 0) throw new Error(`${start.hostname} svarer ikke.`);
   if (first.status >= 400) throw new Error(`${start.hostname} svarede ${first.status}.`);
   const origin = new URL(first.url).origin;
@@ -132,12 +150,27 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<
   const others = all.filter((u) => !isCategory(u) && !isProduct(u));
   // A mix: a few categories and products, the other pages (about, delivery, contact …), then the rest.
   const queue = [...new Set([...cats.slice(0, 4), ...prods.slice(0, 4), ...others, ...cats, ...prods])].slice(0, maxPages - 1);
-  const rest = await pool(queue, 4, (u) => get(u));
+  const paced = async (u: string) => {
+    await pace.wait();
+    const r = await get(u);
+    if (r && r.status === 200 && isBotWall(r.text)) pace.slow = true;
+    return r;
+  };
+  const rest = await pool(queue, 2, paced);
   // Products only linked from the categories (common in WooCommerce): a few of them from there.
   if (!rest.some((r) => r && (isProduct(r.url) || /single-product|template-product/i.test(r.text.slice(0, 50_000))))) {
     const fromCats = [...new Set(rest.filter((r) => r && r.status === 200 && isCategory(r.url)).flatMap((r) => linksOn(r!.text, r!.url, host)).filter((u) => isProduct(u) || /\/shop\/[^/]+\/.+/.test(new URL(u).pathname)))].slice(0, 3);
-    rest.push(...(await pool(fromCats, 3, (u) => get(u))));
+    rest.push(...(await pool(fromCats, 2, paced)));
   }
+  // Wait pages get one more try each (at most 6), one at a time, a few seconds apart.
+  for (let i = 0, tries = 0; i < rest.length && tries < 6; i++) {
+    const r = rest[i];
+    if (!r || r.status !== 200 || !isBotWall(r.text)) continue;
+    tries++;
+    await sleep(4000);
+    rest[i] = (await get(r.url)) ?? r;
+  }
+  let walled = 0;
   const pages: PageFacts[] = [readPage(first.url, first.text, first)];
   const seen = new Set([home]);
   for (const r of rest) {
@@ -145,6 +178,10 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<
     const key = norm(r.url);
     if (seen.has(key)) continue;
     seen.add(key);
+    if (r.status === 200 && isBotWall(r.text)) {
+      walled++;
+      continue;
+    }
     if (r.status >= 200 && r.status < 300 && !/html/i.test(r.type)) continue;
     const hint = isProduct(r.url) ? "product" : isCategory(r.url) ? "category" : undefined;
     pages.push(r.status >= 200 && r.status < 300 ? readPage(r.url, r.text, { ...r, hint }) : { ...readPage(r.url, "", r), status: r.status });
@@ -169,6 +206,7 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<
       robots: { found: robotsText != null, sitemaps: robots.sitemaps, blockedAll: robots.blockedAll },
       aiBots: robots.aiBots,
       sitemap: { found: sitemapFound, urls: sitemapUrls.length },
+      walled,
       llms: { found: Boolean(llmsRes && llmsRes.status === 200 && !/html/i.test(llmsRes.type) && llmsRes.text.trim().length > 20), bytes: llmsRes?.bytes ?? 0 },
     },
   };

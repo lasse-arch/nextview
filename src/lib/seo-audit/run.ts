@@ -65,7 +65,7 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
     }
     const speedIssues: Issue[] = speed && speed.score < 50 ? [{ id: "pagespeed", area: "tech", severity: speed.score < 30 ? "high" : "medium", title: `Forsiden er langsom på mobil (${speed.score}/100 hos Google)`, detail: "Google måler, hvor hurtigt siden er klar på en telefon. Store billeder og meget JavaScript er de typiske syndere.", pages: [crawl.start] }] : [];
     const all = [...issues, ...speedIssues];
-    const scores: Scores = scoreOf(all, ai && ai.searches.length ? { found: ai.searches.filter((s) => s.position != null).length, of: ai.searches.length } : null, crawl.shop.isShop);
+    const scores: Scores = scoreOf(all, ai && ai.searches.length ? { found: ai.searches.filter((s) => s.position != null).length, of: ai.searches.length } : null, crawl.shop.isShop, ai?.conversion?.score ?? null);
     const { internal, ...forCustomer } = ai ?? { internal: null as Internal | null };
     const result: AuditResult = {
       name,

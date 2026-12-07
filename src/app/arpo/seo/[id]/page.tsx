@@ -6,7 +6,7 @@ import { dealName } from "@/lib/labels";
 import { auditState, type AuditResult } from "@/lib/seo-audit/run";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
 import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES } from "@/lib/seo-audit/labels";
-import type { Internal } from "@/lib/seo-audit/ai";
+import { CONVERSION_POINTS, type Internal } from "@/lib/seo-audit/ai";
 import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
 import { NewAudit } from "../new-audit";
 import { ScorePill } from "../score";
@@ -193,11 +193,38 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         </Section>
       ) : null}
 
+      {r.ai?.conversion && (
+        <Section title="Er butikken nem at købe i?" sub={`nextviewAI's vurdering ud fra skærmbillederne på ${CONVERSION_POINTS.length} faste punkter${r.ai.conversion.score != null ? `: ${r.ai.conversion.score}/100. Den tæller halvt i webshop-scoren` : ""}.`}>
+          <ul className="divide-y divide-slate-100">
+            {r.ai.conversion.points.map((x) => {
+              const label = CONVERSION_POINTS.find(([k]) => k === x.key)?.[1] ?? x.key;
+              return (
+                <li key={x.key} className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <span className="min-w-0">
+                    <span className="block font-medium text-slate-900">{label}</span>
+                    {x.note && <span className="block text-sm text-slate-600">{x.note}</span>}
+                  </span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${x.grade === 2 ? "bg-emerald-50 text-emerald-700" : x.grade === 1 ? "bg-amber-50 text-amber-700" : x.grade === 0 ? "bg-rose-50 text-rose-700" : "bg-slate-100 text-slate-500"}`}>{x.grade === 2 ? "Godt" : x.grade === 1 ? "Halvt" : x.grade === 0 ? "Mangler" : "Ikke set"}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )}
+
       {r.shop?.isShop && (
         <Section title="Webshop" sub={`${r.shop.platform ?? "Ukendt system"}. ${shopPages.filter((p) => p.kind === "product").length} produktsider og ${shopPages.filter((p) => p.kind === "category").length} kategorisider blandt de læste.`}>
           <div className="grid gap-1.5 sm:grid-cols-2">
             {([
-              ["Søgefelt på forsiden", r.pages[0]?.signals?.search],
+              ["Søgning", r.pages.some((p) => p.signals?.search)],
+              ["Filtre på kategorierne", shopPages.some((p) => p.kind === "category" && p.signals?.filters)],
+              ["Sortering på kategorierne", shopPages.some((p) => p.kind === "category" && p.signals?.sorting)],
+              ["Fri fragt nævnt", r.pages.some((p) => p.signals?.freeShipping)],
+              ["Leveringstid ved produktet", shopPages.some((p) => p.kind === "product" && p.signals?.deliveryTime)],
+              ["Lagerstatus ved produktet", shopPages.some((p) => p.kind === "product" && p.signals?.stock)],
+              ["Størrelsesguide", shopPages.some((p) => p.kind === "product" && p.signals?.sizeGuide)],
+              ["Anmeldelser ved produktet", shopPages.some((p) => p.kind === "product" && p.signals?.productReviews)],
+              ["Telefon eller chat", r.pages.some((p) => p.signals?.contact)],
               ["Produktdata med pris", shopPages.some((p) => p.kind === "product" && p.products.price)],
               ["Lagerstatus i produktdata", shopPages.some((p) => p.kind === "product" && p.products.availability)],
               ["Brødkrummer", shopPages.some((p) => p.signals?.breadcrumbs)],
