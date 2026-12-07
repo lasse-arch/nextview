@@ -585,6 +585,18 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Hjemmesider på motoren kan nu have blokken Materiale til fagfolk. Den er til UU-vejledere, kommuner og andre fagfolk, der vejleder en ung og familien. De kan hente skolens PDF'er med ét klik, fx målgruppebeskrivelse, dagligdag og priser for kommuner, og de kan se, hvem på skolen de skal kontakte.\n\nI Website-builderen uploader man PDF'erne direkte i blokken, eller man vælger nogle, siden allerede har. De gemmes hos os og udgives sammen med siden. En PDF må fylde højst 4 MB, og PDF'er med script, formularer eller vedhæftede filer bliver afvist.",
     screenshotUrl: "/news/fagfolk.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Se hvad familierne kigger på i touren efter besøget",
+    body: "Når skolen bruger tak-mailen efter et besøg, får hver familie nu sit eget link til den virtuelle rundvisning. Under Henvendelser kan skolen se, at familien har åbnet touren, hvor længe de var der, hvilke rum de kiggede mest i, og om de trykkede på kontakt eller book. På kortet står der fx \"Har set touren, 6 min\".\n\nSå ved skolen, hvad familien er mest interesseret i, før de ringer. Mailen henviser til skolens privatlivspolitik, der forklarer linket.",
+    screenshotUrl: "/news/personligt-tour-link.png",
+  },
+  {
+    minutesAgo: 0,
+    title: "Privatlivspolitik på alle hjemmesider, skrevet ud fra det siden bruger",
+    body: "Alle hjemmesider på motoren har nu en privatlivspolitik, som er linket fra bunden af siden. Den skriver sig selv ud fra det, siden faktisk bruger: formularerne, Ønsk et besøg, mails om besøget, det personlige tour-link, tællingen uden cookies, statistik- og annoncecookies, kort, video og touren. Derfor står der kun det, der er sandt for netop den side.\n\nSkolen kan selv skrive, hvor længe de gemmer henvendelser, og tilføje egne afsnit. Mangler virksomhedens e-mail eller adresse, er det et rødt punkt i særpræg-tjekket, for politikken skal kunne sige, hvem man skal skrive til.",
+    screenshotUrl: "/news/privatlivspolitik.png",
+  },
 ];
 
 /**
