@@ -64,6 +64,10 @@
     {
       "path": "/api/cron/site-ranks",
       "schedule": "40 4 * * *"
+    },
+    {
+      "path": "/api/cron/site-reports",
+      "schedule": "20 5 4-8 * *"
     }
   ]
 }

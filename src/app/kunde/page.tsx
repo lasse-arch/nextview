@@ -33,6 +33,8 @@ import { PortalUsers } from "./portal-users";
 import { customerSeoOf } from "@/lib/sites/seo-customer";
 import { googleDashboard, siteDashboard, type Range } from "@/lib/sites/customer-stats";
 import { SiteDashboard } from "./site-dashboard";
+import { SiteReports } from "./site-reports";
+import { textOf, type ReportNumbers } from "@/lib/sites/report-shared";
 import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { portalUsers } from "@/lib/portal-users";
@@ -100,15 +102,17 @@ async function customerSites(dealIds: string[], withMessages: Set<string>, range
       const content = (live?.content ?? null) as unknown as SiteContent | null;
       const since = new Date(Date.now() - 30 * 86_400_000);
       const w = TEXT[lang].dash;
-      const [dash, google, messages, seo] = await Promise.all([
+      const [dash, google, messages, seo, reports] = await Promise.all([
         siteDashboard(s.id, content, range, { front: TEXT[lang].site.front, phone: w.phone, mail: w.mail, form: w.form }),
         googleDashboard(s.id, range).catch(() => null),
         s.dealId && withMessages.has(s.dealId)
           ? prisma.siteLead.findMany({ where: { siteId: s.id, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } })
           : Promise.resolve(null),
         customerSeoOf(s.id, content).catch(() => null),
+        // Månedsrapporten: only what the team has read and approved.
+        prisma.siteReport.findMany({ where: { siteId: s.id, status: "godkendt" }, orderBy: { month: "desc" }, take: 12, select: { id: true, month: true, text: true, numbers: true } }),
       ]);
-      return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo };
+      return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo, reports: reports.map((r) => ({ id: r.id, month: r.month, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers })) };
     })
   );
 }
@@ -593,6 +597,9 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                     </section>
                   )}
                 </SiteDashboard>
+              ))}
+              {sites.map((site) => (
+                <SiteReports key={`r-${site.id}`} reports={site.reports} lang={lang} />
               ))}
               {root && (accessOf.get(root.id)?.role === "OWNER" || accessOf.get(root.id)?.role === "STAFF") && (statTours.length > 0 || statOlder.length > 0) && (
                 <section className={card}>

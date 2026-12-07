@@ -15,6 +15,7 @@ import { LaunchStage, type Missing } from "./launch-stage";
 import { DesignRounds, type DesignData } from "./design-rounds";
 import { InspirationStage } from "./inspiration";
 import { SeoWatch } from "./seo-watch";
+import { MonthlyReports, type SiteReportRow } from "./monthly-report";
 import type { WatchData } from "@/lib/sites/seo-watch";
 import type { Inspiration } from "@/lib/sites/inspiration";
 import { designApproved } from "@/lib/sites/design";
@@ -54,19 +55,23 @@ type Props = {
   watch: WatchData;
   /** Open on SEO-overvågning (the bell's link to the agent's new suggestions). */
   openWatch?: boolean;
+  /** The monthly reports, newest month first. */
+  reports: SiteReportRow[];
+  /** Open on Månedsrapport (?fane=rapport). */
+  openReports?: boolean;
   /** Open on this stage (the bell's link to a customer's design note or answer). */
   openTab?: FlowStage;
   /** Site #0: the engine's content file holds a newer version from development (lib/sites/own-site.ts). */
   newFile?: { pages: number } | null;
   files: SiteFile[];
 };
-type Tab = FlowStage | "resultater" | "overvaagning";
+type Tab = FlowStage | "resultater" | "overvaagning" | "rapport";
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -76,6 +81,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   const [tab, setTab] = useState<Tab>(() => {
     if (openResults) return "resultater";
     if (openWatch) return "overvaagning";
+    if (openReports) return "rapport";
     if (openTab) return openTab;
     const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft), own: site.own, designApproved: designApproved(design.rounds) }).current;
     return at === "live" ? "udgiv" : at;
@@ -284,7 +290,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "resultater" ? "Resultater" : tab === "overvaagning" ? "SEO-overvågning" : STAGES.find(([s]) => s === tab)?.[1];
+  const stageName = tab === "resultater" ? "Resultater" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
     <MediaContext.Provider value={media}>
@@ -389,6 +395,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               <span className="flex-1">SEO-overvågning</span>
               {newCards > 0 && <span className="rounded-full bg-[#0071e3] px-1.5 text-[11px] font-semibold text-white">{newCards}</span>}
             </button>
+            <button type="button" onClick={() => (setTab("rapport"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "rapport" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+                <Icon d={ICONS.rapport} className="h-[14px] w-[14px]" />
+              </span>
+              <span className="flex-1">Månedsrapport</span>
+              {reports.some((r) => r.status === "kladde") && <span className="rounded-full bg-[#ff9500] px-1.5 text-[11px] font-semibold text-white">{reports.filter((r) => r.status === "kladde").length}</span>}
+            </button>
             <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Hjælp</div>
             <Link href="/arpo/hjemmesider/drejebog" target="_blank" className="flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-[14px] text-[#1d1d1f]/80 hover:bg-black/[.04]">
               <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
@@ -487,6 +500,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               )}
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
+              {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} />}
             </div>
           </div>
