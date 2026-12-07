@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode } from "react";
 import type { SiteImage } from "@/lib/sites/content";
 import { input, label, smallBtn } from "./ui";
 
@@ -53,7 +53,7 @@ export function useUpload() {
       form.append("file", await shrink(file));
       const res = await fetch(`/api/sites/${siteId}/billeder`, { method: "POST", body: form });
       const body = (await res.json().catch(() => null)) as { file?: SiteFile; error?: string } | null;
-      if (!res.ok || !body?.file) throw new Error(body?.error ?? "Billedet kunne ikke gemmes.");
+      if (!res.ok || !body?.file) throw new Error(body?.error ?? "Filen kunne ikke gemmes.");
       added(body.file);
       return body.file;
     } catch (err) {
@@ -68,7 +68,8 @@ export function useUpload() {
 
 /** A picture: the picture itself, upload or pick, its address and what it shows (alt). */
 export function ImageField({ title, value, onChange, onRemove }: { title: string; value: SiteImage; onChange: (v: SiteImage) => void; onRemove?: () => void }) {
-  const { siteId, files } = useContext(MediaContext);
+  const { siteId, files: all } = useContext(MediaContext);
+  const files = all.filter((f) => f.width > 0);
   const { upload, busy, error } = useUpload();
   const pick = useRef<HTMLInputElement>(null);
   const [library, setLibrary] = useState(false);
@@ -129,6 +130,56 @@ export function ImageField({ title, value, onChange, onRemove }: { title: string
       <input className={input} value={value.src ?? ""} placeholder="/site/... eller https://" onChange={(e) => onChange({ ...value, src: e.target.value })} aria-label="Billedets adresse" />
       <input className={input} value={value.alt ?? ""} placeholder="Hvad viser billedet? (læses op for blinde, bruges af Google)" onChange={(e) => onChange({ ...value, alt: e.target.value })} aria-label="Beskrivelse af billedet" />
       {"caption" in value && <input className={input} value={value.caption ?? ""} placeholder="Billedtekst" onChange={(e) => onChange({ ...value, caption: e.target.value })} aria-label="Billedtekst" />}
+    </div>
+  );
+}
+
+/** A PDF (fx materiale til fagfolk): upload one, pick one the site already has, or write an address. */
+export function FileField({ title, value, onChange }: { title: ReactNode; value: string; onChange: (v: string) => void }) {
+  const { siteId, files: all } = useContext(MediaContext);
+  const pdfs = all.filter((f) => f.width === 0);
+  const { upload, busy, error } = useUpload();
+  const pick = useRef<HTMLInputElement>(null);
+  const current = pdfs.find((f) => f.url === value);
+  return (
+    <div className="space-y-1.5">
+      {title}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className={smallBtn} disabled={busy} onClick={() => pick.current?.click()}>
+          {busy ? "Gemmer…" : "Upload PDF"}
+        </button>
+        {pdfs.length > 0 && (
+          <select className={`${input} w-auto`} value={current ? value : ""} onChange={(e) => e.target.value && onChange(e.target.value)} aria-label="Sidens PDF'er">
+            <option value="">Sidens PDF&apos;er ({pdfs.length})</option>
+            {pdfs.map((f) => (
+              <option key={f.id} value={f.url}>
+                {f.name} ({Math.max(1, Math.round(f.size / 1024))} kB)
+              </option>
+            ))}
+          </select>
+        )}
+        {value.startsWith("/site/") && (
+          <a href={shownAt(siteId, value)} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#0071e3] hover:underline">
+            Åbn
+          </a>
+        )}
+      </div>
+      <input
+        ref={pick}
+        type="file"
+        accept="application/pdf,.pdf"
+        className="hidden"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          const got = await upload(f);
+          if (got) onChange(got.url);
+        }}
+      />
+      {error && <p className="text-[12px] text-[#ff3b30]">{error}</p>}
+      <input className={input} value={value} placeholder="/site/... eller https://" onChange={(e) => onChange(e.target.value)} aria-label="Filens adresse" />
+      <p className="text-[11px] leading-snug text-[#8e8e93]">Højst 4 MB. PDF&apos;er med script, formularer eller vedhæftede filer bliver afvist.</p>
     </div>
   );
 }

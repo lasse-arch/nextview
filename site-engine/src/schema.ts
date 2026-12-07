@@ -234,6 +234,20 @@ export const blockSchema = z.discriminatedUnion("type", [
     /** Extra on top of the weekly price, e.g. "Hertil kommer indmeldelsesgebyr og rejser". */
     note: text(300).optional(),
   }),
+  /**
+   * Files to download (PDFs), fx "Materiale til fagfolk" for UU-vejledere and kommuner, with an optional contact
+   * person for them. A file is one of the site's own (/site/u/<id>.pdf, uploaded in the Website-builder) or an https link.
+   */
+  z.object({
+    ...blockBase,
+    type: z.literal("files"),
+    title: text(120).default("Materiale til fagfolk"),
+    lead: text(400).optional(),
+    items: z.array(z.object({ label: text(120), about: text(300).optional(), file: safeHref })).min(1).max(12),
+    person: z
+      .object({ name: text(80), role: text(80).optional(), phone: z.string().regex(/^\+?[\d\s]{6,20}$/).optional(), email: z.email().optional() })
+      .optional(),
+  }),
   z.object({ ...blockBase, type: z.literal("faq"), title: text(120), items: z.array(z.object({ q: text(200), a: rich })).min(1).max(20) }),
   /*
    * The nextview360 skin's own sections (site.skin): one block whose template picks the old site's markup; the texts,

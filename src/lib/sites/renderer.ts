@@ -63,7 +63,9 @@ export async function siteMedia(slug: string, rel: string): Promise<{ body: Buff
   const uploaded = siteFileId(rel);
   if (uploaded) {
     const row = await prisma.siteFile.findFirst({ where: { id: uploaded, site: { slug } }, select: { data: true, contentType: true } });
-    return row ? { body: Buffer.from(row.data), type: row.contentType } : null;
+    // The address's ending must match what the file is (a picture is never served as a PDF or the other way round).
+    if (!row || (row.contentType === "application/pdf") !== rel.endsWith(".pdf")) return null;
+    return { body: Buffer.from(row.data), type: row.contentType };
   }
   if (!/^[a-z0-9-]{2,60}$/.test(slug) || !/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)*\.[a-z0-9]+$/.test(rel) || rel.split("/").some((p) => p.startsWith("."))) return null;
   const type = MEDIA_TYPES[rel.split(".").pop()!.toLowerCase()];
