@@ -57,6 +57,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       dealId: true,
       designToken: true,
       reviewToken: true,
+      features: true,
       versions: { orderBy: { number: "desc" }, take: 100, select: { number: true, note: true, createdByName: true, createdAt: true, publishedAt: true } },
     },
   });
@@ -87,7 +88,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   return (
     <SiteStudio
       key={`${site.versions[0].number}-${site.draftAt ? "d" : "v"}`}
-      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG }}
+      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG, features: site.features, hasDeal: Boolean(site.dealId) }}
       profiles={profiles}
       missing={missing}
       design={{ ...design, token: site.designToken, hasDeal: Boolean(site.dealId) }}
@@ -101,7 +102,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       leads={leads}
       results={results}
       openResults={fane === "resultater" && Boolean(results)}
-      openTab={fane === "design" || fane === "udgiv" || fane === "gennemsyn" || fane === "henvendelser" ? fane : undefined}
+      openTab={fane === "design" || fane === "udgiv" || fane === "gennemsyn" || fane === "henvendelser" || fane === "tilvalg" ? fane : undefined}
       watch={watch}
       openWatch={fane === "overvaagning"}
       reports={reports.filter((r) => r.kind === "maaned").map(row)}

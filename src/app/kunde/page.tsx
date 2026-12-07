@@ -38,6 +38,7 @@ import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/repo
 import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { leadsOfSites } from "@/lib/sites/leads-db";
+import { hasFeature } from "@/lib/sites/features";
 import { LeadBoard } from "@/components/lead-board";
 import { portalUsers } from "@/lib/portal-users";
 
@@ -97,7 +98,7 @@ async function viewer(som: string | undefined): Promise<{ dealIds: string[]; acc
  */
 async function customerSites(dealIds: string[], withMessages: Set<string>, range: Range, lang: Lang) {
   if (!dealIds.length) return [];
-  const rows = await prisma.site.findMany({ where: { dealId: { in: dealIds }, liveVersion: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, liveVersion: true } });
+  const rows = await prisma.site.findMany({ where: { dealId: { in: dealIds }, liveVersion: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, liveVersion: true, features: true } });
   return Promise.all(
     rows.map(async (s) => {
       const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: s.id, number: s.liveVersion! } }, select: { content: true } });
@@ -107,7 +108,11 @@ async function customerSites(dealIds: string[], withMessages: Set<string>, range
         siteDashboard(s.id, content, range, { front: TEXT[lang].site.front, phone: w.phone, mail: w.mail, form: w.form }),
         googleDashboard(s.id, range).catch(() => null),
         s.dealId && withMessages.has(s.dealId)
-          ? prisma.siteLead.count({ where: { siteId: s.id, status: "NEW" } })
+          ? hasFeature(s, "crm")
+            ? prisma.siteLead.count({ where: { siteId: s.id, status: "NEW" } }).then((n) => ({ crm: n, list: null }))
+            : prisma.siteLead
+                .findMany({ where: { siteId: s.id, createdAt: { gte: new Date(Date.now() - 30 * 86_400_000) } }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } })
+                .then((list) => ({ crm: null, list }))
           : Promise.resolve(null),
         customerSeoOf(s.id, content).catch(() => null),
         // Månedsrapporten: only what the team has read and approved.
@@ -180,11 +185,11 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const PAGE_PERM: Partial<Record<Page, CustomerPerm>> = { tal: "stats", hjemmeside: "embed", tips: "embed", rettelser: "review", kontrakt: "contract", brugere: "users" };
   // "Lodtrækning": only when one of their tours has a treasure chest with a draw (set below, once the tours are known).
   let hasContest = false;
-  // "Henvendelser" (Mini-CRM): the messages from their published website's forms - visitors' personal data, so only
+  // "Henvendelser" (Mini-CRM, a tilvalg the team switches on per site): the messages from their published website's forms - visitors' personal data, so only
   // for a role that may see lists of people ("entries"), and only sites on their own deals.
   const leadSites = example
     ? []
-    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true } });
+    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null }, features: { has: "crm" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true } });
   // The example shows what's the same for every customer - never corrections, contract, users or draws (they'd be someone's).
   const EXAMPLE_PAGES: Page[] = ["hjem", "tal", "hjemmeside", "tips", "hjaelp"];
   const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
@@ -623,15 +628,43 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
               )}
               {sites.map((site) => (
                 <SiteDashboard key={site.id} title={many || sites.length > 1 ? `${t.site.title}: ${site.domain || site.name}` : t.site.title} lang={lang} period={period} site={site.dash} google={site.google} seo={site.seo}>
-                  {site.messages !== null && (
+                  {site.messages?.crm != null && (
                     <a href={href({ side: "henvendelser" })} className={`${card} flex items-center gap-3 hover:bg-[#fafafc]`}>
                       <div className="min-w-0 flex-1">
                         <h3 className="text-[15px] font-semibold">{t.crm.title}</h3>
-                        <p className="text-[14px] text-[#6e6e73]">{site.messages ? t.crm.newOnes(site.messages) : t.crm.noneNew}</p>
+                        <p className="text-[14px] text-[#6e6e73]">{site.messages.crm ? t.crm.newOnes(site.messages.crm) : t.crm.noneNew}</p>
                       </div>
-                      {site.messages > 0 && <span className="rounded-full bg-[#0071e3] px-2 py-0.5 text-[13px] font-semibold text-white">{site.messages}</span>}
+                      {site.messages.crm > 0 && <span className="rounded-full bg-[#0071e3] px-2 py-0.5 text-[13px] font-semibold text-white">{site.messages.crm}</span>}
                       <span className="text-[#aeaeb2]" aria-hidden>›</span>
                     </a>
+                  )}
+                  {site.messages?.list && (
+                    <section className={card}>
+                      <>
+                        <h3 className="text-[15px] font-semibold">{t.site.inbox}</h3>
+                        {site.messages.list.length === 0 ? (
+                          <p className="mt-1 text-[14px] text-[#6e6e73]">{t.site.none}</p>
+                        ) : (
+                          <ul className="mt-1 divide-y divide-black/[.06]">
+                            {site.messages.list.map((m) => (
+                              <li key={m.id} className="py-2.5 text-[14px]">
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <span className="truncate font-semibold">{m.company ? `${m.name}, ${m.company}` : m.name}</span>
+                                  <span className="shrink-0 text-[12px] text-[#6e6e73]">{fmtDate(m.createdAt, lang)}</span>
+                                </div>
+                                <p className="truncate text-[#6e6e73]">
+                                  <a href={`mailto:${m.email}`} className="text-[#0071e3]">{m.email}</a>
+                                  {m.phone && <>, <a href={`tel:${m.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">{m.phone}</a></>}
+                                </p>
+                                {m.interest && <p className="text-[13px] text-[#6e6e73]">{m.interest}</p>}
+                                {m.message && <p className="mt-1 line-clamp-4 whitespace-pre-line">{m.message}</p>}
+                                {m.page && <p className="mt-0.5 text-[12px] text-[#aeaeb2]">{t.site.from(m.page)}</p>}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    </section>
                   )}
                 </SiteDashboard>
               ))}
