@@ -4,7 +4,7 @@ import { resendReady, sendResendOnly } from "@/lib/system-mail";
 import type { SiteContent } from "./content";
 import { domainOf } from "./mail-domain";
 import { tourLinkFor } from "./tour-link";
-import { fillText, settingsOf, STANDARD_TEXTS, textsOf, TOUR_LINK_NOTICE, type FamilyMailKey, type VisitSettings } from "./family-mail-text";
+import { fillText, settingsOf, STANDARD_TEXTS, textsOf, TOUR_LINK_NOTICE, policyLine, type FamilyMailKey, type VisitSettings } from "./family-mail-text";
 
 /*
  * The mails to the families who wished to visit a school (Ønsk et besøg):
@@ -27,10 +27,27 @@ type SiteForMail = { id: string; name: string; familyMails: boolean; mailFrom: s
 
 export type Sender = { fromName: string; fromAddress: string; replyTo: string | null; own: boolean };
 
-async function businessOf(site: { id: string; liveVersion: number | null }) {
+async function liveContentOf(site: { id: string; liveVersion: number | null }) {
   if (!site.liveVersion) return null;
   const v = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: site.id, number: site.liveVersion } }, select: { content: true } });
-  return (v?.content as unknown as SiteContent | null)?.business ?? null;
+  return (v?.content as unknown as SiteContent | null) ?? null;
+}
+async function businessOf(site: { id: string; liveVersion: number | null }) {
+  return (await liveContentOf(site))?.business ?? null;
+}
+
+/** The live site's privacy policy (the page with the policy block, else the one every site gets), or null. */
+async function policyUrlOf(site: { id: string; liveVersion: number | null }): Promise<string | null> {
+  const c = await liveContentOf(site);
+  if (!c?.domain) return null;
+  const own = c.pages.find((p) => p.blocks.some((b) => b.type === "privacy"));
+  return `https://${c.domain}/${own ? own.slug : "privatlivspolitik"}`;
+}
+
+/** The policy address the thank-you mail links to, for the mail editors' preview. */
+export async function policyUrlForSite(siteId: string): Promise<string | null> {
+  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, liveVersion: true } });
+  return site ? policyUrlOf(site) : null;
 }
 
 /** Who the families' mails come from, and where answers go. */
@@ -90,7 +107,9 @@ export async function sendFamilyMail(leadId: string, key: FamilyMailKey): Promis
     const subject = fillText(text.subject, values).replace(/\n/g, " ");
     const filled = fillText(text.body, values);
     // Whatever the school wrote, a mail with the family's own tour link always says what it does.
-    const body = values.link && filled.includes(values.link) && values.link !== settings.tourUrl ? `${filled}\n\n${TOUR_LINK_NOTICE}` : filled;
+    // With the live site's privacy policy (which explains the personal link): a link to it; without one, the line itself.
+    const policy = await policyUrlOf(site);
+    const body = values.link && filled.includes(values.link) && values.link !== settings.tourUrl ? `${filled}\n\n${policy ? policyLine(policy) : TOUR_LINK_NOTICE}` : filled;
     await sendResendOnly({ to: [lead.email], subject, bodyText: body, bodyHtml: htmlOf(body), fromName: sender.fromName, fromAddress: sender.fromAddress, replyTo: sender.replyTo });
     await prisma.$transaction([
       prisma.siteLeadNote.create({ data: { leadId: lead.id, kind: "mail", text: subject, byName: null, byTeam: false } }),

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveMailTextsAsCustomer } from "@/lib/actions/site-family-mail-customer";
 import { saveMailTextsAsTeam } from "@/lib/actions/site-family-mail";
-import { FAMILY_MAIL_NAMES, FAMILY_MAILS, fillText, PLACEHOLDERS, STANDARD_TEXTS, TOUR_LINK_NOTICE, type FamilyMailKey, type MailText, type VisitSettings } from "@/lib/sites/family-mail-text";
+import { FAMILY_MAIL_NAMES, FAMILY_MAILS, fillText, PLACEHOLDERS, policyLine, STANDARD_TEXTS, TOUR_LINK_NOTICE, type FamilyMailKey, type MailText, type VisitSettings } from "@/lib/sites/family-mail-text";
 
 /*
  * The school words its own mails to the families (Ønsk et besøg) and the practical words they fill in - on the
@@ -24,7 +24,7 @@ const SETTING_FIELDS: [keyof VisitSettings, string, string, boolean][] = [
   ["tourUrl", "Link til den virtuelle tour", "Bruges i takken efter besøget.", false],
 ];
 
-export function FamilyMailEditor({ siteId, texts: initial, settings: initialSettings, as, sender }: { siteId: string; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; as: "customer" | "team" | "view"; sender: { name: string; address: string; own: boolean } | null }) {
+export function FamilyMailEditor({ siteId, texts: initial, settings: initialSettings, as, sender, policyUrl = null }: { policyUrl?: string | null; siteId: string; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; as: "customer" | "team" | "view"; sender: { name: string; address: string; own: boolean } | null }) {
   const router = useRouter();
   const [texts, setTexts] = useState<Record<FamilyMailKey, MailText>>(() => Object.fromEntries(FAMILY_MAILS.map((k) => [k, initial[k] ?? STANDARD_TEXTS[k]])) as Record<FamilyMailKey, MailText>);
   const [settings, setSettings] = useState(initialSettings);
@@ -91,7 +91,7 @@ export function FamilyMailEditor({ siteId, texts: initial, settings: initialSett
           <div className="mt-1 rounded-2xl bg-white p-4 text-[14px] ring-1 ring-black/[.08]">
             <p className="border-b border-black/[.06] pb-2 font-semibold">{fillText(t.subject, preview)}</p>
             <p className="whitespace-pre-line pt-3 leading-relaxed text-[#1d1d1f]">{fillText(t.body, { ...preview, ...Object.fromEntries(Object.entries(settings).filter(([, v]) => v).map(([k, v]) => [{ host: "vært", address: "adresse", phone: "telefon", parking: "parkering", program: "program", tourUrl: "link" }[k] ?? k, v])) })}
-              {/^https:\/\//.test(settings.tourUrl) && t.body.includes("{link}") && `\n\n${TOUR_LINK_NOTICE}`}</p>
+              {/^https:\/\//.test(settings.tourUrl) && t.body.includes("{link}") && `\n\n${policyUrl ? policyLine(policyUrl) : TOUR_LINK_NOTICE}`}</p>
           </div>
         </div>
       </div>

@@ -39,7 +39,7 @@ import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { leadsOfSites } from "@/lib/sites/leads-db";
 import { hasFeature } from "@/lib/sites/features";
-import { senderForSite } from "@/lib/sites/family-mail";
+import { policyUrlForSite, senderForSite } from "@/lib/sites/family-mail";
 import { settingsOf, textsOf } from "@/lib/sites/family-mail-text";
 import { FamilyMailEditor } from "@/components/family-mail-editor";
 import { LeadBoard } from "@/components/lead-board";
@@ -298,6 +298,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   // "Mails" (Ønsk et besøg): the school words its own mails to the families - their first site with the tilvalg.
   const mailSite = page === "mails" ? await prisma.site.findFirst({ where: { id: { in: leadSites.filter((x) => x.features.includes("besoeg")).map((x) => x.id) } }, orderBy: { createdAt: "asc" }, select: { id: true, familyMails: true, mailTexts: true, visitSettings: true } }) : null;
   const mailSender = mailSite ? await senderForSite(mailSite.id) : null;
+  const mailPolicy = mailSite ? await policyUrlForSite(mailSite.id) : null;
   const leads = page === "henvendelser" ? await leadsOfSites(leadSites.filter((x) => !sted || x.dealId === sted).map((x) => x.id)) : [];
   const sites =
     page === "tal" && !example
@@ -604,7 +605,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                 <p className="mt-1 max-w-2xl text-[15px] text-[#6e6e73]">{mailSite.familyMails ? t.mails.lead : t.mails.leadOff}</p>
               </div>
               <section className={card}>
-                <FamilyMailEditor siteId={mailSite.id} texts={textsOf(mailSite.mailTexts)} settings={settingsOf(mailSite.visitSettings)} as={adminActs ? "team" : readOnly ? "view" : "customer"} sender={mailSender ? { name: mailSender.fromName, address: mailSender.fromAddress, own: mailSender.own } : null} />
+                <FamilyMailEditor siteId={mailSite.id} texts={textsOf(mailSite.mailTexts)} settings={settingsOf(mailSite.visitSettings)} as={adminActs ? "team" : readOnly ? "view" : "customer"} sender={mailSender ? { name: mailSender.fromName, address: mailSender.fromAddress, own: mailSender.own } : null} policyUrl={mailPolicy} />
               </section>
             </>
           )}

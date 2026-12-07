@@ -85,3 +85,6 @@ export function fillText(text: string, values: Record<string, string>): string {
  * Approved by Lasse 2026-12-07.
  */
 export const TOUR_LINK_NOTICE = "Når du åbner linket til den virtuelle rundvisning i en mail fra os, kan vi se, at du har åbnet den, så vi kan følge op på dit besøg.";
+
+/** Under a mail with the family's own tour link, when the school's site has its privacy policy (approved 2026-12-07). */
+export const policyLine = (url: string) => `Læs, hvordan vi bruger jeres oplysninger, i vores privatlivspolitik: ${url}`;

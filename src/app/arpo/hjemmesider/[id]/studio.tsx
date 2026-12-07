@@ -43,7 +43,7 @@ import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
 type Props = {
-  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null } };
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null; policyUrl: string | null } };
   profiles: ProfileOption[];
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
@@ -553,7 +553,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   hasDeal={site.hasDeal}
                   mails={
                     <FamilyMailsPanel siteId={site.id} on={site.mail.on} mailFrom={site.mail.from} status={site.mail.status}>
-                      <FamilyMailEditor siteId={site.id} texts={site.mail.texts} settings={site.mail.settings} as="team" sender={site.mail.sender} />
+                      <FamilyMailEditor siteId={site.id} texts={site.mail.texts} settings={site.mail.settings} as="team" sender={site.mail.sender} policyUrl={site.mail.policyUrl} />
                     </FamilyMailsPanel>
                   }
                 />
