@@ -50,26 +50,11 @@ export async function loadTour(setup: TourConfig) {
     });
   } else if (modelId) Object.assign(sweepBySs, await fetchSweepIndex(modelId));
 
-  // Scan points hidden in MPSkins (or in the tour's own setup) stay hidden - except the ones the tour's own
-  // menu, points or places link to: a room you can pick must be one you can get to.
-  const linked = new Set(
-    [
-      tour.start,
-      ...tour.points.map((p) => p.tour).filter((t): t is string => Boolean(t)),
-      ...tour.menu.flatMap((m) => ("items" in m ? m.items.map((i) => i[1]) : [m.href])),
-      ...(tour.welcome?.tiles.flatMap((t) => ("room" in t.go ? [t.go.room] : [])) ?? []),
-      ...(tour.places?.map((p) => p.href) ?? []),
-    ]
-      .map((link) => {
-        const ss = ssOf(link);
-        return ss != null ? sweepBySs[ss] : undefined;
-      })
-      .filter((s): s is string => Boolean(s))
-  );
-  // Hidden scan points the menu links to are opened (hiddenSweeps) - all of them, as they are hidden, go along too
-  // (hiddenAll): a tour that locks visitors inside its rooms ("Låst inde i rummene") keeps those closed instead.
+  // Scan points hidden in MPSkins (or in the tour's own setup) stay hidden - no dot to walk to, also when the menu,
+  // a point or a place links to one: the tour opens it just for its own move there and closes it again when the
+  // visitor leaves (experience.tsx moveSweep). hiddenAll is the same list, for "Låst inde i rummene".
   const hiddenAll = [...new Set([...(cfg ? hiddenSweeps(cfg) : []), ...tour.hiddenSweeps])];
-  const hidden = hiddenAll.filter((s) => !linked.has(s));
+  const hidden = hiddenAll;
   const [units, routeGraph] = await Promise.all([
     tour.availability ? fetchBoxdepotetUnits(tour.availability.url) : Promise.resolve([]),
     tour.wayfinding && modelId ? fetchSweepGraph(modelId) : Promise.resolve(null),

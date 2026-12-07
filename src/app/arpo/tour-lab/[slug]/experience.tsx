@@ -1219,8 +1219,12 @@ function TourExperience({
         // The visitor stepped to another scan point themselves (a tap or drag in the 3D view - which happens in Matterport's own
         // frame, where a phone's touch can't be seen): that's using the tour too. Not the tour's own moves (a menu place, the guide, Find vej).
         if (!first && s.sid !== currentSweep.current && now() - selfMoveAt.current > 2500 && guideAtRef.current == null) markUsed();
+        const left = currentSweep.current;
         currentSweep.current = s.sid;
         if (first && (pointsOnlyRef.current || lockedIn(s.sid))) lockTo(sdk, allSweeps.current, s.sid);
+        // Walked off a hidden scan point on their own (the tour took them there, or it was the start): it is closed again,
+        // so it never shows as a dot. The tour's own moves close it themselves (moveSweep).
+        if (left && left !== s.sid && hiddenSweeps.includes(left) && !pointsOnlyRef.current) void sdk.Sweep.disable(left).catch(() => {});
         // "Rum": into a room - only its own points; out of it - free again.
         applyRoom(sdk, s.sid);
         const ss = ssBySweep[s.sid];
