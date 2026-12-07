@@ -11,7 +11,7 @@ import { isBotWall, platformOf, readPage, readRobots, readSitemap, shopOf, type 
  * connect time), only GET, two at a time, each with a size and time limit.
  * Read-only - nothing is ever sent to the site. As ArpoSEO: a site whose
  * firewall shows a wait page gets a slower crawl and one more try a few
- * seconds later. For the sites on our deals (run.ts passes a BrowserReader)
+ * seconds later. When run.ts passes a BrowserReader,
  * pages that still show it are opened in a real browser (browser-read.ts);
  * otherwise they are left out and counted.
  */
@@ -173,7 +173,7 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES, browser: 
     await sleep(4000);
     rest[i] = (await get(r.url)) ?? r;
   }
-  // A site on one of our deals: what is still a wait page is opened in the browser, one page at a time.
+  // What is still a wait page is opened in the browser, one page at a time.
   if (browser) {
     for (let i = 0; i < rest.length; i++) {
       const r = rest[i];
