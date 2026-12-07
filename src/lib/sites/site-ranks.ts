@@ -23,16 +23,24 @@ export function rankWords(strategy: unknown): string[] {
   return [...new Set(strategyOf(strategy).keywords.map((k) => k.trim()).filter(Boolean))].slice(0, MAX_RANK_WORDS);
 }
 
-/** Today's places for one site (words already done today are skipped). Returns how many were searched. */
+/**
+ * The address to look for on Google: the customer's own domain from the content - the old site's before the domain is
+ * moved (that is the starting point the launch watch compares with), ours after. Cloudflare's own address is never
+ * looked for, it isn't what anybody finds.
+ */
+async function rankHost(site: { id: string; liveUrl: string | null }): Promise<string | null> {
+  const v = await prisma.siteVersion.findFirst({ where: { siteId: site.id }, orderBy: { number: "desc" }, select: { content: true } });
+  const domain = (v?.content as unknown as SiteContent | null)?.domain;
+  if (domain) return hostOf(`https://${domain}/`);
+  const own = site.liveUrl ? hostOf(site.liveUrl) : null;
+  return own && !own.endsWith(".pages.dev") ? own : null;
+}
+
+/** Today's places for one site (words already done today are skipped). Returns how many were searched. A site that isn't out yet is measured too - its starting point. */
 export async function rankSite(siteId: string): Promise<{ searched: number; failed: number }> {
-  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, liveUrl: true, liveVersion: true, strategy: true } });
-  if (!site || site.liveVersion == null) return { searched: 0, failed: 0 };
-  let host = site.liveUrl ? hostOf(site.liveUrl) : null;
-  if (!host) {
-    const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: site.id, number: site.liveVersion } }, select: { content: true } });
-    const c = live?.content as unknown as SiteContent | null;
-    host = c?.domain ? hostOf(`https://${c.domain}/`) : null;
-  }
+  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, liveUrl: true, strategy: true } });
+  if (!site) return { searched: 0, failed: 0 };
+  const host = await rankHost(site);
   if (!host) return { searched: 0, failed: 0 };
   const day = today();
   const done = new Set((await prisma.siteRank.findMany({ where: { siteId, day }, select: { query: true } })).map((r) => r.query));
@@ -57,11 +65,11 @@ export async function rankSite(siteId: string): Promise<{ searched: number; fail
   return { searched, failed };
 }
 
-/** Every live site's places today, a few sites at a time, within the time given. */
+/** Every live site's places today - and every site whose starting point is being measured before launch (it has places already) - a few sites at a time, within the time given. */
 export async function rankAllSites(budgetMs = 270_000): Promise<{ sites: number; searched: number; failed: number; skipped: number }> {
   if (!dataForSeoReady()) return { sites: 0, searched: 0, failed: 0, skipped: 0 };
   const started = Date.now();
-  const sites = await prisma.site.findMany({ where: { liveVersion: { not: null } }, select: { id: true, strategy: true }, orderBy: { updatedAt: "asc" } });
+  const sites = await prisma.site.findMany({ where: { OR: [{ liveVersion: { not: null } }, { ranks: { some: {} } }] }, select: { id: true, strategy: true }, orderBy: { updatedAt: "asc" } });
   // The words' monthly searches, kept 30 days - all sites' words in one call when some are missing.
   await searchVolumes(sites.flatMap((s) => rankWords(s.strategy))).catch(() => null);
   let searched = 0;

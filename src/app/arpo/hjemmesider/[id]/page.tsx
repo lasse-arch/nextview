@@ -11,7 +11,9 @@ import { siteProfiles } from "@/lib/sites/profiles-db";
 import { designOf } from "@/lib/sites/design-db";
 import { listInspirations } from "@/lib/sites/inspiration-db";
 import { watchOf } from "@/lib/sites/seo-watch-db";
-import { textOf, type ReportNumbers } from "@/lib/sites/report-shared";
+import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
+import { launchWatchOf } from "@/lib/sites/launch-watch";
+import { dataForSeoReady } from "@/lib/dataforseo";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -69,8 +71,11 @@ export default async function SitePage({ params, searchParams }: { params: Promi
     designOf(id),
     listInspirations(id),
     watchOf(id),
-    prisma.siteReport.findMany({ where: { siteId: id }, orderBy: { month: "desc" }, take: 24, select: { id: true, month: true, status: true, text: true, numbers: true, writtenByName: true, editedByName: true, approvedByName: true, approvedAt: true, updatedAt: true } }),
+    prisma.siteReport.findMany({ where: { siteId: id }, orderBy: { month: "desc" }, take: 25, select: { id: true, kind: true, month: true, status: true, text: true, numbers: true, writtenByName: true, editedByName: true, approvedByName: true, approvedAt: true, updatedAt: true } }),
   ]);
+  const launchWatch = await launchWatchOf(id);
+  const row = (r: (typeof reports)[number]) => ({ ...r, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers, approvedAt: r.approvedAt?.toISOString() ?? null, updatedAt: r.updatedAt.toISOString() });
+  const launchRow = launchWatch.launchDay ? reports.find((r) => r.kind === "lancering" && r.month === launchWatch.launchDay) : undefined;
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
   // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
   const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
@@ -95,7 +100,10 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       openTab={fane === "design" ? "design" : undefined}
       watch={watch}
       openWatch={fane === "overvaagning"}
-      reports={reports.map((r) => ({ ...r, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers, approvedAt: r.approvedAt?.toISOString() ?? null, updatedAt: r.updatedAt.toISOString() }))}
+      reports={reports.filter((r) => r.kind === "maaned").map(row)}
+      launchWatch={launchWatch}
+      launchReport={launchRow ? row(launchRow) : null}
+      rankReady={dataForSeoReady()}
       openReports={fane === "rapport"}
       newFile={newFile}
       files={files}

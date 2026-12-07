@@ -2998,7 +2998,9 @@ model SiteReport {
   id             String    @id @default(cuid())
   siteId         String
   site           Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
-  /// "YYYY-MM"
+  /// maaned (the monthly report) | lancering (the before-and-after report a month after the domain was moved)
+  kind           String    @default("maaned")
+  /// "YYYY-MM" for a monthly report, the day the domain was moved ("YYYY-MM-DD") for the before-and-after report.
   month          String
   /// The numbers the text is written from (ReportNumbers) - totals only, nothing about a person.
   numbers        Json

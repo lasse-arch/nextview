@@ -525,6 +525,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Hver hjemmeside på vores motor har nu en Månedsrapport under Efter lancering i Website-builderen. D. 4. i hver måned skriver nextviewAI rapporten for måneden før ud fra tallene: besøg, handlinger og henvendelser, klik og visninger fra Google, placeringerne på google.dk, de ændringer vi har lagt ud, og de forslag fra SEO-agenten vi har gennemført. Teksten er i almindeligt dansk og har fire dele: Hvad skete der, Hvad gjorde vi, Hvad gav det og Næste måned. Alt sammenlignes med kalendermåneden før.\n\nRapporten starter som en kladde. Vi læser den, retter teksten og trykker \"Godkend og vis for kunden\". Først da ser kunden den i /kunde under Statistik, med den nyeste rapport foldet ud og de ældre under. En godkendelse kan trækkes tilbage, og \"Skriv rapporten\" laver en rapport for en tidligere måned. Klokken siger til, når der er nye rapporter at læse. Der går ingen mail til kunden endnu.",
     screenshotUrl: "/news/maanedsrapport.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Vagten de første 30 dage efter flytningen, og før-og-efter-rapporten",
+    body: "Under Flytning og lancering i Website-builderen holder Arpo nu øje med en hjemmeside de første 30 dage efter, at domænet er flyttet til den nye side. Vagten starter, når der er sat flueben ved \"Domænet peger på den nye side\".\n\nFør flytningen trykker vi \"Mål startpunktet nu\". Så måles søgeordene fra strategien på google.dk hver nat, først for den gamle side og bagefter for den nye. Falder et søgeord mere, end det plejer, to dage i træk, ringer klokken. Et søgeord, der altid svinger, skal falde mere, før vi får besked. Klokken ringer også, når besøgende flere gange rammer en gammel adresse, der ikke findes. 404-vagten foreslår selv, hvilken ny side adressen skal sendes til, ud fra ordene i adressen.\n\nEn måned efter flytningen skriver nextviewAI før-og-efter-rapporten: Google de 28 dage før mod de 28 dage efter, placeringerne, omdirigeringerne og de adresser, der stadig mangler. Vi læser den, retter og godkender, og først da ser kunden den i /kunde under Statistik.",
+    screenshotUrl: "/news/lanceringsvagt.png",
+  },
 ];
 
 /**
