@@ -22,7 +22,9 @@ import type { LaunchWatchView } from "@/lib/sites/launch-watch";
 import type { WatchData } from "@/lib/sites/seo-watch";
 import type { Inspiration } from "@/lib/sites/inspiration";
 import { designApproved } from "@/lib/sites/design";
-import { ResultsView, type Lead } from "./results-view";
+import { ResultsView } from "./results-view";
+import { LeadBoard } from "@/components/lead-board";
+import type { LeadView } from "@/lib/sites/leads";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
@@ -52,7 +54,7 @@ type Props = {
   strategy: Strategy;
   draft: { at: string; by: string | null } | null;
   canPublish: boolean;
-  leads: Lead[];
+  leads: LeadView[];
   results: SiteResults | null;
   /** Open on Resultater (the bell's link to new suggestions). */
   openResults?: boolean;
@@ -71,12 +73,12 @@ type Props = {
   /** Open on Månedsrapport (?fane=rapport). */
   openReports?: boolean;
   /** Open on this stage (the bell's link to a customer's design note or answer). */
-  openTab?: FlowStage;
+  openTab?: FlowStage | "henvendelser";
   /** Site #0: the engine's content file holds a newer version from development (lib/sites/own-site.ts). */
   newFile?: { pages: number } | null;
   files: SiteFile[];
 };
-type Tab = FlowStage | "resultater" | "overvaagning" | "rapport";
+type Tab = FlowStage | "resultater" | "henvendelser" | "overvaagning" | "rapport";
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
@@ -311,7 +313,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "resultater" ? "Resultater" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
+  const stageName = tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
     <MediaContext.Provider value={media}>
@@ -408,6 +410,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               </span>
               <span className="flex-1">Resultater</span>
               {results && results.insights.some((x) => x.level === "warn") && <span className="rounded-full bg-[#ff9500] px-1.5 text-[11px] font-semibold text-white">{results.insights.filter((x) => x.level === "warn").length}</span>}
+            </button>
+            <button type="button" onClick={() => (setTab("henvendelser"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "henvendelser" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+                <Icon d={ICONS.henvendelser} className="h-[14px] w-[14px]" />
+              </span>
+              <span className="flex-1">Henvendelser</span>
+              {leads.some((l) => l.status === "NEW") && <span className="rounded-full bg-[#0071e3] px-1.5 text-[11px] font-semibold text-white">{leads.filter((l) => l.status === "NEW").length}</span>}
             </button>
             <button type="button" onClick={() => (setTab("overvaagning"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "overvaagning" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
               <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
@@ -524,7 +533,17 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} />}
-              {tab === "resultater" && <ResultsView r={results} leads={leads} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} />}
+              {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}
+              {tab === "henvendelser" && (
+                <>
+                  <p className="px-1 text-[13px] text-[#6e6e73]">
+                    Beskeder fra sidens formularer, med status, noter og hvor de kom fra.{site.own ? " På vores egen side bliver de også til leads i Leadindbakken." : " Kunden ser og retter de samme i /kunde, under Henvendelser."}
+                  </p>
+                  <Group>
+                    <LeadBoard leads={leads} as="team" />
+                  </Group>
+                </>
+              )}
             </div>
           </div>
 

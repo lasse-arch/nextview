@@ -16,6 +16,7 @@ import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/repo
 import { launchWatchOf } from "@/lib/sites/launch-watch";
 import { dataForSeoReady } from "@/lib/dataforseo";
 import type { MobileCheckResult } from "@/lib/sites/mobile-check";
+import { leadsOfSites } from "@/lib/sites/leads-db";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -35,9 +36,6 @@ async function missingOf(siteId: string) {
   return rows.map((r) => ({ path: r.key, count: r._sum.count ?? 0 }));
 }
 
-/** Messages from the site's forms, newest first. */
-const leadsOf = (siteId: string) =>
-  prisma.siteLead.findMany({ where: { siteId }, orderBy: { createdAt: "desc" }, take: 50, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } });
 
 export default async function SitePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fane?: string }> }) {
   if (!(await guardSiteAdmin())) redirect("/arpo");
@@ -66,7 +64,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
   const [leads, files, results, profiles, missing, design, inspirations, watch, reports, review] = await Promise.all([
-    leadsOf(id),
+    leadsOfSites([id]),
     siteFiles(id),
     live ? siteResults(id, live.content as unknown as SiteContent) : null,
     siteProfiles(),
@@ -100,10 +98,10 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       strategy={strategyOf(site.strategy)}
       draft={site.draft && site.draftAt ? { at: site.draftAt.toISOString(), by: site.draftByName } : null}
       canPublish={pagesReady()}
-      leads={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
+      leads={leads}
       results={results}
       openResults={fane === "resultater" && Boolean(results)}
-      openTab={fane === "design" || fane === "udgiv" || fane === "gennemsyn" ? fane : undefined}
+      openTab={fane === "design" || fane === "udgiv" || fane === "gennemsyn" || fane === "henvendelser" ? fane : undefined}
       watch={watch}
       openWatch={fane === "overvaagning"}
       reports={reports.filter((r) => r.kind === "maaned").map(row)}
