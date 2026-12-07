@@ -31,6 +31,7 @@ import { roleCan, type CustomerPerm, type DealAccess } from "@/lib/customer-role
 import { EXAMPLE_ID, exampleDeals, exampleStats, exampleTour } from "@/lib/portal-example";
 import { PortalUsers } from "./portal-users";
 import { siteResults } from "@/lib/sites/results";
+import { customerSeoOf, type CustomerSeo } from "@/lib/sites/seo-customer";
 import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { portalUsers } from "@/lib/portal-users";
@@ -86,7 +87,8 @@ async function viewer(som: string | undefined): Promise<{ dealIds: string[]; acc
 
 /**
  * A customer's published sites (on the deals given) with the last 30 days' numbers - and, for the deals in `withMessages`
- * only, the latest messages from the sites' forms. Never anything from another customer's deals: the ids come from the login.
+ * only, the latest messages from the sites' forms - and their visibility in Google and AI answers from the SEO watch
+ * (lib/sites/seo-customer.ts: their own numbers, never the team's notes). Never anything from another customer's deals: the ids come from the login.
  */
 async function customerSites(dealIds: string[], withMessages: Set<string>) {
   if (!dealIds.length) return [];
@@ -96,13 +98,14 @@ async function customerSites(dealIds: string[], withMessages: Set<string>) {
       const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: s.id, number: s.liveVersion! } }, select: { content: true } });
       const content = (live?.content ?? null) as unknown as SiteContent | null;
       const since = new Date(Date.now() - 30 * 86_400_000);
-      const [r, messages] = await Promise.all([
+      const [r, messages, seo] = await Promise.all([
         siteResults(s.id, content),
         s.dealId && withMessages.has(s.dealId)
           ? prisma.siteLead.findMany({ where: { siteId: s.id, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } })
           : Promise.resolve(null),
+        customerSeoOf(s.id, content).catch(() => null),
       ]);
-      return { id: s.id, name: s.name, domain: content?.domain ?? "", r, messages };
+      return { id: s.id, name: s.name, domain: content?.domain ?? "", r, messages, seo };
     })
   );
 }
@@ -585,6 +588,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                       </ul>
                     </>
                   )}
+                  {site.seo && <SeoBlock seo={site.seo} t={t.seoSite} lang={lang} />}
                   {site.messages && (
                     <>
                       <h3 className="mt-4 text-[15px] font-semibold">{t.site.inbox}</h3>
@@ -966,6 +970,88 @@ function Bars({ days, label, lang }: { days: { day: string; visits: number }[]; 
           </span>
         ))}
       </div>
+    </div>
+  );
+}
+
+function SeoBlock({ seo, t, lang }: { seo: CustomerSeo; t: (typeof TEXT)["da"]["seoSite"]; lang: Lang }) {
+  const n = (x: number) => x.toLocaleString(lang === "en" ? "en-GB" : "da-DK");
+  const pct = (a: number, b: number) => Math.round(((a - b) / b) * 100);
+  const g = seo.google;
+  return (
+    <div className="mt-5 border-t border-black/[.06] pt-4">
+      <h3 className="text-[16px] font-bold tracking-tight">{t.title}</h3>
+      <p className="mb-3 mt-0.5 text-[13px] text-[#6e6e73]">{t.lead(fmtDate(new Date(seo.at), lang))}</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {g &&
+          (
+            [
+              [t.clicks, g.clicks, g.prevClicks],
+              [t.impressions, g.impressions, g.prevImpressions],
+            ] as const
+          ).map(([label, v, prev]) => (
+            <div key={label} className="min-w-0 rounded-2xl bg-[#f5f5f7] p-2.5 sm:p-3">
+              <p className="text-[12px] text-[#6e6e73] sm:text-[13px]">{label}</p>
+              <p className="text-[22px] font-bold tabular-nums leading-tight">{n(v)}</p>
+              {prev > 0 && <p className="text-[12px] text-[#6e6e73]">{t.vs(pct(v, prev))}</p>}
+            </div>
+          ))}
+        {seo.ai && (
+          <div className="min-w-0 rounded-2xl bg-[#f5f5f7] p-2.5 sm:p-3">
+            <p className="text-[12px] text-[#6e6e73] sm:text-[13px]">{t.ai}</p>
+            <p className="text-[22px] font-bold tabular-nums leading-tight">{seo.ai.share}%</p>
+            <p className="text-[12px] text-[#6e6e73]">{t.aiNote(seo.ai.named, seo.ai.asked)}</p>
+          </div>
+        )}
+      </div>
+      {!g && <p className="mt-2 text-[13px] text-[#6e6e73]">{t.noGoogle}</p>}
+      {g && g.queries.length > 0 && (
+        <>
+          <h4 className="mt-4 text-[14px] font-semibold">{t.searches}</h4>
+          <ul className="mt-1 divide-y divide-black/[.06]">
+            {g.queries.map((q) => (
+              <li key={q.query} className="flex justify-between gap-3 py-1.5 text-[14px]">
+                <span className="truncate">{q.query}</span>
+                <span className="shrink-0 tabular-nums text-[#6e6e73]">{t.place(q.position)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {seo.words.length > 0 && (
+        <>
+          <h4 className="mt-4 text-[14px] font-semibold">{t.words}</h4>
+          <ul className="mt-1 divide-y divide-black/[.06]">
+            {seo.words.map((w) => (
+              <li key={w.query} className="flex justify-between gap-3 py-1.5 text-[14px]">
+                <span className="truncate">{w.query}</span>
+                <span className="shrink-0 text-right tabular-nums">
+                  <span className={w.position != null && w.position <= 3 ? "font-semibold text-[#1e7a36]" : w.position == null ? "text-[#8e8e93]" : ""}>{w.position ?? t.notTop}</span>
+                  {w.before !== w.position && <span className="block text-[11px] text-[#8e8e93]">{t.was(w.before)}</span>}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {seo.done.length > 0 && (
+        <>
+          <h4 className="mt-4 text-[14px] font-semibold">{t.done}</h4>
+          <ul className="mt-1 divide-y divide-black/[.06]">
+            {seo.done.map((d, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-1.5 text-[14px]">
+                <span className="min-w-0">
+                  <span className="block">{d.kinds.map((k) => t.kinds[k] ?? k).join(", ")}</span>
+                  <span className="block text-[12px] text-[#6e6e73]">
+                    {d.page || t.front}, {fmtDate(new Date(d.at), lang)}
+                  </span>
+                </span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] ${d.verdict === "bedre" ? "bg-[#e9f7ee] text-[#1e7a36]" : "bg-[#f2f2f7] text-[#6e6e73]"}`}>{d.verdict ? t.verdict[d.verdict] : t.measuring}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
