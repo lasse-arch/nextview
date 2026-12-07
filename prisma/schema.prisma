@@ -2714,6 +2714,7 @@ model Site {
   seoChecks    SiteSeoCheck[]
   ranks        SiteRank[]
   reports      SiteReport[]
+  mobileChecks SiteMobileCheck[]
   seoCards     SiteSeoCard[]
   changes      SiteChange[]
 }
@@ -3018,4 +3019,35 @@ model SiteReport {
 
   @@unique([siteId, month])
   @@index([status])
+}
+
+/// Mobiltjekket (lib/sites/mobile-check.ts): every page of a version in a real browser on a phone and a computer, run
+/// before each publication (red stops it) or by hand on the draft. The site's last 10 are kept.
+model SiteMobileCheck {
+  id           String           @id @default(cuid())
+  siteId       String
+  site         Site             @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// The version checked - null = the draft.
+  version      Int?
+  /// groen | gul | roed | fejl (the check couldn't run)
+  status       String
+  /// MobileCheckResult: per page and device, the findings.
+  result       Json
+  byName       String?
+  /// Who published anyway in spite of red, when someone did.
+  overriddenBy String?
+  createdAt    DateTime         @default(now())
+  shots        SiteMobileShot[]
+
+  @@index([siteId, createdAt])
+}
+
+/// A picture of the top of a checked page (JPEG), shown in Arpo with the findings.
+model SiteMobileShot {
+  id      String          @id @default(cuid())
+  checkId String
+  check   SiteMobileCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+  jpeg    Bytes
+
+  @@index([checkId])
 }

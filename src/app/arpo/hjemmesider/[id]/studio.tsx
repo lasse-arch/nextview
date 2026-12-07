@@ -16,6 +16,7 @@ import { DesignRounds, type DesignData } from "./design-rounds";
 import { InspirationStage } from "./inspiration";
 import { SeoWatch } from "./seo-watch";
 import { MonthlyReports, type SiteReportRow } from "./monthly-report";
+import { MobileCheckPanel, type MobileCheckView } from "./mobile-check";
 import type { LaunchWatchView } from "@/lib/sites/launch-watch";
 import type { WatchData } from "@/lib/sites/seo-watch";
 import type { Inspiration } from "@/lib/sites/inspiration";
@@ -62,6 +63,8 @@ type Props = {
   launchWatch: LaunchWatchView;
   launchReport: SiteReportRow | null;
   rankReady: boolean;
+  /** The newest mobile check. */
+  mobileCheck: MobileCheckView | null;
   /** Open on Månedsrapport (?fane=rapport). */
   openReports?: boolean;
   /** Open on this stage (the bell's link to a customer's design note or answer). */
@@ -76,7 +79,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, launchWatch, launchReport, rankReady, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, launchWatch, launchReport, rankReady, mobileCheck, newFile, files: initialFiles, profiles, missing, design, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -276,8 +279,16 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     try {
       const number = n === "draft" ? (hasDraft ? await saveVersion() : latest.number) : n;
       if (!number) return;
-      const res = await fetch(`/api/sites/${site.id}/udgiv`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: number }) });
-      const body = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+      const send = (anyway: boolean) => fetch(`/api/sites/${site.id}/udgiv`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: number, anyway }) });
+      let res = await send(false);
+      let body = (await res.json().catch(() => null)) as { url?: string; error?: string; mobileCheck?: boolean } | null;
+      // The mobile check found red: shown under Udgiv - publishing anyway is a choice, with the admin's name kept.
+      if (!res.ok && body?.mobileCheck) {
+        router.refresh();
+        if (!confirm(`${body.error}\n\nRet det helst først. Udgiv alligevel?`)) throw new Error(body.error ?? "Mobiltjekket fandt fejl.");
+        res = await send(true);
+        body = (await res.json().catch(() => null)) as typeof body;
+      }
       if (!res.ok) throw new Error(body?.error ?? "Udgivelsen fejlede.");
       setMsg({ ok: true, text: `Version ${number} er udgivet.` });
       router.refresh();
@@ -471,6 +482,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "udgiv" && (
                 <PublishStage
                   site={site}
+                  mobileCheck={mobileCheck}
                   versions={versions}
                   hasDraft={hasDraft}
                   red={flow.red + flow.seoRed}
@@ -588,6 +600,7 @@ function Frame({ src, reload, device }: { src: string; reload: number; device: "
 
 function PublishStage(props: {
   site: Props["site"];
+  mobileCheck: MobileCheckView | null;
   versions: Version[];
   hasDraft: boolean;
   red: number;
@@ -625,6 +638,7 @@ function PublishStage(props: {
         {red > 0 && <p className="text-[13px] text-[#b3261e]">Særpræg- og SEO-tjekket har {red} røde punkter. De skal rettes, før siden kan udgives.</p>}
         <p className="text-[12px] text-[#8e8e93]">Udgives på Cloudflare med noindex, indtil kundens eget domæne peger på siden.</p>
       </Group>
+      <MobileCheckPanel siteId={site.id} check={props.mobileCheck} publishing={publishing} />
       {hasDraft && (
         <Group title="Kladden" hint="Kladden gemmes af sig selv. En version er et fast punkt, du kan udgive og vende tilbage til.">
           <input className={input} value={note} maxLength={300} placeholder="Hvad er ændret, og hvorfor?" onChange={(e) => setNote(e.target.value)} />

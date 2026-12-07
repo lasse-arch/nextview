@@ -14,6 +14,7 @@ import { watchOf } from "@/lib/sites/seo-watch-db";
 import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
 import { launchWatchOf } from "@/lib/sites/launch-watch";
 import { dataForSeoReady } from "@/lib/dataforseo";
+import type { MobileCheckResult } from "@/lib/sites/mobile-check";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -74,6 +75,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
     prisma.siteReport.findMany({ where: { siteId: id }, orderBy: { month: "desc" }, take: 25, select: { id: true, kind: true, month: true, status: true, text: true, numbers: true, writtenByName: true, editedByName: true, approvedByName: true, approvedAt: true, updatedAt: true } }),
   ]);
   const launchWatch = await launchWatchOf(id);
+  const check = await prisma.siteMobileCheck.findFirst({ where: { siteId: id }, orderBy: { createdAt: "desc" }, select: { id: true, version: true, status: true, result: true, byName: true, overriddenBy: true, createdAt: true } });
   const row = (r: (typeof reports)[number]) => ({ ...r, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers, approvedAt: r.approvedAt?.toISOString() ?? null, updatedAt: r.updatedAt.toISOString() });
   const launchRow = launchWatch.launchDay ? reports.find((r) => r.kind === "lancering" && r.month === launchWatch.launchDay) : undefined;
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
@@ -97,13 +99,14 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       leads={leads.map((l) => ({ ...l, createdAt: l.createdAt.toISOString() }))}
       results={results}
       openResults={fane === "resultater" && Boolean(results)}
-      openTab={fane === "design" ? "design" : undefined}
+      openTab={fane === "design" || fane === "udgiv" ? fane : undefined}
       watch={watch}
       openWatch={fane === "overvaagning"}
       reports={reports.filter((r) => r.kind === "maaned").map(row)}
       launchWatch={launchWatch}
       launchReport={launchRow ? row(launchRow) : null}
       rankReady={dataForSeoReady()}
+      mobileCheck={check ? { ...check, result: check.result as unknown as MobileCheckResult, createdAt: check.createdAt.toISOString() } : null}
       openReports={fane === "rapport"}
       newFile={newFile}
       files={files}

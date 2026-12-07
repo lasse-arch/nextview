@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
-import { publishSiteVersion } from "@/lib/sites/publish";
+import { MobileCheckRed, publishSiteVersion } from "@/lib/sites/publish";
 import { distinctCheck } from "@/lib/sites/distinct";
 import { seoCheck } from "@/lib/sites/seo";
 import { strategyOf } from "@/lib/sites/strategy";
@@ -21,13 +21,15 @@ const running = new Set<string>();
  * stock phrases, stock photos, placeholder text, the start design...) is
  * refused here too, not only in the editor. Each page that changed against
  * the version that was out is written to the change log (SiteChange), and
- * the SEO cards put in the draft for it are done.
+ * the SEO cards put in the draft for it are done. The mobile check runs on
+ * the built files first; red answers 409 { mobileCheck: true } and an admin
+ * can send { anyway: true } to publish all the same (their name is kept).
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await guardSiteAdmin();
   if (!user) return NextResponse.json({ error: "Kun admin." }, { status: 401 });
   const { id } = await params;
-  const body = (await request.json().catch(() => null)) as { version?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { version?: unknown; anyway?: unknown } | null;
   const version = Number(body?.version);
   if (!Number.isInteger(version) || version < 1) return NextResponse.json({ error: "Vælg en version." }, { status: 400 });
   const site = await prisma.site.findUnique({ where: { id }, select: { strategy: true, liveVersion: true, versions: { where: { number: version }, select: { content: true } } } });
@@ -41,11 +43,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   running.add(id);
   try {
     const before = site.liveVersion != null && site.liveVersion !== version ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
-    const { url } = await publishSiteVersion(id, version);
+    const { url } = await publishSiteVersion(id, version, { anyway: body?.anyway === true, byName: user.name ?? null });
     // The change log (lib/sites/seo-changes.ts): what changed on each page against the version that was out. Never fails the publication.
     if (site.liveVersion !== version) await logPublishedChanges({ siteId: id, before: (before?.content ?? null) as unknown as SiteContent | null, after: site.versions[0].content as unknown as SiteContent, version, byName: user.name ?? null });
     return NextResponse.json({ ok: true, url });
   } catch (err) {
+    if (err instanceof MobileCheckRed) return NextResponse.json({ error: err.message, mobileCheck: true }, { status: 409 });
     console.error("[site-publish]", err instanceof Error ? err.message : err);
     return NextResponse.json({ error: err instanceof Error ? err.message : "Udgivelsen fejlede." }, { status: 500 });
   } finally {

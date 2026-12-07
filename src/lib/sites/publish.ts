@@ -2,6 +2,10 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { deployPages, ensurePagesProject, type PagesFile } from "@/lib/cloudflare-pages";
 import { engineFile, mediaIn, renderer, sharedFiles, siteMedia, type SiteContent } from "@/lib/sites/renderer";
+import { checkAndStore, redSummary, type MobileCheckResult } from "@/lib/sites/mobile-check";
+
+/** The mobile check found something red: the version is not put out (lib/sites/mobile-check.ts). */
+export class MobileCheckRed extends Error {}
 
 /*
  * Publishing a website version: the renderer makes every page, the sitemap,
@@ -101,14 +105,25 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
  * Puts one version out. Until the customer's own domain points at the site it
  * lives on Cloudflare's address and is closed to Google (noindex, robots
  * Disallow) - it must never compete with the site it replaces.
+ *
+ * Before anything goes out, the mobile check runs on exactly these files; red
+ * stops the publication unless an admin chose to publish anyway (kept on the
+ * check with their name).
  */
-export async function publishSiteVersion(siteId: string, number: number): Promise<{ url: string }> {
+export async function publishSiteVersion(siteId: string, number: number, opts: { anyway?: boolean; byName?: string | null } = {}): Promise<{ url: string }> {
   const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, slug: true } });
   if (!site) throw new Error("Hjemmesiden findes ikke.");
   const version = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId, number } }, select: { content: true } });
   if (!version) throw new Error("Versionen findes ikke.");
   const indexable = false;
   const files = await buildSiteFiles(site.slug, site.id, version.content, indexable);
+  // Publishing anyway right after a red check of this version: that check stands, it isn't run again.
+  const recent = opts.anyway ? await prisma.siteMobileCheck.findFirst({ where: { siteId, version: number, status: "roed", createdAt: { gte: new Date(Date.now() - 15 * 60_000) } }, orderBy: { createdAt: "desc" }, select: { id: true, status: true } }) : null;
+  const check = recent ?? (await checkAndStore(siteId, number, files, opts.byName ?? null));
+  if (check.status === "roed") {
+    if (!opts.anyway && "result" in check) throw new MobileCheckRed(`Mobiltjekket fandt fejl: ${redSummary(check.result as MobileCheckResult)}`);
+    await prisma.siteMobileCheck.update({ where: { id: check.id }, data: { overriddenBy: opts.byName ?? "ukendt" } });
+  }
   const project = projectOf(site.slug);
   const home = await ensurePagesProject(project);
   const redirects = redirectsFile(version.content as unknown as SiteContent);
