@@ -561,6 +561,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Hjemmesider på motoren kan nu have blokken Ønsk et besøg. Det er et tilvalg til efterskoler, som vi slår til under Tilvalg i Website-builderen. Familien skriver, hvilke dage og tidspunkter der passer dem, hvilken linje og hvilket skoleår de er interesseret i, og hvem der skriver: en forælder, den unge selv, en UU-vejleder eller kommunen. Formularen spørger ikke om noget følsomt.\n\nØnsket lander under Henvendelser. Skolen vælger dag, tid og hvem der tager imod og trykker Bekræft og send. Så står henvendelsen som Besøg aftalt, og der kommer en note om aftalen. En ny tid kan gemmes på samme måde.\n\nFamilien får en bekræftelse, en påmindelse dagen før og en tak dagen efter med et link til den virtuelle tour. Mailene sendes kun, når vi har slået dem til for skolen. De kommer fra skolens egen adresse, når skolens domæne er godkendt, og indtil da fra besoeg@nextview360.dk i skolens navn. Svar går altid til skolen. Skolen retter selv teksterne og det praktiske, fx parkering og program, i /kunde under Mails.",
     screenshotUrl: "/news/oensk-et-besoeg.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Læs op: hjemmesiden kan læses højt for de besøgende",
+    body: "Hjemmesider på motoren kan nu få knappen Læs op. Den står nederst til venstre, på mobilen lige over ring-knappen. Når man trykker på den, læses siden højt med den stemme, der er indbygget i telefonen eller computeren. Oplæsningen starter ved det, man kigger på, og den del, der bliver læst, er markeret. Man stopper den med samme knap.\n\nDen er lavet til de besøgende, der har svært ved lange tekster, fx de unge og forældrene på en specialefterskole. Teksten bliver ikke sendt nogen steder hen, og der bruges ingen cookies. Knappen vises kun i browsere, der kan læse op.\n\nDen slås til i Website-builderen under Struktur, Toppen og bunden, ved siden af ring-knappen.",
+    screenshotUrl: "/news/laes-op.png",
+  },
 ];
 
 /**

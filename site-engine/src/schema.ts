@@ -439,6 +439,11 @@ export const siteSchema = z.object({
     .default({}),
   /** The call button on phones (sticky at the bottom) and in the top bar. */
   callButton: z.boolean().default(true),
+  /**
+   * "Læs op": a button that reads the page aloud with the visitor's own browser voice (nothing is sent anywhere,
+   * no cookies). For visitors who find long text hard - e.g. a special efterskole's young people and parents.
+   */
+  readAloud: z.boolean().default(false),
   /** The main button in the top bar and next to the call button on phones. */
   header: z.object({ cta: link.optional() }).prefault({}),
   footer: z
