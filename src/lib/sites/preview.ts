@@ -83,7 +83,9 @@ export async function previewPage(siteId: string, raw: unknown, base: string, pa
   }
   const r = await renderer();
   const page = `/${path.map((p) => encodeURIComponent(p)).join("/")}`;
-  const res = await r.render(page, { site: checked.site, indexable: false, endpoint: at.endpoint ?? `/api/sites/${siteId}/proeve-formular`, facts: await privacyFacts(siteId) });
+  const facts = await privacyFacts(siteId);
+  const res = await r.render(page, { site: checked.site, indexable: false, endpoint: at.endpoint ?? `/api/sites/${siteId}/proeve-formular`, facts, // The helper only in the team's own previews (it asks as an admin); review links for customers go without it.
+    helper: facts.helper && !at.endpoint ? `/api/sites/${siteId}/hjaelper?proeve=1` : undefined });
   const files = at.files ?? "/api/sites/filer";
   const media = at.media ?? `/api/sites/${siteId}/medier`;
   const type = res.headers.get("content-type") ?? "text/html; charset=utf-8";

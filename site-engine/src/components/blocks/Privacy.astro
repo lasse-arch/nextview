@@ -107,6 +107,12 @@ if (site.readAloud || has("quiz") || has("support")) {
     p: [[site.readAloud && "Læs op bruger din egen browsers stemme, og teksten sendes ingen steder hen.", has("quiz") && "Dine svar i quizzen bliver i din browser.", has("support") && "Det, du skriver i beregneren, bliver i din browser og bliver hverken sendt eller gemt."].filter(Boolean).join(" ")],
   });
 }
+if (facts.helper) {
+  out.push({
+    h: "Hjælperen på siden",
+    p: ["Spørgsmål til hjælperen på siden sendes til Anthropic, som laver svaret. Vi gemmer dem ikke, og Anthropic bruger dem ikke til at træne sine modeller."],
+  });
+}
 out.push({
   h: "Hvem behandler oplysningerne for os?",
   p: [

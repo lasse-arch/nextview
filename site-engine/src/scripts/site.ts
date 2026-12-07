@@ -434,3 +434,70 @@ document.querySelectorAll<HTMLFormElement>("form[data-support]").forEach((form) 
   });
   children.addEventListener("change", update);
 });
+
+// Hjælperen (components/Helper.astro): questions to Arpo, answers shown as plain text. The turns live only in
+// this page - nothing is put in storage, so the conversation is gone when the page is closed.
+document.querySelectorAll<HTMLElement>("[data-helper]").forEach((box) => {
+  const endpoint = box.dataset.helper!;
+  const open = box.querySelector<HTMLButtonElement>(".helper-open")!;
+  const panel = box.querySelector<HTMLElement>(".helper-panel")!;
+  const log = box.querySelector<HTMLElement>(".helper-log")!;
+  const form = box.querySelector<HTMLFormElement>(".helper-form")!;
+  const field = form.querySelector<HTMLTextAreaElement>("textarea")!;
+  const send = form.querySelector<HTMLButtonElement>("button")!;
+  const turns: { role: "user" | "assistant"; text: string }[] = [];
+  const show = (on: boolean) => {
+    panel.hidden = !on;
+    open.setAttribute("aria-expanded", String(on));
+    if (on) field.focus();
+    else open.focus();
+  };
+  const say = (cls: string, text: string) => {
+    const p = document.createElement("p");
+    p.className = cls;
+    p.textContent = text;
+    log.append(p);
+    log.scrollTop = log.scrollHeight;
+    return p;
+  };
+  open.addEventListener("click", () => show(panel.hidden));
+  box.querySelector("[data-helper-close]")!.addEventListener("click", () => show(false));
+  panel.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") show(false);
+  });
+  field.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      form.requestSubmit();
+    }
+  });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = field.value.trim().slice(0, 500);
+    if (!q || send.disabled) return;
+    say("q", q);
+    field.value = "";
+    turns.push({ role: "user", text: q });
+    const wait = say("a wait", "Et øjeblik ...");
+    send.disabled = true;
+    try {
+      const res = await fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ turns: turns.slice(-6) }) });
+      const data = (await res.json().catch(() => ({}))) as { answer?: string; error?: string };
+      if (res.ok && data.answer) {
+        wait.className = "a";
+        wait.textContent = data.answer;
+        turns.push({ role: "assistant", text: data.answer });
+      } else {
+        wait.className = "a";
+        wait.textContent = data.error || "Hjælperen kunne ikke svare lige nu.";
+        turns.pop();
+      }
+    } catch {
+      wait.className = "a";
+      wait.textContent = "Hjælperen kunne ikke svare lige nu. Prøv igen om lidt.";
+      turns.pop();
+    }
+    send.disabled = false;
+    log.scrollTop = log.scrollHeight;
+  });
+});
