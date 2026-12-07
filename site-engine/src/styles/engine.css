@@ -254,6 +254,16 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .support-table table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 8px 0 12px; }
 .support-table th, .support-table td { text-align: left; padding: 8px 4px; border-bottom: 1px solid var(--line); }
 .support-table td:last-child, .support-table th:last-child { text-align: right; white-space: nowrap; }
+.files { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 10px; }
+.files a { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; color: var(--ink); text-decoration: none; min-height: 48px; }
+.files a:hover { border-color: var(--accent); }
+.files a > svg { flex: none; color: var(--accent); }
+.files a > span:first-of-type { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.files small { font-size: 14px; color: var(--muted); font-weight: 400; }
+.files-get { flex: none; font-size: 14px; font-weight: 600; color: var(--accent); }
+.files-contact { font-style: normal; display: grid; gap: 4px; margin-top: 24px; padding: 18px 20px; border-radius: 14px; background: var(--soft); }
+.files-contact a { color: var(--ink); }
+@media (max-width: 520px) { .files-get { display: none; } }
 .quiz { gap: 26px; }
 .quiz[hidden], [data-quiz-results] [hidden] { display: none; }
 .quiz .quiz-n { display: block; font-size: 13px; font-weight: 600; color: var(--muted, var(--ink)); opacity: .7; margin-bottom: 4px; }

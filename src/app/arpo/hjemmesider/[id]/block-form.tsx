@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { SiteBlock, SiteImage } from "@/lib/sites/content";
-import { ImageField } from "./media";
+import { FileField, ImageField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
 
 /*
@@ -32,6 +32,7 @@ export const TEMPLATES: Record<string, { name: string; about: string; make: () =
   visit: { name: "Ønsk et besøg", about: "Familien skriver, hvilke dage og tidspunkter der passer. Lander under Henvendelser, hvor skolen bekræfter en tid.", make: () => ({ type: "visit", title: "Kom og besøg os", lead: "", lines: [], years: [], askRole: true, times: ["Formiddag", "Eftermiddag"], days: 3, note: "", thanks: "", submitLabel: "", privacy: "", tone: "soft" }) },
   quiz: { name: "Quiz", about: "Fx \"Hvilken linje passer til dig?\" Hvert svar giver point til et eller flere resultater (skriv resultatets navn). Regnes ud i browseren; intet gemmes.", make: () => ({ type: "quiz", title: "", lead: "", questions: [{ q: "", answers: [{ label: "", to: [] }, { label: "", to: [] }] }], results: [{ name: "", text: "", action: link() }, { name: "", text: "", action: link() }], resultLabel: "", alsoLabel: "", submitLabel: "", again: "", missing: "", tone: "plain" }) },
   support: { name: "Hvad koster det? (elevstøtte)", about: "Efterskole: familien skriver husstandsindkomst og antal søskende og ser statens støtte pr. uge og hvad de selv betaler. Statens satser ligger i motoren. Regnes ud i browseren; intet sendes eller gemmes.", make: () => ({ type: "support", title: "", lead: "", pricePerWeek: 0, weeks: 0, note: "", tone: "plain" }) },
+  files: { name: "Materiale til fagfolk", about: "PDF'er at hente, fx til UU-vejledere og kommuner: målgruppe, dagligdag, priser for kommuner. Med en fast kontaktperson for fagfolk.", make: () => ({ type: "files", title: "", lead: "", items: [{ label: "", about: "", file: "" }], person: { name: "", role: "", phone: "", email: "" }, tone: "plain" }) },
   signup: { name: "Tilmelding", about: "Venteliste eller nyhedsbrev om ét emne.", make: () => ({ type: "signup", title: "", lead: "", topic: "", submitLabel: "", tone: "soft" }) },
   cta: { name: "Opfordring", about: "Én tydelig handling, gerne med de personer, man kommer til at tale med.", make: () => ({ type: "cta", variant: "dark", title: "", text: "", actions: [link()], people: [], tone: "plain" }) },
   text: { name: "Tekst", about: "Ren tekst med overskrift (fx vilkår eller en længere historie).", make: () => ({ type: "text", title: "", body: "", tone: "plain" }) },
@@ -92,7 +93,7 @@ const LABELS: Record<string, string> = {
   images: "Billeder", quote: "Udtalelse (kundens egne ord)", rating: "Stjerner (1-5)", source: "Kilde (fx Google)", rows: "Rækker", time: "Tid", contact: "Vis adresse og telefon ved siden af",
   address: "Adresse (tom = virksomhedens egen)", url: "Link", poster: "Stillbillede",
   list: "Linjer (én pr. linje)", kicker: "Lille linje", heading: "Overskrift i panelet", meta: "Fakta", visual: "Tegning (fast)", tags: "Mærker",
-  lines: "Linjer at vælge imellem (efterskole, én pr. linje)", years: "Skoleår at vælge imellem (fx 2027/28)", askRole: "Spørg hvem der skriver (forælder, den unge, UU-vejleder, kommune)", times: "Tidspunkter at krydse af (fx Formiddag)", questions: "Spørgsmål", answers: "Svar", to: "Giver point til (resultaternes navne, ét pr. linje)", results: "Resultater", resultLabel: "Overskrift over resultatet", pricePerWeek: "Skolens pris pr. uge før støtte (kr., 0 = vis ikke)", weeks: "Antal uger i skoleåret (0 = vis ikke helårsprisen)", alsoLabel: "Overskrift over de næste forslag", again: "Tekst på \"prøv igen\"", missing: "Besked hvis et spørgsmål mangler svar", days: "Hvor mange dage de kan foreslå (1-3)",
+  lines: "Linjer at vælge imellem (efterskole, én pr. linje)", years: "Skoleår at vælge imellem (fx 2027/28)", askRole: "Spørg hvem der skriver (forælder, den unge, UU-vejleder, kommune)", times: "Tidspunkter at krydse af (fx Formiddag)", questions: "Spørgsmål", answers: "Svar", to: "Giver point til (resultaternes navne, ét pr. linje)", results: "Resultater", resultLabel: "Overskrift over resultatet", file: "Filen (PDF)", person: "Kontaktperson for fagfolk", pricePerWeek: "Skolens pris pr. uge før støtte (kr., 0 = vis ikke)", weeks: "Antal uger i skoleåret (0 = vis ikke helårsprisen)", alsoLabel: "Overskrift over de næste forslag", again: "Tekst på \"prøv igen\"", missing: "Besked hvis et spørgsmål mangler svar", days: "Hvor mange dage de kan foreslå (1-3)",
   proof: "Beviser under knapperne", video: "Film (.mp4)", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
 const LONG = new Set(["body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote"]);
@@ -269,6 +270,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
         <input type="number" className={input} value={value} onChange={(e) => onChange(Number(e.target.value))} />
       </div>
     );
+  if (name === "file" && typeof value === "string") return <FileField title={title} value={value} onChange={onChange} />;
   if (typeof value === "string")
     return (
       <div className="space-y-1.5">

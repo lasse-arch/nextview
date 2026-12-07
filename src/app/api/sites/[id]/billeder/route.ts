@@ -6,7 +6,7 @@ import { storeSiteFile, UPLOAD_MAX } from "@/lib/sites/files";
 export const runtime = "nodejs";
 
 /*
- * POST (form field "file"): a picture for the site, uploaded in the
+ * POST (form field "file"): a picture or a PDF for the site, uploaded in the
  * Website-builder - checked, made smaller and stored (lib/sites/files.ts).
  * Returns its address for the content. Admins only.
  */
@@ -19,7 +19,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!site) return NextResponse.json({ error: "Hjemmesiden findes ikke." }, { status: 404 });
   const form = await request.formData().catch(() => null);
   const file = form?.get("file");
-  if (!(file instanceof File)) return NextResponse.json({ error: "Vælg et billede." }, { status: 400 });
+  if (!(file instanceof File)) return NextResponse.json({ error: "Vælg en fil." }, { status: 400 });
   try {
     const row = await storeSiteFile(site.id, file.name || "billede", Buffer.from(await file.arrayBuffer()), user.name);
     return NextResponse.json({ ok: true, file: row });
