@@ -6,7 +6,7 @@ import { demoSmsSetup, removeDemoSms, resendDemoSms, sendDemoSms, type DemoSmsSe
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
-export function SendExample({ initial }: { initial: DemoSmsSetup }) {
+export function SendExample({ initial, stats = false }: { initial: DemoSmsSetup; stats?: boolean }) {
   const [setup, setSetup] = useState(initial);
   const [tour, setTour] = useState(initial.tours[0]?.slug ?? "");
   const [name, setName] = useState("");
@@ -153,6 +153,7 @@ export function SendExample({ initial }: { initial: DemoSmsSetup }) {
                 {s.visits ? (
                   <DemoVisitsHover
                     links={[{ slug: s.slug, name: s.tour, visits: s.details }]}
+                    stats={stats}
                     chip={
                       <>
                         Åbnet {s.visits} gang{s.visits === 1 ? "" : "e"} · startet {s.started} gang{s.started === 1 ? "" : "e"} · {visitTime(s.details.reduce((a, v) => a + v.seconds, 0))}

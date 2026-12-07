@@ -1,3 +1,4 @@
+import { teamCan } from "@/lib/team-roles";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -71,7 +72,7 @@ export default async function GeneratorPage({ searchParams }: { searchParams: Pr
           <ReportsSection {...await listReports()} />
         </>
       ) : sms ? (
-        <SendExample initial={await demoSmsSetup()} />
+        <SendExample initial={await demoSmsSetup()} stats={teamCan(user, "admin")} />
       ) : (
         <>
           <ProposalSection recent={await listProposals()} />
