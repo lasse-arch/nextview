@@ -86,6 +86,15 @@ export type Strategy = {
   brief: DesignBrief;
   /** Inspiration: which site the structure, the design and the tone were taken from (hosts) - lib/sites/inspiration.ts. */
   mix: MixSources;
+  /** SEO-overvågning: the questions AI answers are asked each week, and the competitors (hosts) we measure against - lib/sites/seo-watch.ts. */
+  watch: WatchSettings;
+};
+
+export type WatchSettings = {
+  /** Asked as real people would ask an AI assistant; empty = the SEO agent writes them from the search words. */
+  questions: string[];
+  /** Competitors' addresses (host names, e.g. "firma.dk"). */
+  rivals: string[];
 };
 
 export type DesignBrief = {
@@ -120,6 +129,7 @@ export const EMPTY_STRATEGY: Strategy = {
   onboarding: EMPTY_ONBOARDING,
   brief: { feel: "", must: "", never: "", deadline: "" },
   mix: EMPTY_MIX,
+  watch: { questions: [], rivals: [] },
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -152,6 +162,18 @@ export function strategyOf(raw: unknown): Strategy {
     onboarding: onboardingOf(o.onboarding),
     brief: briefOf(o.brief),
     mix: mixOf(o.mix),
+    watch: watchOf(o.watch),
+  };
+}
+
+function watchOf(raw: unknown): WatchSettings {
+  const w = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  const host = (v: string) => v.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "");
+  return {
+    questions: list(w.questions, 8, 200).map((q) => q.trim()).filter(Boolean),
+    rivals: list(w.rivals, 8, 120)
+      .map(host)
+      .filter((h) => /^[a-z0-9.-]+\.[a-z]{2,}$/.test(h)),
   };
 }
 

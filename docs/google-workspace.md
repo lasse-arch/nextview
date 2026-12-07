@@ -84,3 +84,11 @@ Står der en fejl, så siger den, hvilket trin Google stoppede ved:
 - "Google sagde nej" eller 403: trin 3.
 
 Det virker kun i produktion, ikke i preview-deploys. Det er med vilje.
+
+## 6. Search Console (SEO-overvågning)
+
+Den samme servicekonto læser Googles tal til SEO-overvågningen i Website-builderen. Den læser kun, med Search Consoles skrivebeskyttede adgang, og kun de sider, der har givet den adgang. Der er ingen nøgle.
+
+1. I Google Cloud, i samme projekt: **APIs & Services → Library**. Søg efter **Google Search Console API** og slå den til.
+2. For hver kundes side: åbn Search Console, vælg ejendommen (helst domæne-ejendommen), gå til **Indstillinger → Brugere og tilladelser → Tilføj bruger**, skriv servicekontoens adresse (den står under SEO-overvågning i Arpo, og er værdien af `GCP_SERVICE_ACCOUNT_EMAIL`) og vælg **Begrænset**.
+3. Tryk **Mål nu** under SEO-overvågning. Står der "Search Console svarede 403", mangler trin 1. Står der, at kunden ikke har givet adgang, mangler trin 2.

@@ -2711,6 +2711,61 @@ model Site {
   designRounds SiteDesignRound[]
   designNotes  SiteDesignNote[]
   inspirations SiteInspiration[]
+  seoChecks    SiteSeoCheck[]
+  seoCards     SiteSeoCard[]
+}
+
+/// One SEO watch of a live site (lib/sites/seo-watch.ts): the site read again with the analysis's checks, Search Console's numbers, the search words' places in web search, whether AI answers name the customer - and the SEO agent's summary. Weekly by api/cron/seo-watch, or when the team asks.
+model SiteSeoCheck {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// RUNNING | DONE | FAILED
+  status        String    @default("RUNNING")
+  error         String?
+  /// "uge" (the weekly run) | "manuel"
+  trigger       String    @default("manuel")
+  /// What was measured (SeoCheckResult) - internal, for the team.
+  result        Json?
+  summary       String?
+  costUsd       Float     @default(0)
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([siteId, createdAt])
+}
+
+/// A suggestion from the SEO agent: what, why, how and the expected effect - and, once done, what it gave. Some carry a fix the editor can put in the draft (a page's title and description) or a brief for a new page.
+model SiteSeoCard {
+  id         String    @id @default(cuid())
+  siteId     String
+  site       Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  checkId    String?
+  /// seo | geo | indhold | teknik
+  area       String
+  /// 1 (most important) - 3
+  priority   Int       @default(2)
+  title      String
+  why        String
+  how        String
+  effect     String
+  /// { slug, title, description } - a page's text in Google, ready to put in the draft
+  fix        Json?
+  /// A content brief for a new page (lib/sites/seo-watch.ts SeoBrief)
+  brief      Json?
+  /// ny | lagt-ind | udfoert | afvist
+  status     String    @default("ny")
+  /// The title without numbers, lower case - the same suggestion is not made again while open, or for 90 days after it was turned down.
+  key        String
+  doneByName String?
+  doneAt     DateTime?
+  /// What it gave, written by a later watch.
+  outcome    String?
+  createdAt  DateTime  @default(now())
+
+  @@index([siteId, status])
+  @@index([siteId, createdAt])
 }
 
 /// A website the customer likes, read by Arpo for the Design stage's "Inspiration" (lib/sites/inspiration.ts): its structure, design, functions and tone, described by nextviewAI in its own words - never a copy of the page's text or pictures.
