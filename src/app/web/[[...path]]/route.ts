@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { betaPage, toLogin } from "@/lib/beta-site";
 import { previewPage } from "@/lib/sites/preview";
 import { engineFile, siteMedia } from "@/lib/sites/renderer";
 import { OWN_SITE_SLUG } from "@/lib/sites/own-site";
+import { refreshSiteLogos } from "@/lib/site-customers";
 
 export const runtime = "nodejs";
 
@@ -54,5 +55,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ path
   }
   if (!newest) return betaPage("index.html", request);
   if (!path.every((p) => SEGMENT.test(p))) return new Response("Siden findes ikke.", { status: 404 });
+  // New customers' logos for the front page's band are read from their tour after the page is sent (lib/site-customers.ts).
+  if (!path.length) after(() => refreshSiteLogos().catch((e) => console.warn("Kundelogoer kunne ikke hentes:", e instanceof Error ? e.message : e)));
   return previewPage(site!.id, newest.content, "/web", path, { files: "/web/_e", media: "/web/_m" });
 }

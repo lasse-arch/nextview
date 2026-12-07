@@ -1,0 +1,12 @@
+---
+/** The skin's prices: the plans side by side, the featured one first in blue. */
+import type { Block } from "../../schema";
+import Head from "./Head.astro";
+type B = Extract<Block, { type: "pricing" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class="sec pt0" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.intro} /><div class:list={["pricing", { two: b.plans.length === 2 }]}>
+{b.plans.map((p) => (
+  <div class:list={["plan", { main: p.featured }]}>{p.badge && <span class="badge">{p.badge}</span>}<h3>{p.name}</h3><p class="p">{p.price}{p.unit && <> <small>{p.unit}</small></>}</p>{p.note && <p class="muted">{p.note}</p>}{p.features.length > 0 && <ul class="checks">{p.features.map((f) => <li>{f}</li>)}</ul>}{p.action && <a class:list={["btn", p.featured ? "btn-blue" : "btn-navy"]} href={p.action.href}>{p.action.label}</a>}</div>
+))}
+</div>{b.footnote && <p class="muted small center pricing-note">{b.footnote}</p>}</div></section>

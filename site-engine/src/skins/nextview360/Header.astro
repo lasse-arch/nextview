@@ -1,0 +1,45 @@
+---
+/*
+ * nextview360.dk's bar at the top (the skin): logo, the menu with its two dropdowns (Løsninger, Brancher - pages
+ * whose nav has a group) and the plain links, and Ring / the main button. On phones the same menu opens under
+ * "Menu" (src/scripts/site.ts), with the two buttons at the bottom.
+ */
+import { ctx, pathOf, telHref } from "../../site";
+import type { Page } from "../../schema";
+const { menu, site } = ctx(Astro);
+interface Props { current: string }
+const { current } = Astro.props;
+const { business, header } = site;
+type Entry = { kind: "link"; page: Page; order: number } | { kind: "group"; name: string; pages: Page[]; order: number };
+const entries: Entry[] = [];
+for (const p of menu) {
+  const g = p.nav!.group;
+  if (!g) { entries.push({ kind: "link", page: p, order: p.nav!.order }); continue; }
+  const at = entries.find((e) => e.kind === "group" && e.name === g) as Extract<Entry, { kind: "group" }> | undefined;
+  if (at) at.pages.push(p);
+  else entries.push({ kind: "group", name: g, pages: [p], order: p.nav!.order });
+}
+entries.sort((a, b) => a.order - b.order);
+// The page the others in a dropdown sit under (Brancher for /brancher/…) is its "see all" link, last.
+const isAll = (p: Page, pages: Page[]) => Boolean(p.slug) && pages.some((o) => o !== p && o.slug.startsWith(`${p.slug}/`));
+const logo = business.logo;
+---
+<header class="topbar" id="top"><div class="wrap">
+<a class="logo" href="/" aria-label={`${business.shortName ?? business.name}, forside`}>{logo ? <img src={logo.src} alt={logo.alt || business.name} width="178" height="36" /> : business.name}</a>
+<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+<nav class="nav" id="nav" aria-label="Hovedmenu">
+{entries.map((e) =>
+  e.kind === "link" ? (
+    <a href={pathOf(e.page)} aria-current={e.page.slug === current ? "page" : undefined}>{e.page.nav!.label}</a>
+  ) : (
+    <div class="dd"><button type="button" aria-haspopup="true">{e.name}</button><div class="dd-menu">
+      {[...e.pages.filter((p) => !isAll(p, e.pages)), ...e.pages.filter((p) => isAll(p, e.pages))].map((p) => (
+        <a class:list={{ "dd-all": isAll(p, e.pages) }} href={pathOf(p)} aria-current={p.slug === current ? "page" : undefined}>{p.nav!.label}{p.nav!.note && <span>{p.nav!.note}</span>}</a>
+      ))}
+    </div></div>
+  )
+)}
+<div class="mobile-cta">{header.cta && <a class="btn btn-blue" href={header.cta.href}>{site.footer.cta?.label ?? header.cta.label}</a>}{business.phone && <a class="btn btn-line no-arrow" href={telHref(business.phone)}>Ring {business.phone}</a>}</div>
+</nav>
+<div class="top-cta">{business.phone && <a class="tel" href={telHref(business.phone)}>{business.phone}</a>}{header.cta && <a class="btn btn-blue" href={header.cta.href}>{header.cta.label}</a>}</div>
+</div></header>

@@ -1,0 +1,8 @@
+---
+/** The two dark cards with a big number each ("Hvorfor en tour"). */
+import type { Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class="sec why2" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
+<div class="w2-grid">{b.items.map((i) => <article class="w2">{i.title && <h3>{i.title}</h3>}{i.text && <p>{i.text}</p>}{i.value && <p class="w2-big">{i.value}</p>}{i.label && <p class="w2-sub">{i.label}</p>}</article>)}</div></div></section>

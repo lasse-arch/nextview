@@ -1,0 +1,9 @@
+---
+/** "Touren bliver bedre, mens den kører": the navy band with the steps and an example (the item with a kicker). */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+const ex = b.items.find((i) => i.kicker);
+const steps = b.items.filter((i) => i !== ex);
+---
+<section class:list={sec(b, "sw-loop")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} centerText /><ol class="steps">{steps.map((i) => <li><h3>{i.title}</h3><p>{i.text}</p></li>)}</ol>{ex && <div class="sw-example"><b>{ex.kicker}</b><p>{ex.text}</p></div>}</div></section>

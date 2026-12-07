@@ -1,0 +1,7 @@
+---
+/** "Rundvisning til jeres branche": a tile per branch; the item tagged "cta" is the blue "find your branch" tile. */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="branch-grid">{b.items.map((i) => <a class:list={["branch", { "cta-tile": i.tags === "cta" }]} href={i.href}><h3>{i.title}</h3><p>{i.text}</p>{i.linkLabel && <span class="txt-link">{i.linkLabel}</span>}</a>)}</div></div></section>

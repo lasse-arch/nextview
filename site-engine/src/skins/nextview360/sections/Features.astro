@@ -1,0 +1,13 @@
+---
+/** "Ikke til pynt. Bygget til at sælge": the feature cards with their small moving drawings, the "more" list and the buttons. */
+import type { Section } from "./types";
+import Head from "../Head.astro";
+import Btns from "../Btns.astro";
+import Visual from "../Visual.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={["sec fp", { soft: b.tone === "soft" }]} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} />
+<div class="fp-grid">{b.items.map((i) => <article class="fpc">{i.visual && <Visual visual={i.visual} />}<h3>{i.value && <span>{i.value}</span>}{i.title}</h3>{i.text && <p>{i.text}</p>}{i.label && <p class="fp-use">{i.label}</p>}</article>)}</div>
+{b.list.length > 0 && <ul class="fp-more">{b.list.map((l) => <li>{l}</li>)}</ul>}
+<Btns actions={b.actions} first="btn-navy" class="fp-actions" />
+</div></section>

@@ -56,3 +56,4 @@ next-env.d.ts
 /site-engine/src/generated
 /site-engine/public/fonts
 /site-engine/public/site
+/site-engine/public/skins

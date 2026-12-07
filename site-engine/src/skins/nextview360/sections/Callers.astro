@@ -1,0 +1,7 @@
+---
+/** "Vores numre": a card per number - the face, the number, whose it is, and a small mark (Hovednummer). */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="rlist">{b.items.map((i) => <a href={i.href}>{i.image && <img src={i.image.src} alt={i.image.alt} width="779" height="973" loading="lazy" />}<div><b>{i.title}</b><span>{i.label}</span>{i.value && <em>{i.value}</em>}</div></a>)}</div></div></section>

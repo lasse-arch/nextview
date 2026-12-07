@@ -193,7 +193,7 @@ export function distinctCheck(site: SiteContent, strategy: Strategy): Finding[] 
   for (const p of pages) {
     p.blocks.forEach((b, i) => {
       const prev = p.blocks[i - 1];
-      if (prev && prev.type === b.type && (prev.variant ?? "") === (b.variant ?? "")) add("gentagelse", `To ${blockName(b.type)}-blokke i træk på ${where(p)}`, { page: p.slug, block: i });
+      if (prev && prev.type === b.type && (prev.variant ?? "") === (b.variant ?? "") && prev.template === b.template) add("gentagelse", `To ${blockLabel(b)}-blokke i træk på ${where(p)}`, { page: p.slug, block: i });
     });
     const grids = p.blocks.filter(isIconGrid).length;
     if (grids > 1) add("ikon-gitter", `${grids} ikon-gitre på ${where(p)}`, { page: p.slug });
@@ -266,5 +266,20 @@ export const BLOCK_NAMES: Record<string, string> = {
   video: "Video",
   tour: "360° rundvisning",
   logos: "Logoer",
+  section: "Sektion",
 };
 export const blockName = (type: string) => BLOCK_NAMES[type] ?? type;
+
+/** nextview360.dk's own sections (site-engine/src/skins/nextview360), by template. */
+export const SECTION_NAMES: Record<string, string> = {
+  customers: "Kundebånd (logoer)", why: "Hvorfor (to mørke kort)", solution: "Løsning (tre kolonner)", orbit: "Sådan virker det (cirklen)",
+  branchTabs: "Brancher (faner)", features: "Funktioner (med tegninger)", portal: "Kundeportalen", teamIntro: "Holdet (tre ansigter)",
+  split: "To kolonner", caseCards: "Case-kort", links: "Links (andre brancher/områder)", solutions: "Løsninger (med animation)",
+  feat: "Alt er inkluderet", sell: "Nummererede grunde", shots: "Skærmbilleder", portalPhones: "Kundeportal (telefoner)",
+  loop: "Mørkt bånd med trin", marquee: "Rundvisninger (glidende bånd)", branchGrid: "Branchefliser", values: "Værdier",
+  numbers: "Tal", cards: "Små kort", facts: "Case: intro og fakta", showcase: "Case: touren indefra", process: "Nummererede trin ved siden af",
+  closing: "Case: afslutning", workGrid: "Cases (gitter)", branchSearch: "Brancher (søgbare fliser)", journey: "Kunderejsen (faner)",
+  callers: "Vores numre", sitemap: "Sitemap", text: "Tekst",
+};
+/** A block's name in the editor - a section by its template. */
+export const blockLabel = (b: { type: string; template?: unknown }) => (b.type === "section" && typeof b.template === "string" ? SECTION_NAMES[b.template] ?? "Sektion" : blockName(b.type));

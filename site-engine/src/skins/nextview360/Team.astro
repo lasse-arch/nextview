@@ -1,0 +1,13 @@
+---
+/** The skin's people: a card each with photo, name, role, phone and e-mail. compact = right under the opening (Om os). */
+import type { Block } from "../../schema";
+import Head from "./Head.astro";
+import Member from "./Member.astro";
+type B = Extract<Block, { type: "team" }>;
+const b = (Astro.props as { block: B }).block;
+---
+{b.variant === "compact" ? (
+<section class="sec pt0" id={b.anchor}><div class="wrap team">{b.people.map((p) => <Member p={p} />)}</div></section>
+) : (
+<section class:list={["sec", { soft: b.tone === "soft" }]} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.intro} /><div class="team">{b.people.map((p) => <Member p={p} />)}</div></div></section>
+)}

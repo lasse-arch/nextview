@@ -1,0 +1,22 @@
+---
+/*
+ * One block on nextview360.dk's own site (the skin): the same content contract as every site (src/schema.ts),
+ * drawn with the old site's markup and classes, so it looks exactly as before. Blocks the skin has no drawing
+ * of fall back to the engine's own.
+ */
+import type { Block } from "../../schema";
+import Hero from "./Hero.astro";
+import Faq from "./Faq.astro";
+import Cta from "./Cta.astro";
+import Steps from "./Steps.astro";
+import Contact from "./Contact.astro";
+import Team from "./Team.astro";
+import Pricing from "./Pricing.astro";
+import Section from "./Section.astro";
+const SKIN = { hero: Hero, faq: Faq, cta: Cta, steps: Steps, contact: Contact, team: Team, pricing: Pricing, section: Section } as const;
+interface Props { block: Block; fallback: unknown }
+const { block, fallback } = Astro.props;
+const C = (SKIN as Record<string, unknown>)[block.type] ?? fallback;
+const Comp = C as typeof Hero;
+---
+<Comp block={block as never} />

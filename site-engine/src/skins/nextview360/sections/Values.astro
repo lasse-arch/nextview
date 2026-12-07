@@ -1,0 +1,6 @@
+---
+/** "Det, vi står for": the heading beside the numbered values. */
+import { sec, type Section } from "./types";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b, "values-sec")} id={b.anchor}><div class="wrap values"><div class="v-head">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}{b.title && <h2>{b.title}</h2>}{b.lead && <p class="lead">{b.lead}</p>}</div><ol class="v-list">{b.items.map((i, n) => <li><span>{i.value ?? String(n + 1).padStart(2, "0")}</span><div><h3>{i.title}</h3><p>{i.text}</p></div></li>)}</ol></div></section>

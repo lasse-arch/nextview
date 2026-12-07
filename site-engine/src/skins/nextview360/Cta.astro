@@ -1,0 +1,10 @@
+---
+/** The skin's call to action: the blue band with the three faces. */
+import type { Block } from "../../schema";
+import Btns from "./Btns.astro";
+type B = Extract<Block, { type: "cta" }>;
+const b = (Astro.props as { block: B }).block;
+---
+<section class="cta-band" id={b.anchor}><div class="inner on-blue"><div class="copy">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h2>{b.title}</h2>{b.text && <p class="lead">{b.text}</p>}
+<Btns actions={b.actions} first="btn-white" /></div>
+{b.people.length > 0 && <div class="faces">{b.people.map((p) => <img src={p.src} alt={p.alt} loading="lazy" width="170" height="212" />)}</div>}</div></section>

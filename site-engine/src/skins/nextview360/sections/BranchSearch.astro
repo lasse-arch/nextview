@@ -1,0 +1,10 @@
+---
+/** The branches page's tiles (the search over them is in the opening): a picture or a coloured letter, heading and line; tags "cta" = the closing tile that is always shown (Står din branche ikke her?). */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="btiles" id="btiles">{b.items.map((i, n) => (
+i.tags === "cta" ? <a class="btile bt-cta" href={i.href} data-name="*"><div class="bt-b"><h3>{i.title}</h3><p>{i.text}</p>{i.linkLabel && <span class="txt-link">{i.linkLabel}</span>}</div></a> : <a class="btile" href={i.href} data-name={`${i.title ?? ""} ${i.text ?? ""}`.trim().toLowerCase()}>{i.image ? <div class="bt-img"><img src={i.image.src} alt="" width="600" height="400" loading="lazy" /></div> : <div class={`bt-img bt-color c${n % 3}`} aria-hidden="true"><span>{(i.title ?? "").slice(0, 1)}</span></div>}<div class="bt-b"><h3>{i.title}</h3><p>{i.text}</p></div></a>
+))}</div></div></section>

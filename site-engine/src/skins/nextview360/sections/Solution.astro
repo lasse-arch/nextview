@@ -1,0 +1,9 @@
+---
+/** Three columns with an icon each ("Vores løsning"). */
+import type { Section } from "./types";
+import Head from "../Head.astro";
+import { ICON_PATHS } from "../../../icons";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class="sec sol3" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
+<div class="s3-grid">{b.items.map((i) => <div class="s3">{i.icon && <span class="s3-ico" aria-hidden="true"><svg viewBox="0 0 24 24" set:html={ICON_PATHS[i.icon]} /></span>}{i.title && <h3>{i.title}</h3>}{i.text && <p>{i.text}</p>}</div>)}</div></div></section>

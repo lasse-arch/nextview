@@ -1,0 +1,45 @@
+---
+/** A section of nextview360.dk's own site: the template picks the old site's markup for it (sections/). */
+import type { Block } from "../../schema";
+import Customers from "./sections/Customers.astro";
+import Why from "./sections/Why.astro";
+import Solution from "./sections/Solution.astro";
+import Orbit from "./sections/Orbit.astro";
+import BranchTabs from "./sections/BranchTabs.astro";
+import Features from "./sections/Features.astro";
+import Portal from "./sections/Portal.astro";
+import TeamIntro from "./sections/TeamIntro.astro";
+import Split from "./sections/Split.astro";
+import CaseCards from "./sections/CaseCards.astro";
+import Links from "./sections/Links.astro";
+import Solutions from "./sections/Solutions.astro";
+import Feat from "./sections/Feat.astro";
+import Sell from "./sections/Sell.astro";
+import Shots from "./sections/Shots.astro";
+import PortalPhones from "./sections/PortalPhones.astro";
+import Loop from "./sections/Loop.astro";
+import Marquee from "./sections/Marquee.astro";
+import BranchGrid from "./sections/BranchGrid.astro";
+import Values from "./sections/Values.astro";
+import Numbers from "./sections/Numbers.astro";
+import Cards from "./sections/Cards.astro";
+import Facts from "./sections/Facts.astro";
+import Showcase from "./sections/Showcase.astro";
+import Process from "./sections/Process.astro";
+import Closing from "./sections/Closing.astro";
+import WorkGrid from "./sections/WorkGrid.astro";
+import BranchSearch from "./sections/BranchSearch.astro";
+import Journey from "./sections/Journey.astro";
+import Callers from "./sections/Callers.astro";
+import Sitemap from "./sections/Sitemap.astro";
+import Text from "./sections/Text.astro";
+const T = {
+  customers: Customers, why: Why, solution: Solution, orbit: Orbit, branchTabs: BranchTabs, features: Features, portal: Portal, teamIntro: TeamIntro,
+  split: Split, caseCards: CaseCards, links: Links, solutions: Solutions, feat: Feat, sell: Sell, shots: Shots, portalPhones: PortalPhones, loop: Loop,
+  marquee: Marquee, branchGrid: BranchGrid, values: Values, numbers: Numbers, cards: Cards, facts: Facts, showcase: Showcase, process: Process,
+  closing: Closing, workGrid: WorkGrid, branchSearch: BranchSearch, journey: Journey, callers: Callers, sitemap: Sitemap, text: Text,
+} as const;
+const b = (Astro.props as { block: Extract<Block, { type: "section" }> }).block;
+const C = T[b.template] ?? Text;
+---
+<C block={b} />

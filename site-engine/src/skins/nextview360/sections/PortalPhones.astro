@@ -1,0 +1,7 @@
+---
+/** "Se præcis, hvad touren gør for jer": the portal's text and checks beside two phone pictures. */
+import { sec, type Section } from "./types";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><div class="sw-portal"><div class="sw-portal-copy">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}{b.title && <h2>{b.title}</h2>}{b.lead && <p class="lead">{b.lead}</p>}{b.list.length > 0 && <ul class="checks">{b.list.map((l) => <li set:html={inline(l)} />)}</ul>}{b.note && <p class="sw-note">{b.note}</p>}</div><div class="sw-phones">{b.images.map((p, n) => <img src={p.src} alt={p.alt} width="860" height={n === 0 ? "1330" : "1070"} loading="lazy" />)}</div></div></div></section>

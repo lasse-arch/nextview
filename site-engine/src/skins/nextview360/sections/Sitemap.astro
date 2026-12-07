@@ -1,0 +1,19 @@
+---
+/*
+ * The sitemap page: a group per item (its heading) with links to the site's own pages. Each line of the item's list is
+ * a page's address ("/brancher/padel"), optionally with its own name after a | ("/ringet-op/29899555 | 29 89 95 55
+ * (Gustav)"). Lines that aren't a page of the site are left out, so the sitemap can never link anywhere else.
+ */
+import { sec, type Section } from "./types";
+import { ctx, pathOf } from "../../../site";
+const b = (Astro.props as { block: Section }).block;
+const { site } = ctx(Astro);
+const pages = new Map(site.pages.map((p) => [pathOf(p), p]));
+const links = (list: string[]) =>
+  list.flatMap((l) => {
+    const [path, name] = l.split("|").map((x) => x.trim());
+    const p = pages.get(path);
+    return p ? [{ href: path, label: name || p.crumb || p.nav?.label || p.title }] : [];
+  });
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap smap">{b.items.map((i) => <div class="smg"><h2>{i.title}</h2><ul>{links(i.list).map((l) => <li><a href={l.href}>{l.label}</a></li>)}</ul></div>)}</div></section>

@@ -1,0 +1,6 @@
+---
+/** "Hvorfor en rundvisning": the heading and four numbered reasons. */
+import { sec, type Section } from "./types";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><div class="sell"><div class="sell-head">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}{b.title && <h2>{b.title}</h2>}{b.lead && <p class="lead">{b.lead}</p>}</div><div class="sell-grid">{b.items.map((i, n) => <div><span>{i.value ?? String(n + 1).padStart(2, "0")}</span><h3>{i.title}</h3><p>{i.text}</p></div>)}</div></div></div></section>

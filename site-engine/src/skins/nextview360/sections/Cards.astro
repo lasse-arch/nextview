@@ -1,0 +1,9 @@
+---
+/** Three small cards with a heading, a line and a link (Kontakt). */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import { ctx } from "../../../site";
+const b = (Astro.props as { block: Section }).block;
+const { ext } = ctx(Astro);
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="kcards">{b.items.map((i) => <article class="kcard"><h2>{i.title}</h2><p>{i.text}</p>{i.href && <a class="txt-link" href={i.href} {...ext(i.href)}>{i.linkLabel}</a>}</article>)}</div></div></section>

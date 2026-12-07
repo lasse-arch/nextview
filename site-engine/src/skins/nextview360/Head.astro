@@ -1,0 +1,14 @@
+---
+/** A section's heading in the skin: the small line, the heading and the lead; center = the front page's centred heads. */
+import { inline } from "../../richtext";
+interface Props { eyebrow?: string; title?: string; lead?: string; center?: boolean; centerText?: boolean; tag?: "h1" | "h2" }
+const { eyebrow, title, lead, center, centerText, tag = "h2" } = Astro.props;
+const H = tag;
+---
+{(eyebrow || title || lead) && (
+  <div class:list={["head", { "center-head": center, center: centerText }]}>
+    {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+    {title && <H set:html={inline(title)} />}
+    {lead && <p class="lead">{lead}</p>}
+  </div>
+)}

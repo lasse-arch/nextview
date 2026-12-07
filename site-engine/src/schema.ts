@@ -80,7 +80,35 @@ export const themeSchema = z.object({
 });
 
 /** Icons the engine draws itself (line icons, src/icons.ts). */
-export const ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart"] as const;
+export const ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart", "burst"] as const;
+
+/** The nextview360 skin's section templates (src/skins/nextview360/sections). */
+export const SECTION_TEMPLATES = [
+  "customers", "why", "solution", "orbit", "branchTabs", "features", "portal", "teamIntro", "split", "caseCards", "links", "solutions",
+  "feat", "sell", "shots", "portalPhones", "loop", "marquee", "branchGrid", "values", "numbers", "cards", "facts", "showcase", "process", "closing",
+  "workGrid", "branchSearch", "journey", "callers", "sitemap", "text",
+] as const;
+/** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
+export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit"] as const;
+const sectionItem = z.object({
+  label: text(120).optional(),
+  title: text(200).optional(),
+  /** The small line above an item's heading, and the heading itself, where the item has both a name and a heading (a tab and its panel). */
+  kicker: text(200).optional(),
+  heading: text(200).optional(),
+  text: text(1500).optional(),
+  value: text(40).optional(),
+  href: safeHref.optional(),
+  linkLabel: text(60).optional(),
+  image: image.optional(),
+  icon: z.enum(ICONS).optional(),
+  list: z.array(text(300)).max(30).default([]),
+  meta: z.array(z.object({ label: text(40), value: text(160) })).max(6).default([]),
+  actions: z.array(link).max(3).default([]),
+  visual: z.enum(SECTION_VISUALS).optional(),
+  /** Words the branch search matches, or the kind a filter shows. */
+  tags: text(200).optional(),
+});
 
 const blockBase = {
   id: z.string().trim().max(40).optional(),
@@ -95,13 +123,27 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.object({
     ...blockBase,
     type: z.literal("hero"),
-    variant: z.enum(["split", "image", "tiles", "minimal", "band"]).default("split"),
+    /**
+     * showcase, page, pageCenter, work, branches, case and callers are the nextview360 skin's openings: the front page,
+     * the other pages, the centred one, Cases, Brancher (with the search), a case (film and facts) and "ringet op".
+     */
+    variant: z.enum(["split", "image", "tiles", "minimal", "band", "showcase", "page", "pageCenter", "work", "branches", "case", "callers"]).default("split"),
     /** *ord* in the title is set apart (italic, the accent colour). */
     title: text(160),
     lead: text(400).optional(),
     actions: z.array(link).max(3).default([]),
     image: image.optional(),
     tiles: z.array(z.object({ title: text(60), image, href: safeHref.optional() })).max(4).default([]),
+    /** A film under the opening (.mp4 on the site), plays muted on its own; image = its still. */
+    video: z.string().trim().max(300).regex(/^\/(?!\/)[^\s"'<>]+\.mp4$/i, "Filmen skal være en .mp4-fil på siden").optional(),
+    /** The same film in full quality, played when the visitor turns the sound on (on big screens). */
+    videoHd: z.string().trim().max(300).regex(/^\/(?!\/)[^\s"'<>]+\.mp4$/i, "Filmen skal være en .mp4-fil på siden").optional(),
+    /** The line under the film or picture. */
+    note: text(200).optional(),
+    /** Small proof points under the buttons ("50+" rundvisninger leveret). */
+    proof: z.array(z.object({ value: text(12), text: text(80) })).max(4).default([]),
+    /** A fixed animation in place of the picture (nextview360 skin): "tfly" flies through the tiles' three pictures. */
+    visual: z.enum(["tfly"]).optional(),
   }),
   z.object({
     ...blockBase,
@@ -155,10 +197,35 @@ export const blockSchema = z.discriminatedUnion("type", [
     more: link.optional(),
   }),
   z.object({ ...blockBase, type: z.literal("faq"), title: text(120), items: z.array(z.object({ q: text(200), a: rich })).min(1).max(20) }),
+  /*
+   * The nextview360 skin's own sections (site.skin): one block whose template picks the old site's markup; the texts,
+   * pictures and links are its fields. Decorative mock-ups (the moving cards, the phone with the tour) are fixed
+   * drawings chosen by `visual`, so nothing in them can be edited into something broken.
+   */
+  z.object({
+    ...blockBase,
+    type: z.literal("section"),
+    template: z.enum(SECTION_TEMPLATES),
+    variant: text(30).optional(),
+    title: text(200).optional(),
+    lead: text(800).optional(),
+    body: rich.optional(),
+    image: image.optional(),
+    images: z.array(image).max(12).default([]),
+    items: z.array(sectionItem).max(40).default([]),
+    /** Short lines (the chips, the orbit's names, the "more" list). */
+    list: z.array(text(120)).max(24).default([]),
+    actions: z.array(link).max(3).default([]),
+    note: text(400).optional(),
+    visual: z.enum(SECTION_VISUALS).optional(),
+  }),
   z.object({
     ...blockBase,
     type: z.literal("contact"),
-    variant: z.enum(["form", "info"]).default("form"),
+    /** page = the skin's contact page opening (the heading, the details and the form side by side). */
+    variant: z.enum(["form", "info", "page"]).default("form"),
+    /** How fast you answer ("Samme dag på hverdage"), with the contact details. */
+    answerTime: text(60).optional(),
     title: text(120),
     lead: text(400).optional(),
     /** Which form fields to show (name and e-mail are always there). */
@@ -288,8 +355,18 @@ export const pageSchema = z.object({
   /** The text under the title in Google (~120-160 characters). */
   description: text(170),
   /** In the menu, in this order (left out = not in the menu). */
-  nav: z.object({ label: text(30), order: z.number().int() }).optional(),
+  nav: z
+    .object({
+      label: text(30),
+      order: z.number().int(),
+      /** The skin's menu: the dropdown the page sits in ("Løsninger", "Brancher"), and the line under it there. */
+      group: text(30).optional(),
+      note: text(80).optional(),
+    })
+    .optional(),
   noindex: z.boolean().default(false),
+  /** The page's short name in the breadcrumb (left out = its menu label, else its title). */
+  crumb: text(60).optional(),
   blocks: z.array(blockSchema).min(1).max(30),
 });
 
@@ -318,6 +395,8 @@ export const siteSchema = z.object({
     /** Facts AI answers can quote (awards, rankings, numbers) - only true ones. */
     facts: z.array(text(200)).max(10).default([]),
   }),
+  /** A whole design of its own instead of the engine's (only nextview360.dk's own site has one). */
+  skin: z.enum(["nextview360"]).optional(),
   /** The design directions; `theme` is the one in use. */
   themes: z.record(z.string().regex(/^[a-z0-9-]{1,30}$/), themeSchema),
   theme: z.string(),
@@ -344,7 +423,11 @@ export const siteSchema = z.object({
     .object({
       tagline: text(120).optional(),
       /** Extra link columns (the menu and the contact details are always there). */
-      columns: z.array(z.object({ title: text(40), links: z.array(link).max(10) })).max(3).default([]),
+      columns: z.array(z.object({ title: text(40), links: z.array(link).max(10) })).max(4).default([]),
+      /** The skin's button under the contact details. */
+      cta: link.optional(),
+      /** Extra links in the bottom line, next to the copyright. */
+      bottom: z.array(link).max(4).default([]),
     })
     .prefault({}),
   pages: z.array(pageSchema).min(1).max(500),

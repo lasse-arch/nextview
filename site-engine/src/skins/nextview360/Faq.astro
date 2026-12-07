@@ -1,0 +1,14 @@
+---
+/** Questions and answers in the skin: the front page's (with the small line above, centred) or the subpages' narrow list. */
+import type { Block } from "../../schema";
+import { rich } from "../../richtext";
+type B = Extract<Block, { type: "faq" }>;
+const b = (Astro.props as { block: B }).block;
+const tone = b.tone === "soft" ? "soft" : null;
+---
+{b.eyebrow ? (
+<section class:list={["sec faq2", tone]} id={b.anchor}><div class="wrap narrow2"><div class="head center-head"><p class="eyebrow">{b.eyebrow}</p><h2>{b.title}</h2></div>
+<div class="fq">{b.items.map((i) => <details><summary>{i.q}</summary><Fragment set:html={rich(i.a)} /></details>)}</div></div></section>
+) : (
+<section class:list={["sec", tone]} id={b.anchor}><div class="narrow"><div class="head center"><h2>{b.title}</h2></div><div class="faq">{b.items.map((i) => <details><summary>{i.q}</summary><Fragment set:html={rich(i.a)} /></details>)}</div></div></section>
+)}

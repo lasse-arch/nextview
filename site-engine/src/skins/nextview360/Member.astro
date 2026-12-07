@@ -1,0 +1,7 @@
+---
+/** One person in the skin's team grid: photo, name, role, phone and e-mail. */
+import { telHref } from "../../site";
+interface Props { p: { name: string; role: string; phone?: string; email?: string; photo?: { src: string; alt: string } } }
+const { p } = Astro.props;
+---
+<article class="member">{p.photo && <img src={p.photo.src} alt={p.photo.alt} width="779" height="973" loading="lazy" />}<div class="b"><h3>{p.name}</h3><p class="role">{p.role}</p>{p.phone && <a href={telHref(p.phone)}>{p.phone}</a>}{p.email && <a href={`mailto:${p.email}`}>{p.email}</a>}</div></article>

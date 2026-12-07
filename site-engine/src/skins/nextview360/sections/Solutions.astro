@@ -1,0 +1,12 @@
+---
+/** The solution cards with their drawing (the city pages): badge, heading, text, checks, the price and buttons. */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import Btns from "../Btns.astro";
+import Visual from "../Visual.astro";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="solutions">{b.items.map((i) => (
+<article class="sol">{i.visual ? <Visual visual={i.visual} image={i.image} /> : i.image && <div class="sol-img"><img src={i.image.src} alt={i.image.alt} loading="lazy" /></div>}<div class="sol-body">{i.label && <span class="badge">{i.label}</span>}{i.title && <h3>{i.title}</h3>}{i.text && <p>{i.text}</p>}{i.list.length > 0 && <ul class="checks">{i.list.map((l) => <li set:html={inline(l)} />)}</ul>}{i.value && <div class="price-line"><b>{i.value}</b></div>}<Btns actions={i.actions} first="btn-navy" /></div></article>
+))}</div></div></section>

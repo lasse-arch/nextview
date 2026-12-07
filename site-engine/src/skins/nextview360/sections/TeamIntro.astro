@@ -1,0 +1,8 @@
+---
+/** "Bliv valgt, før de står i døren": the three faces and the card beside them. */
+import type { Section } from "./types";
+import Btns from "../Btns.astro";
+import { rich } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class="sec iteam2" id={b.anchor}><div class="wrap"><div class="it2-faces">{b.images.map((p) => <img src={p.src} alt={p.alt} width="779" height="973" loading="lazy" />)}</div><div class="it-card it2-card">{b.note && <p class="it2-note">{b.note}</p>}{b.title && <h2>{b.title}</h2>}<div class="body">{b.lead && <p class="lead">{b.lead}</p>}{b.body && <Fragment set:html={rich(b.body)} />}<Btns actions={b.actions} first="btn-navy" /></div></div></div></section>

@@ -1,0 +1,6 @@
+---
+/** "Tal, vi er stolte af": the band of big numbers. */
+import { sec, type Section } from "./types";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><div class="nums-band">{b.title && <p class="nb-lead">{b.title}</p>}<dl class="nb">{b.items.map((i) => <div><dt>{i.value}</dt><dd>{i.text}</dd></div>)}</dl></div></div></section>

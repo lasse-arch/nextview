@@ -1,0 +1,12 @@
+---
+/** "Touren bliver aldrig færdig": the two portal pictures and the measure-improve-approve loop. */
+import type { Section } from "./types";
+const b = (Astro.props as { block: Section }).block;
+const [one, two] = b.images;
+---
+<section class="sec kp" id={b.anchor}><div class="wrap kp-in">
+<div class="kp-vis">{one && <img class="kp-1" src={one.src} width="860" height="1330" alt={one.alt} loading="lazy" />}{two && <img class="kp-2" src={two.src} width="860" height="1070" alt={two.alt} loading="lazy" />}</div>
+<div class="kp-txt">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}{b.title && <h2>{b.title}</h2>}{b.lead && <p class="lead">{b.lead}</p>}
+{b.items.length > 0 && <ol class="kp-loop">{b.items.map((i) => <li><b>{i.title}</b><span>{i.text}</span></li>)}</ol>}
+{b.note && <p class="kp-note">{b.note}</p>}</div>
+</div></section>

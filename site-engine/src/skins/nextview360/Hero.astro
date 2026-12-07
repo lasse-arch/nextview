@@ -1,0 +1,55 @@
+---
+/*
+ * The skin's openings. showcase = the front page: the navy band with the moving cards (a fixed drawing), the
+ * heading and buttons, and the film under it (muted, "Slå lyd til" plays it from the start in full quality).
+ * page = every other page's opening, with a picture, the fixed fly-through ("tfly", the tiles' three pictures)
+ * or nothing; pageCenter = the centred one (Om os).
+ */
+import type { Block } from "../../schema";
+import { inline } from "../../richtext";
+import Btns from "./Btns.astro";
+type B = Extract<Block, { type: "hero" }>;
+const b = (Astro.props as { block: B }).block;
+const t = b.tiles;
+/** "Ringet op": the person's address under their picture, from the mail button. */
+const mail = b.actions.find((a) => a.href.startsWith("mailto:"))?.href.slice(7);
+---
+{b.variant === "showcase" ? (
+<section class="hx" id={b.anchor}><div class="hx-band"><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="fly" aria-hidden="true">
+<div class="fc fc-guide"><span class="fc-ppl"><i><img src="/site/img/victor.webp" alt="" width="40" height="40" /></i><i><img src="/site/img/lasse.webp" alt="" width="40" height="40" /></i></span><b>Vis mig rundt</b><small>Stop 2 af 6 · Hallen</small></div>
+<div class="fc fc-find"><small>Find vej</small><b>Rum 214</b><em>Gå 40 m frem</em></div>
+<div class="fc fc-live"><i class="dot"></i><b>3 ledige pladser</b><small>12.–19. juli</small></div>
+<div class="fc fc-lang"><span class="on">DA</span><span>EN</span><span>DE</span></div>
+<div class="fc fc-book">Book rundvisning</div>
+<div class="fc fc-stat"><small>Besøg i oktober</small><b>1.248</b><span class="fc-bars"><i></i><i></i><i></i><i></i><i></i></span></div>
+<div class="fc fc-chest"><span class="fc-ico">★</span><b>Skattejagt</b><small>2 af 3 kister fundet</small></div>
+<div class="fc fc-insta"><span class="fc-ig"></span>Følg os på Instagram</div>
+<div class="fc fc-pin"><span class="fc-p"></span>Kort fra luften</div>
+<div class="fc fc-next"><small>Næste rundvisning</small><b>fre. 20. nov. kl. 16-18</b></div>
+</div>
+<div class="wrap hx-copy"><h1 set:html={inline(b.title)} />{b.lead && <p class="lead">{b.lead}</p>}<Btns actions={b.actions} first="btn-white" /></div>
+</div>
+{b.video && (
+<div class="wrap hx-film" id="film"><div class="hf"><video class="fh-video" autoplay muted loop playsinline preload="auto" poster={b.image?.src} data-hd={b.videoHd} aria-label={b.image?.alt || "Film"}><source src={b.video} type="video/mp4" /></video><button class="fh-sound" type="button" aria-pressed="false"><span class="fh-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="fh-on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="fh-off" d="m22 9-6 6m0-6 6 6"/></svg></span><span class="fh-lbl">Slå lyd til</span></button></div>{b.note && <p class="hf-cap">{b.note}</p>}</div>
+)}
+</section>
+) : b.variant === "work" ? (
+<section class="wk-hero" id={b.anchor}><div class="wrap wk-hero-in"><div>{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h1 set:html={inline(b.title)} /></div>{b.lead && <p class="lead">{b.lead}</p>}</div></section>
+) : b.variant === "branches" ? (
+<section class="bhero" id={b.anchor}><div class="wrap"><div class="bhero-in"><div>{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h1 set:html={inline(b.title)} />{b.lead && <p class="lead">{b.lead}</p>}</div><div class="bsearch"><label for="bq">Find din branche</label><input id="bq" type="search" placeholder="Fx hotel, frisør eller camping" autocomplete="off" /><p class="muted" id="bcount">{b.note}</p></div></div></div></section>
+) : b.variant === "case" ? (
+<section class="chero" id={b.anchor}><div class="chero-in"><div class="chero-txt">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h1 set:html={inline(b.title)} />{b.note && <p class="sub">{b.note}</p>}{b.lead && <p class="lead">{b.lead}</p>}<Btns actions={b.actions} first="btn-white" /></div>{b.video && <div class="chero-vis"><figure class="chero-tour"><div class="bframe"><div class="bbar"><i></i><i></i><i></i><span>explore.nextview360.dk</span></div><video autoplay muted loop playsinline preload="metadata" poster={b.image?.src} aria-label={b.image?.alt}><source src={b.video} type="video/mp4" /></video></div></figure></div>}</div>{b.proof.length > 0 && <dl class="cmeta">{b.proof.map((p) => <div><dt>{p.value}</dt><dd>{p.text}</dd></div>)}</dl>}</section>
+) : b.variant === "callers" ? (
+<section class="rhero2" id={b.anchor}><div class:list={["rh2-in", { solo: !b.image }]}><div class="rh2-txt">{b.note && <p class="rh2-num">{b.note}</p>}<h1 set:html={inline(b.title)} />{b.lead && <p class="lead">{b.lead}</p>}<Btns actions={b.actions} first="btn-white" /></div>{b.image && <figure class="rh2-pic"><img src={b.image.src} alt={b.image.alt} width="779" height="973" /><figcaption><b>{b.image.caption}</b>{mail && <span>{mail}</span>}</figcaption></figure>}</div></section>
+) : b.variant === "pageCenter" ? (
+<section class="page-hero center" id={b.anchor}><div class="narrow">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h1 set:html={inline(b.title)} />{b.lead && <p class="lead">{b.lead}</p>}<Btns actions={b.actions} first="btn-blue" /></div></section>
+) : (
+<section class="page-hero" id={b.anchor}><div class="wrap grid"><div>{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h1 set:html={inline(b.title)} />{b.lead && <p class="lead">{b.lead}</p>}<Btns actions={b.actions} first="btn-blue" />{b.proof.length > 0 && <ul class="proof">{b.proof.map((p) => <li><b>{p.value}</b> {p.text}</li>)}</ul>}</div>
+{b.visual === "tfly" && t.length >= 3 ? (
+<div class="img tfly" role="img" aria-label={b.image?.alt || t.map((x) => x.title).join(", ")}><div class="tf-s tf-a"><img src={t[0].image.src} alt="" width="2000" height="1092" /><span class="tf-pin"><i></i><b>{t[0].title}</b></span></div><div class="tf-s tf-b"><img src={t[1].image.src} alt="" width="1800" height="997" /></div><div class="tf-s tf-c"><img src={t[2].image.src} alt="" width="1800" height="997" /></div></div>
+) : b.image ? (
+<div class="img"><img src={b.image.src} alt={b.image.alt} width="700" height="525" /></div>
+) : null}
+</div></section>
+)}

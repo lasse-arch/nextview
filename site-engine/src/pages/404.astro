@@ -1,8 +1,15 @@
 ---
 import Base from "../layouts/Base.astro";
 import Block from "../components/Block.astro";
+import { ctx, telHref } from "../site";
+const { site } = ctx(Astro);
+const phone = site.business.phone;
 const page = { slug: "404", title: "Siden findes ikke", description: "Siden findes ikke.", noindex: true, blocks: [] };
 ---
 <Base page={page}>
+  {site.skin ? (
+  <Block block={{ type: "hero", variant: "page", tone: "plain", eyebrow: "404", title: "Siden findes ikke", lead: "Adressen er måske skrevet forkert, eller siden er flyttet.", actions: [{ label: "Til forsiden", href: "/" }, ...(phone ? [{ label: `Ring ${phone}`, href: telHref(phone) }] : [])], tiles: [], proof: [] }} />
+  ) : (
   <Block block={{ type: "hero", variant: "minimal", tone: "plain", title: "Siden findes ikke", lead: "Den er måske flyttet. Prøv forsiden, eller ring til os.", actions: [{ label: "Til forsiden", href: "/" }], tiles: [] }} />
+  )}
 </Base>

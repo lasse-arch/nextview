@@ -1,0 +1,7 @@
+---
+/** A case page's ending: the question on the left, the lead and buttons on the right. */
+import { sec, type Section } from "./types";
+import Btns from "../Btns.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap ccta">{b.title && <h2>{b.title}</h2>}<div>{b.lead && <p class="lead">{b.lead}</p>}<Btns actions={b.actions} first="btn-navy" /></div></div></section>

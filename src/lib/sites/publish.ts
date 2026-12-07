@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { deployPages, ensurePagesProject, type PagesFile } from "@/lib/cloudflare-pages";
 import { engineFile, mediaIn, renderer, sharedFiles, siteMedia, type SiteContent } from "@/lib/sites/renderer";
 import { checkAndStore, redSummary, type MobileCheckResult } from "@/lib/sites/mobile-check";
+import { fillCustomerBand } from "@/lib/site-customers";
 
 /** The mobile check found something red: the version is not put out (lib/sites/mobile-check.ts). */
 export class MobileCheckRed extends Error {}
@@ -75,7 +76,10 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
     const res = await r.render(path, locals);
     if (res.status !== 200) throw new Error(`Siden ${path} kunne ikke bygges (${res.status}).`);
     const type = res.headers.get("content-type") ?? "text/html; charset=utf-8";
-    files.push({ path: type.startsWith("text/html") ? fileOf(path) : path, body: Buffer.from(await res.arrayBuffer()), type });
+    const html = type.startsWith("text/html");
+    // nextview360.dk's own front page carries the customer band (lib/site-customers.ts); our own logo files get Arpo's address.
+    const body = html ? Buffer.from(await fillCustomerBand(await res.text(), arpoOrigin())) : Buffer.from(await res.arrayBuffer());
+    files.push({ path: html ? fileOf(path) : path, body, type });
   }
   const missing = await r.render("/404", locals);
   files.push({ path: "/404.html", body: Buffer.from(await missing.arrayBuffer()), type: "text/html; charset=utf-8" });
@@ -90,7 +94,12 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
     if (!got) throw new Error(`Skriften ${name} mangler i motoren.`);
     files.push({ path: `/fonts/${name}`, body: got.body, type: got.type });
   }
-  for (const rel of mediaIn(site)) {
+  for (const name of plan.skin ?? []) {
+    const got = await engineFile(`skins/${name}`);
+    if (!got) throw new Error(`Designets fil ${name} mangler i motoren.`);
+    files.push({ path: `/skins/${name}`, body: got.body, type: got.type });
+  }
+  for (const rel of new Set([...mediaIn(site), ...(plan.media ?? [])])) {
     const got = await siteMedia(slug, rel);
     if (!got) {
       if (rel === "icon.png") continue;

@@ -1,0 +1,10 @@
+---
+/** "Alt er inkluderet": the grid of short features, and the price band under it (the item with a button). */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+const band = b.items.find((i) => i.actions.length > 0);
+const feats = b.items.filter((i) => i !== band);
+---
+<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="feat">{feats.map((i) => <div><h3>{i.title}</h3><p>{i.text}</p></div>)}</div></div>
+{band && <div class="price-band"><div><b>{band.title}</b><span>{band.text}</span></div><a class="btn btn-navy" href={band.actions[0].href}>{band.actions[0].label}</a></div>}</section>
