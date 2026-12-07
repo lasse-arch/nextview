@@ -11,9 +11,12 @@ import { siteProfiles } from "@/lib/sites/profiles-db";
 import { designOf } from "@/lib/sites/design-db";
 import { listInspirations } from "@/lib/sites/inspiration-db";
 import { watchOf } from "@/lib/sites/seo-watch-db";
+import { textOf, type ReportNumbers } from "@/lib/sites/report-shared";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
+// nextviewAI writing a monthly report (lib/actions/site-report.ts) can take a couple of minutes.
+export const maxDuration = 300;
 
 /*
  * One website in the Website-builder (studio.tsx): the flow from strategy to
@@ -57,7 +60,17 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
-  const [leads, files, results, profiles, missing, design, inspirations, watch] = await Promise.all([leadsOf(id), siteFiles(id), live ? siteResults(id, live.content as unknown as SiteContent) : null, siteProfiles(), missingOf(id), designOf(id), listInspirations(id), watchOf(id)]);
+  const [leads, files, results, profiles, missing, design, inspirations, watch, reports] = await Promise.all([
+    leadsOf(id),
+    siteFiles(id),
+    live ? siteResults(id, live.content as unknown as SiteContent) : null,
+    siteProfiles(),
+    missingOf(id),
+    designOf(id),
+    listInspirations(id),
+    watchOf(id),
+    prisma.siteReport.findMany({ where: { siteId: id }, orderBy: { month: "desc" }, take: 24, select: { id: true, month: true, status: true, text: true, numbers: true, writtenByName: true, editedByName: true, approvedByName: true, approvedAt: true, updatedAt: true } }),
+  ]);
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
   // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
   const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
@@ -82,6 +95,8 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       openTab={fane === "design" ? "design" : undefined}
       watch={watch}
       openWatch={fane === "overvaagning"}
+      reports={reports.map((r) => ({ ...r, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers, approvedAt: r.approvedAt?.toISOString() ?? null, updatedAt: r.updatedAt.toISOString() }))}
+      openReports={fane === "rapport"}
       newFile={newFile}
       files={files}
     />

@@ -2713,6 +2713,7 @@ model Site {
   inspirations SiteInspiration[]
   seoChecks    SiteSeoCheck[]
   ranks        SiteRank[]
+  reports      SiteReport[]
   seoCards     SiteSeoCard[]
   changes      SiteChange[]
 }
@@ -2989,4 +2990,30 @@ model KeywordVolume {
   /// [{ year, month, volume }] the last 12 months
   monthly     Json?
   fetchedAt   DateTime @default(now())
+}
+
+/// The monthly report for a customer's website (lib/sites/monthly-report.ts): the month's numbers and nextviewAI's text in
+/// plain Danish. Written as a draft, read and corrected by the team, and only shown in /kunde once approved.
+model SiteReport {
+  id             String    @id @default(cuid())
+  siteId         String
+  site           Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// "YYYY-MM"
+  month          String
+  /// The numbers the text is written from (ReportNumbers) - totals only, nothing about a person.
+  numbers        Json
+  /// { happened, did, gave, next } - the four sections.
+  text           Json
+  /// kladde | godkendt
+  status         String    @default("kladde")
+  writtenByName  String?
+  editedByName   String?
+  approvedByName String?
+  approvedAt     DateTime?
+  costUsd        Float     @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([siteId, month])
+  @@index([status])
 }

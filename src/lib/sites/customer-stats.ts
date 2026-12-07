@@ -74,8 +74,9 @@ function mainButtons(content: SiteContent | null): Set<string> {
   );
 }
 
-export async function siteDashboard(siteId: string, content: SiteContent | null, range: Range, labels: { front: string; phone: string; mail: string; form: string }): Promise<SiteDash> {
-  const prevRange = previousOf(range);
+export async function siteDashboard(siteId: string, content: SiteContent | null, range: Range, labels: { front: string; phone: string; mail: string; form: string }, prev?: Range): Promise<SiteDash> {
+  // The period before: the same length just before, unless given (the monthly report compares calendar months).
+  const prevRange = prev ?? previousOf(range);
   const span = { gte: at(prevRange.from), lte: at(range.to) };
   const [stats, events, leads, prevLeads, arrivals, first] = await Promise.all([
     prisma.siteDailyStat.findMany({ where: { siteId, day: span }, select: { day: true, path: true, views: true } }),
@@ -207,12 +208,12 @@ async function gscRows(property: string, dimension: "date" | "query", r: Range):
 }
 
 /** Search Console for the period; null when the site has no readable property or Google is slow. */
-export async function googleDashboard(siteId: string, range: Range, timeoutMs = 6000): Promise<GoogleDash | null> {
+export async function googleDashboard(siteId: string, range: Range, timeoutMs = 6000, prev?: Range): Promise<GoogleDash | null> {
   const last = await prisma.siteSeoCheck.findFirst({ where: { siteId, status: "DONE" }, orderBy: { createdAt: "desc" }, select: { result: true } });
   const gsc = (last?.result as SeoCheckResult | null)?.gsc;
   if (!gsc || gsc.state !== "ok") return null;
   const property = gsc.property;
-  const prevRange = previousOf(range);
+  const prevRange = prev ?? previousOf(range);
   const work = Promise.all([gscRows(property, "date", { from: prevRange.from, to: range.to }), gscRows(property, "query", range), gscRows(property, "query", prevRange)]);
   const got = await Promise.race([work, new Promise<null>((r) => setTimeout(() => r(null), timeoutMs))]).catch(() => null);
   if (!got) return null;

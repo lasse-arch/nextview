@@ -1,0 +1,218 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { approveSiteReport, saveSiteReport, writeSiteReport } from "@/lib/actions/site-report";
+import { firstFigure, lastWholeMonth, MAX_PART, monthBefore, monthName, REPORT_PARTS, type ReportNumbers, type ReportText } from "@/lib/sites/report-shared";
+import { Area, blueBtn, Group, smallBtn } from "./ui";
+
+/*
+ * Månedsrapport: nextviewAI writes the month's report from the numbers (the
+ * cron does it on the 4th, or "Skriv rapporten" here); the team reads it,
+ * corrects the text and approves it. Only an approved report is shown to the
+ * customer in /kunde. No mail goes out from here.
+ */
+
+export type SiteReportRow = {
+  id: string;
+  month: string;
+  status: string;
+  text: ReportText;
+  numbers: ReportNumbers;
+  writtenByName: string | null;
+  editedByName: string | null;
+  approvedByName: string | null;
+  approvedAt: string | null;
+  updatedAt: string;
+};
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
+
+export function MonthlyReports({ siteId, live, reports }: { siteId: string; live: boolean; reports: SiteReportRow[] }) {
+  const router = useRouter();
+  // The last six whole months, and any older month that has a report.
+  const months = useMemo(() => {
+    const list = [lastWholeMonth()];
+    while (list.length < 6) list.push(monthBefore(list[list.length - 1]));
+    for (const r of reports) if (!list.includes(r.month)) list.push(r.month);
+    return list.sort().reverse();
+  }, [reports]);
+  const [month, setMonth] = useState(reports[0]?.month ?? months[0]);
+  const report = reports.find((r) => r.month === month) ?? null;
+  const [text, setText] = useState<ReportText | null>(report?.text ?? null);
+  const [busy, setBusy] = useState<"" | "write" | "save" | "approve">("");
+  const [error, setError] = useState("");
+  // Another month, or the report written or saved again: start from what is stored.
+  const shownKey = `${month}:${report?.id}:${report?.updatedAt}`;
+  const [seen, setSeen] = useState(shownKey);
+  if (seen !== shownKey) {
+    setSeen(shownKey);
+    setText(report?.text ?? null);
+    setError("");
+  }
+
+  const dirty = Boolean(report && text && REPORT_PARTS.some(([k]) => text[k] !== report.text[k]));
+  const approved = report?.status === "godkendt";
+
+  async function write() {
+    if (report && !confirm("Skriv rapporten igen? Rettelserne i teksten forsvinder.")) return;
+    setBusy("write");
+    setError("");
+    const r = await writeSiteReport(siteId, month).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
+    setBusy("");
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+  async function save() {
+    if (!report || !text) return;
+    setBusy("save");
+    setError("");
+    const r = await saveSiteReport(siteId, report.id, text).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
+    setBusy("");
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+  async function approve(on: boolean) {
+    if (!report) return;
+    if (on && dirty) {
+      setBusy("save");
+      const s = await saveSiteReport(siteId, report.id, text!).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
+      if (!s.ok) return (setBusy(""), setError(s.error));
+    }
+    setBusy("approve");
+    setError("");
+    const r = await approveSiteReport(siteId, report.id, on).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
+    setBusy("");
+    if (!r.ok) return setError(r.error);
+    router.refresh();
+  }
+
+  if (!live)
+    return (
+      <Group title="Månedsrapport">
+        <p className="text-[14px] text-[#6e6e73]">Rapporterne kommer, når siden har været udgivet en hel måned.</p>
+      </Group>
+    );
+
+  return (
+    <>
+      <Group title="Måned" hint="nextviewAI skriver rapporten ud fra månedens tal d. 4. i hver måned. Læs den, ret teksten og godkend den. Kunden ser den først i /kunde, når den er godkendt.">
+        <div className="flex flex-wrap gap-1.5">
+          {months.map((m) => {
+            const r = reports.find((x) => x.month === m);
+            return (
+              <button key={m} type="button" onClick={() => setMonth(m)} className={`rounded-full px-3 py-1 text-[13px] font-medium ${m === month ? "bg-[#1d1d1f] text-white" : "bg-[#f2f2f7] text-[#1d1d1f] hover:bg-[#e9e9eb]"}`}>
+                <span className="capitalize">{monthName(m)}</span>
+                {r && <span className={`ml-1.5 inline-block h-1.5 w-1.5 rounded-full align-middle ${r.status === "godkendt" ? "bg-[#34c759]" : "bg-[#ff9500]"}`} />}
+              </button>
+            );
+          })}
+        </div>
+        {!report ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="flex-1 text-[14px] text-[#6e6e73]">Der er ingen rapport for {monthName(month)} endnu.</p>
+            <button type="button" className={blueBtn} disabled={Boolean(busy)} onClick={write}>
+              {busy === "write" ? "nextviewAI skriver…" : "Skriv rapporten"}
+            </button>
+          </div>
+        ) : (
+          <p className="text-[13px] text-[#6e6e73]">
+            {approved ? (
+              <>
+                <span className="font-medium text-[#248a3d]">Godkendt</span> af {report.approvedByName} {report.approvedAt ? day(report.approvedAt) : ""}. Kunden kan se den i /kunde under Statistik.
+              </>
+            ) : (
+              <>
+                <span className="font-medium text-[#c93400]">Kladde</span>, skrevet af {report.writtenByName ?? "nextviewAI"}
+                {report.editedByName ? `, rettet af ${report.editedByName}` : ""}. Kunden kan ikke se den endnu.
+              </>
+            )}
+          </p>
+        )}
+        {busy === "write" && <p className="text-[13px] text-[#6e6e73]">Det tager typisk et minut eller to.</p>}
+        {error && <p className="text-[13px] text-[#d70015]">{error}</p>}
+      </Group>
+
+      {report && (
+        <>
+          <ReportFigures n={report.numbers} />
+          <Group title="Teksten til kunden">
+            {REPORT_PARTS.map(([k, title]) => (
+              <div key={k}>
+                <div className="mb-1 flex items-baseline justify-between">
+                  <span className="text-[13px] font-medium text-[#6e6e73]">{title}</span>
+                  <span className={`text-[11px] tabular-nums ${(text?.[k].length ?? 0) > MAX_PART ? "text-[#d70015]" : "text-[#aeaeb2]"}`}>{text?.[k].length ?? 0}</span>
+                </div>
+                {approved ? <p className="whitespace-pre-line text-[14px] leading-relaxed">{report.text[k]}</p> : <Area value={text?.[k] ?? ""} rows={4} onChange={(v) => setText({ ...(text ?? report.text), [k]: v })} />}
+              </div>
+            ))}
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {approved ? (
+                <button type="button" className={smallBtn} disabled={Boolean(busy)} onClick={() => approve(false)}>
+                  Træk godkendelsen tilbage
+                </button>
+              ) : (
+                <>
+                  <button type="button" className={blueBtn} disabled={Boolean(busy)} onClick={() => approve(true)}>
+                    {busy === "approve" ? "Godkender…" : "Godkend og vis for kunden"}
+                  </button>
+                  <button type="button" className={smallBtn} disabled={!dirty || Boolean(busy)} onClick={save}>
+                    {busy === "save" ? "Gemmer…" : "Gem rettelser"}
+                  </button>
+                  <button type="button" className={`${smallBtn} ml-auto`} disabled={Boolean(busy)} onClick={write}>
+                    {busy === "write" ? "nextviewAI skriver…" : "Skriv igen"}
+                  </button>
+                </>
+              )}
+            </div>
+          </Group>
+        </>
+      )}
+    </>
+  );
+}
+
+/** The month's main numbers against the month before, and the words' places. */
+export function ReportFigures({ n }: { n: ReportNumbers }) {
+  const first = firstFigure(n);
+  const tiles: [string, number, number][] = [
+    [first.visits ? "Besøg" : "Sidevisninger", first.v, first.prev],
+    ["Handlinger", n.site.actions, n.site.prevActions],
+    ["Henvendelser", n.site.leads, n.site.prevLeads],
+    ...(n.google ? ([["Klik fra Google", n.google.clicks, n.google.prevClicks]] as [string, number, number][]) : []),
+  ];
+  return (
+    <>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {tiles.map(([t, v, p]) => {
+          const change = p ? Math.round(((v - p) / p) * 100) : null;
+          return (
+            <div key={t} className="rounded-2xl bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,.04)] ring-1 ring-black/[.04]">
+              <div className="text-[12px] text-[#6e6e73]">{t}</div>
+              <div className="text-[24px] font-semibold tabular-nums leading-tight">{v.toLocaleString("da-DK")}</div>
+              <div className="text-[11px] text-[#8e8e93]">{change === null ? `før ${p}` : <span className={change >= 0 ? "text-[#248a3d]" : "text-[#d70015]"}>{change >= 0 ? "+" : ""}{change}% mod måneden før</span>}</div>
+            </div>
+          );
+        })}
+      </div>
+      {n.ranks.length > 0 && (
+        <Group title="Placeringer på Google">
+          <ul className="divide-y divide-black/[.05] text-[14px]">
+            {n.ranks.map((r) => {
+              const up = r.position != null && (r.prev == null || r.position < r.prev);
+              const down = r.prev != null && (r.position == null || r.position > r.prev);
+              return (
+                <li key={r.query} className="flex items-baseline gap-2 py-1.5">
+                  <span className="min-w-0 flex-1 truncate">{r.query}</span>
+                  {r.volume != null && <span className="text-[12px] text-[#8e8e93]">{r.volume.toLocaleString("da-DK")} søg./md.</span>}
+                  <span className="w-16 text-right tabular-nums font-medium">{r.position ?? "over 100"}</span>
+                  <span className={`w-14 text-right text-[12px] tabular-nums ${up ? "text-[#248a3d]" : down ? "text-[#d70015]" : "text-[#8e8e93]"}`}>{r.prev == null ? "ny" : r.position == null ? `fra ${r.prev}` : r.prev === r.position ? "=" : `${r.prev > r.position ? "+" : ""}${r.prev - r.position}`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </Group>
+      )}
+    </>
+  );
+}
