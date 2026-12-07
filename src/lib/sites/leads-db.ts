@@ -54,7 +54,7 @@ export async function leadsOfSites(siteIds: string[], take = 300): Promise<LeadV
       adClick: l.adClick,
       landing: l.landing,
     },
-    notes: l.notes.map((n) => ({ id: n.id, kind: n.kind === "status" || n.kind === "mail" ? n.kind : "note", text: n.text, byName: n.byName, byTeam: n.byTeam, at: n.createdAt.toISOString() })),
+    notes: l.notes.map((n) => ({ id: n.id, kind: n.kind === "status" || n.kind === "mail" || n.kind === "tour" ? n.kind : "note", text: n.text, byName: n.byName, byTeam: n.byTeam, at: n.createdAt.toISOString() })),
     at: l.createdAt.toISOString(),
   }));
 }

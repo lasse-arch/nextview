@@ -75,7 +75,7 @@ export function leadSourceOf(raw: unknown): LeadSource {
   return s;
 }
 
-export type LeadNoteView = { id: string; kind: "note" | "status" | "mail"; text: string; byName: string | null; byTeam: boolean; at: string };
+export type LeadNoteView = { id: string; kind: "note" | "status" | "mail" | "tour"; text: string; byName: string | null; byTeam: boolean; at: string };
 export type LeadView = {
   id: string;
   siteId: string;

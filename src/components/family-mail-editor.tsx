@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveMailTextsAsCustomer } from "@/lib/actions/site-family-mail-customer";
 import { saveMailTextsAsTeam } from "@/lib/actions/site-family-mail";
-import { FAMILY_MAIL_NAMES, FAMILY_MAILS, fillText, PLACEHOLDERS, STANDARD_TEXTS, type FamilyMailKey, type MailText, type VisitSettings } from "@/lib/sites/family-mail-text";
+import { FAMILY_MAIL_NAMES, FAMILY_MAILS, fillText, PLACEHOLDERS, STANDARD_TEXTS, TOUR_LINK_NOTICE, type FamilyMailKey, type MailText, type VisitSettings } from "@/lib/sites/family-mail-text";
 
 /*
  * The school words its own mails to the families (Ønsk et besøg) and the practical words they fill in - on the
@@ -90,7 +90,8 @@ export function FamilyMailEditor({ siteId, texts: initial, settings: initialSett
           <div className={label}>Sådan ser den ud</div>
           <div className="mt-1 rounded-2xl bg-white p-4 text-[14px] ring-1 ring-black/[.08]">
             <p className="border-b border-black/[.06] pb-2 font-semibold">{fillText(t.subject, preview)}</p>
-            <p className="whitespace-pre-line pt-3 leading-relaxed text-[#1d1d1f]">{fillText(t.body, { ...preview, ...Object.fromEntries(Object.entries(settings).filter(([, v]) => v).map(([k, v]) => [{ host: "vært", address: "adresse", phone: "telefon", parking: "parkering", program: "program", tourUrl: "link" }[k] ?? k, v])) })}</p>
+            <p className="whitespace-pre-line pt-3 leading-relaxed text-[#1d1d1f]">{fillText(t.body, { ...preview, ...Object.fromEntries(Object.entries(settings).filter(([, v]) => v).map(([k, v]) => [{ host: "vært", address: "adresse", phone: "telefon", parking: "parkering", program: "program", tourUrl: "link" }[k] ?? k, v])) })}
+              {/^https:\/\//.test(settings.tourUrl) && t.body.includes("{link}") && `\n\n${TOUR_LINK_NOTICE}`}</p>
           </div>
         </div>
       </div>

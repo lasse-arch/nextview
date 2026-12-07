@@ -53,6 +53,8 @@ const WORDS = {
     noYear: "Uden skoleår",
     details: "Familien",
     mailSent: "Mail sendt",
+    tourSeen: "Åbnede den virtuelle rundvisning",
+    tourSeenShort: "Har set touren",
     confirm: "Bekræft besøg",
     move: "Flyt besøget",
     when: "Dag og tid",
@@ -94,6 +96,8 @@ const WORDS = {
     noYear: "No school year",
     details: "The family",
     mailSent: "E-mail sent",
+    tourSeen: "Opened the virtual tour",
+    tourSeenShort: "Has seen the tour",
     confirm: "Confirm visit",
     move: "Move the visit",
     when: "Day and time",
@@ -262,6 +266,7 @@ function LeadRow({ l, lang, as, flow, years, lines, visits, site, open, toggle }
               {t.due} {when(l.followUpAt, lang, false)}
             </p>
           )}
+          {l.notes.some((n) => n.kind === "tour") && <p className="text-[12px] font-medium text-[#248a3d]">{t.tourSeenShort}</p>}
           {!open && l.message && <p className="mt-0.5 line-clamp-1 text-[14px] text-[#3a3a3c]">{l.message}</p>}
         </div>
         <span className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${PILL[status]}`}>{statusName(flow, lang, status)}</span>
@@ -332,7 +337,7 @@ function LeadRow({ l, lang, as, flow, years, lines, visits, site, open, toggle }
               <ul className="mt-1.5 space-y-2">
                 {l.notes.map((n) => (
                   <li key={n.id} className={n.kind !== "note" ? "text-[13px] text-[#6e6e73]" : "rounded-2xl bg-[#f7f7f9] px-3 py-2 text-[14px]"}>
-                    {n.kind === "status" ? t.changed(statusName(flow, lang, n.text as LeadStatus)) : n.kind === "mail" ? `${t.mailSent}: ${n.text}` : <p className="whitespace-pre-line">{n.text}</p>}
+                    {n.kind === "status" ? t.changed(statusName(flow, lang, n.text as LeadStatus)) : n.kind === "mail" ? `${t.mailSent}: ${n.text}` : n.kind === "tour" ? t.tourSeen : <p className="whitespace-pre-line">{n.text}</p>}
                     <span className={`${n.kind !== "note" ? "" : "mt-0.5 block"} text-[12px] text-[#8e8e93]`}>
                       {n.kind !== "note" ? ", " : ""}
                       {[n.byTeam ? (n.byName ? `${n.byName} (${t.team})` : t.team) : n.byName, when(n.at, lang)].filter(Boolean).join(", ")}
