@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { CHANNELS, type Channel } from "./arrivals";
 import { isLeadRole, isLeadStatus, type LeadView } from "./leads";
 import { sendFamilyMail, visitWords, type MailResult } from "./family-mail";
+import { familyTourVisits } from "./tour-link";
 
 /*
  * Mini-CRM - reading the leads of sites, with their notes. Who may ask is
@@ -24,6 +25,7 @@ const wishesOf = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v
 export async function leadsOfSites(siteIds: string[], take = 300): Promise<LeadView[]> {
   if (!siteIds.length) return [];
   const rows = await prisma.siteLead.findMany({ where: { siteId: { in: siteIds } }, orderBy: { createdAt: "desc" }, take, select: SELECT });
+  const tours = await familyTourVisits(rows.flatMap((l) => l.notes.map((n) => ({ leadId: l.id, kind: n.kind, text: n.text, createdAt: n.createdAt }))));
   return rows.map((l) => ({
     id: l.id,
     siteId: l.siteId,
@@ -56,6 +58,7 @@ export async function leadsOfSites(siteIds: string[], take = 300): Promise<LeadV
     },
     notes: l.notes.map((n) => ({ id: n.id, kind: n.kind === "status" || n.kind === "mail" || n.kind === "tour" ? n.kind : "note", text: n.text, byName: n.byName, byTeam: n.byTeam, at: n.createdAt.toISOString() })),
     at: l.createdAt.toISOString(),
+    tour: tours.get(l.id) ?? null,
   }));
 }
 

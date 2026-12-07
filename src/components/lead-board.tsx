@@ -55,6 +55,10 @@ const WORDS = {
     mailSent: "Mail sendt",
     tourSeen: "Åbnede den virtuelle rundvisning",
     tourSeenShort: "Har set touren",
+    inTour: "I touren",
+    tourTotal: (m: string, at: string) => `${m} i alt, senest ${at}`,
+    tourActions: (n: number) => `Trykkede ${n} ${n === 1 ? "gang" : "gange"} på kontakt eller book`,
+    tourNoRooms: "Åbnede touren, men har ikke kigget i nogen rum endnu.",
     confirm: "Bekræft besøg",
     move: "Flyt besøget",
     when: "Dag og tid",
@@ -98,6 +102,10 @@ const WORDS = {
     mailSent: "E-mail sent",
     tourSeen: "Opened the virtual tour",
     tourSeenShort: "Has seen the tour",
+    inTour: "In the tour",
+    tourTotal: (m: string, at: string) => `${m} in all, last ${at}`,
+    tourActions: (n: number) => `Pressed contact or book ${n} ${n === 1 ? "time" : "times"}`,
+    tourNoRooms: "Opened the tour but hasn't looked in any rooms yet.",
     confirm: "Confirm visit",
     move: "Move the visit",
     when: "Day and time",
@@ -118,6 +126,8 @@ const PILL: Record<LeadStatus, string> = {
   LOST: "bg-[#f2f2f4] text-[#6e6e73]",
 };
 
+/** Seconds as "45 sek." or "6 min". */
+const span = (sec: number, lang: Lang) => (sec < 60 ? `${sec} ${lang === "da" ? "sek." : "sec"}` : `${Math.round(sec / 60)} min`);
 const when = (iso: string, lang: Lang, time = true) =>
   new Date(iso).toLocaleString(lang === "en" ? "en-GB" : "da-DK", { timeZone: "Europe/Copenhagen", day: "numeric", month: "short", ...(time ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }) });
 
@@ -266,7 +276,12 @@ function LeadRow({ l, lang, as, flow, years, lines, visits, site, open, toggle }
               {t.due} {when(l.followUpAt, lang, false)}
             </p>
           )}
-          {l.notes.some((n) => n.kind === "tour") && <p className="text-[12px] font-medium text-[#248a3d]">{t.tourSeenShort}</p>}
+          {l.notes.some((n) => n.kind === "tour") && (
+            <p className="text-[12px] font-medium text-[#248a3d]">
+              {t.tourSeenShort}
+              {l.tour && l.tour.seconds > 0 ? `, ${span(l.tour.seconds, lang)}` : ""}
+            </p>
+          )}
           {!open && l.message && <p className="mt-0.5 line-clamp-1 text-[14px] text-[#3a3a3c]">{l.message}</p>}
         </div>
         <span className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${PILL[status]}`}>{statusName(flow, lang, status)}</span>
@@ -295,6 +310,31 @@ function LeadRow({ l, lang, as, flow, years, lines, visits, site, open, toggle }
 
           {school && <SchoolFields l={l} lang={lang} can={can} pending={pending} years={years} lines={lines} save={save} />}
           {visits && can && l.status !== "WON" && l.status !== "LOST" && <ConfirmVisit l={l} as={as} host={visits.host} lang={lang} onBooked={() => setStatus("VISIT")} />}
+
+          {l.notes.some((n) => n.kind === "tour") && (
+            <div>
+              <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#8e8e93]">{t.inTour}</h4>
+              {l.tour && l.tour.rooms.length > 0 ? (
+                <>
+                  <p className="mt-1 text-[13px] text-[#6e6e73]">{t.tourTotal(span(l.tour.seconds, lang), when(l.tour.at, lang))}</p>
+                  <ul className="mt-1.5 space-y-1">
+                    {l.tour.rooms.map((r) => (
+                      <li key={r.name} className="flex items-center gap-2 text-[14px]">
+                        <span className="min-w-0 flex-1 truncate">{r.name}</span>
+                        <span className="h-1.5 w-24 flex-none overflow-hidden rounded-full bg-[#f2f2f4]">
+                          <span className="block h-full rounded-full bg-[#34c759]" style={{ width: `${Math.max(6, Math.round((r.seconds / l.tour!.rooms[0].seconds) * 100))}%` }} />
+                        </span>
+                        <span className="w-14 flex-none text-right text-[13px] tabular-nums text-[#6e6e73]">{span(r.seconds, lang)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {l.tour.actions > 0 && <p className="mt-1.5 text-[13px] font-medium text-[#1d1d1f]">{t.tourActions(l.tour.actions)}</p>}
+                </>
+              ) : (
+                <p className="mt-1 text-[13px] text-[#6e6e73]">{t.tourNoRooms}</p>
+              )}
+            </div>
+          )}
 
           <div>
             <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#8e8e93]">{t.source}</h4>

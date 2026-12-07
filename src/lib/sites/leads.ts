@@ -99,6 +99,8 @@ export type LeadView = {
   source: LeadSource;
   notes: LeadNoteView[];
   at: string;
+  /** What the family looked at in the tour through their own link (lib/sites/tour-link.ts), or null. */
+  tour: { at: string; seconds: number; rooms: { name: string; seconds: number }[]; actions: number } | null;
 };
 
 const CHANNEL_NAMES: Record<"da" | "en", Record<Channel, string>> = {

@@ -576,14 +576,24 @@ function TourExperience({
     tracking.da = da;
   }, [da]);
   useLayoutEffect(() => {
-    // One visit = one id per browser tab and tour.
+    // One visit = one id per browser tab and tour. A family's own link from the school (?besoeg=, lib/sites/tour-link.ts)
+    // brings its visit id: the visit is measured under it, so the school sees what they looked at. The id is only kept
+    // in memory and taken out of the address at once, so the tour can be shared on without it.
     const key = `tour-session:${savedTour.slug}`;
-    try {
-      tracking.session = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 18);
-      sessionStorage.setItem(key, tracking.session);
-    } catch {
-      tracking.session = Math.random().toString(36).slice(2, 14);
+    const params = new URLSearchParams(location.search);
+    const family = params.get("besoeg");
+    if (family !== null) {
+      params.delete("besoeg");
+      history.replaceState(history.state, "", `${location.pathname}${params.size ? `?${params}` : ""}${location.hash}`);
     }
+    if (family && /^f[a-z0-9]{17}$/.test(family)) tracking.session = family;
+    else
+      try {
+        tracking.session = sessionStorage.getItem(key) ?? crypto.randomUUID().slice(0, 18);
+        sessionStorage.setItem(key, tracking.session);
+      } catch {
+        tracking.session = Math.random().toString(36).slice(2, 14);
+      }
     tracking.slug = savedTour.slug;
     // The customer's review isn't a visit - nor the team looking at a tour inside Arpo (a seller's "Se touren", the prototype).
     // Nor the showroom window screen (/skaerm shows it with ?skaerm) - passers-by aren't the customer's visitors.
