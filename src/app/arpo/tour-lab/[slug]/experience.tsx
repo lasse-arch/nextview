@@ -737,6 +737,51 @@ function TourExperience({
       }
     }
   }, []);
+  /** Scan points switched off in Matterport itself (not by us) - kept off unless the tour moves there. */
+  const matterportOff = useRef<Set<string> | null>(null);
+  /** The tour's own move is under way (moveSweep): its target is open, and nothing is put right until it lands. */
+  const movingTo = useRef<string | null>(null);
+  /** A tag is being placed: every point but the one stood on stays off (the click mustn't walk). */
+  const pickingRef = useRef(false);
+  const reconcileTimer = useRef<number | null>(null);
+  /**
+   * Puts every scan point in the state it should be in - open or closed - from Matterport's own list of what is on now,
+   * instead of trusting each step's own enable/disable: Matterport turns points back on itself at times (after a move,
+   * a room, a reload of its data), and a hidden point then showed as a ring you could walk to. Runs a moment after
+   * anything changes (a point hidden or shown in the editor, a step, Matterport's list updated); only the points that
+   * are wrong are touched.
+   */
+  const reconcile = useCallback((sdk: MpSdk) => {
+    if (reconcileTimer.current) window.clearTimeout(reconcileTimer.current);
+    reconcileTimer.current = window.setTimeout(() => {
+      reconcileTimer.current = null;
+      // Mid-move: wait for it to land.
+      if (movingTo.current || sweepMoving.current) return reconcile(sdk);
+      const data = sweepData.current;
+      const ids = Object.keys(data);
+      if (!ids.length) return;
+      const { hiddenSweeps: hidden, lockedIn: locked } = roomRefs.current;
+      const cur = currentSweep.current;
+      const shut = pointsOnlyRef.current || pickingRef.current || locked(cur);
+      const room = roomLock.current;
+      const wantOpen = (id: string) => {
+        if (id === cur) return true;
+        if (shut) return false;
+        if (room) return room.includes(id) && !hidden.includes(id);
+        if (matterportOff.current?.has(id)) return false;
+        return !hidden.includes(id);
+      };
+      const open: string[] = [];
+      const close: string[] = [];
+      for (const id of ids) {
+        const want = wantOpen(id);
+        if (want && data[id].enabled === false) open.push(id);
+        else if (!want && data[id].enabled !== false) close.push(id);
+      }
+      if (open.length) sdk.Sweep.enable(...open).catch(() => {});
+      if (close.length) void disableSweeps(sdk, close);
+    }, 250);
+  }, []);
   /** The overview the tour starts on: the drone scene, or an interactive map on its own (its words fall back to sensible ones). */
   const OV = T.drone
     ? { intro: T.map?.intro ?? T.drone.intro, backLabel: T.map?.backLabel ?? T.drone.backLabel, filterTitle: T.map?.filterTitle ?? T.drone.filterTitle }
@@ -1199,6 +1244,9 @@ function TourExperience({
           const firstData = allSweeps.current.length === 0;
           allSweeps.current = Object.keys(c);
           sweepData.current = c;
+          // The first list: what is off now and not hidden by the tour was switched off in Matterport itself.
+          if (!matterportOff.current) matterportOff.current = new Set(Object.keys(c).filter((id) => c[id].enabled === false && !hiddenRef.current.includes(id)));
+          reconcile(sdk);
           // The list can arrive after the visitor's first scan point - lock then, so nothing is left open.
           if (firstData && (pointsOnlyRef.current || lockedIn(currentSweep.current)) && currentSweep.current) lockTo(sdk, allSweeps.current, currentSweep.current);
           // ... and shut in its room (the first scan point came before the list).
@@ -1235,6 +1283,7 @@ function TourExperience({
         if (left && left !== s.sid && hiddenRef.current.includes(left) && !pointsOnlyRef.current) void sdk.Sweep.disable(left).catch(() => {});
         // "Rum": into a room - only its own points; out of it - free again.
         applyRoom(sdk, s.sid);
+        reconcile(sdk);
         const ss = ssBySweep[s.sid];
         currentSsRef.current = ss ?? null;
         setCurrentSs(ss ?? null);
@@ -1267,11 +1316,9 @@ function TourExperience({
     const before = hiddenBefore.current;
     hiddenBefore.current = hiddenSweeps;
     if (!sdk || before === hiddenSweeps) return;
-    const added = hiddenSweeps.filter((id) => !before.includes(id) && id !== currentSweep.current);
-    const removed = before.filter((id) => !hiddenSweeps.includes(id));
-    if (added.length) void disableSweeps(sdk, added);
-    if (removed.length && !pointsOnlyRef.current && !roomLock.current && !lockedIn(currentSweep.current)) sdk.Sweep.enable(...removed).catch(() => {});
-  }, [sdk, hiddenSweeps, lockedIn]);
+    // roomRefs already holds the new list (its effect runs first) - every point is put right from Matterport's own list.
+    reconcile(sdk);
+  }, [sdk, hiddenSweeps, reconcile]);
 
   const setNavigation = useCallback(
     async (only: boolean) => {
@@ -1286,8 +1333,9 @@ function TourExperience({
         const open = allSweeps.current.filter((id) => !hiddenSweeps.includes(id));
         if (open.length) await sdk.Sweep.enable(...open).catch((err) => console.warn("Sweep.enable", err));
       }
+      reconcile(sdk);
     },
-    [hiddenSweeps, lockedIn, applyRoom]
+    [hiddenSweeps, lockedIn, applyRoom, reconcile]
   );
 
   /**
@@ -1313,6 +1361,7 @@ function TourExperience({
       // A scan point switched off in Matterport itself (Find vej may pass it): opened for the move, closed again when left.
       if (sweepData.current[sweep]?.enabled === false && !hiddenSweeps.includes(sweep)) openedSweeps.current.add(sweep);
       // Shut in a room ("Rum"): every other point is off - the one asked for is opened for the move.
+      movingTo.current = sweep;
       if (locked || wasIn || roomLock.current || hiddenSweeps.includes(sweep) || openedSweeps.current.has(sweep)) await sdk.Sweep.enable(sweep).catch(() => {});
       try {
         await sdk.Sweep.moveTo(sweep, opts);
@@ -1351,8 +1400,10 @@ function TourExperience({
         const open = allSweeps.current.filter((id) => !hiddenSweeps.includes(id));
         if (open.length) await sdk.Sweep.enable(...open).catch(() => {});
       }
+      movingTo.current = null;
+      reconcile(sdk);
     },
-    [hiddenSweeps, lockedIn]
+    [hiddenSweeps, lockedIn, reconcile]
   );
 
   /**
@@ -3282,6 +3333,7 @@ function TourExperience({
     });
     const camSub = sdk.Camera.pose.subscribe((pose) => (cam = pose.position));
     // The click that places the tag mustn't also walk to the nearest scan point: the other points are off meanwhile.
+    pickingRef.current = true;
     if (currentSweep.current) lockTo(sdk, allSweeps.current, currentSweep.current);
     doc?.addEventListener("click", onClick, true);
     window.addEventListener("keydown", onKey);
@@ -3289,6 +3341,7 @@ function TourExperience({
     return () => {
       sub?.cancel();
       camSub.cancel();
+      pickingRef.current = false;
       // Walking again as before (still only by the points, when the tour is set to that - or locked in a room).
       if (roomLock.current) applyRoom(sdk, currentSweep.current, true);
       else if (!pointsOnlyRef.current && !lockedIn(currentSweep.current)) {

@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-07", kind: "rettelse", text: "Skjulte scanpunkter holdes nu skjult hele tiden: touren tjekker Matterports egen liste over tændte punkter efter hvert skridt og hver ændring og slukker dem, Matterport selv tænder igen. Før kunne et skjult punkt dukke op som en ring, man kunne gå hen til." },
   { date: "2026-12-07", kind: "rettelse", text: "Skjulte scanpunkter i et rum (Scanpunkter → rum) tændes ikke længere, når man går ind i rummet - kun rummets synlige punkter. Og i editorens forhåndsvisning forsvinder et punkt, så snart det skjules, uden at touren genindlæses." },
   { date: "2026-12-07", kind: "rettelse", text: "Skjulte scanpunkter vises aldrig som prikker, heller ikke når menuen, starten eller et stedkort peger på dem. Touren åbner punktet kun til sit eget flyt derhen og lukker det igen, når man går videre." },
   { date: "2026-12-04", kind: "rettelse", text: "Kundegennemsyn på mobil: feedback-bjælken er en værktøjslinje helt nederst, og touren gør plads til den, så den aldrig står oven på kategorierne, menuen eller kortene." },
