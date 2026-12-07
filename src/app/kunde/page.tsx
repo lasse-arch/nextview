@@ -30,8 +30,9 @@ import { TEXT, type Lang } from "./text";
 import { roleCan, type CustomerPerm, type DealAccess } from "@/lib/customer-roles";
 import { EXAMPLE_ID, exampleDeals, exampleStats, exampleTour } from "@/lib/portal-example";
 import { PortalUsers } from "./portal-users";
-import { siteResults } from "@/lib/sites/results";
-import { customerSeoOf, type CustomerSeo } from "@/lib/sites/seo-customer";
+import { customerSeoOf } from "@/lib/sites/seo-customer";
+import { googleDashboard, siteDashboard, type Range } from "@/lib/sites/customer-stats";
+import { SiteDashboard } from "./site-dashboard";
 import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { portalUsers } from "@/lib/portal-users";
@@ -90,7 +91,7 @@ async function viewer(som: string | undefined): Promise<{ dealIds: string[]; acc
  * only, the latest messages from the sites' forms - and their visibility in Google and AI answers from the SEO watch
  * (lib/sites/seo-customer.ts: their own numbers, never the team's notes). Never anything from another customer's deals: the ids come from the login.
  */
-async function customerSites(dealIds: string[], withMessages: Set<string>) {
+async function customerSites(dealIds: string[], withMessages: Set<string>, range: Range, lang: Lang) {
   if (!dealIds.length) return [];
   const rows = await prisma.site.findMany({ where: { dealId: { in: dealIds }, liveVersion: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, liveVersion: true } });
   return Promise.all(
@@ -98,14 +99,16 @@ async function customerSites(dealIds: string[], withMessages: Set<string>) {
       const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: s.id, number: s.liveVersion! } }, select: { content: true } });
       const content = (live?.content ?? null) as unknown as SiteContent | null;
       const since = new Date(Date.now() - 30 * 86_400_000);
-      const [r, messages, seo] = await Promise.all([
-        siteResults(s.id, content),
+      const w = TEXT[lang].dash;
+      const [dash, google, messages, seo] = await Promise.all([
+        siteDashboard(s.id, content, range, { front: TEXT[lang].site.front, phone: w.phone, mail: w.mail, form: w.form }),
+        googleDashboard(s.id, range).catch(() => null),
         s.dealId && withMessages.has(s.dealId)
           ? prisma.siteLead.findMany({ where: { siteId: s.id, createdAt: { gte: since } }, orderBy: { createdAt: "desc" }, take: 20, select: { id: true, name: true, email: true, phone: true, company: true, interest: true, message: true, page: true, createdAt: true } })
           : Promise.resolve(null),
         customerSeoOf(s.id, content).catch(() => null),
       ]);
-      return { id: s.id, name: s.name, domain: content?.domain ?? "", r, messages, seo };
+      return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo };
     })
   );
 }
@@ -226,15 +229,6 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
     page === "tal" && !example
       ? await prisma.seoAudit.findMany({ where: { dealId: { in: scope.filter((d) => canOn(d.id, "stats")).map((d) => d.id) }, sharedAt: { not: null }, status: "DONE" }, orderBy: { createdAt: "desc" }, take: 12, select: { id: true, host: true, createdAt: true, scores: true } })
       : [];
-  // Their website on our engine (Website-builder), once published: the numbers for a role that sees statistics, and the
-  // messages from its forms (visitors' personal data) only for a role that may see lists of people - like a draw's entries.
-  const sites =
-    page === "tal" && !example
-      ? await customerSites(
-          scope.filter((d) => canOn(d.id, "stats")).map((d) => d.id),
-          new Set(scope.filter((d) => canOn(d.id, "entries")).map((d) => d.id))
-        )
-      : [];
   // Designudkast: their new website's design while it is being agreed (only sites on their own deals, a role that may
   // write corrections or approve) - until the customer has approved it.
   const designs =
@@ -260,6 +254,17 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const period: Period = ownPeriod
     ? { preset: (["idag", "igaar", "7", "30", "uge", "maaned", "aar"].includes(sp.periode ?? "") ? sp.periode : "egen") as Period["preset"], from: sp.fra!, to: sp.til! }
     : { preset: "7", from: addDays(today, -6), to: today };
+  // Their website on our engine (Website-builder), once published: the numbers for a role that sees statistics, and the
+  // messages from its forms (visitors' personal data) only for a role that may see lists of people - like a draw's entries.
+  const sites =
+    page === "tal" && !example
+      ? await customerSites(
+          scope.filter((d) => canOn(d.id, "stats")).map((d) => d.id),
+          new Set(scope.filter((d) => canOn(d.id, "entries")).map((d) => d.id)),
+          { from: period.from, to: period.to },
+          lang
+        )
+      : [];
   const stats: TourStats[] = !needStats ? [] : example ? statTours.map((x) => exampleStats(x.slug, x.config, period.from, period.to)) : await Promise.all(statTours.map((x) => tourStats(x.slug, { from: period.from, to: period.to })));
   const together = needStats ? mergeStats(stats) : null;
   // "Hvor de kigger længst rundt": per tour (if its report shows it), the places with the room's picture - only on Statistik.
@@ -558,64 +563,36 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                 </section>
               )}
               {sites.map((site) => (
-                <section key={site.id} className={card}>
-                  <h2 className="text-[18px] font-bold tracking-tight">{many || sites.length > 1 ? `${t.site.title}: ${site.domain || site.name}` : t.site.title}</h2>
-                  <p className="mb-3 mt-0.5 text-[14px] text-[#6e6e73]">{t.site.lead}</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      [t.site.visits, site.r.views, site.r.prevViews],
-                      [t.site.actions, site.r.actions, site.r.prevActions],
-                      [t.site.messages, site.r.leads, site.r.prevLeads],
-                    ].map(([label, n, prev]) => (
-                      <div key={label as string} className="min-w-0 rounded-2xl bg-[#f5f5f7] p-2.5 sm:p-3">
-                        <p className="text-[12px] text-[#6e6e73] sm:text-[13px]">{label}</p>
-                        <p className="text-[22px] font-bold tabular-nums leading-tight sm:text-[24px]">{(n as number).toLocaleString(lang === "en" ? "en-GB" : "da-DK")}</p>
-                        {(prev as number) > 0 && <p className="text-[12px] text-[#6e6e73]">{t.site.vsBefore(Math.round((((n as number) - (prev as number)) / (prev as number)) * 100))}</p>}
-                      </div>
-                    ))}
-                  </div>
-                  <p className="mt-1.5 text-[12px] text-[#6e6e73]">{t.site.actions}: {t.site.actionsNote}.</p>
-                  {site.r.pages.some((p) => p.views > 0) && (
-                    <>
-                      <h3 className="mt-4 text-[15px] font-semibold">{t.site.pages}</h3>
-                      <ul className="mt-1 divide-y divide-black/[.06]">
-                        {site.r.pages.filter((p) => p.views > 0).slice(0, 5).map((p) => (
-                          <li key={p.path} className="flex justify-between gap-3 py-2 text-[14px]">
-                            <span className="truncate">{p.slug ? p.label : t.site.front}</span>
-                            <span className="shrink-0 tabular-nums text-[#6e6e73]">{p.views.toLocaleString(lang === "en" ? "en-GB" : "da-DK")}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  )}
-                  {site.seo && <SeoBlock seo={site.seo} t={t.seoSite} lang={lang} />}
+                <SiteDashboard key={site.id} title={many || sites.length > 1 ? `${t.site.title}: ${site.domain || site.name}` : t.site.title} lang={lang} period={period} site={site.dash} google={site.google} seo={site.seo}>
                   {site.messages && (
-                    <>
-                      <h3 className="mt-4 text-[15px] font-semibold">{t.site.inbox}</h3>
-                      {site.messages.length === 0 ? (
-                        <p className="mt-1 text-[14px] text-[#6e6e73]">{t.site.none}</p>
-                      ) : (
-                        <ul className="mt-1 divide-y divide-black/[.06]">
-                          {site.messages.map((m) => (
-                            <li key={m.id} className="py-2.5 text-[14px]">
-                              <div className="flex items-baseline justify-between gap-2">
-                                <span className="truncate font-semibold">{m.company ? `${m.name}, ${m.company}` : m.name}</span>
-                                <span className="shrink-0 text-[12px] text-[#6e6e73]">{fmtDate(m.createdAt, lang)}</span>
-                              </div>
-                              <p className="truncate text-[#6e6e73]">
-                                <a href={`mailto:${m.email}`} className="text-[#0071e3]">{m.email}</a>
-                                {m.phone && <>, <a href={`tel:${m.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">{m.phone}</a></>}
-                              </p>
-                              {m.interest && <p className="text-[13px] text-[#6e6e73]">{m.interest}</p>}
-                              {m.message && <p className="mt-1 line-clamp-4 whitespace-pre-line">{m.message}</p>}
-                              {m.page && <p className="mt-0.5 text-[12px] text-[#aeaeb2]">{t.site.from(m.page)}</p>}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </>
+                    <section className={card}>
+                      <>
+                        <h3 className="text-[15px] font-semibold">{t.site.inbox}</h3>
+                        {site.messages.length === 0 ? (
+                          <p className="mt-1 text-[14px] text-[#6e6e73]">{t.site.none}</p>
+                        ) : (
+                          <ul className="mt-1 divide-y divide-black/[.06]">
+                            {site.messages.map((m) => (
+                              <li key={m.id} className="py-2.5 text-[14px]">
+                                <div className="flex items-baseline justify-between gap-2">
+                                  <span className="truncate font-semibold">{m.company ? `${m.name}, ${m.company}` : m.name}</span>
+                                  <span className="shrink-0 text-[12px] text-[#6e6e73]">{fmtDate(m.createdAt, lang)}</span>
+                                </div>
+                                <p className="truncate text-[#6e6e73]">
+                                  <a href={`mailto:${m.email}`} className="text-[#0071e3]">{m.email}</a>
+                                  {m.phone && <>, <a href={`tel:${m.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">{m.phone}</a></>}
+                                </p>
+                                {m.interest && <p className="text-[13px] text-[#6e6e73]">{m.interest}</p>}
+                                {m.message && <p className="mt-1 line-clamp-4 whitespace-pre-line">{m.message}</p>}
+                                {m.page && <p className="mt-0.5 text-[12px] text-[#aeaeb2]">{t.site.from(m.page)}</p>}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </>
+                    </section>
                   )}
-                </section>
+                </SiteDashboard>
               ))}
               {root && (accessOf.get(root.id)?.role === "OWNER" || accessOf.get(root.id)?.role === "STAFF") && (statTours.length > 0 || statOlder.length > 0) && (
                 <section className={card}>
@@ -970,88 +947,6 @@ function Bars({ days, label, lang }: { days: { day: string; visits: number }[]; 
           </span>
         ))}
       </div>
-    </div>
-  );
-}
-
-function SeoBlock({ seo, t, lang }: { seo: CustomerSeo; t: (typeof TEXT)["da"]["seoSite"]; lang: Lang }) {
-  const n = (x: number) => x.toLocaleString(lang === "en" ? "en-GB" : "da-DK");
-  const pct = (a: number, b: number) => Math.round(((a - b) / b) * 100);
-  const g = seo.google;
-  return (
-    <div className="mt-5 border-t border-black/[.06] pt-4">
-      <h3 className="text-[16px] font-bold tracking-tight">{t.title}</h3>
-      <p className="mb-3 mt-0.5 text-[13px] text-[#6e6e73]">{t.lead(fmtDate(new Date(seo.at), lang))}</p>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {g &&
-          (
-            [
-              [t.clicks, g.clicks, g.prevClicks],
-              [t.impressions, g.impressions, g.prevImpressions],
-            ] as const
-          ).map(([label, v, prev]) => (
-            <div key={label} className="min-w-0 rounded-2xl bg-[#f5f5f7] p-2.5 sm:p-3">
-              <p className="text-[12px] text-[#6e6e73] sm:text-[13px]">{label}</p>
-              <p className="text-[22px] font-bold tabular-nums leading-tight">{n(v)}</p>
-              {prev > 0 && <p className="text-[12px] text-[#6e6e73]">{t.vs(pct(v, prev))}</p>}
-            </div>
-          ))}
-        {seo.ai && (
-          <div className="min-w-0 rounded-2xl bg-[#f5f5f7] p-2.5 sm:p-3">
-            <p className="text-[12px] text-[#6e6e73] sm:text-[13px]">{t.ai}</p>
-            <p className="text-[22px] font-bold tabular-nums leading-tight">{seo.ai.share}%</p>
-            <p className="text-[12px] text-[#6e6e73]">{t.aiNote(seo.ai.named, seo.ai.asked)}</p>
-          </div>
-        )}
-      </div>
-      {!g && <p className="mt-2 text-[13px] text-[#6e6e73]">{t.noGoogle}</p>}
-      {g && g.queries.length > 0 && (
-        <>
-          <h4 className="mt-4 text-[14px] font-semibold">{t.searches}</h4>
-          <ul className="mt-1 divide-y divide-black/[.06]">
-            {g.queries.map((q) => (
-              <li key={q.query} className="flex justify-between gap-3 py-1.5 text-[14px]">
-                <span className="truncate">{q.query}</span>
-                <span className="shrink-0 tabular-nums text-[#6e6e73]">{t.place(q.position)}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {seo.words.length > 0 && (
-        <>
-          <h4 className="mt-4 text-[14px] font-semibold">{t.words}</h4>
-          <ul className="mt-1 divide-y divide-black/[.06]">
-            {seo.words.map((w) => (
-              <li key={w.query} className="flex justify-between gap-3 py-1.5 text-[14px]">
-                <span className="truncate">{w.query}</span>
-                <span className="shrink-0 text-right tabular-nums">
-                  <span className={w.position != null && w.position <= 3 ? "font-semibold text-[#1e7a36]" : w.position == null ? "text-[#8e8e93]" : ""}>{w.position ?? t.notTop}</span>
-                  {w.before !== w.position && <span className="block text-[11px] text-[#8e8e93]">{t.was(w.before)}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {seo.done.length > 0 && (
-        <>
-          <h4 className="mt-4 text-[14px] font-semibold">{t.done}</h4>
-          <ul className="mt-1 divide-y divide-black/[.06]">
-            {seo.done.map((d, i) => (
-              <li key={i} className="flex items-baseline justify-between gap-3 py-1.5 text-[14px]">
-                <span className="min-w-0">
-                  <span className="block">{d.kinds.map((k) => t.kinds[k] ?? k).join(", ")}</span>
-                  <span className="block text-[12px] text-[#6e6e73]">
-                    {d.page || t.front}, {fmtDate(new Date(d.at), lang)}
-                  </span>
-                </span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[12px] ${d.verdict === "bedre" ? "bg-[#e9f7ee] text-[#1e7a36]" : "bg-[#f2f2f7] text-[#6e6e73]"}`}>{d.verdict ? t.verdict[d.verdict] : t.measuring}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </div>
   );
 }
