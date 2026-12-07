@@ -6,7 +6,7 @@ import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createCallList, addLeadsToCallList, deleteCallList, renameCallList, markVoicemail, scheduleCallBack, deleteCallListLead, moveExistingToCallList } from "@/lib/actions/call-lists";
-import { markDealLost, markDoNotCall, setMeetingDateAndStage, sendCalendarInvite, renameDeal, updateDealPhone, updateDealWebsite, addNote } from "@/lib/actions/deals";
+import { markDealLost, setMeetingDateAndStage, sendCalendarInvite, renameDeal, updateDealPhone, updateDealWebsite, addNote } from "@/lib/actions/deals";
 import { addDealItem } from "@/lib/actions/deal-items";
 import { dealName, stageLabels, telHref } from "@/lib/labels";
 import { useToast } from "@/components/toast";
@@ -81,7 +81,7 @@ function QuickAdd({ selectedListId }: { selectedListId: string | null }) {
       }
       const parts = [`${result.created} lead${result.created === 1 ? "" : "s"} tilføjet`];
       if (result.moved > 0) parts.push(`${result.moved} eksisterende flyttet hertil`);
-      if (result.skipped > 0) parts.push(`${result.skipped} sprunget over${result.protectedNames.length ? ` (reklamebeskyttet i CVR: ${result.protectedNames.join(", ")})` : ""}`);
+      if (result.skipped > 0) parts.push(`${result.skipped} sprunget over`);
       let message = parts.join(", ") + ".";
       if (result.alreadyExisting.length > 0) {
         const names = result.alreadyExisting
@@ -114,7 +114,6 @@ function QuickAdd({ selectedListId }: { selectedListId: string | null }) {
       const parts = [`${result.onList} på listen${result.reopened ? ` (${result.reopened} genåbnet fra Tabt)` : ""}`];
       if (result.kept.length) parts.push(`${result.kept.length} er længere i forløbet og beholder deres trin: ${result.kept.map((k) => `${k.name} (${k.stage})`).join(", ")}`);
       if (result.customers.length) parts.push(`${result.customers.length} er kunder og blev ikke rørt: ${result.customers.join(", ")}`);
-      if (result.doNotCall.length) parts.push(`${result.doNotCall.length} er markeret Ring ikke og kom ikke på listen: ${result.doNotCall.join(", ")}`);
       showToast(parts.join(". ") + ".");
       setForcePrompt(null);
       setText("");
@@ -468,15 +467,6 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
     });
   }
 
-  function doNotCall() {
-    if (!window.confirm(`Markér ${dealName(deal)} som Ring ikke? Leadet bliver Tabt og kommer ikke på en ringeliste igen.`)) return;
-    startTransition(async () => {
-      const result = await markDoNotCall(deal.id);
-      if (!result.ok) return showToast(result.error);
-      setGone(true);
-    });
-  }
-
   function callBack() {
     startTransition(async () => {
       const result = await scheduleCallBack(deal.id, callBackAt, callBackNote);
@@ -761,15 +751,6 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
               className="rounded-md border border-red-200 bg-red-50 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-100 disabled:opacity-50"
             >
               ❌ Tabt
-            </button>
-            <button
-              type="button"
-              onClick={doNotCall}
-              disabled={busy}
-              title="De vil ikke ringes op igen - leadet bliver Tabt og kommer aldrig på en ringeliste igen"
-              className="rounded-md border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
-            >
-              🚫 Ring ikke
             </button>
             {isAdmin && (
               <button

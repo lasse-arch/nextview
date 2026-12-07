@@ -200,7 +200,7 @@ export async function scanUrlForCvrLeads(url: string): Promise<UrlScanResult> {
 
   for (const cvr of cvrNumbers) {
     const result = await lookupCvrNumber(cvr);
-    if (result.ok && !result.data.adProtected) {
+    if (result.ok) {
       hits.push({
         cvr,
         name: result.data.name,

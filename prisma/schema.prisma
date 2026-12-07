@@ -663,12 +663,6 @@ model Deal {
   bsSignupMailSentAt DateTime?
   bsCollections      BsCollection[]
 
-  /// "Ring ikke": the company asked not to be called again (or is reklamebeskyttet in CVR). Set by
-  /// markDoNotCall, which also marks the deal Tabt; while set, nothing puts it back on a ringeliste.
-  doNotCallAt DateTime?
-  /// Who marked it, by name (kept as text so it survives the user being removed).
-  doNotCallBy String?
-
   /// Excludes this deal from provision entirely, e.g. so the owner can stay
   /// on the deal for pipeline tracking without it generating commission.
   commissionExcluded     Boolean @default(false)

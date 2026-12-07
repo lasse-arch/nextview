@@ -25,7 +25,7 @@ export default async function RingelistePage({
 
   const lists = await prisma.callList.findMany({
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { deals: { where: { stage: { in: [...OPEN_STAGES] }, doNotCallAt: null } } } } },
+    include: { _count: { select: { deals: { where: { stage: { in: [...OPEN_STAGES] } } } } } },
     take: 30,
   });
 
@@ -33,7 +33,7 @@ export default async function RingelistePage({
 
   const deals = selectedListId
     ? await prisma.deal.findMany({
-        where: { callListId: selectedListId, stage: { in: [...OPEN_STAGES] }, doNotCallAt: null },
+        where: { callListId: selectedListId, stage: { in: [...OPEN_STAGES] } },
         // Not-yet-tried leads first (in the order they were added), then those
         // that went to voicemail - longest ago first, so "Telefonsvar" sends a
         // lead to the back of the queue.

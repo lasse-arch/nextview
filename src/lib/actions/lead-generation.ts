@@ -163,7 +163,7 @@ export async function moveLeadDealsToCallList(
         : candidate.cvrNumber
           ? await prisma.deal.findFirst({ where: { cvrNumber: candidate.cvrNumber, pNumber: null } })
           : null;
-    if (!deal || deal.doNotCallAt) continue; // "Ring ikke" stays off every list
+    if (!deal) continue;
     if (deal.callListId !== callListId) {
       await prisma.deal.update({ where: { id: deal.id }, data: { callListId } });
       await logActivity({
