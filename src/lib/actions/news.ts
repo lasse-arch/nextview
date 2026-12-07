@@ -531,6 +531,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Under Flytning og lancering i Website-builderen holder Arpo nu øje med en hjemmeside de første 30 dage efter, at domænet er flyttet til den nye side. Vagten starter, når der er sat flueben ved \"Domænet peger på den nye side\".\n\nFør flytningen trykker vi \"Mål startpunktet nu\". Så måles søgeordene fra strategien på google.dk hver nat, først for den gamle side og bagefter for den nye. Falder et søgeord mere, end det plejer, to dage i træk, ringer klokken. Et søgeord, der altid svinger, skal falde mere, før vi får besked. Klokken ringer også, når besøgende flere gange rammer en gammel adresse, der ikke findes. 404-vagten foreslår selv, hvilken ny side adressen skal sendes til, ud fra ordene i adressen.\n\nEn måned efter flytningen skriver nextviewAI før-og-efter-rapporten: Google de 28 dage før mod de 28 dage efter, placeringerne, omdirigeringerne og de adresser, der stadig mangler. Vi læser den, retter og godkender, og først da ser kunden den i /kunde under Statistik.",
     screenshotUrl: "/news/lanceringsvagt.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Mobiltjek før hver udgivelse af en hjemmeside",
+    body: "Når en hjemmeside udgives fra Website-builderen, åbner Arpo nu først hver side i en rigtig browser, som en telefon på 390 px. Forsiden og menuens sider tjekkes også på en lille telefon og på en computer. Det er præcis de filer, der skal ud, der bliver tjekket.\n\nRødt stopper udgivelsen: en side, der er bredere end skærmen, et script, der fejler, et billede, der ikke vises, eller brødtekst under 15 px. Gult er knapper, der er for små til tommelfingeren. Det stopper ikke udgivelsen, men står på listen.\n\nResultatet står under Udgivelse med fundene side for side og billeder af siderne. \"Tjek på mobil nu\" kører tjekket på det, man arbejder på, uden at udgive. Skal en side ud trods rødt, kan en admin vælge \"Udgiv alligevel\", og så gemmes navnet ved tjekket.",
+    screenshotUrl: "/news/mobiltjek.png",
+  },
 ];
 
 /**
