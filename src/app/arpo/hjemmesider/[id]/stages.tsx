@@ -163,6 +163,7 @@ export function StructureStage({ c, edit, onPage }: { c: SiteContent; edit: Edit
           </div>
         </Field>
         <Toggle on={c.callButton !== false} onChange={(on) => edit((d) => void (d.callButton = on))} title="Ring-knap på mobil" hint="Fast i bunden af skærmen, når der er et telefonnummer." />
+        <Toggle on={c.readAloud === true} onChange={(on) => edit((d) => void (d.readAloud = on))} title="Læs op" hint="En knap nederst til venstre, der læser siden højt med den besøgendes egen browser-stemme. Intet sendes nogen steder hen, og der bruges ingen cookies. God for de, der har svært ved lange tekster." />
         <Field title="Linje i bunden">
           <input className={input} value={c.footer?.tagline ?? ""} onChange={(e) => edit((d) => void (d.footer = { ...d.footer, tagline: e.target.value }))} />
         </Field>

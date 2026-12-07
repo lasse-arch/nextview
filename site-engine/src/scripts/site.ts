@@ -269,3 +269,65 @@ else if (counting) {
     sentDepth = Math.max(sentDepth, bucket);
   });
 }
+
+// Læs op: the page read aloud by the visitor's own browser voice - part by part, the part being read marked. Nothing
+// leaves the browser. The button only shows where the browser can speak.
+const reader = document.querySelector<HTMLButtonElement>("[data-read]");
+if (reader && "speechSynthesis" in window) {
+  const synth = window.speechSynthesis;
+  const label = reader.querySelector("span")!;
+  const startWord = label.textContent ?? "";
+  const stopWord = reader.dataset.stop ?? startWord;
+  const lang = { da: "da-DK", en: "en-GB", de: "de-DE", sv: "sv-SE", no: "nb-NO" }[document.documentElement.lang] ?? document.documentElement.lang;
+  let marked: Element | null = null;
+  let reading = false;
+  const mark = (el: Element | null) => {
+    marked?.classList.remove("reading");
+    marked = el;
+    el?.classList.add("reading");
+  };
+  const stop = () => {
+    reading = false;
+    synth.cancel();
+    mark(null);
+    reader.setAttribute("aria-pressed", "false");
+    label.textContent = startWord;
+  };
+  /** What is read: headings, text, list items, quotes and questions - not forms, menus or hidden parts. */
+  const parts = () =>
+    [...document.querySelectorAll<HTMLElement>("main h1, main h2, main h3, main p, main li, main blockquote, main dt, main dd, main summary")].filter(
+      (el) => !el.closest("form, nav, [hidden], [aria-hidden='true'], .crumbs") && el.offsetParent !== null && (el.textContent ?? "").trim().length > 1 && !el.querySelector("p, li")
+    );
+  const voice = () => synth.getVoices().find((v) => v.lang.toLowerCase().startsWith(lang.slice(0, 2).toLowerCase()));
+  const readFrom = (list: HTMLElement[], i: number) => {
+    if (!reading || i >= list.length) return stop();
+    const el = list[i];
+    // The text as written (not as shown: an eyebrow in capitals would be spelt out).
+    const u = new SpeechSynthesisUtterance((el.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 1200));
+    u.lang = lang;
+    const v = voice();
+    if (v) u.voice = v;
+    u.rate = 0.95;
+    u.onstart = () => {
+      mark(el);
+      const r = el.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    };
+    u.onend = () => readFrom(list, i + 1);
+    u.onerror = (e) => (e.error === "interrupted" || e.error === "canceled" ? undefined : readFrom(list, i + 1));
+    synth.speak(u);
+  };
+  reader.hidden = false;
+  reader.addEventListener("click", () => {
+    if (reading) return stop();
+    synth.cancel();
+    reading = true;
+    reader.setAttribute("aria-pressed", "true");
+    label.textContent = stopWord;
+    // Start at the first part on screen, so a visitor halfway down hears what they are looking at.
+    const list = parts();
+    const first = Math.max(0, list.findIndex((el) => el.getBoundingClientRect().bottom > 80));
+    readFrom(list, first);
+  });
+  addEventListener("pagehide", () => synth.cancel());
+}
