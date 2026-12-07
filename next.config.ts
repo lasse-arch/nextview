@@ -92,6 +92,14 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // The pages of a review before launch are shown in a frame on the customer's review page (/gennemsyn/<key>) - on our own address only.
+        source: "/gennemsyn/:key/:version(v\\d+)/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" },
+        ],
+      },
+      {
         // Published tours are made to be embedded on customers' websites.
         source: "/t/:slug",
         headers: [{ key: "Content-Security-Policy", value: "frame-ancestors *; object-src 'none'; base-uri 'self'" }],

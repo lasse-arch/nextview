@@ -2699,6 +2699,8 @@ model Site {
   tipsTold     Json?
   /// The secret link (/udkast/<token>) the customer sees the design rounds on and writes notes - null = the link is off. Approving takes the customer's own login (/kunde).
   designToken  String?           @unique
+  /// The secret link (/gennemsyn/<token>) for the customer's review before launch - null = off. Approving takes the customer's own login (/kunde).
+  reviewToken  String?           @unique
   createdById  String?
   createdBy    User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime          @default(now())
@@ -2717,6 +2719,8 @@ model Site {
   mobileChecks SiteMobileCheck[]
   seoCards     SiteSeoCard[]
   changes      SiteChange[]
+  reviews      SiteReview[]
+  feedback     SiteFeedback[]
 }
 
 /// One SEO watch of a live site (lib/sites/seo-watch.ts): the site read again with the analysis's checks, Search Console's numbers, the search words' places in web search, whether AI answers name the customer - and the SEO agent's summary. Weekly by api/cron/seo-watch, or when the team asks.
@@ -3050,4 +3054,66 @@ model SiteMobileShot {
   jpeg    Bytes
 
   @@index([checkId])
+}
+
+/// Kundens gennemsyn før lancering (lib/sites/review-db.ts): one saved version of the site sent to the customer to go through page by page.
+model SiteReview {
+  id             String         @id @default(cuid())
+  siteId         String
+  site           Site           @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// The SiteVersion shown - the customer always sees exactly this, never the draft being worked on.
+  version        Int
+  /// What the team writes with it.
+  message        String?
+  sentByName     String?
+  /// The pages the customer has approved: { "<slug>": { by, at } }.
+  pages          Json?
+  /// The whole site approved (after every page) - unlocks the launch.
+  approvedAt     DateTime?
+  approvedByName String?
+  approvedById   String?
+  createdAt      DateTime       @default(now())
+  feedback       SiteFeedback[]
+
+  @@unique([siteId, version])
+}
+
+/// One piece of the customer's feedback in a review: a note at a spot (peg og skriv) or a text they corrected.
+model SiteFeedback {
+  id         String     @id @default(cuid())
+  siteId     String
+  site       Site       @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  reviewId   String
+  review     SiteReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  /// The page's slug ("" = the front page).
+  page       String
+  /// "mobil" | "computer"
+  device     String
+  /// "note" | "tekst"
+  kind       String
+  /// The block on the page (its number), null = the top or the bottom of the page.
+  block      Int?
+  /// Tekst from the list of texts: where in the block (e.g. "items.2.title").
+  field      String?
+  /// What was pointed at: the section's heading or a bit of its text.
+  spot       String?
+  /// The note, or the new text.
+  text       String
+  /// Tekst: the text as it stood.
+  oldText    String?
+  /// A picture of the spot (JPEG), taken on our side when the feedback came in.
+  image      Bytes?
+  author     String?
+  /// The customer login that wrote it (null = the secret link).
+  authorId   String?
+  /// "ny" | "rettet" | "spoergsmaal" | "ikke"
+  status     String     @default("ny")
+  /// What the team answers (shown to the customer): a question, or why not.
+  answer     String?
+  answerBy   String?
+  answeredAt DateTime?
+  createdAt  DateTime   @default(now())
+
+  @@index([siteId, createdAt])
+  @@index([reviewId])
 }

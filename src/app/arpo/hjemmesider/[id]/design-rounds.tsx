@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteDesignRound, sendDesignRound, setDesignLink, setDesignNoteStatus } from "@/lib/actions/site-design";
 import type { SiteContent } from "@/lib/sites/content";
@@ -21,6 +21,7 @@ import { Area, blueBtn, Choice, Field, Fold, Group, input, smallBtn } from "./ui
 
 export type DesignData = { rounds: DesignRound[]; notes: DesignNote[]; token: string | null; hasDeal: boolean };
 
+const noSub = () => () => {};
 const when = (iso: string) => new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short" });
 
 export function DesignRounds({ siteId, c, edit, s, set, data, flush }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; data: DesignData; flush: () => Promise<void> }) {
@@ -35,7 +36,8 @@ export function DesignRounds({ siteId, c, edit, s, set, data, flush }: { siteId:
   const [message, setMessage] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-  const [origin] = useState(() => (typeof window === "undefined" ? "" : window.location.origin));
+  // The page's own address, known only in the browser - read after it has loaded, so the server's HTML and the browser's agree.
+  const origin = useSyncExternalStore(noSub, () => window.location.origin, () => "");
   const link = token ? `${origin}/udkast/${token}` : null;
   const brief = briefRows(s, c);
   const gaps = briefGaps(s);
@@ -104,8 +106,11 @@ export function DesignRounds({ siteId, c, edit, s, set, data, flush }: { siteId:
               </a>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              {/* eslint-disable-next-line @next/next/no-img-element -- our own QR route, a PNG made on the fly */}
-              <img src={`/api/qr?url=${encodeURIComponent(link)}`} alt="QR-kode til linket" width={96} height={96} className="rounded-lg ring-1 ring-black/[.06]" />
+              {/* The QR code once the page knows its own address (the server doesn't). */}
+              {origin && (
+                // eslint-disable-next-line @next/next/no-img-element -- our own QR route, a PNG made on the fly
+                <img src={`/api/qr?url=${encodeURIComponent(link)}`} alt="QR-kode til linket" width={96} height={96} className="rounded-lg ring-1 ring-black/[.06]" />
+              )}
               <p className="min-w-0 flex-1 text-[13px] text-[#6e6e73]">Til mødet: kunden scanner koden og ser udkastet på sin egen telefon.</p>
               <div className="flex gap-1.5">
                 <button type="button" className={smallBtn} disabled={pending} onClick={() => run(() => setDesignLink(siteId, "new"), "Der er lavet et nyt link. Det gamle virker ikke længere.")}>
