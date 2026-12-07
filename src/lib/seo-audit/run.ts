@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { BrowserReader } from "@/lib/seo-audit/browser-read";
 import { crawlSite, pageSpeed, type PageSpeed } from "@/lib/seo-audit/crawl";
 import { findIssues, scoreOf, type Issue, type PageFacts, type Scores, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
 import { aiPart, type AiPart, type Internal } from "@/lib/seo-audit/ai";
@@ -40,13 +41,26 @@ export function auditState(a: { status: string; createdAt: Date }): "RUNNING" | 
   return a.status === "DONE" ? "DONE" : a.status === "FAILED" ? "FAILED" : "RUNNING";
 }
 
+/** Whether a deal's website address is this host (www. and the path don't matter). */
+function sameHost(website: string, host: string): boolean {
+  try {
+    return new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`).hostname.replace(/^www\./, "").toLowerCase() === host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
 export async function runSeoAudit(auditId: string, userName: string): Promise<void> {
   const started = Date.now();
-  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, include: { deal: { select: { companyName: true, displayName: true, address: true } } } });
+  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, include: { deal: { select: { companyName: true, displayName: true, address: true, websiteUrl: true } } } });
   if (!audit || audit.status !== "RUNNING") return;
   try {
     const speedP = pageSpeed(audit.url);
-    const crawl = await crawlSite(audit.url);
+    // Our own customer's site (the analysis is on their deal, and it is their website): pages behind a
+    // wait page may be opened in a real browser. Anyone else's site is only read as ArpoSEO.
+    const own = Boolean(audit.deal?.websiteUrl && sameHost(audit.deal.websiteUrl, audit.host));
+    const reader = own ? new BrowserReader() : null;
+    const crawl = await crawlSite(audit.url, undefined, reader).finally(() => reader?.close());
     const shots = await takeShots(shotPages(crawl.pages, crawl.shop.isShop), 75_000).catch((err) => {
       console.error("[seo-audit] skærmbilleder", err instanceof Error ? err.message : err);
       return [] as Shot[];

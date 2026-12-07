@@ -1,6 +1,7 @@
 import "server-only";
 import { BlockedAddress, readLimited, safeFetchTo } from "@/lib/safe-fetch";
 import { publicWebUrl } from "@/lib/public-host";
+import type { BrowserReader } from "@/lib/seo-audit/browser-read";
 import { isBotWall, platformOf, readPage, readRobots, readSitemap, shopOf, type PageFacts, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
 
 /*
@@ -8,10 +9,11 @@ import { isBotWall, platformOf, readPage, readRobots, readSitemap, shopOf, type 
  * llms.txt, the front page and up to MAX_PAGES pages it links to. Only public
  * addresses (safeFetch checks every redirect and, in production, the IP at
  * connect time), only GET, two at a time, each with a size and time limit.
- * Read-only - nothing is ever sent to the site. Always as ArpoSEO, never as a
- * browser: a site whose firewall shows a wait or robot-check page gets a
- * slower crawl and one more try a few seconds later, and pages that still
- * show it are left out and counted - we never try to get past the check.
+ * Read-only - nothing is ever sent to the site. As ArpoSEO: a site whose
+ * firewall shows a wait page gets a slower crawl and one more try a few
+ * seconds later. For our own customers' sites (run.ts passes a BrowserReader)
+ * pages that still show it are opened in a real browser (browser-read.ts);
+ * otherwise they are left out and counted.
  */
 
 const UA = "Mozilla/5.0 (compatible; ArpoSEO/1.0; +https://nextview360.dk)";
@@ -86,7 +88,7 @@ async function pool<T, R>(items: T[], n: number, fn: (t: T) => Promise<R>): Prom
 export type Crawl = { site: SiteFacts; pages: PageFacts[]; start: string; homeText: string; shop: ShopFacts };
 
 /** The whole site read. Throws with a reason in Danish when the front page can't be read at all. */
-export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<Crawl> {
+export async function crawlSite(address: string, maxPages = MAX_PAGES, browser: BrowserReader | null = null): Promise<Crawl> {
   const start = await publicWebUrl(address);
   if (!start) throw new Error("Adressen er ikke en offentlig hjemmeside.");
   let first = await get(start.href);
@@ -96,6 +98,7 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<
     pace.slow = true;
     await sleep(5000);
     first = (await get(start.href)) ?? first;
+    if (isBotWall(first.text) && browser) first = (await browser.read(start.href)) ?? first;
     if (isBotWall(first.text)) throw new Error(`${start.hostname} viser en ventside ("Et øjeblik") til automatiske besøg i stedet for forsiden, så den kan ikke læses lige nu. Prøv igen om lidt.`);
   }
   if (first.status === 0) throw new Error(`${start.hostname} svarer ikke.`);
@@ -169,6 +172,13 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES): Promise<
     tries++;
     await sleep(4000);
     rest[i] = (await get(r.url)) ?? r;
+  }
+  // Our own customer's site: what is still a wait page is opened in the browser, one page at a time.
+  if (browser) {
+    for (let i = 0; i < rest.length; i++) {
+      const r = rest[i];
+      if (r && r.status === 200 && isBotWall(r.text)) rest[i] = (await browser.read(r.url)) ?? r;
+    }
   }
   let walled = 0;
   const pages: PageFacts[] = [readPage(first.url, first.text, first)];
