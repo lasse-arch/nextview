@@ -24,6 +24,7 @@ import type { Inspiration } from "@/lib/sites/inspiration";
 import { designApproved } from "@/lib/sites/design";
 import { ResultsView } from "./results-view";
 import { LeadBoard } from "@/components/lead-board";
+import { FeaturesView } from "./features-view";
 import type { LeadView } from "@/lib/sites/leads";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
@@ -40,7 +41,7 @@ import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
 type Props = {
-  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean };
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean };
   profiles: ProfileOption[];
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
@@ -73,12 +74,12 @@ type Props = {
   /** Open on Månedsrapport (?fane=rapport). */
   openReports?: boolean;
   /** Open on this stage (the bell's link to a customer's design note or answer). */
-  openTab?: FlowStage | "henvendelser";
+  openTab?: FlowStage | "henvendelser" | "tilvalg";
   /** Site #0: the engine's content file holds a newer version from development (lib/sites/own-site.ts). */
   newFile?: { pages: number } | null;
   files: SiteFile[];
 };
-type Tab = FlowStage | "resultater" | "henvendelser" | "overvaagning" | "rapport";
+type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport";
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
@@ -313,7 +314,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
+  const stageName = tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
     <MediaContext.Provider value={media}>
@@ -432,6 +433,15 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               <span className="flex-1">Månedsrapport</span>
               {reports.some((r) => r.status === "kladde") && <span className="rounded-full bg-[#ff9500] px-1.5 text-[11px] font-semibold text-white">{reports.filter((r) => r.status === "kladde").length}</span>}
             </button>
+            {!site.own && (
+              <button type="button" onClick={() => (setTab("tilvalg"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "tilvalg" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+                <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+                  <Icon d={ICONS.tilvalg} className="h-[14px] w-[14px]" />
+                </span>
+                <span className="flex-1">Tilvalg</span>
+                {site.features.length > 0 && <span className="text-[12px] tabular-nums text-[#8e8e93]">{site.features.length}</span>}
+              </button>
+            )}
             <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Hjælp</div>
             <Link href="/arpo/hjemmesider/drejebog" target="_blank" className="flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-[14px] text-[#1d1d1f]/80 hover:bg-black/[.04]">
               <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
@@ -534,10 +544,11 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}
+              {tab === "tilvalg" && <FeaturesView siteId={site.id} features={site.features} hasDeal={site.hasDeal} />}
               {tab === "henvendelser" && (
                 <>
                   <p className="px-1 text-[13px] text-[#6e6e73]">
-                    Beskeder fra sidens formularer, med status, noter og hvor de kom fra.{site.own ? " På vores egen side bliver de også til leads i Leadindbakken." : " Kunden ser og retter de samme i /kunde, under Henvendelser."}
+                    Beskeder fra sidens formularer, med status, noter og hvor de kom fra.{site.own ? " På vores egen side bliver de også til leads i Leadindbakken." : site.features.includes("crm") ? " Kunden ser og retter de samme i /kunde, under Henvendelser." : " Kunden ser kun beskederne under Statistik i /kunde. Status og noter får de med tilvalget Mini-CRM."}
                   </p>
                   <Group>
                     <LeadBoard leads={leads} as="team" />

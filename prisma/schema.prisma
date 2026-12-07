@@ -2701,6 +2701,8 @@ model Site {
   designToken  String?           @unique
   /// The secret link (/gennemsyn/<token>) for the customer's review before launch - null = off. Approving takes the customer's own login (/kunde).
   reviewToken  String?           @unique
+  /// Tilvalg switched on for this site (lib/sites/features.ts), e.g. "crm" - only these reach the customer.
+  features     String[]          @default([])
   createdById  String?
   createdBy    User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime          @default(now())
