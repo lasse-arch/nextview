@@ -608,18 +608,24 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   );
 }
 
-/** The site in an iframe: a phone's width, or laid out at 1280 px and scaled to fit (the real desktop layout). Reloads keep the scroll position. */
+/**
+ * The site in an iframe: a phone's width, or the desktop layout - at least 1280 px wide and scaled down to fit, and on a
+ * wider screen as wide as the space there is (no empty band on the right). Reloads keep the scroll position.
+ */
 function Frame({ src, reload, device }: { src: string; reload: number; device: "mobil" | "computer" }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [scale, setScale] = useState(0.5);
+  const [width, setWidth] = useState(1280);
   const [height, setHeight] = useState(600);
   useEffect(() => {
     const el = box.current;
     if (!el) return;
     const fit = () => {
       if (!el.clientWidth) return;
-      setScale(Math.min(1, el.clientWidth / 1280));
+      const w = Math.max(1280, el.clientWidth);
+      setWidth(w);
+      setScale(el.clientWidth / w);
       setHeight(el.clientHeight);
     };
     fit();
@@ -641,7 +647,7 @@ function Frame({ src, reload, device }: { src: string; reload: number; device: "
           <iframe ref={frame} src={src} title="Forhåndsvisning på mobil" className="block h-full w-[390px] max-w-full bg-white" />
         </div>
       ) : (
-        <iframe ref={frame} src={src} title="Forhåndsvisning på computer" className="absolute left-0 top-0 block origin-top-left" style={{ width: 1280, height: height / scale, transform: `scale(${scale})` }} />
+        <iframe ref={frame} src={src} title="Forhåndsvisning på computer" className="absolute left-0 top-0 block origin-top-left" style={{ width, height: height / scale, transform: `scale(${scale})` }} />
       )}
     </div>
   );
