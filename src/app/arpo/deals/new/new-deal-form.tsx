@@ -78,7 +78,7 @@ export function NewDealForm({ users, defaultOwnerId }: { users: User[]; defaultO
         if (!contactEmail.trim()) setContactEmail(data.email);
         else if (contactEmail.trim() !== String(data.email).trim()) kept.push("mailen");
       }
-      setLookupState({ status: "success", message: cvrMessage(kept) });
+      setLookupState({ status: "success", message: `${cvrMessage(kept)}${data.adProtected ? " Obs: Firmaet er reklamebeskyttet i CVR, så ring ikke for at sælge til dem." : ""}` });
     } catch {
       setLookupState({ status: "error", message: "Kunne ikke kontakte CVR-opslagstjenesten." });
     }

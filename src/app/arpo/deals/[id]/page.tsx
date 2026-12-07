@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { DoNotCallBadge } from "./do-not-call";
 import { hasSigned } from "@/lib/deal-archive";
 import { prisma } from "@/lib/db";
 
@@ -243,6 +244,7 @@ export default async function DealDetailPage({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="break-words text-2xl font-semibold text-slate-900">{dealName(deal)}</h1>
+            {deal.doNotCallAt && <DoNotCallBadge dealId={deal.id} at={deal.doNotCallAt.toISOString()} by={deal.doNotCallBy} isAdmin={currentUser?.role === "ADMIN"} />}
             {deal.churnedAt && (
               <span className="shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-xs font-medium text-slate-600">
                 Inaktiv siden {formatDate(deal.churnedAt)}

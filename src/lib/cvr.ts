@@ -14,6 +14,8 @@ export type CvrCompanyData = {
    * (when it happens to include one) - cvrapi.dk doesn't reliably expose a
    * website field at all, so this stays null via that fallback. */
   website: string | null;
+  /** "Reklamebeskyttet" in CVR: the company has said no to being contacted for marketing. */
+  adProtected: boolean;
 };
 
 /** A "phone number" entry in the register's own contact-info list that's
@@ -118,6 +120,7 @@ async function lookupViaOfficialApi(cvrNumber: string): Promise<CvrLookupResult>
       industryText: hovedbranche?.branchetekst ?? null,
       industryCode: hovedbranche?.branchekode ?? null,
       website,
+      adProtected: hit.reklamebeskyttet === true,
     },
   };
 }
@@ -183,6 +186,7 @@ async function lookupViaCvrApiDk(cvrNumber: string): Promise<CvrLookupResult> {
       industryCode: typeof json.industrycode === "string" ? json.industrycode : json.industrycode != null ? String(json.industrycode) : null,
       // cvrapi.dk doesn't reliably expose a website field.
       website: null,
+      adProtected: json.protected === true,
     },
   };
 }

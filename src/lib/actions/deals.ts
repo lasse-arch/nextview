@@ -607,6 +607,34 @@ export async function markDealLost(dealId: string, reason: string) {
 }
 
 /**
+ * "Ring ikke": the company asked not to be called (or is reklamebeskyttet). Marks the deal Tabt with a note
+ * and keeps the mark, so no list puts it back on a ringeliste. Lifting it again is for an admin.
+ */
+export async function markDoNotCall(dealId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const deal = await prisma.deal.findUnique({ where: { id: String(dealId) }, select: { id: true, stage: true, doNotCallAt: true } });
+  if (!deal) return { ok: false, error: "Dealen findes ikke længere." };
+  if (deal.doNotCallAt) return { ok: true };
+  if (!["LEAD", "CONTACTED", "LOST"].includes(deal.stage)) return { ok: false, error: "Dealen er længere i forløbet end en ringeliste." };
+  if (deal.stage !== "LOST") await updateDealStage(deal.id, "LOST");
+  await prisma.deal.update({ where: { id: deal.id }, data: { doNotCallAt: new Date(), doNotCallBy: user.name } });
+  await prisma.note.create({ data: { dealId: deal.id, authorId: user.id, body: "Tabt: Ring ikke. De vil ikke ringes op igen.", kind: "MANUAL" } });
+  revalidatePath(`/arpo/deals/${deal.id}`);
+  revalidatePath("/arpo/ringeliste");
+  return { ok: true };
+}
+
+/** Lifts "Ring ikke" (admin only), e.g. when the company itself asks to be called after all. */
+export async function liftDoNotCall(dealId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") return { ok: false, error: "Kun en admin kan fjerne Ring ikke." };
+  await prisma.deal.update({ where: { id: String(dealId) }, data: { doNotCallAt: null, doNotCallBy: null } });
+  await prisma.note.create({ data: { dealId: String(dealId), authorId: user.id, body: "Ring ikke er fjernet.", kind: "MANUAL" } });
+  revalidatePath(`/arpo/deals/${dealId}`);
+  return { ok: true };
+}
+
+/**
  * Excludes/re-includes a deal from provision entirely - e.g. so the owner
  * (say Gustav) can stay on the deal for pipeline tracking without it ever
  * generating commission for them.

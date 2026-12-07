@@ -56,7 +56,7 @@ export async function addLeadsToCallList(
   rawText: string,
   force = false
 ): Promise<
-  | { ok: true; created: number; moved: number; skipped: number; alreadyExisting: { id: string; name: string; stage: string }[] }
+  | { ok: true; created: number; moved: number; skipped: number; alreadyExisting: { id: string; name: string; stage: string }[]; protectedNames: string[] }
   | { ok: false; error: string }
 > {
   const user = await requireUser();
@@ -69,6 +69,7 @@ export async function addLeadsToCallList(
   let created = 0;
   let moved = 0;
   let skipped = 0;
+  const protectedNames: string[] = [];
   const alreadyExisting: { id: string; name: string; stage: string }[] = [];
 
   // A directory link (e.g. dk-camp.dk/campingpladser/) stands for every
@@ -110,6 +111,12 @@ export async function addLeadsToCallList(
       contactName = directory.contactName ?? null;
     } else if (line.cvrNumber) {
       const lookup = await lookupCvrNumber(line.cvrNumber);
+      if (lookup.ok && lookup.data.adProtected) {
+        // Reklamebeskyttet in CVR: they have said no to marketing calls.
+        skipped++;
+        protectedNames.push(lookup.data.name);
+        continue;
+      }
       if (lookup.ok) {
         companyName = lookup.data.name;
         cvrNumber = lookup.data.cvr;
@@ -159,6 +166,11 @@ export async function addLeadsToCallList(
     const existingByCvr = cvrNumber ? await prisma.deal.findFirst({ where: { cvrNumber } }) : null;
     const existingByName = existingByCvr ? null : (await findDuplicateDeals(companyName))[0] ?? null;
     const existingDeal = existingByCvr ?? existingByName;
+    if (existingDeal && (existingByCvr ?? (await prisma.deal.findUnique({ where: { id: existingDeal.id }, select: { doNotCallAt: true } })))?.doNotCallAt) {
+      // "Ring ikke" - never back on a list, not even when forced.
+      skipped++;
+      continue;
+    }
     if (existingDeal) {
       if (force) {
         // The person has already seen the "findes allerede" warning and
@@ -219,7 +231,7 @@ export async function addLeadsToCallList(
 
   revalidatePath("/arpo/ringeliste");
   revalidatePath("/arpo/deals");
-  return { ok: true, created, moved, skipped, alreadyExisting };
+  return { ok: true, created, moved, skipped, alreadyExisting, protectedNames };
 }
 
 export async function deleteCallList(callListId: string): Promise<void> {
@@ -337,7 +349,7 @@ export async function deleteCallListLead(dealId: string): Promise<{ ok: true } |
 export async function moveExistingToCallList(
   callListId: string,
   dealIds: string[]
-): Promise<{ ok: true; onList: number; reopened: number; kept: { name: string; stage: string }[]; customers: string[] } | { ok: false; error: string }> {
+): Promise<{ ok: true; onList: number; reopened: number; kept: { name: string; stage: string }[]; customers: string[]; doNotCall: string[] } | { ok: false; error: string }> {
   const user = await requireUser();
   const list = await prisma.callList.findUnique({ where: { id: String(callListId) } });
   if (!list) return { ok: false, error: "Listen findes ikke længere." };
@@ -347,7 +359,12 @@ export async function moveExistingToCallList(
   let reopened = 0;
   const kept: { name: string; stage: string }[] = [];
   const customers: string[] = [];
+  const doNotCall: string[] = [];
   for (const deal of deals) {
+    if (deal.doNotCallAt) {
+      doNotCall.push(dealName(deal));
+      continue;
+    }
     if (hasSigned(deal) || ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"].includes(deal.stage)) {
       customers.push(dealName(deal));
       continue;
@@ -372,7 +389,7 @@ export async function moveExistingToCallList(
   }
   revalidatePath("/arpo/ringeliste");
   revalidatePath("/arpo/deals");
-  return { ok: true, onList, reopened, kept, customers };
+  return { ok: true, onList, reopened, kept, customers, doNotCall };
 }
 
 /**

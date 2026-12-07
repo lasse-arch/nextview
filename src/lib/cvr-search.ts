@@ -203,7 +203,8 @@ export async function searchCvr(filter: CvrSearchFilter, limit = 50, from = 0): 
       body: JSON.stringify({
         from,
         size: limit,
-        query: { bool: { must } },
+        // Reklamebeskyttede companies (and P-units) have said no to marketing - never found at all.
+        query: { bool: { must, must_not: [{ term: { [units ? "VrproduktionsEnhed.reklamebeskyttet" : "Vrvirksomhed.reklamebeskyttet"]: true } }] } },
         // cvrNummer as tiebreaker so paging (`from`) is stable across
         // companies sharing a founding date - otherwise a page boundary
         // could skip or repeat some of them.

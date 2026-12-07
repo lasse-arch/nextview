@@ -68,7 +68,7 @@ export function CvrLookupField({ defaultValue }: { defaultValue: string }) {
         setFieldValue(el, value);
       }
 
-      setLookupState({ status: "success", message: cvrMessage(kept) });
+      setLookupState({ status: "success", message: `${cvrMessage(kept)}${data.adProtected ? " Obs: Firmaet er reklamebeskyttet i CVR, så ring ikke for at sælge til dem." : ""}` });
     } catch {
       setLookupState({ status: "error", message: "Kunne ikke kontakte CVR-opslagstjenesten." });
     }
