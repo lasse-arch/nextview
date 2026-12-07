@@ -4,9 +4,9 @@ import { launchHeadlessChromium } from "@/lib/headless-chromium";
 import { DEVICES, guardPage, publicOnly, waitPastWall } from "@/lib/seo-audit/shots";
 
 /*
- * Reading pages in a real browser, for our own customers' sites whose
+ * Reading pages in a real browser, for the sites on our deals whose
  * firewall shows a wait page ("Et øjeblik") to plain requests. Only used when
- * the analysis belongs to a customer in Arpo (run.ts decides). The browser is
+ * the analysis belongs to a deal in Arpo (run.ts decides). The browser is
  * the same one that takes the pictures, with the same request check: only
  * public http(s) addresses, no downloads, video or WebSockets. It opens the
  * page, lets the site's own check run like for any visitor, and reads the
