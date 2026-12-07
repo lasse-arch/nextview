@@ -513,6 +513,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Når nogen skriver via kontaktformularen på nextview360.dk, bliver det et lead i Leadindbakken under den nye fane \"Fra hjemmesiden\" - med det, de har skrevet, hvad de er interesseret i, og hvilken side de skrev fra. Lasse og Victor får besked i klokken og en mail med det samme.\n\nEn admin giver leadet til en sælger med \"Giv til sælger\" lige på listen. Sælgeren får besked i klokken og kan ringe med det samme - de har selv skrevet til os. Fanen viser, hvor mange der venter på en sælger.\n\nSkriver en, der allerede findes i Arpo, kommer beskeden på deres deal som en note i stedet for et nyt lead, og den, der har dealen, får besked. Et lead, der var markeret som tabt, åbner igen.",
     screenshotUrl: "/news/hjemmeside-leads.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Kundens hjemmeside-tal i /kunde: nyt overblik med periode og sammenligning",
+    body: "Under Statistik i /kunde ser kunder med en hjemmeside på vores motor nu et nyt overblik med to faner: Hjemmeside og Google-søgning. Øverst vælger kunden periode, og \"Sammenligning\" viser ændringen mod perioden lige før - på tallene og som en stiplet linje i grafen.\n\nHjemmeside viser sidevisninger, handlinger, opkald og e-mails og henvendelser, en graf over sidevisninger dag for dag, de mest besøgte sider, hvad de besøgende bruger (knapper, telefonnummer, e-mail, formularer) og handlinger pr. side. Google-søgning henter Googles egne tal for perioden fra Search Console, når vi har adgang: klik, visninger, søgeord i top 3 og top 10, klik og visninger over tid, de mest brugte søgeord og hvor mange søgeord der ligger i top 3, 4-10, 11-20 og 21+. Under dem står kundens søgeord i websøgning, hvor tit de nævnes i AI-svar, og hvad vi har ændret på siden og hvad det gav.\n\nVi tæller stadig uden cookies, så der er ingen trafikkilder, enheder eller lande - kun tal, vi faktisk har. Kunden ser kun sine egne hjemmesider, og kun en rolle med adgang til statistik.",
+    screenshotUrl: "/news/kunde-dashboard.png",
+  },
 ];
 
 /**
