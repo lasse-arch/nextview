@@ -2703,6 +2703,17 @@ model Site {
   reviewToken  String?           @unique
   /// Tilvalg switched on for this site (lib/sites/features.ts), e.g. "crm" - only these reach the customer.
   features     String[]          @default([])
+  /// Mails to the families (lib/sites/family-mail.ts): on only when the team switches them on.
+  familyMails  Boolean           @default(false)
+  /// The school's own address to send from (e.g. kontor@aabaek.dk) - used only once its domain is verified at Resend
+  /// (mailDomainStatus "verified"); until then the mails go from nextview360.dk in the school's name, answers to it.
+  mailFrom         String?
+  mailDomainId     String?
+  mailDomainStatus String?
+  /// The customer's own wording of the mails (key -> { subject, body }); left out = the approved standard text.
+  mailTexts    Json?
+  /// The practical words the mails fill in: { host, parking, program, address, phone, replyTo }.
+  visitSettings Json?
   createdById  String?
   createdBy    User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime          @default(now())
@@ -2961,6 +2972,9 @@ model SiteLead {
   visitHost   String?
   /// Ønsk et besøg: the days and times the family wished for ({ days: ["2027-01-12"], times: ["formiddag"] }).
   visitWishes Json?
+  /// When the reminder (the day before) and the thank-you (the day after) went out - each is sent once.
+  reminderSentAt DateTime?
+  thanksSentAt   DateTime?
   notes     SiteLeadNote[]
   createdAt DateTime @default(now())
 

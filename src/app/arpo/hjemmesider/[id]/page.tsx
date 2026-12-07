@@ -17,6 +17,8 @@ import { launchWatchOf } from "@/lib/sites/launch-watch";
 import { dataForSeoReady } from "@/lib/dataforseo";
 import type { MobileCheckResult } from "@/lib/sites/mobile-check";
 import { leadsOfSites } from "@/lib/sites/leads-db";
+import { senderForSite } from "@/lib/sites/family-mail";
+import { settingsOf, textsOf } from "@/lib/sites/family-mail-text";
 import { SiteStudio } from "./studio";
 
 export const metadata = { title: "Website-builder" };
@@ -58,6 +60,11 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       designToken: true,
       reviewToken: true,
       features: true,
+      familyMails: true,
+      mailFrom: true,
+      mailDomainStatus: true,
+      mailTexts: true,
+      visitSettings: true,
       versions: { orderBy: { number: "desc" }, take: 100, select: { number: true, note: true, createdByName: true, createdAt: true, publishedAt: true } },
     },
   });
@@ -77,6 +84,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
     reviewOf(id),
   ]);
   const launchWatch = await launchWatchOf(id);
+  const sender = site.features.includes("besoeg") ? await senderForSite(id) : null;
   const check = await prisma.siteMobileCheck.findFirst({ where: { siteId: id }, orderBy: { createdAt: "desc" }, select: { id: true, version: true, status: true, result: true, byName: true, overriddenBy: true, createdAt: true } });
   const row = (r: (typeof reports)[number]) => ({ ...r, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers, approvedAt: r.approvedAt?.toISOString() ?? null, updatedAt: r.updatedAt.toISOString() });
   const launchRow = launchWatch.launchDay ? reports.find((r) => r.kind === "lancering" && r.month === launchWatch.launchDay) : undefined;
@@ -88,7 +96,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   return (
     <SiteStudio
       key={`${site.versions[0].number}-${site.draftAt ? "d" : "v"}`}
-      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG, features: site.features, hasDeal: Boolean(site.dealId) }}
+      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG, features: site.features, hasDeal: Boolean(site.dealId), mail: { on: site.familyMails, from: site.mailFrom, status: site.mailDomainStatus, texts: textsOf(site.mailTexts), settings: settingsOf(site.visitSettings), sender: sender ? { name: sender.fromName, address: sender.fromAddress, own: sender.own } : null } }}
       profiles={profiles}
       missing={missing}
       design={{ ...design, token: site.designToken, hasDeal: Boolean(site.dealId) }}

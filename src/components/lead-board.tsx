@@ -2,8 +2,8 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { updateLeadAsTeam } from "@/lib/actions/site-leads";
-import { updateLeadAsCustomer } from "@/lib/actions/site-leads-customer";
+import { confirmVisitAsTeam, updateLeadAsTeam } from "@/lib/actions/site-leads";
+import { confirmVisitAsCustomer, updateLeadAsCustomer } from "@/lib/actions/site-leads-customer";
 import { FLOW_STATUSES, LEAD_ROLES, ROLE_NAMES, sourceDetails, sourceLine, statusName, type LeadFlow, type LeadStatus, type LeadView } from "@/lib/sites/leads";
 
 type Change = { status?: LeadStatus; note?: string; line?: string; schoolYear?: string; role?: string; followUp?: string };
@@ -52,6 +52,13 @@ const WORDS = {
     waitlist: (y: string, n: number) => `Venteliste ${y}: ${n}`,
     noYear: "Uden skoleår",
     details: "Familien",
+    mailSent: "Mail sendt",
+    confirm: "Bekræft besøg",
+    move: "Flyt besøget",
+    when: "Dag og tid",
+    host: "Hvem tager imod",
+    confirmBtn: "Bekræft og send",
+    moveBtn: "Gem ny tid og send",
   },
   en: {
     all: "All",
@@ -86,6 +93,13 @@ const WORDS = {
     waitlist: (y: string, n: number) => `Waiting list ${y}: ${n}`,
     noYear: "No school year",
     details: "The family",
+    mailSent: "E-mail sent",
+    confirm: "Confirm visit",
+    move: "Move the visit",
+    when: "Day and time",
+    host: "Who receives them",
+    confirmBtn: "Confirm and send",
+    moveBtn: "Save new time and send",
   },
 };
 
@@ -101,14 +115,14 @@ const PILL: Record<LeadStatus, string> = {
 };
 
 const when = (iso: string, lang: Lang, time = true) =>
-  new Date(iso).toLocaleString(lang === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "short", ...(time ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }) });
+  new Date(iso).toLocaleString(lang === "en" ? "en-GB" : "da-DK", { timeZone: "Europe/Copenhagen", day: "numeric", month: "short", ...(time ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }) });
 
 /** Today as YYYY-MM-DD in Denmark - a follow-up is due on and after its day. */
 const todayDK = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
 const isDue = (l: LeadView) => Boolean(l.followUpAt && l.status !== "WON" && l.status !== "LOST" && dayOf(l.followUpAt) <= todayDK());
 
-export function LeadBoard({ leads, lang = "da", as, sites, flow = "standard" }: { leads: LeadView[]; lang?: Lang; as: "customer" | "team" | "view"; sites?: Record<string, string>; flow?: LeadFlow }) {
+export function LeadBoard({ leads, lang = "da", as, sites, flow = "standard", visits }: { leads: LeadView[]; lang?: Lang; as: "customer" | "team" | "view"; sites?: Record<string, string>; flow?: LeadFlow; /** Ønsk et besøg is on: a time can be confirmed on each lead, with this host suggested. */ visits?: { host: string } }) {
   const t = WORDS[lang];
   const school = flow === "efterskole";
   const [filter, setFilter] = useState<LeadStatus | "ALL" | "DUE">("ALL");
@@ -193,7 +207,7 @@ export function LeadBoard({ leads, lang = "da", as, sites, flow = "standard" }: 
       ) : (
         <ul className="mt-2 divide-y divide-black/[.06]">
           {list.slice(0, shown).map((l) => (
-            <LeadRow key={l.id} l={l} lang={lang} as={as} flow={flow} years={years} lines={lines} site={sites && Object.keys(sites).length > 1 ? sites[l.siteId] : undefined} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} />
+            <LeadRow key={l.id} l={l} lang={lang} as={as} flow={flow} years={years} lines={lines} visits={visits} site={sites && Object.keys(sites).length > 1 ? sites[l.siteId] : undefined} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} />
           ))}
         </ul>
       )}
@@ -206,7 +220,7 @@ export function LeadBoard({ leads, lang = "da", as, sites, flow = "standard" }: 
   );
 }
 
-function LeadRow({ l, lang, as, flow, years, lines, site, open, toggle }: { l: LeadView; lang: Lang; as: "customer" | "team" | "view"; flow: LeadFlow; years: string[]; lines: string[]; site?: string; open: boolean; toggle: () => void }) {
+function LeadRow({ l, lang, as, flow, years, lines, visits, site, open, toggle }: { l: LeadView; lang: Lang; as: "customer" | "team" | "view"; flow: LeadFlow; years: string[]; lines: string[]; visits?: { host: string }; site?: string; open: boolean; toggle: () => void }) {
   const school = flow === "efterskole";
   const t = WORDS[lang];
   const router = useRouter();
@@ -275,6 +289,7 @@ function LeadRow({ l, lang, as, flow, years, lines, site, open, toggle }: { l: L
           </div>
 
           {school && <SchoolFields l={l} lang={lang} can={can} pending={pending} years={years} lines={lines} save={save} />}
+          {visits && can && l.status !== "WON" && l.status !== "LOST" && <ConfirmVisit l={l} as={as} host={visits.host} lang={lang} onBooked={() => setStatus("VISIT")} />}
 
           <div>
             <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#8e8e93]">{t.source}</h4>
@@ -316,10 +331,10 @@ function LeadRow({ l, lang, as, flow, years, lines, site, open, toggle }: { l: L
             ) : (
               <ul className="mt-1.5 space-y-2">
                 {l.notes.map((n) => (
-                  <li key={n.id} className={n.kind === "status" ? "text-[13px] text-[#6e6e73]" : "rounded-2xl bg-[#f7f7f9] px-3 py-2 text-[14px]"}>
-                    {n.kind === "status" ? t.changed(statusName(flow, lang, n.text as LeadStatus)) : <p className="whitespace-pre-line">{n.text}</p>}
-                    <span className={`${n.kind === "status" ? "" : "mt-0.5 block"} text-[12px] text-[#8e8e93]`}>
-                      {n.kind === "status" ? ", " : ""}
+                  <li key={n.id} className={n.kind !== "note" ? "text-[13px] text-[#6e6e73]" : "rounded-2xl bg-[#f7f7f9] px-3 py-2 text-[14px]"}>
+                    {n.kind === "status" ? t.changed(statusName(flow, lang, n.text as LeadStatus)) : n.kind === "mail" ? `${t.mailSent}: ${n.text}` : <p className="whitespace-pre-line">{n.text}</p>}
+                    <span className={`${n.kind !== "note" ? "" : "mt-0.5 block"} text-[12px] text-[#8e8e93]`}>
+                      {n.kind !== "note" ? ", " : ""}
                       {[n.byTeam ? (n.byName ? `${n.byName} (${t.team})` : t.team) : n.byName, when(n.at, lang)].filter(Boolean).join(", ")}
                     </span>
                   </li>
@@ -404,6 +419,52 @@ function SchoolFields({ l, lang, can, pending, years, lines, save }: { l: LeadVi
             : `${t.wishes} ${[...(l.visitWishes?.days ?? []).map((d) => when(`${d}T12:00:00`, lang, false)), ...(l.visitWishes?.times ?? [])].join(", ")}`}
         </p>
       )}
+    </div>
+  );
+}
+
+/** Ønsk et besøg: pick the time and who receives them - the family gets the confirmation (when the mails are on). */
+function ConfirmVisit({ l, as, host: defaultHost, lang, onBooked }: { l: LeadView; as: "customer" | "team"; host: string; lang: Lang; onBooked: () => void }) {
+  const t = WORDS[lang];
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const local = (iso: string) => new Date(iso).toLocaleString("sv-SE", { timeZone: "Europe/Copenhagen" }).replace(" ", "T").slice(0, 16);
+  const firstWish = l.visitWishes?.days[0] ? `${l.visitWishes.days[0]}T10:00` : "";
+  const [at, setAt] = useState(l.visitAt ? local(l.visitAt) : firstWish);
+  const [host, setHost] = useState(l.visitHost ?? defaultHost);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const field = "w-full rounded-xl bg-[#f2f2f4] px-3 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#0071e3]/40";
+  return (
+    <div>
+      <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#8e8e93]">{l.visitAt ? t.move : t.confirm}</h4>
+      <form
+        className="mt-1.5 grid gap-2 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+        onSubmit={(e) => {
+          e.preventDefault();
+          start(async () => {
+            setMsg(null);
+            const r = await (as === "customer" ? confirmVisitAsCustomer : confirmVisitAsTeam)(l.id, at, host);
+            setMsg(r.ok ? { ok: true, text: r.mail } : { ok: false, text: r.error });
+            if (r.ok) {
+              onBooked();
+              router.refresh();
+            }
+          });
+        }}
+      >
+        <label className="block text-[12px] font-medium text-[#6e6e73]">
+          {t.when}
+          <input type="datetime-local" required value={at} onChange={(e) => setAt(e.target.value)} className={`${field} mt-0.5`} />
+        </label>
+        <label className="block text-[12px] font-medium text-[#6e6e73]">
+          {t.host}
+          <input value={host} maxLength={120} onChange={(e) => setHost(e.target.value)} className={`${field} mt-0.5`} />
+        </label>
+        <button type="submit" disabled={pending || !at} className="rounded-full bg-[#0071e3] px-4 py-2 text-[14px] font-semibold text-white disabled:opacity-40">
+          {l.visitAt ? t.moveBtn : t.confirmBtn}
+        </button>
+      </form>
+      {msg && <p className={`mt-1 text-[13px] ${msg.ok ? "text-[#248a3d]" : "text-[#d70015]"}`}>{msg.text}</p>}
     </div>
   );
 }

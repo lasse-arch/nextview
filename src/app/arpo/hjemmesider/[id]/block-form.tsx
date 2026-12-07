@@ -29,6 +29,7 @@ export const TEMPLATES: Record<string, { name: string; about: string; make: () =
   faq: { name: "Spørgsmål og svar", about: "De spørgsmål, kunderne faktisk stiller. Bruges også af Google og AI-svar.", make: () => ({ type: "faq", title: "", items: [{ q: "", a: "" }], tone: "plain" }) },
   news: { name: "Nyheder", about: "Det seneste, med dato.", make: () => ({ type: "news", variant: "list", title: "", items: [{ date: "", title: "", href: "", excerpt: "" }], tone: "plain" }) },
   contact: { name: "Kontakt", about: "Formular, der lander i Arpo under Henvendelser.", make: () => ({ type: "contact", variant: "form", title: "", lead: "", fields: ["phone", "message"], interests: [], lines: [], years: [], askRole: false, note: "", submitLabel: "", privacy: "", tone: "plain" }) },
+  visit: { name: "Ønsk et besøg", about: "Familien skriver, hvilke dage og tidspunkter der passer. Lander under Henvendelser, hvor skolen bekræfter en tid.", make: () => ({ type: "visit", title: "Kom og besøg os", lead: "", lines: [], years: [], askRole: true, times: ["Formiddag", "Eftermiddag"], days: 3, note: "", thanks: "", submitLabel: "", privacy: "", tone: "soft" }) },
   signup: { name: "Tilmelding", about: "Venteliste eller nyhedsbrev om ét emne.", make: () => ({ type: "signup", title: "", lead: "", topic: "", submitLabel: "", tone: "soft" }) },
   cta: { name: "Opfordring", about: "Én tydelig handling, gerne med de personer, man kommer til at tale med.", make: () => ({ type: "cta", variant: "dark", title: "", text: "", actions: [link()], people: [], tone: "plain" }) },
   text: { name: "Tekst", about: "Ren tekst med overskrift (fx vilkår eller en længere historie).", make: () => ({ type: "text", title: "", body: "", tone: "plain" }) },
@@ -89,7 +90,7 @@ const LABELS: Record<string, string> = {
   images: "Billeder", quote: "Udtalelse (kundens egne ord)", rating: "Stjerner (1-5)", source: "Kilde (fx Google)", rows: "Rækker", time: "Tid", contact: "Vis adresse og telefon ved siden af",
   address: "Adresse (tom = virksomhedens egen)", url: "Link", poster: "Stillbillede",
   list: "Linjer (én pr. linje)", kicker: "Lille linje", heading: "Overskrift i panelet", meta: "Fakta", visual: "Tegning (fast)", tags: "Mærker",
-  lines: "Linjer at vælge imellem (efterskole, én pr. linje)", years: "Skoleår at vælge imellem (fx 2027/28)", askRole: "Spørg hvem der skriver (forælder, den unge, UU-vejleder, kommune)",
+  lines: "Linjer at vælge imellem (efterskole, én pr. linje)", years: "Skoleår at vælge imellem (fx 2027/28)", askRole: "Spørg hvem der skriver (forælder, den unge, UU-vejleder, kommune)", times: "Tidspunkter at krydse af (fx Formiddag)", days: "Hvor mange dage de kan foreslå (1-3)",
   proof: "Beviser under knapperne", video: "Film (.mp4)", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
 const LONG = new Set(["body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote"]);

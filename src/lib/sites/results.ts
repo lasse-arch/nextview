@@ -127,7 +127,7 @@ function insightsOf(pages: PageResult[], content: SiteContent | null, main: Set<
     const where = p.slug ? `/${p.slug}` : "forsiden";
 
     // Where the main action is, and how many get that far.
-    const at = page.blocks.findIndex((b) => b.type === "contact" || b.type === "signup" || linksOf(b).some((l) => main.has(l.label.trim())));
+    const at = page.blocks.findIndex((b) => b.type === "contact" || b.type === "signup" || b.type === "visit" || linksOf(b).some((l) => main.has(l.label.trim())));
     if (at > 0 && seenPct[at] < 50) out.push({ level: "warn", title: `Hovedhandlingen på ${where} ses kun af ${seenPct[at]}%`, detail: `Den ligger i blok ${at + 1} (${blockName(page.blocks[at].type)}). Flyt den højere op, eller gentag den tidligere på siden.`, page: p.slug, block: at });
 
     // The biggest drop between two blocks.
@@ -149,7 +149,7 @@ function insightsOf(pages: PageResult[], content: SiteContent | null, main: Set<
 
     // Forms that are seen but not sent.
     page.blocks.forEach((b, i) => {
-      if (b.type !== "contact" && b.type !== "signup") return;
+      if (b.type !== "contact" && b.type !== "signup" && b.type !== "visit") return;
       if (p.seen[i] >= 30 && p.forms / p.seen[i] < 0.02) out.push({ level: "warn", title: `Formularen på ${where} ses af ${p.seen[i]}, men ${p.forms === 0 ? "ingen" : `kun ${p.forms}`} sender`, detail: "Gør den kortere (færre felter), og sig, hvad der sker bagefter, og hvor hurtigt de får svar.", page: p.slug, block: i });
     });
 

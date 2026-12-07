@@ -5,7 +5,7 @@ export type Lang = "da" | "en";
 export const TEXT = {
   da: {
     title: "Jeres side - Nextview360",
-    nav: { hjem: "Hjem", tal: "Statistik", henvendelser: "Henvendelser", hjemmeside: "På hjemmesiden", tips: "Brug touren", rettelser: "Rettelser", kontrakt: "Kontrakt", brugere: "Brugere", lodtraekning: "Lodtrækning", hjaelp: "Hjælp" },
+    nav: { hjem: "Hjem", tal: "Statistik", henvendelser: "Henvendelser", mails: "Mails", hjemmeside: "På hjemmesiden", tips: "Brug touren", rettelser: "Rettelser", kontrakt: "Kontrakt", brugere: "Brugere", lodtraekning: "Lodtrækning", hjaelp: "Hjælp" },
     allLocations: "Alle afdelinger",
     seen: (d: string) => `Sidst logget ind ${d}`,
     notSeen: "Har ikke logget ind endnu",
@@ -64,6 +64,11 @@ export const TEXT = {
     allTogether: (n: number) => `Alle ${n} afdelinger samlet`,
     statsTitle: "Statistik",
     seo: { title: "SEO- og AI-analyse", lead: "Hvordan jeres hjemmeside klarer sig på Google, og om den bliver fundet, når kunder spørger AI. Tallet er ud af 100.", download: "Hent PDF" },
+    mails: {
+      title: "Mails til familierne",
+      lead: "Når I bekræfter et besøg, får familien en bekræftelse, en påmindelse dagen før og en tak dagen efter. Her retter I teksterne og det praktiske, der bliver sat ind.",
+      leadOff: "Når mailene er slået til, får familien en bekræftelse, en påmindelse dagen før og en tak dagen efter. I kan allerede nu rette teksterne og det praktiske. Vi slår mailene til sammen med jer.",
+    },
     crm: {
       title: "Henvendelser",
       lead: "Beskederne fra jeres hjemmesides formularer. Giv hver en status, skriv noter til hinanden, og se hvor de kom fra: Google, en annonce, en anden side eller touren.",
@@ -272,7 +277,7 @@ export const TEXT = {
   },
   en: {
     title: "Your page - Nextview360",
-    nav: { hjem: "Home", tal: "Statistics", henvendelser: "Enquiries", hjemmeside: "On your website", tips: "Use the tour", rettelser: "Changes", kontrakt: "Contract", brugere: "Users", lodtraekning: "Prize draw", hjaelp: "Help" },
+    nav: { hjem: "Home", tal: "Statistics", henvendelser: "Enquiries", mails: "E-mails", hjemmeside: "On your website", tips: "Use the tour", rettelser: "Changes", kontrakt: "Contract", brugere: "Users", lodtraekning: "Prize draw", hjaelp: "Help" },
     allLocations: "All locations",
     seen: (d: string) => `Last logged in ${d}`,
     notSeen: "Hasn't logged in yet",
@@ -331,6 +336,11 @@ export const TEXT = {
     allTogether: (n: number) => `All ${n} locations together`,
     statsTitle: "Statistics",
     seo: { title: "SEO and AI analysis", lead: "How your website does on Google, and whether it is found when customers ask AI. The score is out of 100.", download: "Download PDF" },
+    mails: {
+      title: "E-mails to the families",
+      lead: "When you confirm a visit, the family gets a confirmation, a reminder the day before and a thank-you the day after. Here you edit the texts and the practical details they include.",
+      leadOff: "Once the e-mails are switched on, the family gets a confirmation, a reminder the day before and a thank-you the day after. You can edit the texts and the practical details now. We switch the e-mails on together with you.",
+    },
     crm: {
       title: "Enquiries",
       lead: "The messages from your website's forms. Give each a status, write notes to each other, and see where they came from: Google, an ad, another site or the tour.",

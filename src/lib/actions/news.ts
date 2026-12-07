@@ -555,6 +555,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Beskederne fra en kundes hjemmeside på motoren kan nu være et lille CRM. Det er et tilvalg, vi slår til for de kunder, der har købt det, under Tilvalg i Website-builderen. Kunden finder dem så under Henvendelser i /kunde, og vi ser de samme i Website-builderen under Henvendelser. Uden tilvalget ser kunden beskederne under Statistik som før.\n\nHver henvendelse får en status: Ny, Kontaktet, Tilbud sendt, Vundet eller Tabt. Kunden og vi kan skrive noter til den, så alle kan se, hvad der er aftalt og af hvem.\n\nVi kan også se, hvor henvendelsen kom fra: Google, en annonce med kampagne og søgeord, en anden hjemmeside eller touren, og hvilken side besøget begyndte på. Det tager vi kun fra adressen og siden før. Når besøget begyndte på en anden side end formularen, husker siden kun kilden, hvis den besøgende har sagt ja til måling.\n\nUnder Statistik viser kortet, hvor mange nye henvendelser der venter. Kun ejere og medarbejdere kan se dem, for de indeholder personoplysninger.",
     screenshotUrl: "/news/mini-crm.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Ønsk et besøg: familien foreslår dage, skolen bekræfter med ét klik",
+    body: "Hjemmesider på motoren kan nu have blokken Ønsk et besøg. Det er et tilvalg til efterskoler, som vi slår til under Tilvalg i Website-builderen. Familien skriver, hvilke dage og tidspunkter der passer dem, hvilken linje og hvilket skoleår de er interesseret i, og hvem der skriver: en forælder, den unge selv, en UU-vejleder eller kommunen. Formularen spørger ikke om noget følsomt.\n\nØnsket lander under Henvendelser. Skolen vælger dag, tid og hvem der tager imod og trykker Bekræft og send. Så står henvendelsen som Besøg aftalt, og der kommer en note om aftalen. En ny tid kan gemmes på samme måde.\n\nFamilien får en bekræftelse, en påmindelse dagen før og en tak dagen efter med et link til den virtuelle tour. Mailene sendes kun, når vi har slået dem til for skolen. De kommer fra skolens egen adresse, når skolens domæne er godkendt, og indtil da fra besoeg@nextview360.dk i skolens navn. Svar går altid til skolen. Skolen retter selv teksterne og det praktiske, fx parkering og program, i /kunde under Mails.",
+    screenshotUrl: "/news/oensk-et-besoeg.png",
+  },
 ];
 
 /**
