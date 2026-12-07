@@ -26,6 +26,16 @@ export async function OPTIONS(request: Request, { params }: { params: Promise<{ 
   return origin ? new Response(null, { status: 204, headers: corsHeaders(origin) }) : new Response(null, { status: 403 });
 }
 
+/** The wished days ("YYYY-MM-DD", today to a year ahead, at most 3) and times of day (at most 4, short). */
+function visitWishesOf(days: unknown, times: unknown) {
+  const list = (v: unknown) => (Array.isArray(v) ? v : typeof v === "string" ? [v] : []).filter((x): x is string => typeof x === "string");
+  const today = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+  const last = new Date(Date.now() + 366 * 86_400_000).toISOString().slice(0, 10);
+  const d = [...new Set(list(days).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x)) && x >= today && x <= last))].sort().slice(0, 3);
+  const t = [...new Set(list(times).map((x) => text(x, 30)).filter(Boolean))].slice(0, 4);
+  return { days: d, times: t };
+}
+
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const site = await siteOrigins((await params).id);
   const origin = site && allowedOrigin(request.headers.get("origin"), site.origins);
@@ -69,6 +79,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       line: text(data.linje, 80) || null,
       schoolYear: text(data.skoleaar, 20) || null,
       role: isLeadRole(data.rolle) ? data.rolle : null,
+      // Ønsk et besøg: the days and times the family wishes (checked: real days from today up to a year ahead).
+      ...(data.slags === "besoeg" ? { kind: "besoeg", visitWishes: visitWishesOf(data.dag, data.tid) } : {}),
     },
     select: { id: true },
   });

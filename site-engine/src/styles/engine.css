@@ -237,6 +237,14 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .form .ok { font-weight: 700; color: var(--accent); }
 .form .err { font-weight: 600; color: #b42318; }
 .form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
+.form legend { font-size: 14px; font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 6px; }
+.form .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.visit .days .row { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.visit .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.visit .chips label { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px; min-height: 44px; cursor: pointer; }
+.visit .chips label:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+.visit .chips input { width: 18px; height: 18px; min-height: 0; padding: 0; accent-color: var(--accent); }
 
 /* Footer */
 .foot { background: var(--dark); color: color-mix(in srgb, #fff 72%, var(--dark)); padding: clamp(48px, 6vw, 80px) 0 calc(28px + env(safe-area-inset-bottom)); font-size: 15px; }

@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { CHANNELS, type Channel } from "./arrivals";
 import { isLeadRole, isLeadStatus, type LeadView } from "./leads";
+import { sendFamilyMail, visitWords, type MailResult } from "./family-mail";
 
 /*
  * Mini-CRM - reading the leads of sites, with their notes. Who may ask is
@@ -53,7 +54,7 @@ export async function leadsOfSites(siteIds: string[], take = 300): Promise<LeadV
       adClick: l.adClick,
       landing: l.landing,
     },
-    notes: l.notes.map((n) => ({ id: n.id, kind: n.kind === "status" ? "status" : "note", text: n.text, byName: n.byName, byTeam: n.byTeam, at: n.createdAt.toISOString() })),
+    notes: l.notes.map((n) => ({ id: n.id, kind: n.kind === "status" || n.kind === "mail" ? n.kind : "note", text: n.text, byName: n.byName, byTeam: n.byTeam, at: n.createdAt.toISOString() })),
     at: l.createdAt.toISOString(),
   }));
 }
@@ -121,4 +122,31 @@ export async function changeLead(leadId: string, change: LeadChange, by: { name:
   if (change.note) ops.push(prisma.siteLeadNote.create({ data: { leadId, kind: "note", text: change.note, ...who } }));
   if (ops.length) await prisma.$transaction(ops);
   return true;
+}
+
+/** "YYYY-MM-DDTHH:MM" in Danish time -> the moment (summer and winter time alike), or null. */
+export function danishTime(local: unknown): Date | null {
+  if (typeof local !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(local)) return null;
+  const guess = new Date(`${local}:00Z`);
+  if (Number.isNaN(guess.getTime())) return null;
+  // The offset Copenhagen has at that moment, found by reading the guess back in its time.
+  const there = new Date(guess.toLocaleString("en-US", { timeZone: "Europe/Copenhagen" }));
+  const here = new Date(guess.toLocaleString("en-US", { timeZone: "UTC" }));
+  return new Date(guess.getTime() - (there.getTime() - here.getTime()));
+}
+
+/**
+ * Ønsk et besøg: the school picks a time and who receives them - the lead becomes "Besøg aftalt", and the family
+ * gets the confirmation (if the mails are on). The caller has checked who may. A new time sends the reminder and
+ * the thank-you again for the new day.
+ */
+export async function confirmVisit(leadId: string, at: Date, host: string, by: { name: string | null; team: boolean; userId?: string | null; accountId?: string | null }): Promise<MailResult> {
+  const who = { byName: by.name, byTeam: by.team, userId: by.userId ?? null, accountId: by.accountId ?? null };
+  const { dato, tid } = visitWords(at);
+  await prisma.$transaction([
+    prisma.siteLead.update({ where: { id: leadId }, data: { visitAt: at, visitHost: host || null, status: "VISIT", statusAt: new Date(), reminderSentAt: null, thanksSentAt: null } }),
+    prisma.siteLeadNote.create({ data: { leadId, kind: "status", text: "VISIT", ...who } }),
+    prisma.siteLeadNote.create({ data: { leadId, kind: "note", text: `Besøg aftalt ${dato} kl. ${tid}${host ? ` med ${host}` : ""}.`, ...who } }),
+  ]);
+  return sendFamilyMail(leadId, "bekraeft");
 }

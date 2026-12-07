@@ -47,6 +47,15 @@ async function sendWithResend(params: MailParams & { fromAddress: string; gmailF
 }
 
 /**
+ * Sends through Resend only - never through a team member's Gmail (for mails in a customer's name, e.g. to the
+ * families who wish to visit a school, lib/sites/family-mail.ts). Throws when Resend isn't set up or fails.
+ */
+export async function sendResendOnly(params: MailParams & { fromAddress: string }): Promise<{ id: string }> {
+  if (!resendReady()) throw new Error("Resend er ikke sat op (RESEND_API_KEY).");
+  return sendWithResend(params);
+}
+
+/**
  * Sends one of Arpo's own mails: through Resend when it's set up, else (or if
  * Resend fails) through `gmail` - a connected Gmail account, or a function
  * that finds one only when it's needed. `fromAddress` is the address the

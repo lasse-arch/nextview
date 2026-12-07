@@ -24,7 +24,9 @@ import type { Inspiration } from "@/lib/sites/inspiration";
 import { designApproved } from "@/lib/sites/design";
 import { ResultsView } from "./results-view";
 import { LeadBoard } from "@/components/lead-board";
-import { FeaturesView } from "./features-view";
+import { FamilyMailsPanel, FeaturesView } from "./features-view";
+import { FamilyMailEditor } from "@/components/family-mail-editor";
+import type { FamilyMailKey, MailText, VisitSettings } from "@/lib/sites/family-mail-text";
 import type { LeadView } from "@/lib/sites/leads";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
@@ -41,7 +43,7 @@ import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
 type Props = {
-  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean };
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null } };
   profiles: ProfileOption[];
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
@@ -544,14 +546,25 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}
-              {tab === "tilvalg" && <FeaturesView siteId={site.id} features={site.features} hasDeal={site.hasDeal} />}
+              {tab === "tilvalg" && (
+                <FeaturesView
+                  siteId={site.id}
+                  features={site.features}
+                  hasDeal={site.hasDeal}
+                  mails={
+                    <FamilyMailsPanel siteId={site.id} on={site.mail.on} mailFrom={site.mail.from} status={site.mail.status}>
+                      <FamilyMailEditor siteId={site.id} texts={site.mail.texts} settings={site.mail.settings} as="team" sender={site.mail.sender} />
+                    </FamilyMailsPanel>
+                  }
+                />
+              )}
               {tab === "henvendelser" && (
                 <>
                   <p className="px-1 text-[13px] text-[#6e6e73]">
                     Beskeder fra sidens formularer, med status, noter og hvor de kom fra.{site.own ? " På vores egen side bliver de også til leads i Leadindbakken." : site.features.includes("crm") ? " Kunden ser og retter de samme i /kunde, under Henvendelser." : " Kunden ser kun beskederne under Statistik i /kunde. Status og noter får de med tilvalget Mini-CRM."}
                   </p>
                   <Group>
-                    <LeadBoard leads={leads} as="team" flow={site.features.includes("efterskole") ? "efterskole" : "standard"} />
+                    <LeadBoard leads={leads} as="team" flow={site.features.includes("efterskole") ? "efterskole" : "standard"} visits={site.features.includes("besoeg") ? { host: site.mail.settings.host } : undefined} />
                   </Group>
                 </>
               )}

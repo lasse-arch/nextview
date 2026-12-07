@@ -70,6 +70,10 @@
       "schedule": "20 5 4-8 * *"
     },
     {
+      "path": "/api/cron/family-mails",
+      "schedule": "10 14 * * *"
+    },
+    {
       "path": "/api/cron/launch-watch",
       "schedule": "25 5 * * *"
     }

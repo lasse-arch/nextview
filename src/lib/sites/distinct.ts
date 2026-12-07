@@ -228,7 +228,7 @@ export function distinctCheck(site: SiteContent, strategy: Strategy): Finding[] 
         : strategy.mainAction === "formular"
           ? blocks.some((b) => b.type === "contact" && b.variant !== "info")
           : strategy.mainAction === "tilmeld"
-            ? blocks.some((b) => b.type === "signup")
+            ? blocks.some((b) => b.type === "signup" || b.type === "visit")
             : Boolean(site.header?.cta) || (front?.blocks.some((b) => linksOf(b).length > 0) ?? false);
     if (!ok) add("handling", strategy.mainAction === "ring" ? "Ingen telefon eller ring-knap" : strategy.mainAction === "formular" ? "Ingen kontaktformular" : strategy.mainAction === "tilmeld" ? "Ingen tilmelding" : "Ingen knap til hovedhandlingen");
   }
@@ -254,6 +254,7 @@ export const BLOCK_NAMES: Record<string, string> = {
   news: "Nyheder",
   faq: "Spørgsmål og svar",
   contact: "Kontakt",
+  visit: "Ønsk et besøg",
   signup: "Tilmelding",
   cta: "Opfordring",
   steps: "Trin",

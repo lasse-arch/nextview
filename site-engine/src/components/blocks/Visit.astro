@@ -1,0 +1,61 @@
+---
+/*
+ * "Ønsk et besøg": the family writes which days and times suit them, which
+ * line and school year, and who is writing - the school picks a time in Arpo
+ * (Henvendelser) and confirms it with one click. Posts like the contact form
+ * (slags=besoeg). Never asks for anything sensitive: no diagnoses, no
+ * free-text field about the young person's needs beyond a short message.
+ */
+import type { Block } from "../../schema";
+import { ctx } from "../../site";
+type B = Extract<Block, { type: "visit" }>;
+const b = (Astro.props as { block: B }).block;
+const { site, formAction: action } = ctx(Astro);
+const id = b.anchor || b.id || "besoeg";
+const phone = site.business.phone;
+---
+<section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
+  <div class="wrap narrow">
+    {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+    <h2>{b.title}</h2>
+    {b.lead && <p class="lead">{b.lead}</p>}
+    <form class="form visit" data-form data-action={action} data-fallback={phone ? `Det lykkedes ikke at sende. Ring gerne på ${phone}.` : "Det lykkedes ikke at sende. Prøv igen om lidt."} novalidate>
+      <label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+      <input type="hidden" name="slags" value="besoeg" />
+      <div class="row">
+        <label for={`${id}-navn`}>Navn *<input id={`${id}-navn`} name="navn" autocomplete="name" required maxlength="120" /></label>
+        {b.askRole && (
+          <label for={`${id}-rolle`}>Hvem skriver?<select id={`${id}-rolle`} name="rolle"><option value="foraelder">Forælder</option><option value="elev">Den unge selv</option><option value="uu">UU-vejleder</option><option value="kommune">Kommune/sagsbehandler</option><option value="andet">Andet</option></select></label>
+        )}
+      </div>
+      <div class="row">
+        <label for={`${id}-mail`}>E-mail *<input id={`${id}-mail`} type="email" name="email" autocomplete="email" required maxlength="200" /></label>
+        <label for={`${id}-tlf`}>Telefon<input id={`${id}-tlf`} type="tel" name="telefon" autocomplete="tel" maxlength="40" /></label>
+      </div>
+      {(b.lines.length > 0 || b.years.length > 0) && (
+        <div class="row">
+          {b.lines.length > 0 && <label for={`${id}-linje`}>Hvilken linje?<select id={`${id}-linje`} name="linje"><option value="">Ved ikke endnu</option>{b.lines.map((o) => <option>{o}</option>)}</select></label>}
+          {b.years.length > 0 && <label for={`${id}-aar`}>Hvilket skoleår?<select id={`${id}-aar`} name="skoleaar"><option value="">Ved ikke endnu</option>{b.years.map((o) => <option>{o}</option>)}</select></label>}
+        </div>
+      )}
+      <fieldset class="days">
+        <legend>Hvilke dage passer jer?</legend>
+        <div class="row">
+          {Array.from({ length: b.days }, (_, i) => <label for={`${id}-dag${i}`}><span class="sr">Dag {i + 1}</span><input id={`${id}-dag${i}`} type="date" name="dag" data-future /></label>)}
+        </div>
+      </fieldset>
+      {b.times.length > 0 && (
+        <fieldset class="times">
+          <legend>Hvornår på dagen?</legend>
+          <div class="chips">{b.times.map((x, i) => <label for={`${id}-tid${i}`}><input id={`${id}-tid${i}`} type="checkbox" name="tid" value={x} />{x}</label>)}</div>
+        </fieldset>
+      )}
+      <label for={`${id}-besked`}>Er der noget, vi skal vide før besøget?<textarea id={`${id}-besked`} name="besked" rows="3" maxlength="2000"></textarea></label>
+      <button class="btn btn-main" type="submit">{b.submitLabel}</button>
+      {b.note && <p class="note">{b.note}</p>}
+      {b.privacy && <p class="note">{b.privacy}</p>}
+      <p class="err" role="alert" hidden></p>
+      <p class="ok" role="status" hidden>{b.thanks}</p>
+    </form>
+  </div>
+</section>

@@ -242,6 +242,24 @@ export const blockSchema = z.discriminatedUnion("type", [
     submitLabel: text(40).default("Send"),
     privacy: text(300).optional(),
   }),
+  /** "Ønsk et besøg": the family says which days and times suit them (and the line, school year, who is writing); the school picks a time in Arpo. */
+  z.object({
+    ...blockBase,
+    type: z.literal("visit"),
+    title: text(120),
+    lead: text(400).optional(),
+    lines: z.array(text(60)).max(12).default([]),
+    years: z.array(text(20)).max(4).default([]),
+    askRole: z.boolean().default(true),
+    /** The times of day to tick ("Formiddag", "Eftermiddag"). */
+    times: z.array(text(30)).max(4).default(["Formiddag", "Eftermiddag"]),
+    /** How many days they can suggest (1-3). */
+    days: z.number().int().min(1).max(3).default(3),
+    note: text(200).optional(),
+    thanks: text(200).default("Tak! Vi vender tilbage med et tidspunkt, der passer."),
+    submitLabel: text(40).default("Send ønske om besøg"),
+    privacy: text(300).optional(),
+  }),
   z.object({ ...blockBase, type: z.literal("signup"), title: text(120), lead: text(400).optional(), topic: z.string().regex(/^[a-z0-9-]{1,40}$/), submitLabel: text(40).default("Giv mig besked") }),
   z.object({
     ...blockBase,

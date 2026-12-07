@@ -39,6 +39,9 @@ import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
 import { leadsOfSites } from "@/lib/sites/leads-db";
 import { hasFeature } from "@/lib/sites/features";
+import { senderForSite } from "@/lib/sites/family-mail";
+import { settingsOf, textsOf } from "@/lib/sites/family-mail-text";
+import { FamilyMailEditor } from "@/components/family-mail-editor";
 import { LeadBoard } from "@/components/lead-board";
 import { portalUsers } from "@/lib/portal-users";
 
@@ -57,7 +60,7 @@ import { portalUsers } from "@/lib/portal-users";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Jeres side - Nextview360", robots: { index: false, follow: false } };
 
-const PAGES = ["hjem", "tal", "henvendelser", "hjemmeside", "tips", "rettelser", "kontrakt", "brugere", "lodtraekning", "hjaelp"] as const;
+const PAGES = ["hjem", "tal", "henvendelser", "mails", "hjemmeside", "tips", "rettelser", "kontrakt", "brugere", "lodtraekning", "hjaelp"] as const;
 type Page = (typeof PAGES)[number];
 
 /**
@@ -189,10 +192,10 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   // for a role that may see lists of people ("entries"), and only sites on their own deals.
   const leadSites = example
     ? []
-    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null }, features: { has: "crm" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, features: true } });
+    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null }, features: { has: "crm" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, features: true, visitSettings: true } });
   // The example shows what's the same for every customer - never corrections, contract, users or draws (they'd be someone's).
   const EXAMPLE_PAGES: Page[] = ["hjem", "tal", "hjemmeside", "tips", "hjaelp"];
-  const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
+  const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : p === "mails" ? leadSites.some((x) => x.features.includes("besoeg")) : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
   const scope = sted ? deals.filter((d) => d.id === sted) : deals;
   const root = deals.find((d) => !d.parentDealId || !deals.some((x) => x.id === d.parentDealId)) ?? deals[0];
   const company = root ? dealName(root) : (who.name ?? "Nextview360");
@@ -292,6 +295,9 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
     : { preset: "7", from: addDays(today, -6), to: today };
   // Their website on our engine (Website-builder), once published: the numbers for a role that sees statistics, and the
   // messages from its forms (visitors' personal data) only for a role that may see lists of people - like a draw's entries.
+  // "Mails" (Ønsk et besøg): the school words its own mails to the families - their first site with the tilvalg.
+  const mailSite = page === "mails" ? await prisma.site.findFirst({ where: { id: { in: leadSites.filter((x) => x.features.includes("besoeg")).map((x) => x.id) } }, orderBy: { createdAt: "asc" }, select: { id: true, familyMails: true, mailTexts: true, visitSettings: true } }) : null;
+  const mailSender = mailSite ? await senderForSite(mailSite.id) : null;
   const leads = page === "henvendelser" ? await leadsOfSites(leadSites.filter((x) => !sted || x.dealId === sted).map((x) => x.id)) : [];
   const sites =
     page === "tal" && !example
@@ -351,6 +357,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
     ["hjem", t.nav.hjem, <path key="i" d="M3 10.5 10 4l7 6.5V17a1 1 0 0 1-1 1h-3.5v-4.5h-5V18H4a1 1 0 0 1-1-1v-6.5Z" />],
     ["tal", t.nav.tal, <path key="i" d="M4 17V9m6 8V4m6 13v-6" strokeLinecap="round" />],
     ["henvendelser", t.nav.henvendelser, <path key="i" d="M3 6.5 10 11l7-4.5M4.5 4.5h11a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14V6a1.5 1.5 0 0 1 1.5-1.5Z" strokeLinejoin="round" />],
+    ["mails", t.nav.mails, <path key="i" d="M3.5 5.5h13v9h-13v-9Zm0 0L10 10.5l6.5-5M7 17.5h6" strokeLinejoin="round" strokeLinecap="round" />],
     ["hjemmeside", t.nav.hjemmeside, <path key="i" d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9ZM3 8h14M8 11l-2 1.5L8 14m4-3 2 1.5-2 1.5" strokeLinejoin="round" />],
     ["tips", t.nav.tips, <path key="i" d="M10 2.5v2M4.7 4.7l1.4 1.4M2.5 10h2m11 0h2m-3.2-5.3-1.4 1.4M7.5 14.5h5M8 17.5h4M10 6.5a3.5 3.5 0 0 0-2 6.4v1.6h4v-1.6a3.5 3.5 0 0 0-2-6.4Z" strokeLinecap="round" strokeLinejoin="round" />],
     ["rettelser", t.nav.rettelser, <path key="i" d="M4 14.5V16h1.5l8.6-8.6-1.5-1.5L4 14.5Zm10.2-10.2 1.5 1.5M4 3.5h6m-6 3h3" strokeLinecap="round" strokeLinejoin="round" />],
@@ -590,6 +597,18 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
             </>
           )}
 
+          {page === "mails" && mailSite && (
+            <>
+              <div className="pt-1">
+                <h1 className="text-[30px] font-bold tracking-tight">{t.mails.title}</h1>
+                <p className="mt-1 max-w-2xl text-[15px] text-[#6e6e73]">{mailSite.familyMails ? t.mails.lead : t.mails.leadOff}</p>
+              </div>
+              <section className={card}>
+                <FamilyMailEditor siteId={mailSite.id} texts={textsOf(mailSite.mailTexts)} settings={settingsOf(mailSite.visitSettings)} as={adminActs ? "team" : readOnly ? "view" : "customer"} sender={mailSender ? { name: mailSender.fromName, address: mailSender.fromAddress, own: mailSender.own } : null} />
+              </section>
+            </>
+          )}
+
           {page === "henvendelser" && (
             <>
               <div className="pt-1">
@@ -597,7 +616,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                 <p className="mt-1 max-w-2xl text-[15px] text-[#6e6e73]">{t.crm.lead}</p>
               </div>
               <section className={card}>
-                <LeadBoard leads={leads} lang={lang} as={adminActs ? "team" : readOnly ? "view" : "customer"} sites={Object.fromEntries(leadSites.map((x) => [x.id, x.name]))} flow={leadSites.some((x) => x.features.includes("efterskole")) ? "efterskole" : "standard"} />
+                <LeadBoard leads={leads} lang={lang} as={adminActs ? "team" : readOnly ? "view" : "customer"} sites={Object.fromEntries(leadSites.map((x) => [x.id, x.name]))} flow={leadSites.some((x) => x.features.includes("efterskole")) ? "efterskole" : "standard"} visits={leadSites.some((x) => x.features.includes("besoeg")) ? { host: settingsOf(leadSites.find((x) => x.features.includes("besoeg"))!.visitSettings).host } : undefined} />
               </section>
             </>
           )}

@@ -87,6 +87,13 @@ toggle?.addEventListener("click", () => {
   toggle.textContent = open ? "Luk" : "Menu";
 });
 
+// Date fields for a visit: from tomorrow, at most a year ahead.
+document.querySelectorAll<HTMLInputElement>("input[type=date][data-future]").forEach((d) => {
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  d.min = day(1);
+  d.max = day(366);
+});
+
 // Forms: sent as JSON to the site's Arpo, never as a page load
 document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
   f.addEventListener("submit", async (e) => {
@@ -99,7 +106,12 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
     const ok = f.querySelector<HTMLElement>(".ok")!;
     const err = f.querySelector<HTMLElement>(".err")!;
     const data: Record<string, unknown> = { side: location.pathname };
-    new FormData(f).forEach((v, k) => (data[k] = String(v)));
+    // Fields that can be ticked or filled more than once (Ønsk et besøg: days and times) go as lists.
+    new FormData(f).forEach((v, k) => {
+      if (k === "dag" || k === "tid") {
+        if (String(v)) data[k] = [...((data[k] as string[] | undefined) ?? []), String(v)];
+      } else data[k] = String(v);
+    });
     data.kilde = visitSource();
     const label = btn.textContent;
     btn.disabled = true;
