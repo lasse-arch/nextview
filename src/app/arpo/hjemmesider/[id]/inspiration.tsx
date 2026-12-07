@@ -60,7 +60,7 @@ export function InspirationStage({ siteId, c, edit, s, set, initial }: { siteId:
         .catch(() => ({ error: "Det gik ikke. Prøv igen." }));
       if (res.error) return setMsg({ ok: false, text: res.error });
       setUrl("");
-      setMsg({ ok: true, text: "Siden læses nu. Det tager et til to minutter." });
+      setMsg({ ok: true, text: "Siden læses nu. Det tager to til fire minutter." });
       await reload();
     });
   const remove = (id: string) =>
@@ -101,6 +101,13 @@ export function InspirationStage({ siteId, c, edit, s, set, initial }: { siteId:
   };
   const buildFront = () => {
     if ((front?.blocks.length ?? 0) > 2 && !confirm("Forsiden bygges om i den nye rækkefølge. Blokke, der allerede er skrevet, bliver genbrugt, og resten lægges nederst. Fortsæt?")) return;
+    const have = [...(front?.blocks ?? [])];
+    const fresh = frontOrder.filter((x) => {
+      const i = have.findIndex((b) => b.type === x.block);
+      if (i < 0) return true;
+      have.splice(i, 1);
+      return false;
+    }).length;
     edit((d) => {
       const f = d.pages.find((p) => p.slug === "");
       if (!f) return;
@@ -112,6 +119,7 @@ export function InspirationStage({ siteId, c, edit, s, set, initial }: { siteId:
       f.blocks = [...next, ...left];
     });
     remember("structure");
+    setMsg({ ok: true, text: `Forsiden følger nu ${mixSel.structure}.${fresh ? ` ${fresh} nye blokke er tomme: udfyld dem under Indhold. Forhåndsvisningen viser, hvad der mangler, indtil de er udfyldt.` : ""}` });
   };
   const addFunctions = () => {
     const chosen = allFuncs.filter((f) => funcs.includes(f.key));
@@ -127,7 +135,7 @@ export function InspirationStage({ siteId, c, edit, s, set, initial }: { siteId:
       });
     if (missing.length) set((d) => void (d.wishes = [d.wishes.trim(), ...missing.map((m) => `${m.name} (som på ${m.host}): ${m.what}`)].filter(Boolean).join("\n").slice(0, 1000)));
     setFuncs([]);
-    setMsg({ ok: true, text: `${blocks.length ? `${blocks.length} blokke er lagt på forsiden. ` : ""}${missing.length ? `${missing.length} er skrevet på ønskelisten under Strategi, da motoren ikke kan dem endnu.` : ""}`.trim() });
+    setMsg({ ok: true, text: `${blocks.length ? `${blocks.length} blokke er lagt på forsiden: udfyld dem under Indhold. ` : ""}${missing.length ? `${missing.length} er skrevet på ønskelisten under Strategi, da motoren ikke kan dem endnu.` : ""}`.trim() });
   };
   const useTone = () => {
     if (!tone) return;
@@ -141,7 +149,7 @@ export function InspirationStage({ siteId, c, edit, s, set, initial }: { siteId:
     <>
       <Intro>Sider, kunden kan lide, læst og beskrevet af nextviewAI: opbygning, design, funktioner og tone. Bland dem, fx opbygningen fra én, designet fra en anden og en funktion fra en tredje. Vi låner principperne, aldrig tekster, billeder eller logoer, og kundens egen farve bliver accenten.</Intro>
 
-      <Group title={`Sider, kunden kan lide (${list.length})`} hint="Konkurrenter eller noget helt andet. Siden læses som Google gør, og billederne af forsiden bruges kun til beskrivelsen.">
+      <Group title={`Sider, kunden kan lide (${list.length})`} hint="Konkurrenter eller noget helt andet. Arpo læser op til 20 sider, som Google gør, og tager billeder af forsiden og de 3 vigtigste undersider. Billederne bruges kun til beskrivelsen og gemmes ikke.">
         <div className="flex flex-wrap gap-2">
           <input className={`${input} min-w-[180px] flex-1`} placeholder="firma.dk" value={url} onChange={(e) => setUrl(e.target.value)} onKeyDown={(e) => e.key === "Enter" && url.trim() && read()} />
           <button type="button" className={smallBtn} disabled={pending || !url.trim()} onClick={read}>

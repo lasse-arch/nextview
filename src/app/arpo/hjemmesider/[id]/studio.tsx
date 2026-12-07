@@ -415,7 +415,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               )}
               {tab === "design" && !site.own && designPart === "kunden" && <DesignRounds siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} data={design} flush={flush} />}
               {tab === "design" && designPart === "inspiration" && <InspirationStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} initial={inspirations} />}
-              {tab === "design" && (designPart === "stil" || (site.own && designPart === "kunden")) && <DesignStage c={content} edit={edit} brand={strategy.brandColors} />}
+              {tab === "design" && (designPart === "stil" || (site.own && designPart === "kunden")) && <DesignStage siteId={site.id} c={content} edit={edit} brand={strategy.brandColors} flush={flush} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} />}
               {tab === "seo" && <SeoStage c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
               {tab === "saerpraeg" && (
