@@ -556,12 +556,18 @@ function TourExperience({
   // start, worked out from the setup itself, so the editor's preview locks as soon as it's switched on (before it's saved).
   // Kept as a string first: the tour's connection depends on this list, and an edit elsewhere mustn't reconnect it.
   const hiddenKey = useMemo(() => {
-    if (!savedTour.lockInHidden) return hiddenOpen.join(",");
+    // The setup's own hidden points count at once (the editor's preview hides a point the moment it's hidden, before it's saved).
+    if (!savedTour.lockInHidden) return [...new Set([...hiddenOpen, ...savedTour.hiddenSweeps])].join(",");
     const ss = uLinkTarget(savedTour.start)?.ss;
     const start = ss != null ? sweepBySs[ss] : undefined;
     return [...new Set([...(hiddenAll ?? hiddenOpen), ...savedTour.hiddenSweeps])].filter((s) => s && s !== start).join(",");
   }, [savedTour.lockInHidden, savedTour.start, savedTour.hiddenSweeps, hiddenOpen, hiddenAll, sweepBySs]);
   const hiddenSweeps = useMemo(() => (hiddenKey ? hiddenKey.split(",") : []), [hiddenKey]);
+  /** The same list for the tour's connection, which mustn't reconnect when a point is hidden (the effect after it closes it). */
+  const hiddenRef = useRef(hiddenSweeps);
+  useEffect(() => {
+    hiddenRef.current = hiddenSweeps;
+  }, [hiddenSweeps]);
   const da = useMemo(() => danishOf(savedTour, lang), [savedTour, lang]);
   /** What the start ran with: only a change to how the tour starts runs it again (not a new language, nor an edit in the editor - a colour, a text). */
   const startRan = useRef<string | null>(null);
@@ -720,7 +726,9 @@ function TourExperience({
     if (g) {
       if (g === roomLock.current && !force) return;
       roomLock.current = g;
-      if (allSweeps.current.length) void Promise.all([sdk.Sweep.enable(...g).catch(() => {}), disableSweeps(sdk, allSweeps.current.filter((id) => !g.includes(id)))]);
+      // The room's points - never its hidden ones (only the one the visitor stands on, if the tour took them there).
+      const open = g.filter((id) => id === sid || !hidden.includes(id));
+      if (allSweeps.current.length) void Promise.all([sdk.Sweep.enable(...open).catch(() => {}), disableSweeps(sdk, allSweeps.current.filter((id) => !open.includes(id)))]);
     } else if (roomLock.current) {
       roomLock.current = null;
       if (!locked(sid)) {
@@ -1185,7 +1193,7 @@ function TourExperience({
       if (start?.rotation && T.start.includes("rot=") && sweepBySs[start.ss]) {
         await sdk.Sweep.moveTo(sweepBySs[start.ss], { rotation: start.rotation, transition: sdk.Sweep.Transition.INSTANT }).catch(() => {});
       }
-      if (hiddenSweeps.length) await disableSweeps(sdk, hiddenSweeps);
+      if (hiddenRef.current.length) await disableSweeps(sdk, hiddenRef.current);
       sdk.Sweep.data.subscribe({
         onCollectionUpdated: (c) => {
           const firstData = allSweeps.current.length === 0;
@@ -1224,7 +1232,7 @@ function TourExperience({
         if (first && (pointsOnlyRef.current || lockedIn(s.sid))) lockTo(sdk, allSweeps.current, s.sid);
         // Walked off a hidden scan point on their own (the tour took them there, or it was the start): it is closed again,
         // so it never shows as a dot. The tour's own moves close it themselves (moveSweep).
-        if (left && left !== s.sid && hiddenSweeps.includes(left) && !pointsOnlyRef.current) void sdk.Sweep.disable(left).catch(() => {});
+        if (left && left !== s.sid && hiddenRef.current.includes(left) && !pointsOnlyRef.current) void sdk.Sweep.disable(left).catch(() => {});
         // "Rum": into a room - only its own points; out of it - free again.
         applyRoom(sdk, s.sid);
         const ss = ssBySweep[s.sid];
@@ -1251,7 +1259,19 @@ function TourExperience({
     sdkRef.current.catch((err) => setTourError(err instanceof Error ? err.message : String(err)));
     return () => sub?.cancel();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- T.start is read once, when the tour first connects
-  }, [sdkKey, modelId, sweepBySs, hiddenSweeps, LAST_ROOM_KEY, T.matterportUi, T.measure, routeGraph]);
+  }, [sdkKey, modelId, sweepBySs, LAST_ROOM_KEY, T.matterportUi, T.measure, routeGraph]);
+
+  // A point hidden or shown again while the tour runs (the editor's preview): closed or opened at once, without reconnecting.
+  const hiddenBefore = useRef(hiddenSweeps);
+  useEffect(() => {
+    const before = hiddenBefore.current;
+    hiddenBefore.current = hiddenSweeps;
+    if (!sdk || before === hiddenSweeps) return;
+    const added = hiddenSweeps.filter((id) => !before.includes(id) && id !== currentSweep.current);
+    const removed = before.filter((id) => !hiddenSweeps.includes(id));
+    if (added.length) void disableSweeps(sdk, added);
+    if (removed.length && !pointsOnlyRef.current && !roomLock.current && !lockedIn(currentSweep.current)) sdk.Sweep.enable(...removed).catch(() => {});
+  }, [sdk, hiddenSweeps, lockedIn]);
 
   const setNavigation = useCallback(
     async (only: boolean) => {
