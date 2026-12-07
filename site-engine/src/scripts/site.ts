@@ -12,6 +12,23 @@ const counting = Boolean(count) && !navigator.webdriver;
 const send = (d: Record<string, unknown> = {}) => {
   if (counting) navigator.sendBeacon(count!, JSON.stringify({ p: location.pathname, ...d }));
 };
+/**
+ * Where a visit came from, sent with the first page view of it only (the page before was not on this site):
+ * the other site's name (no path), and the campaign tags in the address. Nothing about the visitor.
+ */
+const arrival = (): Record<string, unknown> => {
+  let from = "";
+  try {
+    const r = new URL(document.referrer);
+    if (r.host === location.host) return {};
+    from = r.hostname;
+  } catch {
+    /* no page before: typed in, a bookmark or an app */
+  }
+  const q = new URLSearchParams(location.search);
+  const tag = (k: string) => q.get(k)?.slice(0, 40) || undefined;
+  return { n: 1, r: from.slice(0, 100), us: tag("utm_source"), um: tag("utm_medium"), ad: q.has("gclid") || q.has("fbclid") || q.has("msclkid") || q.has("gbraid") || q.has("wbraid") ? 1 : undefined };
+};
 /** The block (its number on the page) an element is in. */
 const blockOf = (el: Element | null) => {
   const b = el?.closest<HTMLElement>("[data-b]");
@@ -157,7 +174,7 @@ if (box) {
 // The not-found page counts the address that was asked for (the 30-day watch after a move finds missing redirects).
 if (counting && document.body.dataset.missing) send({ e: "404" });
 else if (counting) {
-  send();
+  send(arrival());
   document.addEventListener("click", (e) => {
     const a = (e.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
     if (!a) return;
