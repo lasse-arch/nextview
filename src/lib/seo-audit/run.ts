@@ -56,9 +56,10 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
   if (!audit || audit.status !== "RUNNING") return;
   try {
     const speedP = pageSpeed(audit.url);
-    // Our own customer's site (the analysis is on their deal, and it is their website): pages behind a
-    // wait page may be opened in a real browser. Anyone else's site is only read as ArpoSEO.
-    const own = Boolean(audit.deal?.websiteUrl && sameHost(audit.deal.websiteUrl, audit.host));
+    // A site on one of our deals (a customer, or one we are making a deal with): pages behind a wait page
+    // may be opened in a real browser. When the deal has a website, only that one - not a competitor
+    // analysed from the deal. A site on no deal is only read as ArpoSEO.
+    const own = Boolean(audit.deal) && (!audit.deal?.websiteUrl || sameHost(audit.deal.websiteUrl, audit.host));
     const reader = own ? new BrowserReader() : null;
     const crawl = await crawlSite(audit.url, undefined, reader).finally(() => reader?.close());
     const shots = await takeShots(shotPages(crawl.pages, crawl.shop.isShop), 75_000).catch((err) => {
