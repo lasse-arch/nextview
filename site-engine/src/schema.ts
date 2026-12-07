@@ -217,6 +217,23 @@ export const blockSchema = z.discriminatedUnion("type", [
     again: text(40).default("Tag quizzen igen"),
     missing: text(120).default("Svar på alle spørgsmålene først."),
   }),
+  /**
+   * "Hvad koster det?" for an efterskole: the family types their household income and other children under 18, and
+   * sees the state's support per week (src/elevstotte.ts, the official rates) and, with the school's price, what they
+   * pay. Worked out in the browser - the income is never sent or stored.
+   */
+  z.object({
+    ...blockBase,
+    type: z.literal("support"),
+    title: text(120).default("Hvad koster et år hos os?"),
+    lead: text(400).optional(),
+    /** The school's price per week before support (kr.), to show what the family pays; 0 = not shown. */
+    pricePerWeek: z.number().int().min(0).max(20000).optional(),
+    /** Weeks in the school year, for the year's total. */
+    weeks: z.number().int().min(0).max(52).optional(),
+    /** Extra on top of the weekly price, e.g. "Hertil kommer indmeldelsesgebyr og rejser". */
+    note: text(300).optional(),
+  }),
   z.object({ ...blockBase, type: z.literal("faq"), title: text(120), items: z.array(z.object({ q: text(200), a: rich })).min(1).max(20) }),
   /*
    * The nextview360 skin's own sections (site.skin): one block whose template picks the old site's markup; the texts,

@@ -1,0 +1,56 @@
+---
+/*
+ * "Hvad koster et år hos os?": the family types their household income and the other children under 18 at home, and
+ * sees the state's support per week (the official rates in src/elevstotte.ts) and, with the school's price, what they
+ * pay per week and for the year. Worked out in the browser (site.ts) - the income is never sent or stored. The whole
+ * table is there to unfold, so it works without scripts too.
+ */
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import { CURRENT_SUPPORT as R } from "../../elevstotte";
+type B = Extract<Block, { type: "support" }>;
+const b = (Astro.props as { block: B }).block;
+const id = b.anchor || b.id || "elevstotte";
+const price = b.pricePerWeek || null;
+const weeks = price && b.weeks ? b.weeks : null;
+const kr = (n: number) => `${n.toLocaleString("da-DK")} kr.`;
+---
+<section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
+  <div class="wrap narrow">
+    <Head eyebrow={b.eyebrow} title={b.title} />
+    {b.lead && <p class="lead">{b.lead}</p>}
+    <form class="form support" data-support={JSON.stringify(R)} data-price={price} data-weeks={weeks} novalidate>
+      <div class="row">
+        <label for={`${id}-ind`}>Husstandens indkomst i {R.incomeYear}
+          <input id={`${id}-ind`} name="indkomst" inputmode="numeric" autocomplete="off" placeholder="Fx 650.000" maxlength="12" />
+          <small>Personlig indkomst efter AM-bidrag plus positiv kapitalindkomst, for jer begge. Den står på årsopgørelsen.</small>
+        </label>
+        <label for={`${id}-born`}>Andre børn under 18 år hjemme
+          <select id={`${id}-born`} name="born">{[0, 1, 2, 3, 4, 5, 6].map((n) => <option value={n}>{n}</option>)}</select>
+          <small>Ikke den unge, der skal på efterskole.</small>
+        </label>
+      </div>
+      <div class="support-out" role="status" aria-live="polite" data-out hidden>
+        <p><span>Statens støtte</span><b data-per-week></b></p>
+        {price && <p><span>Prisen pr. uge</span><b>{kr(price)}</b></p>}
+        {price && <p class="pay"><span>I betaler pr. uge</span><b data-pay></b></p>}
+        {weeks && <p><span>I betaler for hele året ({weeks} uger)</span><b data-year></b></p>}
+      </div>
+      {b.note && <p class="support-note">{b.note}</p>}
+      <p class="support-note">Beregnet med statens satser for skoleåret {R.schoolYear}. Bor I ikke sammen, tæller kun indkomsten hos den forælder, hvor den unge har folkeregisteradresse. Skolen får støtten direkte og trækker den fra prisen, og det endelige beløb beregnes, når I søger. Tallene bliver på jeres egen skærm.</p>
+    </form>
+    <details class="support-table">
+      <summary>Se alle satser for {R.schoolYear}</summary>
+      <table>
+        <thead><tr><th scope="col">Indkomst i {R.incomeYear}</th><th scope="col">Støtte pr. uge</th></tr></thead>
+        <tbody>
+          {R.brackets.map(([top, w], i) => {
+            const from = i === 0 ? 0 : (R.brackets[i - 1][0] ?? 0) + 1;
+            return <tr><td>{top === null ? `${kr(from)} og derover` : `${kr(from)} til ${kr(top)}`}</td><td>{kr(w)}</td></tr>;
+          })}
+        </tbody>
+      </table>
+      <p class="support-note">Indkomsten trækkes {kr(R.childDeduction)} fra for hvert andet barn under 18 år på adressen.</p>
+    </details>
+  </div>
+</section>

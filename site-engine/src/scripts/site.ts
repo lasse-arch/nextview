@@ -1,4 +1,4 @@
-export {};
+import { supportPerWeek, type SupportRates } from "../elevstotte";
 /*
  * The little the pages do in the browser: the menu on phones, the forms and
  * the consent banner. No outside script is loaded unless the visitor says yes
@@ -397,4 +397,40 @@ document.querySelectorAll<HTMLFormElement>("form[data-quiz]").forEach((form) => 
     form.hidden = false;
     form.scrollIntoView({ block: "start" });
   });
+});
+
+// "Hvad koster et år hos os?": the state's support per week from the official table (src/elevstotte.ts) and the
+// household income typed here, and what the family pays with the school's price. Nothing is sent or stored.
+document.querySelectorAll<HTMLFormElement>("form[data-support]").forEach((form) => {
+  let rates: SupportRates;
+  try {
+    rates = JSON.parse(form.dataset.support ?? "");
+  } catch {
+    return;
+  }
+  const price = form.dataset.price ? Number(form.dataset.price) : null;
+  const weeks = form.dataset.weeks ? Number(form.dataset.weeks) : null;
+  const income = form.elements.namedItem("indkomst") as HTMLInputElement;
+  const children = form.elements.namedItem("born") as HTMLSelectElement;
+  const out = form.querySelector<HTMLElement>("[data-out]")!;
+  const set = (sel: string, n: number) => {
+    const el = out.querySelector(sel);
+    if (el) el.textContent = `${n.toLocaleString("da-DK")} kr.`;
+  };
+  const update = () => {
+    const digits = income.value.replace(/\D/g, "");
+    if (!digits) return void (out.hidden = true);
+    const week = supportPerWeek(rates, Number(digits), Number(children.value));
+    set("[data-per-week]", week);
+    if (price != null) set("[data-pay]", Math.max(0, price - week));
+    if (price != null && weeks != null) set("[data-year]", Math.max(0, price - week) * weeks);
+    out.hidden = false;
+  };
+  form.addEventListener("submit", (e) => e.preventDefault());
+  income.addEventListener("input", update);
+  income.addEventListener("blur", () => {
+    const digits = income.value.replace(/\D/g, "");
+    if (digits) income.value = Number(digits).toLocaleString("da-DK");
+  });
+  children.addEventListener("change", update);
 });
