@@ -1,0 +1,27 @@
+---
+/*
+ * Hjælperen: a "Spørg" button bottom right that opens a small panel. Questions go to Arpo (locals.helper), which
+ * answers from the site's own pages (src/lib/sites/helper.ts in Arpo). The conversation lives only in the open
+ * page - nothing is stored here or there. The notice text is approved; don't change it without asking.
+ * The script is in scripts/site.ts ([data-helper]).
+ */
+import { ctx } from "../site";
+const { site, helper } = ctx(Astro);
+const school = /school|education/i.test(site.business.kind);
+const name = site.business.shortName || site.business.name;
+---
+{helper && (
+  <div class="helper" data-helper={helper}>
+    <button class="helper-open" type="button" aria-expanded="false" aria-controls="hjaelper"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Spørg</span></button>
+    <section class="helper-panel" id="hjaelper" aria-label={`Spørg om ${name}`} hidden>
+      <header><b>Spørg om {name}</b><button type="button" data-helper-close aria-label="Luk">×</button></header>
+      <p class="helper-note">Jeg svarer ud fra {school ? "skolens" : "vores"} egen hjemmeside og kan tage fejl. Skriv ikke personlige oplysninger, fx navne, helbred eller diagnoser. Samtalen gemmes ikke.</p>
+      <div class="helper-log" aria-live="polite"></div>
+      <form class="helper-form">
+        <label for="hjaelper-q" class="helper-label">Dit spørgsmål</label>
+        <textarea id="hjaelper-q" name="q" rows="2" maxlength="500" required placeholder="Fx: Hvad koster et år?"></textarea>
+        <button class="btn btn-main" type="submit">Send</button>
+      </form>
+    </section>
+  </div>
+)}

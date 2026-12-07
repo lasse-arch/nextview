@@ -68,7 +68,8 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
   const checked = r.check(content);
   if (!checked.ok) throw new Error(`Indholdet passer ikke til kontrakten: ${checked.issues.slice(0, 3).map((i) => `${i.path}: ${i.message}`).join("; ")}`);
   const site: SiteContent = checked.site;
-  const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId), facts: await privacyFacts(siteId) };
+  const facts = await privacyFacts(siteId);
+  const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId), facts, helper: facts.helper ? `${arpoOrigin()}/api/sites/${siteId}/hjaelper` : undefined };
   const plan = r.plan(site);
   const files: PagesFile[] = [];
 

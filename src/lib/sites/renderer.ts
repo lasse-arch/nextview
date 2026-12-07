@@ -17,18 +17,18 @@ import { siteFileId } from "./files";
 export type SiteContent = { id: string; domain: string; pages: { slug: string; title: string }[]; business: { name: string } } & Record<string, unknown>;
 export type CheckResult = { ok: true; site: SiteContent } | { ok: false; issues: { path: string; message: string }[] };
 /** What Arpo knows about a site that its content doesn't say - for the privacy policy the engine writes. */
-export type PrivacyFacts = { familyMails?: boolean; tourLink?: boolean; crm?: boolean; counting?: boolean };
+export type PrivacyFacts = { familyMails?: boolean; tourLink?: boolean; crm?: boolean; counting?: boolean; helper?: boolean };
 
 /** A site's privacy facts: the family mails, the personal tour link (the mails with a tour), the inquiry system. */
 export async function privacyFacts(siteId: string): Promise<PrivacyFacts> {
   const s = await prisma.site.findUnique({ where: { id: siteId }, select: { familyMails: true, features: true, visitSettings: true } });
   if (!s) return {};
   const tour = (s.visitSettings as { tourUrl?: unknown } | null)?.tourUrl;
-  return { familyMails: s.familyMails, tourLink: s.familyMails && typeof tour === "string" && tour.startsWith("https://"), crm: s.features.includes("crm"), counting: true };
+  return { familyMails: s.familyMails, tourLink: s.familyMails && typeof tour === "string" && tour.startsWith("https://"), crm: s.features.includes("crm"), counting: true, helper: s.features.includes("hjaelper") };
 }
 
 type Renderer = {
-  render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string; counter?: string; facts?: PrivacyFacts }) => Promise<Response>;
+  render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string; counter?: string; facts?: PrivacyFacts; helper?: string }) => Promise<Response>;
   check: (raw: unknown) => CheckResult;
   /** skin = the skin's stylesheet and script (skins/<file>), media = the pictures its fixed drawings use (site/<file>). */
   plan: (site: SiteContent) => { pages: string[]; extra: string[]; fonts: string[]; skin?: string[]; media?: string[] };

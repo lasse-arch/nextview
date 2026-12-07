@@ -8,6 +8,8 @@ declare namespace App {
     /** Where the published site counts page views, without cookies (left out in previews: nothing is counted). */
     counter?: string;
     /** What Arpo knows about the site that the content doesn't say - for the privacy policy (blocks/Privacy.astro). */
-    facts?: { familyMails?: boolean; tourLink?: boolean; crm?: boolean; counting?: boolean };
+    facts?: { familyMails?: boolean; tourLink?: boolean; crm?: boolean; counting?: boolean; helper?: boolean };
+    /** Where the helper (Spørg) sends its questions: Arpo's address for this site. Left out when the site has no helper. */
+    helper?: string;
   }
 }

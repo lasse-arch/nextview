@@ -12,6 +12,7 @@ import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
 import CallBar from "../components/CallBar.astro";
 import Consent from "../components/Consent.astro";
+import Helper from "../components/Helper.astro";
 import SkinHeader from "../skins/nextview360/Header.astro";
 import SkinFooter from "../skins/nextview360/Footer.astro";
 import { ctx, pathOf } from "../site";
@@ -122,6 +123,7 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 {skin ? <SkinFooter /> : <Footer />}
 {site.readAloud && <button class="readaloud" type="button" data-read data-stop={READ_WORDS[1]} aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>{READ_WORDS[0]}</span></button>}
 {hasCall && <CallBar />}
+<Helper />
 <Consent />
 <script>
   import "../scripts/site.ts";
