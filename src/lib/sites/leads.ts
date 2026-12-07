@@ -8,14 +8,42 @@ import { channelOf, refHost, type Channel } from "./arrivals";
  * actions/site-leads.ts (team) and actions/site-leads-customer.ts (customer).
  */
 
-export const LEAD_STATUSES = ["NEW", "CONTACTED", "OFFER", "WON", "LOST"] as const;
+/** Every status a lead can have; which of them a site uses (and what they're called) is its flow, below. */
+export const LEAD_STATUSES = ["NEW", "CONTACTED", "OFFER", "VISIT", "VISITED", "WAITLIST", "WON", "LOST"] as const;
 export type LeadStatus = (typeof LEAD_STATUSES)[number];
 export const isLeadStatus = (v: unknown): v is LeadStatus => typeof v === "string" && (LEAD_STATUSES as readonly string[]).includes(v);
 
-export const LEAD_STATUS_NAMES: Record<"da" | "en", Record<LeadStatus, string>> = {
-  da: { NEW: "Ny", CONTACTED: "Kontaktet", OFFER: "Tilbud sendt", WON: "Vundet", LOST: "Tabt" },
-  en: { NEW: "New", CONTACTED: "Contacted", OFFER: "Offer sent", WON: "Won", LOST: "Lost" },
+/**
+ * The flow of a site's leads: "standard" (Ny, Kontaktet, Tilbud sendt, Vundet, Tabt) or "efterskole" (tilvalg
+ * "efterskole": Henvendelse, Besøg aftalt, Har været på besøg, Venteliste, Indskrevet, Ikke aktuel - with the line,
+ * the school year and who is writing).
+ */
+export type LeadFlow = "standard" | "efterskole";
+export const FLOW_STATUSES: Record<LeadFlow, LeadStatus[]> = {
+  standard: ["NEW", "CONTACTED", "OFFER", "WON", "LOST"],
+  efterskole: ["NEW", "VISIT", "VISITED", "WAITLIST", "WON", "LOST"],
 };
+const NAMES: Record<LeadFlow, Record<"da" | "en", Partial<Record<LeadStatus, string>>>> = {
+  standard: {
+    da: { NEW: "Ny", CONTACTED: "Kontaktet", OFFER: "Tilbud sendt", WON: "Vundet", LOST: "Tabt" },
+    en: { NEW: "New", CONTACTED: "Contacted", OFFER: "Offer sent", WON: "Won", LOST: "Lost" },
+  },
+  efterskole: {
+    da: { NEW: "Henvendelse", VISIT: "Besøg aftalt", VISITED: "Har været på besøg", WAITLIST: "Venteliste", WON: "Indskrevet", LOST: "Ikke aktuel" },
+    en: { NEW: "Enquiry", VISIT: "Visit booked", VISITED: "Has visited", WAITLIST: "Waiting list", WON: "Enrolled", LOST: "Not relevant" },
+  },
+};
+/** A status's name in a flow (a status from another flow - the flow was changed - by its standard name). */
+export const statusName = (flow: LeadFlow, lang: "da" | "en", s: LeadStatus) => NAMES[flow][lang][s] ?? NAMES.efterskole[lang][s] ?? NAMES.standard[lang][s] ?? s;
+
+/** Who is writing (Efterskole-CRM). */
+export const LEAD_ROLES = ["foraelder", "elev", "uu", "kommune", "andet"] as const;
+export type LeadRole = (typeof LEAD_ROLES)[number];
+export const ROLE_NAMES: Record<"da" | "en", Record<LeadRole, string>> = {
+  da: { foraelder: "Forælder", elev: "Den unge selv", uu: "UU-vejleder", kommune: "Kommune/sagsbehandler", andet: "Andet" },
+  en: { foraelder: "Parent", elev: "The young person", uu: "Guidance counsellor", kommune: "Municipality", andet: "Other" },
+};
+export const isLeadRole = (v: unknown): v is LeadRole => typeof v === "string" && (LEAD_ROLES as readonly string[]).includes(v);
 
 export type LeadSource = { channel: Channel | null; referrer: string | null; utmSource: string | null; utmMedium: string | null; utmCampaign: string | null; utmTerm: string | null; adClick: boolean; landing: string | null };
 
@@ -60,6 +88,14 @@ export type LeadView = {
   page: string | null;
   status: LeadStatus;
   statusAt: string | null;
+  kind: string;
+  line: string | null;
+  schoolYear: string | null;
+  role: LeadRole | null;
+  followUpAt: string | null;
+  visitAt: string | null;
+  visitHost: string | null;
+  visitWishes: { days: string[]; times: string[] } | null;
   source: LeadSource;
   notes: LeadNoteView[];
   at: string;

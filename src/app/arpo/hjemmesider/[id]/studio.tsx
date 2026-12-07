@@ -551,7 +551,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                     Beskeder fra sidens formularer, med status, noter og hvor de kom fra.{site.own ? " På vores egen side bliver de også til leads i Leadindbakken." : site.features.includes("crm") ? " Kunden ser og retter de samme i /kunde, under Henvendelser." : " Kunden ser kun beskederne under Statistik i /kunde. Status og noter får de med tilvalget Mini-CRM."}
                   </p>
                   <Group>
-                    <LeadBoard leads={leads} as="team" />
+                    <LeadBoard leads={leads} as="team" flow={site.features.includes("efterskole") ? "efterskole" : "standard"} />
                   </Group>
                 </>
               )}

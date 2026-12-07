@@ -4,7 +4,9 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { updateLeadAsTeam } from "@/lib/actions/site-leads";
 import { updateLeadAsCustomer } from "@/lib/actions/site-leads-customer";
-import { LEAD_STATUSES, LEAD_STATUS_NAMES, sourceDetails, sourceLine, type LeadStatus, type LeadView } from "@/lib/sites/leads";
+import { FLOW_STATUSES, LEAD_ROLES, ROLE_NAMES, sourceDetails, sourceLine, statusName, type LeadFlow, type LeadStatus, type LeadView } from "@/lib/sites/leads";
+
+type Change = { status?: LeadStatus; note?: string; line?: string; schoolYear?: string; role?: string; followUp?: string };
 
 /*
  * Mini-CRM: the messages from a website's forms as leads - a status, notes
@@ -35,6 +37,21 @@ const WORDS = {
     team: "Nextview360",
     interest: "Interesse",
     more: (n: number) => `Vis ${n} mere`,
+    due: "Følg op",
+    dueToday: "Følg op i dag",
+    line: "Linje",
+    year: "Skoleår",
+    role: "Hvem skriver",
+    allYears: "Alle skoleår",
+    allLines: "Alle linjer",
+    followUp: "Følg op den",
+    clear: "Fjern",
+    noRole: "Ikke valgt",
+    visit: "Besøg",
+    wishes: "Ønsker",
+    waitlist: (y: string, n: number) => `Venteliste ${y}: ${n}`,
+    noYear: "Uden skoleår",
+    details: "Familien",
   },
   en: {
     all: "All",
@@ -54,6 +71,21 @@ const WORDS = {
     team: "Nextview360",
     interest: "Interest",
     more: (n: number) => `Show ${n} more`,
+    due: "Follow up",
+    dueToday: "Follow up today",
+    line: "Line",
+    year: "School year",
+    role: "Who is writing",
+    allYears: "All school years",
+    allLines: "All lines",
+    followUp: "Follow up on",
+    clear: "Clear",
+    noRole: "Not chosen",
+    visit: "Visit",
+    wishes: "Wishes",
+    waitlist: (y: string, n: number) => `Waiting list ${y}: ${n}`,
+    noYear: "No school year",
+    details: "The family",
   },
 };
 
@@ -61,6 +93,9 @@ const PILL: Record<LeadStatus, string> = {
   NEW: "bg-[#e8f1fd] text-[#0060c0]",
   CONTACTED: "bg-[#fff4e0] text-[#8a5300]",
   OFFER: "bg-[#f1e9fb] text-[#6b3fa0]",
+  VISIT: "bg-[#fff4e0] text-[#8a5300]",
+  VISITED: "bg-[#f1e9fb] text-[#6b3fa0]",
+  WAITLIST: "bg-[#e6f6f7] text-[#0b6b73]",
   WON: "bg-[#e5f6ea] text-[#1e7a3a]",
   LOST: "bg-[#f2f2f4] text-[#6e6e73]",
 };
@@ -68,9 +103,20 @@ const PILL: Record<LeadStatus, string> = {
 const when = (iso: string, lang: Lang, time = true) =>
   new Date(iso).toLocaleString(lang === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "short", ...(time ? { hour: "2-digit", minute: "2-digit" } : { year: "numeric" }) });
 
-export function LeadBoard({ leads, lang = "da", as, sites }: { leads: LeadView[]; lang?: Lang; as: "customer" | "team" | "view"; sites?: Record<string, string> }) {
+/** Today as YYYY-MM-DD in Denmark - a follow-up is due on and after its day. */
+const todayDK = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
+const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
+const isDue = (l: LeadView) => Boolean(l.followUpAt && l.status !== "WON" && l.status !== "LOST" && dayOf(l.followUpAt) <= todayDK());
+
+export function LeadBoard({ leads, lang = "da", as, sites, flow = "standard" }: { leads: LeadView[]; lang?: Lang; as: "customer" | "team" | "view"; sites?: Record<string, string>; flow?: LeadFlow }) {
   const t = WORDS[lang];
-  const [filter, setFilter] = useState<LeadStatus | "ALL">("ALL");
+  const school = flow === "efterskole";
+  const [filter, setFilter] = useState<LeadStatus | "ALL" | "DUE">("ALL");
+  const [year, setYear] = useState("");
+  const [lineF, setLineF] = useState("");
+  const years = useMemo(() => [...new Set(leads.map((l) => l.schoolYear).filter((x): x is string => Boolean(x)))].sort(), [leads]);
+  const lines = useMemo(() => [...new Set(leads.map((l) => l.line).filter((x): x is string => Boolean(x)))].sort(), [leads]);
+  const due = school ? leads.filter(isDue).length : 0;
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [shown, setShown] = useState(30);
@@ -80,13 +126,26 @@ export function LeadBoard({ leads, lang = "da", as, sites }: { leads: LeadView[]
     return c;
   }, [leads]);
   const needle = q.trim().toLowerCase();
-  const list = leads.filter((l) => (filter === "ALL" || l.status === filter) && (!needle || [l.name, l.email, l.company ?? "", l.phone ?? ""].some((x) => x.toLowerCase().includes(needle))));
+  const list = leads.filter(
+    (l) =>
+      (filter === "ALL" || (filter === "DUE" ? isDue(l) : l.status === filter)) &&
+      (!year || l.schoolYear === year) &&
+      (!lineF || l.line === lineF) &&
+      (!needle || [l.name, l.email, l.company ?? "", l.phone ?? ""].some((x) => x.toLowerCase().includes(needle)))
+  );
+  // The waiting list per school year (Efterskole-CRM): how many wait for each year.
+  const waiting = school && filter === "WAITLIST" ? Object.entries(list.reduce<Record<string, number>>((m, l) => ((m[l.schoolYear ?? ""] = (m[l.schoolYear ?? ""] ?? 0) + 1), m), {})).sort() : [];
 
   if (!leads.length) return <p className="text-[14px] text-[#6e6e73]">{t.none}</p>;
   return (
     <div>
       <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {(["ALL", ...LEAD_STATUSES] as const).map((s) => {
+        {school && due > 0 && (
+          <button type="button" onClick={() => setFilter("DUE")} className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-semibold transition ${filter === "DUE" ? "bg-[#d70015] text-white" : "bg-[#fde8ea] text-[#b0000f] hover:bg-[#fbd9dd]"}`}>
+            {t.dueToday} <span className="tabular-nums">{due}</span>
+          </button>
+        )}
+        {(["ALL", ...FLOW_STATUSES[flow]] as const).map((s) => {
           const n = s === "ALL" ? leads.length : (counts[s] ?? 0);
           const on = filter === s;
           return (
@@ -96,20 +155,45 @@ export function LeadBoard({ leads, lang = "da", as, sites }: { leads: LeadView[]
               onClick={() => setFilter(s)}
               className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] font-medium transition ${on ? "bg-[#1d1d1f] text-white" : "bg-[#f2f2f4] text-[#1d1d1f] hover:bg-[#e8e8ed]"}`}
             >
-              {s === "ALL" ? t.all : LEAD_STATUS_NAMES[lang][s]} <span className={`tabular-nums ${on ? "text-white/70" : "text-[#8e8e93]"}`}>{n}</span>
+              {s === "ALL" ? t.all : statusName(flow, lang, s)} <span className={`tabular-nums ${on ? "text-white/70" : "text-[#8e8e93]"}`}>{n}</span>
             </button>
           );
         })}
       </div>
-      {leads.length > 6 && (
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} className="mt-2 w-full rounded-xl bg-[#f2f2f4] px-3.5 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#0071e3]/40" />
+      <div className="mt-2 flex flex-wrap gap-2">
+        {leads.length > 6 && (
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} className="min-w-[200px] flex-1 rounded-xl bg-[#f2f2f4] px-3.5 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#0071e3]/40" />
+        )}
+        {school && years.length > 0 && (
+          <select value={year} onChange={(e) => setYear(e.target.value)} aria-label={t.year} className="rounded-xl bg-[#f2f2f4] px-3 py-2 text-[14px]">
+            <option value="">{t.allYears}</option>
+            {years.map((y) => (
+              <option key={y}>{y}</option>
+            ))}
+          </select>
+        )}
+        {school && lines.length > 0 && (
+          <select value={lineF} onChange={(e) => setLineF(e.target.value)} aria-label={t.line} className="rounded-xl bg-[#f2f2f4] px-3 py-2 text-[14px]">
+            <option value="">{t.allLines}</option>
+            {lines.map((y) => (
+              <option key={y}>{y}</option>
+            ))}
+          </select>
+        )}
+      </div>
+      {waiting.length > 0 && (
+        <p className="mt-2 flex flex-wrap gap-x-4 text-[13px] font-medium text-[#0b6b73]">
+          {waiting.map(([y, n]) => (
+            <span key={y}>{t.waitlist(y || t.noYear, n)}</span>
+          ))}
+        </p>
       )}
       {list.length === 0 ? (
         <p className="mt-3 text-[14px] text-[#6e6e73]">{t.noneHere}</p>
       ) : (
         <ul className="mt-2 divide-y divide-black/[.06]">
           {list.slice(0, shown).map((l) => (
-            <LeadRow key={l.id} l={l} lang={lang} as={as} site={sites && Object.keys(sites).length > 1 ? sites[l.siteId] : undefined} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} />
+            <LeadRow key={l.id} l={l} lang={lang} as={as} flow={flow} years={years} lines={lines} site={sites && Object.keys(sites).length > 1 ? sites[l.siteId] : undefined} open={open === l.id} toggle={() => setOpen(open === l.id ? null : l.id)} />
           ))}
         </ul>
       )}
@@ -122,7 +206,8 @@ export function LeadBoard({ leads, lang = "da", as, sites }: { leads: LeadView[]
   );
 }
 
-function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang; as: "customer" | "team" | "view"; site?: string; open: boolean; toggle: () => void }) {
+function LeadRow({ l, lang, as, flow, years, lines, site, open, toggle }: { l: LeadView; lang: Lang; as: "customer" | "team" | "view"; flow: LeadFlow; years: string[]; lines: string[]; site?: string; open: boolean; toggle: () => void }) {
+  const school = flow === "efterskole";
   const t = WORDS[lang];
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -133,7 +218,7 @@ function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang;
   const details = sourceDetails(l.source, lang);
   const can = as !== "view";
 
-  const save = (change: { status?: LeadStatus; note?: string }) =>
+  const save = (change: Change) =>
     start(async () => {
       setError(null);
       const before = status;
@@ -156,11 +241,16 @@ function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang;
             <span className="truncate text-[15px] font-semibold">{l.company ? `${l.name}, ${l.company}` : l.name}</span>
           </div>
           <p className="truncate text-[13px] text-[#6e6e73]">
-            {[when(l.at, lang), line, site].filter(Boolean).join(", ")}
+            {[when(l.at, lang), school ? [l.line, l.schoolYear, l.role && ROLE_NAMES[lang][l.role]].filter(Boolean).join(", ") : null, line, site].filter(Boolean).join(", ")}
           </p>
+          {school && l.followUpAt && l.status !== "WON" && l.status !== "LOST" && (
+            <p className={`text-[12px] font-medium ${isDue(l) ? "text-[#d70015]" : "text-[#8e8e93]"}`}>
+              {t.due} {when(l.followUpAt, lang, false)}
+            </p>
+          )}
           {!open && l.message && <p className="mt-0.5 line-clamp-1 text-[14px] text-[#3a3a3c]">{l.message}</p>}
         </div>
-        <span className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${PILL[status]}`}>{LEAD_STATUS_NAMES[lang][status]}</span>
+        <span className={`mt-0.5 shrink-0 rounded-full px-2.5 py-1 text-[12px] font-semibold ${PILL[status]}`}>{statusName(flow, lang, status)}</span>
       </button>
       {open && (
         <div className="space-y-4 px-1 pb-3 pt-1">
@@ -184,6 +274,8 @@ function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang;
             {l.page && <p className="mt-1 text-[12px] text-[#8e8e93]">{t.from(l.page)}</p>}
           </div>
 
+          {school && <SchoolFields l={l} lang={lang} can={can} pending={pending} years={years} lines={lines} save={save} />}
+
           <div>
             <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#8e8e93]">{t.source}</h4>
             {details.length ? (
@@ -203,7 +295,7 @@ function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang;
           <div>
             <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#8e8e93]">{t.status}</h4>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {LEAD_STATUSES.map((s) => (
+              {FLOW_STATUSES[flow].map((s) => (
                 <button
                   key={s}
                   type="button"
@@ -211,7 +303,7 @@ function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang;
                   onClick={() => save({ status: s })}
                   className={`rounded-full px-3 py-1.5 text-[13px] font-medium transition disabled:cursor-default ${s === status ? PILL[s] + " ring-1 ring-inset ring-black/10" : can ? "bg-[#f2f2f4] text-[#1d1d1f] hover:bg-[#e8e8ed]" : "bg-[#f2f2f4] text-[#aeaeb2]"}`}
                 >
-                  {LEAD_STATUS_NAMES[lang][s]}
+                  {statusName(flow, lang, s)}
                 </button>
               ))}
             </div>
@@ -225,7 +317,7 @@ function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang;
               <ul className="mt-1.5 space-y-2">
                 {l.notes.map((n) => (
                   <li key={n.id} className={n.kind === "status" ? "text-[13px] text-[#6e6e73]" : "rounded-2xl bg-[#f7f7f9] px-3 py-2 text-[14px]"}>
-                    {n.kind === "status" ? t.changed(LEAD_STATUS_NAMES[lang][n.text as LeadStatus] ?? n.text) : <p className="whitespace-pre-line">{n.text}</p>}
+                    {n.kind === "status" ? t.changed(statusName(flow, lang, n.text as LeadStatus)) : <p className="whitespace-pre-line">{n.text}</p>}
                     <span className={`${n.kind === "status" ? "" : "mt-0.5 block"} text-[12px] text-[#8e8e93]`}>
                       {n.kind === "status" ? ", " : ""}
                       {[n.byTeam ? (n.byName ? `${n.byName} (${t.team})` : t.team) : n.byName, when(n.at, lang)].filter(Boolean).join(", ")}
@@ -253,5 +345,65 @@ function LeadRow({ l, lang, as, site, open, toggle }: { l: LeadView; lang: Lang;
         </div>
       )}
     </li>
+  );
+}
+
+/** Efterskole-CRM: the line, school year, who is writing, when to follow up - and the visit, when one is wished or agreed. */
+function SchoolFields({ l, lang, can, pending, years, lines, save }: { l: LeadView; lang: Lang; can: boolean; pending: boolean; years: string[]; lines: string[]; save: (c: Change) => void }) {
+  const t = WORDS[lang];
+  const field = "w-full rounded-xl bg-[#f2f2f4] px-3 py-2 text-[14px] outline-none focus:ring-2 focus:ring-[#0071e3]/40 disabled:opacity-60";
+  const label = "block text-[12px] font-medium text-[#6e6e73]";
+  const listId = `lines-${l.id}`;
+  const yearId = `years-${l.id}`;
+  const commit = (k: "line" | "schoolYear", v: string) => {
+    if (v.trim() !== (l[k] ?? "")) save({ [k]: v.trim() });
+  };
+  return (
+    <div>
+      <h4 className="text-[12px] font-semibold uppercase tracking-wide text-[#8e8e93]">{t.details}</h4>
+      <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <label className={label}>
+          {t.line}
+          <input list={listId} defaultValue={l.line ?? ""} disabled={!can || pending} maxLength={80} onBlur={(e) => commit("line", e.target.value)} className={`${field} mt-0.5`} />
+          <datalist id={listId}>
+            {lines.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+        </label>
+        <label className={label}>
+          {t.year}
+          <input list={yearId} defaultValue={l.schoolYear ?? ""} disabled={!can || pending} maxLength={20} placeholder="2027/28" onBlur={(e) => commit("schoolYear", e.target.value)} className={`${field} mt-0.5`} />
+          <datalist id={yearId}>
+            {years.map((x) => (
+              <option key={x} value={x} />
+            ))}
+          </datalist>
+        </label>
+        <label className={label}>
+          {t.role}
+          <select value={l.role ?? ""} disabled={!can || pending} onChange={(e) => save({ role: e.target.value })} className={`${field} mt-0.5`}>
+            <option value="">{t.noRole}</option>
+            {LEAD_ROLES.map((r) => (
+              <option key={r} value={r}>
+                {ROLE_NAMES[lang][r]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className={label}>
+          {t.followUp}
+          <input type="date" value={l.followUpAt ? dayOf(l.followUpAt) : ""} disabled={!can || pending} onChange={(e) => save({ followUp: e.target.value })} className={`${field} mt-0.5`} />
+        </label>
+      </div>
+      {(l.visitAt || l.visitWishes) && (
+        <p className="mt-2 text-[14px]">
+          <span className="font-medium">{t.visit}: </span>
+          {l.visitAt
+            ? [when(l.visitAt, lang), l.visitHost].filter(Boolean).join(", ")
+            : `${t.wishes} ${[...(l.visitWishes?.days ?? []).map((d) => when(`${d}T12:00:00`, lang, false)), ...(l.visitWishes?.times ?? [])].join(", ")}`}
+        </p>
+      )}
+    </div>
   );
 }

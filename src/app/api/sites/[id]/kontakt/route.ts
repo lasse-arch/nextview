@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { tooManyFrom } from "@/lib/ip-limit";
 import { webLeadIntoArpo } from "@/lib/sites/web-leads";
-import { leadSourceOf } from "@/lib/sites/leads";
+import { isLeadRole, leadSourceOf } from "@/lib/sites/leads";
 import { allowedOrigin, corsHeaders, siteOrigins } from "@/lib/sites/origins";
 
 export const runtime = "nodejs";
@@ -65,6 +65,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       message: text(data.besked, 5000) || null,
       page: page.startsWith("/") && !page.startsWith("//") ? page : null,
       ...source,
+      // The extra questions a form can ask (an efterskole's: which line, which school year, who is writing).
+      line: text(data.linje, 80) || null,
+      schoolYear: text(data.skoleaar, 20) || null,
+      role: isLeadRole(data.rolle) ? data.rolle : null,
     },
     select: { id: true },
   });

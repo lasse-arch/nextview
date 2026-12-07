@@ -3,8 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
-import { changeLead } from "@/lib/sites/leads-db";
-import { isLeadStatus } from "@/lib/sites/leads";
+import { changeLead, cleanChange, type LeadChange } from "@/lib/sites/leads-db";
 
 /*
  * Mini-CRM, the team's side: a status and notes on a message from a site's
@@ -15,17 +14,15 @@ import { isLeadStatus } from "@/lib/sites/leads";
 
 type Result = { ok: true } | { ok: false; error: string };
 
-export async function updateLeadAsTeam(leadId: string, change: { status?: string; note?: string }): Promise<Result> {
+export async function updateLeadAsTeam(leadId: string, change: LeadChange): Promise<Result> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Log ind igen." };
   if (typeof leadId !== "string") return { ok: false, error: "Ukendt henvendelse." };
-  const status = change?.status;
-  if (status !== undefined && !isLeadStatus(status)) return { ok: false, error: "Ukendt status." };
-  const note = typeof change?.note === "string" ? change.note.trim().slice(0, 2000) : "";
-  if (!status && !note) return { ok: false, error: "Intet at gemme." };
+  const clean = cleanChange(change);
+  if (!clean) return { ok: false, error: "Intet at gemme." };
   const lead = await prisma.siteLead.findUnique({ where: { id: leadId }, select: { siteId: true } });
   if (!lead) return { ok: false, error: "Henvendelsen findes ikke." };
-  await changeLead(leadId, { status, note }, { name: user.name ?? null, team: true, userId: user.id });
+  await changeLead(leadId, clean, { name: user.name ?? null, team: true, userId: user.id });
   revalidatePath(`/arpo/hjemmesider/${lead.siteId}`);
   revalidatePath("/kunde");
   return { ok: true };
