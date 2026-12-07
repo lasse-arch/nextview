@@ -4,6 +4,7 @@ import type { Scores, Severity } from "@/lib/seo-audit/checks";
 import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone } from "@/lib/seo-audit/labels";
 import type { AuditResult } from "@/lib/seo-audit/run";
 import type { DeepResult } from "@/lib/seo-audit/deep";
+import { CONVERSION_POINTS } from "@/lib/seo-audit/ai";
 
 /*
  * The analysis as an A4 report - the PDF (pdf.ts) that's downloaded and sent
@@ -115,6 +116,8 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
   ${a.summary ? `<div class="summary"><h3>Kort fortalt</h3><p>${esc(a.summary)}</p></div>` : ""}
 
   ${ai?.recommendations.length ? `<h2>Det vigtigste at gøre</h2>${ai.recommendations.map((x) => `<div class="rec"><div><span class="badge p${x.priority}">${esc(PRIORITY_NAMES[x.priority])}</span></div><div><h3>${esc(x.title)} <span class="muted" style="font-weight:400;font-size:8.5pt">${esc(REC_AREA_NAMES[x.area] ?? "")}</span></h3>${x.why ? `<p class="muted">${esc(x.why)}</p>` : ""}${x.how ? `<p>${esc(x.how)}</p>` : ""}</div></div>`).join("")}` : ""}
+
+  ${ai?.conversion ? `<h2>Er butikken nem at købe i?</h2><p class="muted">Vurderet på skærmbilleder af butikken på mobil og computer${ai.conversion.score != null ? `: ${ai.conversion.score}/100` : ""}.</p>${ai.conversion.points.filter((x) => x.grade != null).map((x) => `<div class="issue"><h3>${esc(CONVERSION_POINTS.find(([k]) => k === x.key)?.[1] ?? x.key)}: ${x.grade === 2 ? "godt" : x.grade === 1 ? "halvt" : "mangler"}</h3>${x.note ? `<p>${esc(x.note)}</p>` : ""}</div>`).join("")}` : ""}
 
   ${ai?.ux?.length ? `<h2>Sådan er siden at bruge</h2><p class="muted">Set på skærmbilleder af siden på mobil og computer.</p>${ai.ux.map((x) => `<div class="issue"><h3>${esc(x.title)}</h3>${x.detail ? `<p>${esc(x.detail)}</p>` : ""}<div class="pages">${esc([x.where, x.device === "begge" ? "mobil og computer" : x.device].filter(Boolean).join(", "))}</div></div>`).join("")}` : ""}
 
