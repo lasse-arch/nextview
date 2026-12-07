@@ -74,3 +74,19 @@ export async function searchConsoleReport(host: string): Promise<GscReport> {
     return { state: "error", property, error: err instanceof Error ? err.message.slice(0, 200) : "Search Console svarede ikke." };
   }
 }
+
+const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * One page's clicks, impressions and average place in a window (or the whole site's, without a page) - for a
+ * change's before and after (lib/sites/seo-changes.ts). The page is matched with and without www and a trailing /.
+ */
+export async function gscTotals(property: string, from: Date, to: Date, page?: { host: string; slug: string }): Promise<{ clicks: number; impressions: number; position: number }> {
+  const bare = page?.host.replace(/^www\./, "");
+  const path = page ? page.slug.replace(/^\/+|\/+$/g, "") : "";
+  const filter = page ? [{ filters: [{ dimension: "page", operator: "includingRegex", expression: `^https?://(www\\.)?${escape(bare!)}/${path ? `${escape(path)}/?` : ""}$` }] }] : undefined;
+  const r = await call<{ rows?: Row[] }>(`/sites/${encodeURIComponent(property)}/searchAnalytics/query`, { startDate: day(from), endDate: day(to), dimensions: [], dimensionFilterGroups: filter, dataState: "final" });
+  if (!r.ok) throw new Error(`Search Console svarede ${r.status}.`);
+  const row = r.data?.rows?.[0];
+  return { clicks: row?.clicks ?? 0, impressions: row?.impressions ?? 0, position: row ? Math.round(row.position * 10) / 10 : 0 };
+}
