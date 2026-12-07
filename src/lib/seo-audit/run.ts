@@ -41,27 +41,15 @@ export function auditState(a: { status: string; createdAt: Date }): "RUNNING" | 
   return a.status === "DONE" ? "DONE" : a.status === "FAILED" ? "FAILED" : "RUNNING";
 }
 
-/** Whether a deal's website address is this host (www. and the path don't matter). */
-function sameHost(website: string, host: string): boolean {
-  try {
-    return new URL(/^https?:\/\//i.test(website) ? website : `https://${website}`).hostname.replace(/^www\./, "").toLowerCase() === host.toLowerCase();
-  } catch {
-    return false;
-  }
-}
-
 export async function runSeoAudit(auditId: string, userName: string): Promise<void> {
   const started = Date.now();
-  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, include: { deal: { select: { companyName: true, displayName: true, address: true, websiteUrl: true } } } });
+  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, include: { deal: { select: { companyName: true, displayName: true, address: true } } } });
   if (!audit || audit.status !== "RUNNING") return;
   try {
     const speedP = pageSpeed(audit.url);
-    // A site on one of our deals (a customer, or one we are making a deal with): pages behind a wait page
-    // may be opened in a real browser. When the deal has a website, only that one - not a competitor
-    // analysed from the deal. A site on no deal is only read as ArpoSEO.
-    const own = Boolean(audit.deal) && (!audit.deal?.websiteUrl || sameHost(audit.deal.websiteUrl, audit.host));
-    const reader = own ? new BrowserReader() : null;
-    const crawl = await crawlSite(audit.url, undefined, reader).finally(() => reader?.close());
+    // Pages that only show a wait page to plain requests are opened in a real browser (browser-read.ts).
+    const reader = new BrowserReader();
+    const crawl = await crawlSite(audit.url, undefined, reader).finally(() => reader.close());
     const shots = await takeShots(shotPages(crawl.pages, crawl.shop.isShop), 75_000).catch((err) => {
       console.error("[seo-audit] skærmbilleder", err instanceof Error ? err.message : err);
       return [] as Shot[];
