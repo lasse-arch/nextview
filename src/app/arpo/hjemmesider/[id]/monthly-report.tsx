@@ -180,6 +180,9 @@ export function ReportWork({ siteId, report, empty, write, figures, canWrite = t
                   )}
                 </>
               )}
+              <a className={smallBtn} href={`/api/sites/${siteId}/rapport/${report.id}/pdf`} title={dirty ? "PDF'en viser den gemte tekst." : undefined}>
+                Hent PDF
+              </a>
             </div>
           </Group>
         </>
