@@ -13,6 +13,7 @@ import { useToast } from "@/components/toast";
 import { LostReasonDialog } from "@/components/lost-reason-dialog";
 import type { DealStage } from "@prisma/client";
 import { SheetView } from "./sheet-view";
+import { MailFromLead } from "./mail-from-lead";
 
 // Same 4 fixed products as the deal-page's own quick-add (deal-items-section.tsx)
 // - kept in sync there since there's no shared source of truth for it yet.
@@ -344,6 +345,8 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
   const [voicemailAt, setVoicemailAt] = useState(deal.lastVoicemailAt);
   const [voicemailBy, setVoicemailBy] = useState(deal.lastVoicemailBy ?? null);
   const [voicemailCount, setVoicemailCount] = useState(deal.voicemailCount ?? (deal.lastVoicemailAt ? 1 : 0));
+  /** "Send mail": the mail generator over the list, filled in from the lead. */
+  const [mailing, setMailing] = useState(false);
   const router = useRouter();
   const showToast = useToast();
 
@@ -719,6 +722,15 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
             </button>
             <button
               type="button"
+              onClick={() => setMailing(true)}
+              disabled={busy}
+              title="Skriv en mail med mailgeneratoren - udfyldt med leadets oplysninger, og sendt fra din Gmail"
+              className="rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-100 disabled:opacity-50"
+            >
+              ✉️ Send mail
+            </button>
+            <button
+              type="button"
               onClick={voicemail}
               disabled={busy}
               title="Ringet uden svar - noterer tidspunktet og rykker leadet bagerst i listen"
@@ -803,6 +815,26 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
             <span className="ml-auto text-[11px] text-slate-400">Gemmes på dealen · ⌘/Ctrl + Enter</span>
           </div>
         </div>
+      )}
+
+      {mailing && (
+        <MailFromLead
+          preset={{
+            dealId: deal.id,
+            company: displayedName,
+            name: deal.contactName ?? "",
+            to: deal.contactEmail ?? "",
+            website: displayedWebsite ?? "",
+            // What was said on the phone is what the mail builds on.
+            notes: lastNote ? `Fra opkaldet: ${lastNote.body}` : "",
+            kind: "foerste",
+          }}
+          onClose={() => setMailing(false)}
+          onSent={() => {
+            setMailing(false);
+            showToast("Mailen er sendt og ligger på dealen");
+          }}
+        />
       )}
 
       {askingLostReason && (
