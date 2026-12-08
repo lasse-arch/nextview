@@ -627,6 +627,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Arpo tjekker nu hver udgivet hjemmeside hvert 10. minut. Den tjekker Cloudflare-adressen, og kundens eget domæne, når det peger på siden. Svarer siden ikke to gange i træk, ringer klokken med det samme. Den ringer igen, når siden er oppe, og siger, hvor længe den var nede.\n\nUnder Udgivelse i Website-builderen står det under Oppetid: om siden er oppe lige nu, hvor hurtigt den svarer, hvor stor en del af tiden den har været oppe de sidste 30 dage, og hver gang den har været nede.",
     screenshotUrl: "/news/oppetid.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Kundens hjemmeside åbnes for Google, når domænet er flyttet, og ændringer meldes til IndexNow",
+    body: "Indtil nu blev alle sider fra Website-builderen udgivet lukket for Google. Når der er sat flueben ved \"Domænet peger på den nye side\" under Flytning og lancering, åbner næste udgivelse siden for Google på kundens eget domæne. Cloudflare-adressen forbliver lukket, så siden ikke findes to steder. Under Udgivelse står det, om siden er åben, og om den skal udgives igen for at blive det.\n\nNår en åben side udgives, får Bing og de andre søgemaskiner, der bruger IndexNow, besked om de sider, der er ændret. Første gang er det alle sider. Google læser stadig sitemap.xml som før.",
+    screenshotUrl: "/news/aaben-for-google.png",
+  },
 ];
 
 /**

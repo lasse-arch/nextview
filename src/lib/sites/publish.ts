@@ -4,6 +4,8 @@ import { deployPages, ensurePagesProject, type PagesFile } from "@/lib/cloudflar
 import { engineFile, mediaIn, privacyFacts, renderer, sharedFiles, siteMedia, type SiteContent } from "@/lib/sites/renderer";
 import { checkAndStore, redSummary, type MobileCheckResult } from "@/lib/sites/mobile-check";
 import { fillCustomerBand } from "@/lib/site-customers";
+import { strategyOf } from "@/lib/sites/strategy";
+import { changedPaths, isIndexNowKey, newIndexNowKey, pingIndexNow } from "@/lib/sites/indexnow";
 
 /** The mobile check found something red: the version is not put out (lib/sites/mobile-check.ts). */
 export class MobileCheckRed extends Error {}
@@ -29,8 +31,11 @@ export const counterEndpoint = (siteId: string, origin = arpoOrigin()) => `${ori
 /** "/" → /index.html, "/priser" → /priser.html (Cloudflare serves it as /priser). */
 const fileOf = (path: string) => (path === "/" ? "/index.html" : `${path}.html`);
 
-export function headersFile(indexable: boolean): string {
+export function headersFile(indexable: boolean, project?: string): string {
   return [
+    // Open to Google on the customer's domain only: Cloudflare's own address (and its preview addresses) stays closed,
+    // so the same site isn't found twice.
+    ...(indexable && project ? ["https://:project.pages.dev/*", "  X-Robots-Tag: noindex, nofollow", "https://:version.:project.pages.dev/*", "  X-Robots-Tag: noindex, nofollow"] : []),
     "/*",
     "  X-Content-Type-Options: nosniff",
     "  Referrer-Policy: strict-origin-when-cross-origin",
@@ -121,12 +126,17 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
  * check with their name).
  */
 export async function publishSiteVersion(siteId: string, number: number, opts: { anyway?: boolean; byName?: string | null } = {}): Promise<{ url: string }> {
-  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, slug: true } });
+  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, slug: true, strategy: true, liveVersion: true, liveIndexable: true, indexNowKey: true } });
   if (!site) throw new Error("Hjemmesiden findes ikke.");
   const version = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId, number } }, select: { content: true } });
   if (!version) throw new Error("Versionen findes ikke.");
-  const indexable = false;
+  // Open to Google once the customer's domain points to the site ("Domænet peger på den nye side" in Flytning og
+  // lancering) and the content names that domain; until then noindex everywhere - it must never compete with the old site.
+  const domain = String((version.content as { domain?: unknown }).domain ?? "").trim().toLowerCase();
+  const indexable = Boolean(strategyOf(site.strategy).onboarding.launch.dns) && /^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain);
   const files = await buildSiteFiles(site.slug, site.id, version.content, indexable);
+  const key = indexable ? (isIndexNowKey(site.indexNowKey) ? site.indexNowKey : newIndexNowKey()) : null;
+  if (key) files.push({ path: `/${key}.txt`, body: Buffer.from(key), type: "text/plain; charset=utf-8" });
   // Publishing anyway right after a red check of this version: that check stands, it isn't run again.
   const recent = opts.anyway ? await prisma.siteMobileCheck.findFirst({ where: { siteId, version: number, status: "roed", createdAt: { gte: new Date(Date.now() - 15 * 60_000) } }, orderBy: { createdAt: "desc" }, select: { id: true, status: true } }) : null;
   const check = recent ?? (await checkAndStore(siteId, number, files, opts.byName ?? null));
@@ -137,11 +147,21 @@ export async function publishSiteVersion(siteId: string, number: number, opts: {
   const project = projectOf(site.slug);
   const home = await ensurePagesProject(project);
   const redirects = redirectsFile(version.content as unknown as SiteContent);
-  await deployPages(project, files, { headers: headersFile(indexable), ...(redirects && { redirects }) });
+  await deployPages(project, files, { headers: headersFile(indexable, project), ...(redirects && { redirects }) });
   const now = new Date();
   await prisma.$transaction([
-    prisma.site.update({ where: { id: siteId }, data: { liveVersion: number, liveAt: now, liveUrl: home } }),
+    prisma.site.update({ where: { id: siteId }, data: { liveVersion: number, liveAt: now, liveUrl: home, liveIndexable: indexable, ...(key && { indexNowKey: key }) } }),
     prisma.siteVersion.update({ where: { siteId_number: { siteId, number } }, data: { publishedAt: now } }),
   ]);
+  if (key) {
+    // The pages that changed since what was out (all of them the first time the site is open to Google).
+    const prev = site.liveIndexable && site.liveVersion != null ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId, number: site.liveVersion } }, select: { content: true } }) : null;
+    const r = await renderer();
+    const checked = r.check(version.content);
+    const paths = checked.ok ? r.plan(checked.site).pages : [];
+    type Content = Parameters<typeof changedPaths>[1];
+    const said = await pingIndexNow(domain, key, changedPaths((prev?.content ?? null) as Content | null, version.content as Content, paths));
+    console.log(`[indexnow] ${site.slug}: ${said}`);
+  }
   return { url: home };
 }

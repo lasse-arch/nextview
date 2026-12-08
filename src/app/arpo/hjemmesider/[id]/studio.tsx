@@ -47,7 +47,7 @@ import { UptimePanel } from "./uptime-panel";
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
 type Props = {
-  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; leadMails: boolean; reportMails: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null; policyUrl: string | null } };
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; liveIndexable: boolean; own: boolean; features: string[]; hasDeal: boolean; leadMails: boolean; reportMails: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null; policyUrl: string | null } };
   profiles: ProfileOption[];
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
@@ -521,6 +521,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   site={site}
                   mobileCheck={mobileCheck}
                   uptime={uptime}
+                  launched={Boolean(strategy.onboarding.launch.dns)}
+                  domain={content.domain}
                   versions={versions}
                   hasDraft={hasDraft}
                   red={flow.red + flow.seoRed}
@@ -669,6 +671,8 @@ function PublishStage(props: {
   site: Props["site"];
   mobileCheck: MobileCheckView | null;
   uptime: UptimeView | null;
+  launched: boolean;
+  domain: string;
   versions: Version[];
   hasDraft: boolean;
   red: number;
@@ -704,7 +708,13 @@ function PublishStage(props: {
         </p>
         {!canPublish && <p className="text-[12px] text-[#8e8e93]">Udgivelse kræver Cloudflare-nøglen i Vercel (CLOUDFLARE_API_TOKEN og CLOUDFLARE_ACCOUNT_ID).</p>}
         {red > 0 && <p className="text-[13px] text-[#b3261e]">Særpræg- og SEO-tjekket har {red} røde punkter. De skal rettes, før siden kan udgives.</p>}
-        <p className="text-[12px] text-[#8e8e93]">Udgives på Cloudflare med noindex, indtil kundens eget domæne peger på siden.</p>
+        {site.liveIndexable ? (
+          <p className="text-[12px] text-[#8e8e93]">Åben for Google på {props.domain}. Cloudflare-adressen er lukket for Google, og ændrede sider meldes til IndexNow ved hver udgivelse.</p>
+        ) : props.launched && site.liveVersion ? (
+          <p className="text-[13px] text-[#b25000]">Domænet peger på den nye side, men den udgivne version er stadig lukket for Google. Udgiv igen for at åbne den.</p>
+        ) : (
+          <p className="text-[12px] text-[#8e8e93]">Udgives på Cloudflare med noindex, indtil kundens eget domæne peger på siden (flueben under Flytning og lancering). Udgiv derefter igen, så åbnes den for Google.</p>
+        )}
       </Group>
       {props.uptime && <UptimePanel uptime={props.uptime} />}
       <MobileCheckPanel siteId={site.id} check={props.mobileCheck} publishing={publishing} />
