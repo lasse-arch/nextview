@@ -2689,6 +2689,11 @@ model Site {
   liveAt       DateTime?
   /// Where the published site can be seen (Cloudflare's address until the customer's own domain points to it).
   liveUrl      String?
+  /// The version that is out is open to Google on the customer's domain (published after "Domænet peger på den nye
+  /// side" was ticked); false = noindex everywhere.
+  liveIndexable Boolean          @default(false)
+  /// The site's IndexNow key (lib/sites/indexnow.ts): published as /<key>.txt, so search engines know the pings are ours.
+  indexNowKey  String?
   /// What the site must do (goal, audience, main action, what sets the customer apart, words to avoid...) - lib/sites/strategy.ts. Not part of the engine's content.
   strategy     Json?
   /// The content being worked on, saved automatically while the editor is open (it need not pass the contract yet). Null = the newest version is the work.
