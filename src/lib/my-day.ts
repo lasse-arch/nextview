@@ -1,3 +1,4 @@
+import { needsFilming } from "@/lib/filming-needed";
 import "server-only";
 import { prisma } from "@/lib/db";
 import { dealName } from "@/lib/labels";
@@ -100,7 +101,7 @@ export async function myDay(user: { id: string; name: string; role: string }, no
     prisma.deal.findMany({
       where: { ownerId: user.id, stage: { in: ["CONTRACT_SIGNED", "FILMING_BOOKED"] }, contractSignedAt: { not: null }, OR: [{ filmingBrief: null }, { filmingDrone: null }] },
       orderBy: { contractSignedAt: "asc" },
-      select: { id: true, companyName: true, displayName: true, contractSignedAt: true, filmingAt: true },
+      select: { id: true, companyName: true, displayName: true, contractSignedAt: true, filmingAt: true, contractProducts: true, items: { select: { productType: true } } },
     }),
   ]);
 
@@ -167,7 +168,7 @@ export async function myDay(user: { id: string; name: string; role: string }, no
       sub: c.contractViewedAt ? `Åbnet ${ago(c.contractViewedAt) === 0 ? "i dag" : `for ${ago(c.contractViewedAt)} dage siden`}` : "Ikke åbnet endnu",
       late: Boolean(c.contractSentAt && ago(c.contractSentAt) >= 3),
     })),
-    briefMissing: noBrief.map((d) => ({
+    briefMissing: noBrief.filter((d) => needsFilming(d.contractProducts, d.items)).map((d) => ({
       id: d.id,
       dealId: d.id,
       title: dealName(d),

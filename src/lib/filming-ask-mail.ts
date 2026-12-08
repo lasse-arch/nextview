@@ -5,13 +5,16 @@ import { dealName } from "@/lib/labels";
 import { parseContractProducts } from "@/lib/contract-template-data";
 import { resendReady, sendSystemMail } from "@/lib/system-mail";
 import { WELCOME_MAIL_SENDER } from "@/lib/welcome-mail";
+import { needsFilming } from "@/lib/filming-needed";
 
 /*
  * 24 hours after a contract is signed: a mail from Lasse asking for 3 dates
  * to film (weekends and holidays too), with what to get ready - so the
  * filming is in the calendar at once. Sent once per deal (kept as a
  * SystemMail "filming_ask"), never when a filming is already booked, the
- * deal is lost, or it has no contact e-mail. Text approved by Lasse.
+ * deal is lost, or it has no contact e-mail - and only when there is
+ * something to film (a tour or a drone filming: never a website alone, see
+ * filming-needed.ts). Text approved by Lasse.
  */
 
 const KIND = "filming_ask";
@@ -110,9 +113,9 @@ async function dueDeals(now = new Date()) {
       // Not sent before (a failed try may be tried again - at most 3 times).
       systemMails: { none: { kind: KIND, error: null } },
     },
-    select: { id: true, ownerId: true, companyName: true, displayName: true, contactEmail: true, contactName: true, contractProducts: true },
-    take: 20,
-  });
+    select: { id: true, ownerId: true, companyName: true, displayName: true, contactEmail: true, contactName: true, contractProducts: true, items: { select: { productType: true } } },
+    take: 50,
+  }).then((deals) => deals.filter((d) => needsFilming(d.contractProducts, d.items)).slice(0, 20));
 }
 
 /** Sends the mails that are due. Returns how many went out. */
