@@ -266,7 +266,8 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
 
   return (
     <>
-      <Intro>nextviewAI laver annonceplanen ud fra strategien, så annoncerne siger det samme som siden: én rød tråd, kampagner til nye folk, varme folk og dem, der har været på siden, og tekster til hver kanal. Hver kampagne får sit eget link, så vi kan se, hvor mange henvendelser og aftaler den giver, uden cookies. Selve annoncerne køres i Google, Meta og LinkedIn, til Arpo har adgang til kontoerne.</Intro>
+      <Intro>Annoncer, der giver kunden flere af dem, de lever af: kunder, elever, gæster eller salg. nextviewAI laver planen ud fra strategien og branchen, så annoncerne siger det samme som siden: én rød tråd, kampagner til nye folk, varme folk og dem, der har været på siden, tekster til hver kanal, indstillinger og materialer. Hver kampagne får sit eget link, så vi kan se, hvor mange henvendelser og aftaler den giver, uden cookies. Selve annoncerne køres i Google, Meta og LinkedIn, til Arpo har adgang til kontoerne.</Intro>
+      {s.mainAction === "koeb" && <Intro>Siden sælger i en webshop. Købene måles i webshoppen (fx Shopify), så tallene her viser kun henvendelser.</Intro>}
 
       <AdAgent siteId={siteId} s={s} set={set} />
 

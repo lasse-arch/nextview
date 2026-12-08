@@ -14,6 +14,9 @@
  * - LinkedIn: Thought Leader Ads, Document Ads and Lead Gen Forms (Hootsuite, Sprout Social, Zapier guides - erfaring).
  * - Landing pages: one goal and one action, message match (Unbounce, Clutch, HubSpot); speed and conversion
  *   (web.dev case studies Rakuten 24, Swappie, T-Mobile; Shopify's store analysis).
+ * - Branches: Google's retail Performance Max guide (answer/11546049, /13776350), Google Business Profile for
+ *   restaurants and hotels (business.google.com, the 2026 hotel playbook), Google's healthcare policy
+ *   (adspolicy/answer/176031), Efterskolernes Dag (efterskolerne.dk, skoleforeningen.org).
  */
 
 export const AD_PLAYBOOK = `ANNONCE-DREJEBOGEN (det vi ved virker - brug det i hver plan)
@@ -65,4 +68,22 @@ Landingssiden (siden annoncen sender til)
 - Rækkefølge der virker: løfte + handling -> hvad du får / hvorfor dem (3 punkter) -> bevis -> se stedet (tour/billeder) -> spørgsmål der fjerner tvivl -> handling igen.
 - Kort formular: kun det der skal bruges for at komme videre (navn, telefon eller e-mail, evt. ét spørgsmål).
 - Hurtig på mobil: sider med LCP under ca. 2,5 sek. konverterer markant bedre end langsomme (web.dev-cases). Motoren er hurtig, så undgå tunge videoer øverst og store billeder uden grund.
-- En kampagneside står uden for menuen og er lukket for Google, så den kan skrives præcist til annoncen uden at konkurrere med SEO-siderne.`;
+- En kampagneside står uden for menuen og er lukket for Google, så den kan skrives præcist til annoncen uden at konkurrere med SEO-siderne.
+
+Målet afgør kampagnen (kundens hovedhandling)
+- Skrive/formular: kampagner optimeret efter henvendelser, målt med kampagnelinket i Arpo, og efter "Vundet", når annoncekontoen kan få det.
+- Ringe: opkaldsudvidelser og opkaldsannoncer, telefonknappen øverst på mobil; tæl opkald fra annoncen i kontoen.
+- Booke: send til bookingen (bookingsystemet måler selve bookingen); hos restauranter og hoteller også Google Virksomhedsprofilens bookingknap.
+- Købe (webshop): salgskampagner med produktfeed; købet måles i webshoppen (fx Shopify), ikke i Arpo. Mål på omsætning i forhold til annoncekroner.
+- Tilmelde sig: frist og pladser i budskabet, ekstra budget og retargeting de sidste uger før fristen.
+- Komme forbi: lokation og vejvisning, åbningstider, arrangementer.
+
+Brancherne (brug den eller dem, der passer til kunden)
+- Efterskoler og skoler (flere elever): to målgrupper med hver sin tone: de unge (det sociale, linjerne, hverdagen, set med deres øjne) og forældrene (trygheden, det faglige, prisen og elevstøtten). Meta: unge under 18 kan kun rammes på alder og sted, så rammer man forældrene på interesser. Efterskolernes Dag (en årlig fællesdag i september) er årets største besøgsdag: kampagne i ugerne op til og retargeting bagefter. Kør også kampagner på åbent hus, ledige pladser til næste skoleår og venteliste. Rundvisning og film fra hverdagen er det stærkeste materiale. Specialefterskoler: nævn aldrig diagnoser om modtageren, og ram aldrig på helbred.
+- Lokale håndværkere og serviceydelser: Google-søgning med by og "pris", "akut", "tilbud"; lokation som tilstedeværelse og radius; opkald som hovedhandling; Google Virksomhedsprofil med anmeldelser og billeder; Meta til før-og-efter af rigtige opgaver (med kundens lov).
+- Restauranter, caféer, hoteller og oplevelser: Google Virksomhedsprofilen er det vigtigste (billeder, menu, åbningstider, bookingknap). Lokale søgeannoncer omkring stedet; Meta og Instagram til stemning, sæson og arrangementer med billeder og film fra stedet. Bookingen måles i bookingsystemet.
+- Webshops: produktfeed (fx via Shopifys Google-kanal) og salgskampagner (Shopping/Performance Max) med enkel opbygning og ét samlet budget; lad nye kampagner køre ca. 6 uger før der dømmes. Mange forskellige billeder og formater. Meta: katalogannoncer og Advantage+ salgskampagner. Med få produkter: søgeannoncer på produktnavne og kategorier frem for Performance Max (erfaring).
+- Erhverv og B2B (også Nextview360 selv): Google-søgning på problemet og løsningen, LinkedIn på stilling og branche, cases med rigtige kunder og kendte navne (med lov), et møde eller en demo som handling; lange beslutninger, så retargeting og måling på møder og vundne aftaler.
+- Sundhed, klinikker og behandlinger: Google og Meta har skærpede regler (ingen receptpligtig medicin i annoncer, ingen målretning på helbred). Annoncer må ikke antyde noget om modtagerens helbred ("Har du ondt i ryggen?" er ikke tilladt hos Meta), ingen løfter om resultater, og danske regler for reklame for sundhedsydelser skal følges.
+- Job og rekruttering: særlig annoncekategori med begrænset målretning (ikke alder og køn). Vis arbejdspladsen og kollegerne; ansøgning i få trin.
+- Foreninger, events og tilmelding: frist og antal pladser, nedtælling, retargeting af dem der har set siden.`;
