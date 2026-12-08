@@ -2726,6 +2726,9 @@ model Site {
   mailTexts    Json?
   /// The practical words the mails fill in: { host, parking, program, address, phone, replyTo }.
   visitSettings Json?
+  /// Søgeord before the new site (lib/sites/keyword-plan-shared.ts): Beskyt, Løft and Nyt from DataForSEO, Search Console
+  /// and the competitors, as last fetched in Strategi.
+  keywordPlan  Json?
   /// The uptime check (lib/sites/uptime.ts), per address: { [url]: { fails, okAt, checkedAt, ms } }.
   uptime       Json?
   createdById  String?
