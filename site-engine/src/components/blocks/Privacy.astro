@@ -29,7 +29,7 @@ const google = Boolean(tags.ga4 || tags.googleAds);
 const anyTag = google || Boolean(tags.metaPixel || tags.linkedin);
 const date = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
-type Section = { h: string; p: string[]; list?: string[] };
+type Section = { h: string; p: string[]; list?: string[]; id?: string };
 const out: Section[] = [];
 const a = business.address;
 out.push({
@@ -76,6 +76,7 @@ if (anyTag) {
   const who: string[] = [google && "Google (statistik og annoncer)", tags.metaPixel && "Meta (Facebook og Instagram)", tags.linkedin && "LinkedIn"].filter((x): x is string => Boolean(x));
   out.push({
     h: "Cookies til statistik og annoncer",
+    id: "cookies",
     p: [
       "Siger du ja tak i boksen om cookies, bruger vi cookies fra:",
     ],
@@ -88,6 +89,22 @@ if (anyTag) {
       "Tjenesterne er amerikanske. Oplysningerne kan derfor blive behandlet i USA, på grundlag af EU-Kommissionens afgørelse om EU-US Data Privacy Framework.",
     ],
   });
+  // The cookies each service sets - only the ones this site uses. Text approved by Lasse 8 Dec 2026.
+  const cookies: string[] = [
+    tags.ga4 && "Google Analytics: _ga og _ga_…. De skelner besøgende fra hinanden og gemmes i 2 år.",
+    tags.googleAds && "Google Ads: _gcl_au. Den måler, om en annonce førte til et besøg, og gemmes i 3 måneder.",
+    tags.metaPixel && "Meta: _fbp. Den måler annoncer på Facebook og Instagram og gemmes i 3 måneder.",
+    tags.linkedin && "LinkedIn: li_sugr, bcookie, lidc, UserMatchHistory og AnalyticsSyncHistory. De måler annoncer på LinkedIn og gemmes i mellem 1 dag og 1 år.",
+  ].filter((x): x is string => Boolean(x));
+  out.push({ h: "Hvilke cookies sættes?", p: ["Kun dem fra de tjenester, siden bruger, og kun efter dit ja:"], list: cookies });
+  out.push({ h: "", p: ["Selve dit valg gemmes i din browser (samtykke-v1 og samtykke-id) og ikke som en cookie."] });
+  // The consent log is only kept where the site counts through Arpo (the log sits next to the counter).
+  if (counter) {
+    out.push({
+      h: "Bevis for dit samtykke",
+      p: ["Når du svarer ja eller nej, gemmer vi dit svar, tidspunktet, hvilke tjenester det gjaldt, og et tilfældigt id, som din browser laver. Vi gemmer ikke din IP-adresse eller andet om dig. Vi gør det, fordi vi skal kunne vise, at du har sagt ja (databeskyttelsesforordningens artikel 7, stk. 1). Dit id kan du se under Cookieindstillinger. Oplys det til os, hvis du vil have dit svar at vide eller slettet."],
+    });
+  }
 }
 const outside = [
   has("map") && "Kortet hentes fra Google Maps, først når du trykker på det.",
@@ -139,7 +156,7 @@ out.push({
     <div class="prose">
       {out.map((s) => (
         <Fragment>
-          {s.h && <h2>{s.h}</h2>}
+          {s.h && <h2 id={s.id}>{s.h}</h2>}
           {s.p.map((t) => <p>{t}</p>)}
           {s.list && s.list.length > 0 && <ul>{s.list.map((x) => <li>{x}</li>)}</ul>}
         </Fragment>
