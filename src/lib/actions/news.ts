@@ -651,6 +651,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Under Strategi i Website-builderen er der kommet \"Søgeord fra Google\". Skriv kundens nuværende domæne og tryk \"Find søgeord\". Arpo spørger Google via DataForSEO, Search Console når kunden har givet os adgang, og de tre nærmeste konkurrenter. Søgeordene deles i tre:\n\nBeskyt er det, siden allerede findes på i top 3 eller får klik fra. Det skal med på den nye side, på samme adresse eller med en omdirigering. Løft er det, siden findes på som nr. 4 til 30. Nyt er det, konkurrenterne findes på, og kunden slet ikke. \"+ Tilføj\" lægger et ord i strategiens søgeord. Det koster et par kroner hos DataForSEO, hver gang det hentes.",
     screenshotUrl: "/news/soegeord-plan.png",
   },
+  {
+    minutesAgo: 0,
+    title: "To nye blokke i Website-builderen: Jobopslag og Booking",
+    body: "Jobopslag viser ledige stillinger, som foldes ud med hele teksten og en knap til at søge. Med en opslagsdato kan Google Jobs vise stillingen. Efter ansøgningsfristen står den som lukket, uden søgeknap, og den tages ud af Google Jobs, næste gang siden udgives. Er der ingen stillinger, står der en kort tekst i stedet.\n\nBooking viser det, der kan bookes, med tid og pris, og en knap til kundens eget bookingsystem. Systemet åbner først, når den besøgende trykker, så det giver ingen cookies på siden. Under knappen står \"Eller ring\" med virksomhedens telefonnummer. Begge findes også som moduler under Strategi.",
+    screenshotUrl: "/news/jobopslag-booking.png",
+  },
 ];
 
 /**

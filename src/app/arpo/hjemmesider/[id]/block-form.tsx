@@ -30,6 +30,8 @@ export const TEMPLATES: Record<string, { name: string; about: string; make: () =
   news: { name: "Nyheder", about: "Det seneste, med dato.", make: () => ({ type: "news", variant: "list", title: "", items: [{ date: "", title: "", href: "", excerpt: "" }], tone: "plain" }) },
   contact: { name: "Kontakt", about: "Formular, der lander i Arpo under Henvendelser.", make: () => ({ type: "contact", variant: "form", title: "", lead: "", fields: ["phone", "message"], interests: [], lines: [], years: [], askRole: false, note: "", submitLabel: "", privacy: "", tone: "plain" }) },
   visit: { name: "Ønsk et besøg", about: "Familien skriver, hvilke dage og tidspunkter der passer. Lander under Henvendelser, hvor skolen bekræfter en tid.", make: () => ({ type: "visit", title: "Kom og besøg os", lead: "", lines: [], years: [], askRole: true, times: ["Formiddag", "Eftermiddag"], days: 3, note: "", thanks: "", submitLabel: "", privacy: "", tone: "soft" }) },
+  jobs: { name: "Jobopslag", about: "Ledige stillinger, der foldes ud med hele teksten og en knap til at søge. Med en opslagsdato kan Google Jobs vise dem; efter fristen står de som lukkede.", make: () => ({ type: "jobs", eyebrow: "", title: "", intro: "", items: [{ title: "", employment: "fuldtid", place: "", start: "", posted: "", deadline: "", body: "", apply: link() }], empty: "", more: link(), tone: "plain" }) },
+  booking: { name: "Booking", about: "Det, der kan bookes, med tid og pris, og en knap til kundens eget bookingsystem. Systemet åbner først ved klik, så det giver ingen cookies på siden.", make: () => ({ type: "booking", eyebrow: "", title: "", intro: "", items: [{ name: "", duration: "", price: "", href: "" }], action: link(), call: true, note: "", tone: "plain" }) },
   quiz: { name: "Quiz", about: "Fx \"Hvilken linje passer til dig?\" Hvert svar giver point til et eller flere resultater (skriv resultatets navn). Regnes ud i browseren; intet gemmes.", make: () => ({ type: "quiz", title: "", lead: "", questions: [{ q: "", answers: [{ label: "", to: [] }, { label: "", to: [] }] }], results: [{ name: "", text: "", action: link() }, { name: "", text: "", action: link() }], resultLabel: "", alsoLabel: "", submitLabel: "", again: "", missing: "", tone: "plain" }) },
   support: { name: "Hvad koster det? (elevstøtte)", about: "Efterskole: familien skriver husstandsindkomst og antal søskende og ser statens støtte pr. uge og hvad de selv betaler. Statens satser ligger i motoren. Regnes ud i browseren; intet sendes eller gemmes.", make: () => ({ type: "support", title: "", lead: "", pricePerWeek: 0, weeks: 0, note: "", tone: "plain" }) },
   files: { name: "Materiale til fagfolk", about: "PDF'er at hente, fx til UU-vejledere og kommuner: målgruppe, dagligdag, priser for kommuner. Med en fast kontaktperson for fagfolk.", make: () => ({ type: "files", title: "", lead: "", items: [{ label: "", about: "", file: "" }], person: { name: "", role: "", phone: "", email: "" }, tone: "plain" }) },
@@ -81,6 +83,7 @@ const VARIANTS: Record<string, [string, string][]> = {
 };
 const TONES: [string, string][] = [["plain", "Sidens egen"], ["soft", "Blød"], ["dark", "Mørk"]];
 const ENGINE_ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart", "burst"];
+const EMPLOYMENT: [string, string][] = [["fuldtid", "Fuldtid"], ["deltid", "Deltid"], ["elev", "Elev eller lærling"], ["praktik", "Praktik"], ["fritid", "Fritidsjob"], ["vikar", "Vikariat"]];
 const CONTACT_FIELDS: [string, string][] = [["phone", "Telefon"], ["company", "Firma"], ["message", "Besked"]];
 
 const LABELS: Record<string, string> = {
@@ -95,9 +98,10 @@ const LABELS: Record<string, string> = {
   address: "Adresse (tom = virksomhedens egen)", url: "Link", poster: "Stillbillede",
   list: "Linjer (én pr. linje)", kicker: "Lille linje", heading: "Overskrift i panelet", meta: "Fakta", visual: "Tegning (fast)", tags: "Mærker",
   lines: "Linjer at vælge imellem (efterskole, én pr. linje)", years: "Skoleår at vælge imellem (fx 2027/28)", askRole: "Spørg hvem der skriver (forælder, den unge, UU-vejleder, kommune)", times: "Tidspunkter at krydse af (fx Formiddag)", questions: "Spørgsmål", answers: "Svar", to: "Giver point til (resultaternes navne, ét pr. linje)", results: "Resultater", resultLabel: "Overskrift over resultatet", file: "Filen (PDF)", retention: "Hvor længe I gemmer henvendelser (fx Vi sletter henvendelser to år efter sidste kontakt)", extra: "Egne afsnit (fx om ansøgninger eller kunder)", updated: "Senest ændret (ÅÅÅÅ-MM-DD)", person: "Kontaktperson for fagfolk", pricePerWeek: "Skolens pris pr. uge før støtte (kr., 0 = vis ikke)", weeks: "Antal uger i skoleåret (0 = vis ikke helårsprisen)", alsoLabel: "Overskrift over de næste forslag", again: "Tekst på \"prøv igen\"", missing: "Besked hvis et spørgsmål mangler svar", days: "Hvor mange dage de kan foreslå (1-3)",
+  employment: "Ansættelse", place: "Arbejdssted", start: "Start (fx 1. marts eller Snarest)", posted: "Slået op (ÅÅÅÅ-MM-DD, til Google Jobs)", deadline: "Ansøgningsfrist (ÅÅÅÅ-MM-DD)", apply: "Knap til at søge (mailto: eller link)", empty: "Tekst, når der ingen stillinger er", duration: "Varighed (fx 45 min.)", call: "Vis \"Eller ring\" med telefonnummeret",
   proof: "Beviser under knapperne", video: "Film (.mp4)", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
-const LONG = new Set(["body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote", "extra", "retention"]);
+const LONG = new Set(["empty", "body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote", "extra", "retention"]);
 const HIDDEN = new Set(["type", "id", "template"]);
 const HINTS: Record<string, string> = {
   title: "*ord* i stjerner bliver fremhævet. Sig noget, kun denne kunde kan sige.",
@@ -193,6 +197,19 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
         {title}
         <select className={input} value={String(value)} onChange={(e) => onChange(e.target.value)}>
           {VARIANTS[type].map(([v, t]) => (
+            <option key={v} value={v}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  if (name === "employment")
+    return (
+      <div className="space-y-1.5">
+        {title}
+        <select className={input} value={String(value)} onChange={(e) => onChange(e.target.value)}>
+          {EMPLOYMENT.map(([v, t]) => (
             <option key={v} value={v}>
               {t}
             </option>

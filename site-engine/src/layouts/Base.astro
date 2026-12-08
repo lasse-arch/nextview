@@ -18,6 +18,7 @@ import SkinFooter from "../skins/nextview360/Footer.astro";
 import { ctx, pathOf } from "../site";
 import { themeCss, fontFaces } from "../theme";
 import { plain } from "../richtext";
+import { jobPostings } from "../jobs";
 import type { Page } from "../schema";
 
 interface Props { page: Page }
@@ -74,6 +75,7 @@ const graph: object[] = [
   { "@type": "WebSite", "@id": `${SITE_URL}/#site`, url: `${SITE_URL}/`, name: business.name, inLanguage: site.language, publisher: { "@id": `${SITE_URL}/#org` } },
   { "@type": "WebPage", "@id": `${url}#page`, url, name: page.title, description: page.description, isPartOf: { "@id": `${SITE_URL}/#site` }, about: { "@id": `${SITE_URL}/#org` }, inLanguage: site.language },
 ];
+graph.push(...jobPostings(page.blocks.flatMap((b) => (b.type === "jobs" ? b.items : [])), { "@id": `${SITE_URL}/#org` }, business.address, plain));
 if (faq.length) graph.push({ "@type": "FAQPage", mainEntity: faq.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: plain(i.a) } })) });
 if (page.slug) {
   const parts = page.slug.split("/");

@@ -30,6 +30,8 @@ export const MODULES = [
   ["faq", "Spørgsmål og svar", "Også som svar, Google og AI kan citere"],
   ["nyheder", "Nyheder", "Liste eller kort med dato"],
   ["tilmeld", "Tilmelding", "Fx venteliste eller nyhedsbrev"],
+  ["booking", "Booking", "Det, der kan bookes, og en knap til kundens bookingsystem"],
+  ["job", "Jobopslag", "Ledige stillinger, også på Google Jobs"],
   ["trin", "Sådan foregår det", "Trin for trin"],
   ["fakta", "Tal og fakta", "Kun tal, der er sande og kan dokumenteres"],
   ["maaling", "Cookiefri besøgstal", "Side og dag, intet om den besøgende"],
