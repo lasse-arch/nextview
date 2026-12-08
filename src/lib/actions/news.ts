@@ -699,6 +699,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Under Annoncer i Website-builderen kan en kampagne nu sende folk direkte ind i kundens 360°-tour i stedet for til en side. Vælg touren under \"Hvor annoncen sender hen\", så får kampagnen et link, der går lige ind i touren. Touren tæller besøgene under kampagnen, og kampagnekortet viser, hvor mange der kom ind i touren fra annoncen, og hvor mange af dem der trykkede på book eller kontakt. Når de trykker på kundens egne knapper i touren, følger kampagnen med videre, så en henvendelse på kundens side tæller for annoncen og ikke bare for touren. Det huskes kun på siden, uden cookies.\n\nNår nextviewAI bygger en landingsside til en kampagne, kan I også vælge \"Med quiz\" eller, for efterskoler, \"Med prisberegner\". Quizzen hjælper den besøgende med at finde det, der passer til dem, fx en linje eller en pakke, og formularen kommer lige efter. Resultatet står i formularen og sendes med henvendelsen, så kunden ved, hvad de skal tale om. Svarene sendes aldrig. Prisberegneren viser, hvad et år koster efter statens elevstøtte, og indkomsten bliver i browseren.\n\nnextviewAI's annonceplan kender nu kundens udgivne tours og kan selv foreslå at sende en kampagne ind i touren, hvor stedet er det, der sælger.",
     screenshotUrl: "/news/annoncer-landingssider.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Landingssiden siger det samme som søgningen, og annoncer kan åbne hjælperen",
+    body: "En landingsside kan nu have en overskrift pr. søgeord. Kommer man fra en Google-annonce, og søgeordet fx indeholder \"pris\", viser siden overskriften om prisen i stedet for den almindelige. Så siger annoncen og siden det samme, uden at vi skal lave en side pr. søgeord. Google og alle andre ser den almindelige overskrift. Det sættes under Indhold på åbningen (\"Overskrift pr. søgeord\"), og nextviewAI skriver dem selv, når den bygger en landingsside til en Google-kampagne. Kampagnens link sender søgeordet med, så henvendelserne også viser, hvilket søgeord de kom fra.\n\nPå sider med hjælperen kan en kampagne også åbne den, når folk kommer (\"Åbn hjælperen, når de kommer\"). Det er til dem, der hellere vil spørge end udfylde en formular. Den besøgende skriver selv det første spørgsmål.\n\nAnnonce-drejebogen har også fået Googles AI Max: hvornår det skal bruges, og hvad der skal slås fra, når kampagnen har sin egen landingsside eller sender ind i touren.",
+    screenshotUrl: "/news/overskrift-pr-soegeord.png",
+  },
 ];
 
 /**
