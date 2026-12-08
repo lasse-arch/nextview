@@ -21,10 +21,11 @@ import { themeCss, fontFaces } from "../theme";
 import { plain } from "../richtext";
 import { jobPostings } from "../jobs";
 import type { Page } from "../schema";
+import { LOCALES } from "../i18n";
 
 interface Props { page: Page }
 const { page } = Astro.props;
-const { site, SITE_URL, INDEXABLE, counter } = ctx(Astro);
+const { site, SITE_URL, INDEXABLE, counter, t, home, versions, own } = ctx(Astro);
 // The policy is never optional: no CSP, no page.
 const csp = Astro.csp;
 if (!csp) throw new Error("Content-Security-Policy er slået fra.");
@@ -45,7 +46,10 @@ const share = firstImage ? abs(firstImage) : business.shareImage ? abs(business.
 // nextview360.dk's own site has a design of its own (src/skins/nextview360): its own bar, footer, stylesheet and scripts.
 const skin = site.skin;
 const hasCall = !skin && site.callButton && Boolean(business.phone || site.header.cta);
-const READ_WORDS = { da: ["Læs op", "Stop oplæsning"], en: ["Read aloud", "Stop reading"], de: ["Vorlesen", "Vorlesen beenden"], sv: ["Läs upp", "Sluta läsa"], no: ["Les opp", "Stopp opplesing"] }[site.language];
+const READ_WORDS = [t("Læs op"), t("Stop oplæsning")];
+// The same page in the site's other languages (hreflang), and the words the browser script shows (scripts/site.ts).
+const langs = versions(page);
+const words = JSON.stringify(Object.fromEntries(["Luk", "Menu", "Sender…", "Sendt"].map((w) => [w, t(w)])));
 
 const org = {
   "@type": business.kind,
@@ -79,18 +83,20 @@ const graph: object[] = [
 graph.push(...jobPostings(page.blocks.flatMap((b) => (b.type === "jobs" ? b.items : [])), { "@id": `${SITE_URL}/#org` }, business.address, plain));
 if (faq.length) graph.push({ "@type": "FAQPage", mainEntity: faq.map((i) => ({ "@type": "Question", name: i.q, acceptedAnswer: { "@type": "Answer", text: plain(i.a) } })) });
 if (page.slug) {
-  const parts = page.slug.split("/");
-  graph.push({
+  // In an extra language the first part is the language itself ("en/priser"): the front page, not a step of its own.
+  const prefix = home === "/" ? [] : [home.slice(1)];
+  const parts = page.slug.split("/").slice(prefix.length);
+  if (parts.length) graph.push({
     "@type": "BreadcrumbList",
-    itemListElement: [{ "@type": "ListItem", position: 1, name: "Forside", item: `${SITE_URL}/` }, ...parts.map((_, i) => {
-      const slug = parts.slice(0, i + 1).join("/");
+    itemListElement: [{ "@type": "ListItem", position: 1, name: t("Forside"), item: `${SITE_URL}${home === "/" ? "/" : home}` }, ...parts.map((_, i) => {
+      const slug = [...prefix, ...parts.slice(0, i + 1)].join("/");
       const p = site.pages.find((x) => x.slug === slug);
       return { "@type": "ListItem", position: i + 2, name: p ? crumbOf(p) : slug, item: `${SITE_URL}/${slug}` };
     })],
   });
 }
 const ld = JSON.stringify({ "@context": "https://schema.org", "@graph": graph }).replace(/</g, "\\u003c");
-const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO" }[site.language];
+const locale = LOCALES[site.language];
 ---
 <!doctype html>
 <html lang={site.language}>
@@ -100,6 +106,8 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 <title>{page.title}</title>
 <meta name="description" content={page.description} />
 <link rel="canonical" href={url} />
+{langs.map((v) => <link rel="alternate" hreflang={v.lang} href={SITE_URL + v.href} />)}
+{langs.length > 0 && <link rel="alternate" hreflang="x-default" href={SITE_URL + langs[0].href} />}
 <meta name="robots" content={INDEXABLE && !page.noindex ? "index,follow,max-image-preview:large" : "noindex,nofollow"} />
 <meta name="referrer" content="strict-origin-when-cross-origin" />
 {tags.googleVerification && <meta name="google-site-verification" content={tags.googleVerification} />}
@@ -119,15 +127,15 @@ const locale = { da: "da_DK", en: "en_GB", de: "de_DE", sv: "sv_SE", no: "nb_NO"
 {skin && <link rel="stylesheet" href={`/skins/${skin}.css`} />}
 <script type="application/ld+json" set:html={ld} />
 </head>
-<body class:list={{ "has-callbar": hasCall, nv: Boolean(skin) }} data-count={counter} data-missing={page.slug === "404" ? "1" : undefined}>
-<a class="skip" href="#indhold">Spring til indhold</a>
-{skin ? <SkinHeader current={page.slug} /> : <Header current={page.slug} />}
-<main id="indhold">{crumbs.length > 0 && <nav class="crumbs wrap" aria-label="Brødkrumme"><a href="/">Forside</a>{crumbs.map((c) => <Fragment><span aria-hidden="true">/</span>{c.current ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</Fragment>)}</nav>}<slot /></main>
+<body class:list={{ "has-callbar": hasCall, nv: Boolean(skin) }} data-count={counter} data-words={words} data-missing={page.slug === "404" ? "1" : undefined}>
+<a class="skip" href="#indhold">{t("Spring til indhold")}</a>
+{skin ? <SkinHeader current={page.slug} /> : <Header current={page.slug} langs={langs} />}
+<main id="indhold">{crumbs.length > 0 && <nav class="crumbs wrap" aria-label={t("Brødkrumme")}><a href={home}>{t("Forside")}</a>{crumbs.map((c) => <Fragment><span aria-hidden="true">/</span>{c.current ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</Fragment>)}</nav>}<slot /></main>
 {skin ? <SkinFooter /> : <Footer />}
 {skin && <ContactDock current={page.slug} />}
 {site.readAloud && <button class="readaloud" type="button" data-read data-stop={READ_WORDS[1]} aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>{READ_WORDS[0]}</span></button>}
 {hasCall && <CallBar />}
-<Helper />
+{own && <Helper />}
 <Consent />
 <script>
   import "../scripts/site.ts";

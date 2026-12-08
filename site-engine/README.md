@@ -25,6 +25,7 @@ Motoren til hjemmesider bygget i Arpo. En side er én indholdsfil (`sites/<id>.j
   - en streng CSP;
   - en opkaldsknap på mobil;
   - samtykke (Consent Mode v2). Google, Meta og LinkedIn indlæses først efter et ja.
+- Flere sprog (`src/i18n.ts`): `languages` slår ekstra sprog til, og `translations` har oversættelserne (original tekst -> oversættelse, og sidens adresse pr. sprog). Hvert sprog ligger på `/<kode>/...` med sprogvælger, hreflang og egne linjer i sitemap. Motorens egne ord går gennem `t()`. Privatlivspolitikken, Spørg-hjælperen og elevstøtte-beregneren er kun på sidens eget sprog.
 
 ```
 npm ci

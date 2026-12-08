@@ -1,9 +1,10 @@
 ---
 /** On phones: call and the main button, always at the bottom of the screen. */
 import { ctx, telHref } from "../site";
-const { business, header } = ctx(Astro).site;
+const { site, t } = ctx(Astro);
+const { business, header } = site;
 ---
-<nav class="callbar" aria-label="Kontakt">
-  {business.phone && <a class="btn btn-line" href={telHref(business.phone)}>Ring</a>}
+<nav class="callbar" aria-label={t("Kontakt")}>
+  {business.phone && <a class="btn btn-line" href={telHref(business.phone)}>{t("Ring")}</a>}
   {header.cta && <a class="btn btn-main" href={header.cta.href}>{header.cta.label}</a>}
 </nav>

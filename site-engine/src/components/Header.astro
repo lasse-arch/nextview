@@ -1,26 +1,36 @@
 ---
 import { ctx, telHref, pathOf } from "../site";
-const { menu, site } = ctx(Astro);
-interface Props { current: string }
-const { current } = Astro.props;
+const { menu, site, t, home } = ctx(Astro);
+interface Props { current: string; langs?: { lang: string; name: string; href: string; current: boolean }[] }
+const { current, langs = [] } = Astro.props;
 const { business, header, callButton } = site;
 ---
 <header class="topbar" id="top">
   <div class="wrap">
-    <a class="logo" href="/" aria-label={`${business.name}, til forsiden`}>
+    <a class="logo" href={home} aria-label={`${business.name}, ${t("til forsiden")}`}>
       {business.logo ? <img src={business.logo.src} alt={business.logo.alt || business.name} width="163" height="34" /> : business.shortName || business.name}
     </a>
-    <nav class="nav" aria-label="Hovedmenu">
+    <nav class="nav" aria-label={t("Hovedmenu")}>
       {menu.map((p) => <a href={pathOf(p)} aria-current={p.slug === current ? "page" : undefined}>{p.nav!.label}</a>)}
     </nav>
     <div class="top-cta">
+      {langs.length > 0 && (
+        <nav class="langs" aria-label={t("Sprog")}>
+          {langs.map((l) => <a href={l.href} hreflang={l.lang} lang={l.lang} title={l.name} aria-current={l.current ? "true" : undefined}>{l.lang.toUpperCase()}</a>)}
+        </nav>
+      )}
       {callButton && business.phone && <a class="tel" href={telHref(business.phone)}>{business.phone}</a>}
       {header.cta && <a class="btn btn-main" href={header.cta.href}>{header.cta.label}</a>}
     </div>
-    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobilmenu">Menu</button>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="mobilmenu">{t("Menu")}</button>
   </div>
   <div class="wrap mobile-nav" id="mobilmenu">
     {menu.map((p) => <a href={pathOf(p)} aria-current={p.slug === current ? "page" : undefined}>{p.nav!.label}</a>)}
+    {langs.length > 0 && (
+      <div class="langs" aria-label={t("Sprog")} role="group">
+        {langs.map((l) => <a href={l.href} hreflang={l.lang} lang={l.lang} aria-current={l.current ? "true" : undefined}>{l.name}</a>)}
+      </div>
+    )}
     {header.cta && <a class="btn btn-main" href={header.cta.href}>{header.cta.label}</a>}
   </div>
 </header>

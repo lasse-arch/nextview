@@ -1,5 +1,6 @@
 "use client";
 
+import { LanguagesPanel } from "./languages";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -89,7 +90,7 @@ type Props = {
   newFile?: { pages: number } | null;
   files: SiteFile[];
 };
-type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport";
+type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport" | "sprog";
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
@@ -326,7 +327,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
+  const stageName = tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
     <MediaContext.Provider value={media}>
@@ -416,6 +417,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                 </button>
               );
             })}
+            <button type="button" onClick={() => (setTab("sprog"), setPane("stage"))} className={`mt-1 flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "sprog" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+                <Icon d={ICONS.sprog} className="h-[14px] w-[14px]" />
+              </span>
+              <span className="flex-1">Sprog</span>
+              {(content.languages?.length ?? 0) > 0 && <span className="text-[12px] uppercase tabular-nums text-[#8e8e93]">{content.languages!.join(" ")}</span>}
+            </button>
             <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Efter lancering</div>
             <button type="button" onClick={() => (setTab("resultater"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "resultater" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
               <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
@@ -558,6 +566,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               )}
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
+              {tab === "sprog" && <LanguagesPanel siteId={site.id} c={content} edit={edit} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} reportMails={!site.own && site.hasDeal ? { on: site.reportMails } : null} domain={content.domain || "jeres hjemmeside"} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}
               {tab === "tilvalg" && (

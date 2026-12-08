@@ -23,6 +23,10 @@ export async function render(path, locals) {
 import { siteSchema } from "../src/schema.ts";
 import { fontFaces } from "../src/theme.ts";
 import { SKIN_MEDIA } from "../src/skins/nextview360/media.ts";
+import { extraLanguages, slugIn, translatableTexts, pageTexts, missingUiWords, LANGS, LANG_NAMES } from "../src/i18n.ts";
+
+/** For Arpo's Sprog panel: the languages, what a translation must cover, and which of the engine's words it needs. */
+export const languages = { LANGS, LANG_NAMES, translatableTexts, pageTexts, missingUiWords };
 
 /**
  * Checks content against the contract - the same check the engine makes
@@ -43,7 +47,10 @@ export function check(raw) {
  * @param {{ pages: { slug: string }[], skin?: string }} site
  */
 export function plan(site) {
-  const pages = site.pages.map((p) => (p.slug ? `/${p.slug}` : "/"));
+  // Every page in the site's own language, then each extra language's version (src/i18n.ts) - once each.
+  const s = /** @type {any} */ (site);
+  const langs = [s.language ?? "da", ...extraLanguages(s)];
+  const pages = [...new Set(langs.flatMap((l) => site.pages.map((p) => `/${slugIn(s, l, /** @type {any} */ (p))}`)))].map((p) => (p === "/" ? p : p.replace(/\/$/, "")));
   const skin = site.skin === "nextview360" ? site.skin : null;
   return {
     pages,

@@ -23,6 +23,10 @@ export type SiteContent = {
   id: string;
   domain: string;
   language?: string;
+  /** Extra languages (site-engine/src/i18n.ts): the same site at /<code>/... */
+  languages?: string[];
+  /** Per extra language: original text -> translation, and page slug -> its address in that language. */
+  translations?: Record<string, { texts?: Record<string, string>; slugs?: Record<string, string> }>;
   business: {
     name: string;
     shortName?: string;

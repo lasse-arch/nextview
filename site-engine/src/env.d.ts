@@ -3,6 +3,8 @@ declare namespace App {
   /** The site being rendered (src/site.ts). */
   interface Locals {
     site?: import("./schema").Site;
+    /** In an extra language: the site in its own language (site is then the translated one). */
+    base?: import("./schema").Site;
     indexable?: boolean;
     endpoint?: string;
     /** Where the published site counts page views, without cookies (left out in previews: nothing is counted). */

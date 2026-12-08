@@ -4,7 +4,7 @@ import Head from "../Head.astro";
 import { ctx, telHref } from "../../site";
 type B = Extract<Block, { type: "booking" }>;
 const b = (Astro.props as { block: B }).block;
-const { site, ext } = ctx(Astro);
+const { site, ext, t } = ctx(Astro);
 const phone = b.call ? site.business.phone : undefined;
 ---
 <section class:list={["sec", `t-${b.tone}`]}>
@@ -25,7 +25,7 @@ const phone = b.call ? site.business.phone : undefined;
     )}
     <div class="booking-go">
       <a class="btn btn-main" href={b.action.href} {...ext(b.action.href)}>{b.action.label}</a>
-      {phone && <span class="muted">Eller ring på <a href={telHref(phone)}>{phone}</a></span>}
+      {phone && <span class="muted">{t("Eller ring på")} <a href={telHref(phone)}>{phone}</a></span>}
     </div>
     {b.note && <p class="muted booking-note">{b.note}</p>}
   </div>
