@@ -6,20 +6,23 @@
  * (localStorage), and "Cookieindstillinger" in the footer reopens it. Each answer is logged in Arpo with a random id
  * kept in the browser with the choice (the proof of consent) - nothing else about the visitor.
  */
-import { ctx } from "../site";
+import { ctx, pathOf } from "../site";
+import { privacyPage } from "../schema";
 const { site, counter } = ctx(Astro);
 const { tags, business } = site;
 // The consent log (Arpo's /api/sites/<id>/samtykke) sits next to the counter; no counter = nothing is logged.
 const log = counter ? counter.replace(/\/tael$/, "/samtykke") : undefined;
+const policy = privacyPage(site);
 const any = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
 ---
 {any && (
   <div class="consent" role="dialog" aria-labelledby="consent-t" hidden data-consent data-ga4={tags.ga4} data-ads={tags.googleAds} data-meta={tags.metaPixel} data-li={tags.linkedin} data-log={log}>
     <b id="consent-t">Må vi måle dit besøg?</b>
-    <p>{business.shortName || business.name} vil gerne bruge cookies til statistik og annoncer, så vi kan se, hvad der virker. Siden virker fint uden.</p>
+    <p>{business.shortName || business.name} vil gerne bruge cookies til statistik og annoncer, så vi kan se, hvad der virker. Siden virker fint uden.{policy && <Fragment> <a href={`${pathOf(policy)}#cookies`}>Læs om cookies</a></Fragment>}</p>
     <div class="btn-row">
       <button class="btn btn-line" type="button" data-consent-no>Nej tak</button>
       <button class="btn btn-main" type="button" data-consent-yes>Ja tak</button>
     </div>
+    <small class="consent-id" hidden data-consent-id>Dit samtykke-id: <span></span></small>
   </div>
 )}

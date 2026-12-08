@@ -232,7 +232,21 @@ if (box) {
     }
     if (loaded) location.reload();
   });
-  document.querySelector("[data-consent-open]")?.addEventListener("click", () => (box.hidden = false));
+  // Reopened from the footer: the id of the answer already given, so the visitor can ask about it.
+  document.querySelector("[data-consent-open]")?.addEventListener("click", () => {
+    const line = box.querySelector<HTMLElement>("[data-consent-id]");
+    let id = "";
+    try {
+      id = localStorage.getItem(ID_KEY) || "";
+    } catch {
+      /* nothing kept */
+    }
+    if (line && id) {
+      line.querySelector("span")!.textContent = id;
+      line.hidden = false;
+    }
+    box.hidden = false;
+  });
 }
 
 // What was seen and used, counted: the view, links and buttons (by their text, a phone number only as "tel"),
