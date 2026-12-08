@@ -675,6 +675,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Har I lavet en side i Claude, kan den nu komme ind i Website-builderen. Under Design og Retninger og stil indsætter I HTML-filen eller koden fra Claude-artefaktet, eller vælger filen. nextviewAI laver en ny designretning ud fra designets farver, skrifter og hjørner, og laver afsnittene om til motorens egne blokke med designets tekster.\n\nI ser retningen og blokkene, før noget bliver brugt. Med ét klik tilføjer I retningen, og med et andet lægger I blokkene på forsiden. Begge dele kan fortrydes. Billeder og links til andre sider kommer ikke med, så kundens egne billeder kan komme på. Tal, priser, navne og citater, der kan være pladsholdere, står på en liste, så I kan tjekke dem med kunden. Anmeldelser bliver aldrig importeret, for de skal være rigtige kunders egne ord.",
     screenshotUrl: "/news/design-import.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Send en mail direkte fra ringelisten",
+    body: "På hvert lead i ringelisten er der kommet en knap, \"Send mail\". Den åbner mailgeneratoren oven på listen, udfyldt med det, leadet allerede har: firma, kontaktperson, e-mail, hjemmeside og branche. Den seneste note fra et opkald står under \"Hvad skal mailen sige?\", så mailen bygger på det, der blev sagt i telefonen.\n\nAlt kan rettes, før nextviewAI skriver, og forslaget kan rettes, før det sendes. Du kan også vælge tours og pris, som du plejer. Mailen går fra din egen Gmail og ligger på dealen bagefter. Lukker du vinduet, før mailen er sendt, er det, du har skrevet, der stadig, når du åbner det igen for samme lead.",
+    screenshotUrl: "/news/ringeliste-mail.png",
+  },
 ];
 
 /**

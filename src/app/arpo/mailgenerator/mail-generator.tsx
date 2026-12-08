@@ -54,31 +54,54 @@ type Kept = {
   demoUrls?: Record<string, string>;
   draft?: { id: string; subject: string; body: string } | null;
 };
-function readKept(): Kept | null {
+function readKept(key: string): Kept | null {
   try {
-    const k = JSON.parse(localStorage.getItem(KEEP) ?? "null") as Kept | null;
+    const k = JSON.parse(localStorage.getItem(key) ?? "null") as Kept | null;
     return k && Date.now() - k.at < 7 * 86_400_000 ? k : null;
   } catch {
     return null;
   }
 }
 
-export function MailGenerator({ deals, tours, signature: mine, learned, senders }: { deals: Deal[]; tours: Tour[]; signature: string[]; learned: number; senders?: MailSender[] }) {
+/**
+ * Opened from a lead (the call list's "Send mail"): the deal, who and what is known about it, filled in - all of it can
+ * be changed. Kept apart from the generator's own page (its own key per deal), so the two don't overwrite each other.
+ */
+export type MailPreset = { dealId: string; company: string; name: string; to: string; website: string; notes: string; kind: MailKind };
+
+export function MailGenerator({ deals, tours, signature: mine, learned, senders, preset, embedded, onSent }: { deals: Deal[]; tours: Tour[]; signature: string[]; learned: number; senders?: MailSender[]; preset?: MailPreset; embedded?: boolean; onSent?: () => void }) {
+  const keepKey = preset ? `${KEEP}:deal:${preset.dealId}` : KEEP;
   // Read once, as the page opens (this component is only drawn in the browser - see MailGeneratorClient).
-  const [kept] = useState(readKept);
+  const [kept] = useState(() => readKept(keepKey));
+  const fromPreset = Boolean(preset && !kept);
   const [as, setAs] = useState(kept?.as && senders?.some((x) => x.id === kept.as) ? kept.as : (senders?.[0]?.id ?? ""));
   const sender = senders?.find((x) => x.id === as);
   const signature = sender?.signature ?? mine;
   const other = Boolean(senders?.length && as && as !== senders[0].id);
-  const [kind, setKind] = useState<MailKind>(kept?.kind ?? "efter-moede");
-  const [dealQuery, setDealQuery] = useState(kept?.dealQuery ?? "");
-  const [deal, setDeal] = useState<Deal | null>(() => deals.find((x) => x.name === kept?.dealQuery) ?? null);
-  const [name, setName] = useState(kept?.name ?? "");
-  const [company, setCompany] = useState(kept?.company ?? "");
+  const [kind, setKind] = useState<MailKind>(kept?.kind ?? preset?.kind ?? "efter-moede");
+  const [dealQuery, setDealQuery] = useState(kept?.dealQuery ?? preset?.company ?? "");
+  // A lead's deal is set at once - it may not be among the seller's own deals in the list.
+  const presetDeal = (): Deal | null => (preset ? { id: preset.dealId, name: preset.company, contact: preset.name, email: preset.to, industry: "", website: preset.website } : null);
+  const [deal, setDeal] = useState<Deal | null>(() => deals.find((x) => x.name === kept?.dealQuery) ?? (preset && (!kept || kept.dealQuery === preset.company) ? presetDeal() : null));
+  const [name, setName] = useState(kept?.name ?? preset?.name ?? "");
+  const [company, setCompany] = useState(kept?.company ?? preset?.company ?? "");
   const [industry, setIndustry] = useState(kept?.industry ?? "");
-  const [website, setWebsite] = useState(kept?.website ?? "");
-  const [to, setTo] = useState(kept?.to ?? "");
-  const [notes, setNotes] = useState(kept?.notes ?? "");
+  const [website, setWebsite] = useState(kept?.website ?? preset?.website ?? "");
+  const [to, setTo] = useState(kept?.to ?? preset?.to ?? "");
+  const [notes, setNotes] = useState(kept?.notes ?? preset?.notes ?? "");
+  // From a lead: its industry (and website, if the lead has none) from the deal itself.
+  useEffect(() => {
+    if (!fromPreset || !preset) return;
+    dealForMail(preset.dealId)
+      .then((d) => {
+        if (!d) return;
+        if (d.industry && d.industry !== "Andet") setIndustry((x) => x || d.industry);
+        if (d.website) setWebsite((x) => x || d.website);
+      })
+      .catch(() => {});
+    // Once, as it opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [colleagues, setColleagues] = useState(kept?.colleagues ?? "");
   const [withPrice, setWithPrice] = useState(kept?.withPrice ?? false);
   const [price, setPrice] = useState(kept?.price ?? { establishment: "", monthly: "", locations: "", bindingMonths: "", conditions: "" });
@@ -98,26 +121,27 @@ export function MailGenerator({ deals, tours, signature: mine, learned, senders 
     const t = window.setTimeout(() => {
       const empty = !notes.trim() && !draft && !name.trim() && !to.trim() && !company.trim();
       try {
-        if (empty) localStorage.removeItem(KEEP);
-        else localStorage.setItem(KEEP, JSON.stringify({ at: Date.now(), as, kind, dealQuery, name, company, industry, website, to, notes, colleagues, withPrice, price, delivery, picked, asDemo, demoUrls, draft } satisfies Kept));
+        if (empty) localStorage.removeItem(keepKey);
+        else localStorage.setItem(keepKey, JSON.stringify({ at: Date.now(), as, kind, dealQuery, name, company, industry, website, to, notes, colleagues, withPrice, price, delivery, picked, asDemo, demoUrls, draft } satisfies Kept));
       } catch {}
     }, 400);
     return () => window.clearTimeout(t);
-  }, [cleared, as, kind, dealQuery, name, company, industry, website, to, notes, colleagues, withPrice, price, delivery, picked, asDemo, demoUrls, draft]);
+  }, [keepKey, cleared, as, kind, dealQuery, name, company, industry, website, to, notes, colleagues, withPrice, price, delivery, picked, asDemo, demoUrls, draft]);
   /** "Start forfra": everything empty, and nothing kept. */
   function startOver() {
     try {
-      localStorage.removeItem(KEEP);
+      localStorage.removeItem(keepKey);
     } catch {}
-    setKind("efter-moede");
-    setDealQuery("");
-    setDeal(null);
-    setName("");
-    setCompany("");
+    // From a lead: back to what the lead knows.
+    setKind(preset?.kind ?? "efter-moede");
+    setDealQuery(preset?.company ?? "");
+    setDeal(presetDeal());
+    setName(preset?.name ?? "");
+    setCompany(preset?.company ?? "");
     setIndustry("");
-    setWebsite("");
-    setTo("");
-    setNotes("");
+    setWebsite(preset?.website ?? "");
+    setTo(preset?.to ?? "");
+    setNotes(preset?.notes ?? "");
     setColleagues("");
     setWithPrice(false);
     setPrice({ establishment: "", monthly: "", locations: "", bindingMonths: "", conditions: "" });
@@ -244,8 +268,9 @@ export function MailGenerator({ deals, tours, signature: mine, learned, senders 
         setFiles([]);
         setCleared(true);
         try {
-          localStorage.removeItem(KEEP);
+          localStorage.removeItem(keepKey);
         } catch {}
+        onSent?.();
       }
     });
   }
@@ -266,13 +291,17 @@ export function MailGenerator({ deals, tours, signature: mine, learned, senders 
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold text-slate-900">Mailgenerator</h1>
-      <p className="mt-1 max-w-2xl text-sm text-slate-500">
-        Skriv et par linjer, så laver nextviewAI et forslag i den måde, vi skriver på. Pris og tours sættes ind præcis som du skriver dem. Den lærer af de mails, I sender herfra
-        {learned ? ` (${learned} indtil nu)` : ""}.
-      </p>
+      {!embedded && (
+        <>
+          <h1 className="text-2xl font-semibold text-slate-900">Mailgenerator</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-500">
+            Skriv et par linjer, så laver nextviewAI et forslag i den måde, vi skriver på. Pris og tours sættes ind præcis som du skriver dem. Den lærer af de mails, I sender herfra
+            {learned ? ` (${learned} indtil nu)` : ""}.
+          </p>
+        </>
+      )}
 
-      <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className={`${embedded ? "" : "mt-5 "}grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]`}>
         <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           {senders && senders.length > 1 && (
             <div>
