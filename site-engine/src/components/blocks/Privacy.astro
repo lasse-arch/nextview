@@ -53,7 +53,7 @@ if (forms) {
 if (facts.familyMails) {
   out.push({
     h: "Mails om dit besøg",
-    p: ["Når vi har aftalt et besøg, sender vi en bekræftelse, en påmindelse dagen før og en tak dagen efter. Mailene sendes gennem Resend, som behandler din e-mailadresse for os som databehandler."],
+    p: ["Når vi har aftalt et besøg, sender vi en bekræftelse, en påmindelse dagen før og en tak dagen efter. Mailene sendes gennem Resend, som behandler din e-mailadresse for os som databehandler. Resend er en amerikansk virksomhed, så din e-mailadresse kan blive behandlet i USA på grundlag af EU-US Data Privacy Framework."],
   });
 }
 if (facts.tourLink) {
@@ -110,7 +110,7 @@ if (site.readAloud || has("quiz") || has("support")) {
 if (facts.helper) {
   out.push({
     h: "Hjælperen på siden",
-    p: ["Spørgsmål til hjælperen på siden sendes til Anthropic, som laver svaret. Vi gemmer dem ikke, og Anthropic bruger dem ikke til at træne sine modeller."],
+    p: ["Spørgsmål til hjælperen på siden sendes til Anthropic, som laver svaret. Vi gemmer dem ikke, og Anthropic bruger dem ikke til at træne sine modeller. Anthropic er en amerikansk virksomhed, så spørgsmålene kan blive behandlet i USA på grundlag af EU-Kommissionens standardkontraktbestemmelser."],
   });
 }
 out.push({
