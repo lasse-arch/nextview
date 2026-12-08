@@ -8,6 +8,7 @@ import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites
 import { BlockForm, TEMPLATES } from "./block-form";
 import { ImageField, MediaContext } from "./media";
 import { AiMemory, AskRemember } from "./ai-memory";
+import { DesignImport } from "./design-import";
 import { KeywordPlanView } from "./keyword-plan";
 import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
 import { suggestDirections } from "@/lib/actions/site-directions";
@@ -274,6 +275,18 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
         </div>
       </Group>
       {t && <NewBuds siteId={siteId} chosen={t.name} flush={flush} onAdd={(b) => addTheme(`bud-${slugify(b.name) || "nyt"}`, b)} />}
+      <DesignImport
+        siteId={siteId}
+        flush={flush}
+        homeBlocks={(c.pages.find((p) => p.slug === "") ?? c.pages[0])?.blocks.length ?? 0}
+        onTheme={(th) => addTheme(`claude-${slugify(th.name) || "design"}`, th)}
+        onBlocks={(blocks) =>
+          edit((d) => {
+            const home = d.pages.find((p) => p.slug === "") ?? d.pages[0];
+            if (home) home.blocks = structuredClone(blocks);
+          })
+        }
+      />
       <Group title="Ny retning" hint="Udgangspunkter, der er langt fra hinanden. Et uændret udgangspunkt markeres i særpræg-tjekket - gør det til kundens.">
         <div className="grid grid-cols-2 gap-2">
           {PRESETS.map((p) => (

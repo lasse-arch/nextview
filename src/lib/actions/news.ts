@@ -669,6 +669,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "PDF'en fra SEO-analysen har nu en AI Search-del, som viser, om AI-tjenester kan finde, læse, stole på og citere kundens side. Øverst står en samlet score med søjler for hvert område, hvor mange tjek der er bestået, bør forbedres og er kritiske, og de tre vigtigste ting at gøre.\n\nBagefter kommer et kort for hvert tjek: AI-bots i robots.txt, sitemap, llms.txt, statuskoder, canonical og noindex, titler, tekst uden JavaScript, billeder, strukturerede data, interne links med et linkkort, afsender, citatgrænser, spørgsmål og lister, datoer, forfatter, svartid og delingsdata. Til sidst står det, vi kan måle, som andre ikke kan: hvor tit siden kom frem, da nextviewAI søgte som en kunde, og om siden svarer på de otte spørgsmål, kunderne stiller AI. Det er stadig én samlet PDF.",
     screenshotUrl: "/news/ai-search-rapport.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Importer et design lavet i Claude",
+    body: "Har I lavet en side i Claude, kan den nu komme ind i Website-builderen. Under Design og Retninger og stil indsætter I HTML-filen eller koden fra Claude-artefaktet, eller vælger filen. nextviewAI laver en ny designretning ud fra designets farver, skrifter og hjørner, og laver afsnittene om til motorens egne blokke med designets tekster.\n\nI ser retningen og blokkene, før noget bliver brugt. Med ét klik tilføjer I retningen, og med et andet lægger I blokkene på forsiden. Begge dele kan fortrydes. Billeder og links til andre sider kommer ikke med, så kundens egne billeder kan komme på. Tal, priser, navne og citater, der kan være pladsholdere, står på en liste, så I kan tjekke dem med kunden. Anmeldelser bliver aldrig importeret, for de skal være rigtige kunders egne ord.",
+    screenshotUrl: "/news/design-import.png",
+  },
 ];
 
 /**
