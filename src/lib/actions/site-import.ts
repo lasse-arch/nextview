@@ -10,7 +10,7 @@ import { memoryFor } from "@/lib/sites/ai-memory";
 import type { SiteBlock, SiteContent, SiteTheme } from "@/lib/sites/content";
 import { cleanBlock, digestDesign, IMPORT_BLOCKS, MAX_DESIGN, templatesText } from "@/lib/sites/design-import";
 import { RED_PHRASES } from "@/lib/sites/distinct";
-import { renderer } from "@/lib/sites/renderer";
+import { blockFits as fits } from "@/lib/sites/block-fit";
 import { strategyOf } from "@/lib/sites/strategy";
 import { TEMPLATES } from "@/lib/sites/block-templates";
 import { Bud, toTheme, words } from "@/lib/sites/theme-bud";
@@ -85,19 +85,6 @@ ${templatesText()}
 
 export type DesignFeature = { part: string; kind: "findes" | "kode" | "motor"; uses: string; why: string };
 type Result = { ok: true; theme: SiteTheme; blocks: SiteBlock[]; check: string[]; dropped: string[]; features: DesignFeature[] } | { ok: false; error: string };
-
-/** Each block filled with stand-ins (so empty pictures and texts don't count) and checked against the engine alone. */
-async function fits(draft: SiteContent, block: SiteBlock): Promise<boolean> {
-  const stand = (v: unknown, key = ""): unknown =>
-    typeof v === "string" ? (v ? v : key === "src" ? "/site/import.jpg" : key === "href" ? "#" : key === "date" ? "2026-01-01" : "x") : Array.isArray(v) ? v.map((x) => stand(x)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stand(x, k)])) : v;
-  const test = structuredClone(draft);
-  const home = test.pages.find((p) => p.slug === "") ?? test.pages[0];
-  if (!home) return false;
-  home.blocks = [stand(block) as SiteBlock];
-  test.pages = [home];
-  const r = (await renderer()).check(test);
-  return r.ok || !r.issues.some((i) => i.path.startsWith("pages.0.blocks.0"));
-}
 
 export async function importClaudeDesign(siteId: string, source: string): Promise<Result> {
   const user = await guardSiteAdmin();
