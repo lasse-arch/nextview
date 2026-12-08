@@ -68,7 +68,7 @@
   "callButton": true,
   "header": {
     "cta": {
-      "label": "Book en gennemgang",
+      "label": "Book et møde",
       "href": "/kontakt"
     }
   },
@@ -212,7 +212,7 @@
           "lead": "Virtuelle rundvisninger, der fortæller jeres historie, viser vej og får folk til at vælge jer. Og som viser jer, hvad de giver.",
           "actions": [
             {
-              "label": "Book en gennemgang",
+              "label": "Book et møde",
               "href": "/kontakt"
             },
             {
@@ -1982,13 +1982,7 @@
           ]
         }
       ],
-      "crumb": "Brancher",
-      "nav": {
-        "label": "Find din branche",
-        "order": 17,
-        "group": "Brancher",
-        "note": "Står den ikke på listen, så kontakt os, så hjælper vi dig"
-      }
+      "crumb": "Brancher"
     },
     {
       "slug": "brancher/bilforhandlere",
@@ -2421,13 +2415,7 @@
             }
           ]
         }
-      ],
-      "nav": {
-        "label": "Butikker og showrooms",
-        "order": 16,
-        "group": "Brancher",
-        "note": "Åbn butikken online, døgnet rundt."
-      }
+      ]
     },
     {
       "slug": "brancher/cafeer",
@@ -3074,13 +3062,7 @@
             }
           ]
         }
-      ],
-      "nav": {
-        "label": "Efterskoler og højskoler",
-        "order": 15,
-        "group": "Brancher",
-        "note": "Gør det trygt for elever og forældre at vælge jer."
-      }
+      ]
     },
     {
       "slug": "brancher/ejendomsmaeglere",
@@ -3728,13 +3710,7 @@
             }
           ]
         }
-      ],
-      "nav": {
-        "label": "Fitness og wellness",
-        "order": 12,
-        "group": "Brancher",
-        "note": "Lad nye medlemmer se centret hjemmefra."
-      }
+      ]
     },
     {
       "slug": "brancher/frisoerer-og-saloner",
@@ -4370,13 +4346,7 @@
             }
           ]
         }
-      ],
-      "nav": {
-        "label": "Hoteller og kroer",
-        "order": 11,
-        "group": "Brancher",
-        "note": "Vis værelserne, før gæsten trykker book."
-      }
+      ]
     },
     {
       "slug": "brancher/hundepensioner",
@@ -4805,13 +4775,7 @@
             }
           ]
         }
-      ],
-      "nav": {
-        "label": "Idrætscentre og træningslejre",
-        "order": 13,
-        "group": "Brancher",
-        "note": "Vis haller, værelser og mødelokaler til dem, der booker."
-      }
+      ]
     },
     {
       "slug": "brancher/klinikker",
@@ -5459,13 +5423,7 @@
             }
           ]
         }
-      ],
-      "nav": {
-        "label": "Oplevelsessteder og parker",
-        "order": 14,
-        "group": "Brancher",
-        "note": "Sælg hele dagen, før gæsterne kører hjemmefra."
-      }
+      ]
     },
     {
       "slug": "brancher/padel",
@@ -5897,13 +5855,7 @@
             }
           ]
         }
-      ],
-      "nav": {
-        "label": "Restauranter",
-        "order": 10,
-        "group": "Brancher",
-        "note": "Vis stemningen, før gæsten booker bordet."
-      }
+      ]
     },
     {
       "slug": "brancher/selskabslokaler",
