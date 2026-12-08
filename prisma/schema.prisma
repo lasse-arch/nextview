@@ -3312,3 +3312,21 @@ model SiteFeedback {
   @@index([siteId, createdAt])
   @@index([reviewId])
 }
+
+/// nextviewAI's own research on the web (lib/sites/ai-research.ts): what works right now in ads or SEO, for all
+/// branches ("") or one branch, with the pages it read. The newest per topic and branch is what the agents use;
+/// older rows stay as the history of what changed.
+model AiResearch {
+  id            String   @id @default(cuid())
+  /// "annoncer" or "seo"
+  topic         String
+  /// The branch in lowercase, e.g. "efterskole" - "" = for all branches.
+  branch        String
+  body          String
+  /// [{ url, title }]
+  sources       Json
+  createdByName String?
+  createdAt     DateTime @default(now())
+
+  @@index([topic, branch, createdAt])
+}

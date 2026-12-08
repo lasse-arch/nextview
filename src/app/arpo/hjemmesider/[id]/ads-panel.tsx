@@ -5,6 +5,7 @@ import type { SiteContent } from "@/lib/sites/content";
 import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
+import { ResearchBox } from "./research-box";
 import { AD_LIMITS, AD_STAGES, CHANNELS_AD, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { buildLanding, planAds, type AdResult } from "@/lib/actions/site-ads";
 import type { Edit, EditStrategy } from "./stages";
@@ -270,6 +271,7 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
       {s.mainAction === "koeb" && <Intro>Siden sælger i en webshop. Købene måles i webshoppen (fx Shopify), så tallene her viser kun henvendelser.</Intro>}
 
       <AdAgent siteId={siteId} s={s} set={set} />
+      <ResearchBox siteId={siteId} topic="annoncer" />
 
       {s.adPlan.thread && (
         <Group title="Planen" aside={<span className="text-[12px] text-[#8e8e93]">{s.adPlan.at ? new Date(s.adPlan.at).toLocaleDateString("da-DK") : ""}</span>}>

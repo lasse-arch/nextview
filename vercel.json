@@ -80,6 +80,10 @@
     {
       "path": "/api/cron/site-uptime",
       "schedule": "*/10 * * * *"
+    },
+    {
+      "path": "/api/cron/ai-research",
+      "schedule": "35 3 * * *"
     }
   ]
 }
