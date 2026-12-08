@@ -10,7 +10,7 @@ import { linksOf, type SiteContent } from "./content";
  */
 /** Per page of the live version: its blocks' types and the button/link texts on it - all a count may name. */
 export type KnownPage = { blocks: string[]; labels: Set<string> };
-type Known = { id: string; origins: Set<string>; paths: Set<string>; pages: Map<string, KnownPage>; shared: Set<string> };
+type Known = { id: string; origins: Set<string>; paths: Set<string>; pages: Map<string, KnownPage>; shared: Set<string>; /** The live version, and the services its cookie banner asks about. */ version: number; services: string[] };
 /** Kept a minute per server instance - every page view asks, and a site changes when it is published. */
 const cache = new Map<string, { at: number; v: Known | null }>();
 
@@ -37,7 +37,9 @@ async function readOrigins(siteId: string): Promise<Known | null> {
   for (const p of content?.pages ?? []) pages.set(p.slug ? `/${p.slug}` : "/", { blocks: p.blocks.map((b) => b.type), labels: new Set(p.blocks.flatMap((b) => linksOf(b).map((l) => clean(l.label)))) });
   // The top bar's and the footer's links: the menu, the main button and the footer's columns.
   const shared = new Set([...(content?.pages ?? []).flatMap((p) => (p.nav ? [p.nav.label] : [])), ...(content?.header?.cta ? [content.header.cta.label] : []), ...(content?.footer?.columns ?? []).flatMap((c) => c.links.map((l) => l.label))].map(clean));
-  return { id: site.id, origins, paths: new Set(pages.keys()), pages, shared };
+  const tags = (content as { tags?: Record<string, unknown> } | null)?.tags ?? {};
+  const services = ["ga4", "googleAds", "metaPixel", "linkedin"].filter((k) => typeof tags[k] === "string" && (tags[k] as string).trim());
+  return { id: site.id, origins, paths: new Set(pages.keys()), pages, shared, version: site.liveVersion, services };
 }
 
 /** Is this the site's own page asking? Cloudflare's preview addresses of a deployment (<hash>.<project>.pages.dev) count too. */

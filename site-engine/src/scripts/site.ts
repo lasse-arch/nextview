@@ -157,6 +157,7 @@ document.querySelectorAll<HTMLElement>("[data-embed]").forEach((box) => {
 const box = document.querySelector<HTMLElement>("[data-consent]");
 if (box) {
   const KEY = "samtykke-v1";
+  const ID_KEY = "samtykke-id";
   const w = window as unknown as { dataLayer: unknown[]; gtag: (...a: unknown[]) => void; fbq?: ((...a: unknown[]) => void) & { queue?: unknown[]; callMethod?: unknown }; _linkedin_partner_id?: string };
   const load = (src: string) => {
     const s = document.createElement("script");
@@ -209,11 +210,16 @@ if (box) {
   if (saved === "ja") yes();
   else if (saved !== "nej") box.hidden = false;
   const remember = (v: string) => {
+    let id = "";
     try {
       localStorage.setItem(KEY, v);
+      id = localStorage.getItem(ID_KEY) || "";
+      if (!id) localStorage.setItem(ID_KEY, (id = crypto.randomUUID()));
     } catch {
       /* not kept */
     }
+    // The consent log: this answer, under the random id kept with it (a new one each time when nothing is kept).
+    if (box.dataset.log && !navigator.webdriver) navigator.sendBeacon(box.dataset.log, JSON.stringify({ c: v, id: id || crypto.randomUUID() }));
     box.hidden = true;
   };
   box.querySelector("[data-consent-yes]")?.addEventListener("click", () => (remember("ja"), yes()));

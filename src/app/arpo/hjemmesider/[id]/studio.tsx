@@ -34,6 +34,7 @@ import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 import type { UptimeView } from "@/lib/sites/uptime";
 import { UptimePanel } from "./uptime-panel";
+import { ConsentPanel } from "./consent-panel";
 
 /*
  * The Website-builder for one site, full screen like the tour editor: the
@@ -717,6 +718,7 @@ function PublishStage(props: {
         )}
       </Group>
       {props.uptime && <UptimePanel uptime={props.uptime} />}
+      {props.uptime && <ConsentPanel siteId={site.id} />}
       <MobileCheckPanel siteId={site.id} check={props.mobileCheck} publishing={publishing} />
       {hasDraft && (
         <Group title="Kladden" hint="Kladden gemmes af sig selv. En version er et fast punkt, du kan udgive og vende tilbage til.">
