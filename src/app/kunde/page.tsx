@@ -49,6 +49,7 @@ import { settingsOf, textsOf } from "@/lib/sites/family-mail-text";
 import { FamilyMailEditor } from "@/components/family-mail-editor";
 import { LeadBoard } from "@/components/lead-board";
 import { portalUsers } from "@/lib/portal-users";
+import { openLeadText } from "@/lib/sites/lead-crypt";
 
 /*
  * The customer's own page, nextview360.dk/kunde - after logging in with the
@@ -702,7 +703,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                                   {m.phone && <>, <a href={`tel:${m.phone.replace(/\s+/g, "")}`} className="text-[#0071e3]">{m.phone}</a></>}
                                 </p>
                                 {m.interest && <p className="text-[13px] text-[#6e6e73]">{m.interest}</p>}
-                                {m.message && <p className="mt-1 line-clamp-4 whitespace-pre-line">{m.message}</p>}
+                                {m.message && <p className="mt-1 line-clamp-4 whitespace-pre-line">{openLeadText(m.message)}</p>}
                                 {m.page && <p className="mt-0.5 text-[12px] text-[#aeaeb2]">{t.site.from(m.page)}</p>}
                               </li>
                             ))}

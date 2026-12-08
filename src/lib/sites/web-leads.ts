@@ -1,4 +1,5 @@
 import "server-only";
+import { openLeadText } from "./lead-crypt";
 import { prisma } from "@/lib/db";
 import { leadFromWebsite } from "@/lib/site-inquiry";
 
@@ -19,7 +20,7 @@ export async function webLeadIntoArpo(leadId: string): Promise<void> {
       company: lead.company ?? undefined,
       phone: lead.phone ?? undefined,
       interest: lead.interest ?? undefined,
-      message: lead.message ?? undefined,
+      message: openLeadText(lead.message) ?? undefined,
       page: lead.page ?? undefined,
     });
     if (dealId) await prisma.siteLead.update({ where: { id: lead.id }, data: { dealId } });
