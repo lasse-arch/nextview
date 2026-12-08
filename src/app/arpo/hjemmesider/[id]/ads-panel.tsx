@@ -4,9 +4,10 @@ import { useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
+import { checkLanding } from "@/lib/sites/landing-check";
 import { AD_LIMITS, AD_STAGES, CHANNELS_AD, type Campaign, type Strategy } from "@/lib/sites/strategy";
-import { planAds, type AdResult } from "@/lib/actions/site-ads";
-import type { EditStrategy } from "./stages";
+import { buildLanding, planAds, type AdResult } from "@/lib/actions/site-ads";
+import type { Edit, EditStrategy } from "./stages";
 import { Intro } from "./stages";
 import { blueBtn, Group, IconBtn, ICONS, input, smallBtn } from "./ui";
 
@@ -63,6 +64,75 @@ function LinesField({ label, value, onChange, limit, max, hint }: { label: strin
   );
 }
 
+/** The campaign's landing page: the playbook's check on it, and "Byg landingssiden" (nextviewAI writes it into the draft). */
+function Landing({ siteId, c, x, editContent, editCampaign }: { siteId: string; c: SiteContent; x: Campaign; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void }) {
+  const [typed, setAddr] = useState("");
+  const addr = typed || x.landing || slug(x.name);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string; check?: string[] } | null>(null);
+  const findings = checkLanding(c, x);
+  const bad = findings.filter((f) => !f.ok).length;
+  const build = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await buildLanding(siteId, { campaign: x, slug: addr });
+      if (!r.ok) setMsg({ ok: false, text: r.error });
+      else if (c.pages.some((p) => p.slug === r.page.slug)) setMsg({ ok: false, text: `Der findes allerede en side på /${r.page.slug}.` });
+      else {
+        editContent((d) => void d.pages.push(r.page));
+        editCampaign((y) => {
+          y.page = `/${r.page.slug}`;
+          y.landing = "";
+        });
+        setMsg({ ok: true, text: `Landingssiden /${r.page.slug} er lagt i kladden, uden for menuen og lukket for Google. Sæt kundens egne billeder på under Indhold, og tjek punkterne herunder, før annoncerne starter.${r.dropped.length ? ` ${r.dropped.length} afsnit passede ikke til motoren og er sprunget over.` : ""}`, check: r.check });
+      }
+    } catch {
+      setMsg({ ok: false, text: "Noget gik galt. Prøv igen." });
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-semibold">Landingssiden {x.page}</span>
+        <span className={`text-[12px] font-medium ${bad ? "text-[#b25000]" : "text-[#248a3d]"}`}>{bad ? `${bad} ting at rette` : "Klar til annoncer"}</span>
+      </div>
+      <ul className="space-y-1 text-[13px]">
+        {findings.map((f) => (
+          <li key={f.text} className="flex gap-2">
+            <span aria-hidden className={f.ok ? "text-[#248a3d]" : "text-[#b25000]"}>
+              {f.ok ? "✓" : "!"}
+            </span>
+            <span className={f.ok ? "text-[#3a3a3c]" : ""}>{f.text}</span>
+          </li>
+        ))}
+      </ul>
+      {x.landing && <p className="text-[13px]">nextviewAI anbefaler en side skrevet til kampagnen.</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[13px] text-[#6e6e73]">/</span>
+        <input className={`${input} w-auto flex-1 font-mono text-[13px]`} value={typed} placeholder={x.landing || slug(x.name) || "kampagnens-side"} onChange={(e) => setAddr(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60))} aria-label="Landingssidens adresse" />
+        <button type="button" className={smallBtn} disabled={busy || addr.length < 3} onClick={build}>
+          {busy ? "Bygger siden..." : "Byg landingssiden"}
+        </button>
+      </div>
+      {busy && <p className="text-[12px] text-[#8e8e93]">nextviewAI skriver siden ud fra kampagnen og strategien. Det tager op til et par minutter.</p>}
+      {msg && (
+        <div className={`text-[13px] ${msg.ok ? "text-[#1d1d1f]" : "font-medium text-[#d70015]"}`}>
+          <p>{msg.text}</p>
+          {msg.check && msg.check.length > 0 && (
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[#3a3a3c]">
+              {msg.check.map((k) => (
+                <li key={k}>{k}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const STAGE_NAME = Object.fromEntries(AD_STAGES) as Record<string, string>;
 const CHANNEL_NAME = Object.fromEntries(CHANNELS_AD) as Record<string, string>;
 
@@ -86,7 +156,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
   const take = (x: Campaign & { replaces: string }) => {
     set((d) => {
       const { replaces, ...rest } = x;
-      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives };
+      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing };
       const i = replaces ? d.campaigns.findIndex((y) => y.id === replaces) : -1;
       if (i >= 0) d.campaigns[i] = c;
       else d.campaigns.push(c);
@@ -156,6 +226,12 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
                 ))}
                 {x.headlines.length > 4 && <li className="text-[#6e6e73]">og {x.headlines.length - 4} overskrifter mere</li>}
               </ul>
+              {x.landing && <p className="mt-1 text-[13px] text-[#3a3a3c]">Anbefaler sin egen landingsside: /{x.landing}</p>}
+              {(x.settings.length > 0 || x.materials.length > 0) && (
+                <p className="mt-1 text-[12px] text-[#6e6e73]">
+                  {x.settings.length} indstillinger til annoncekontoen og {x.materials.length} materialer at lave følger med.
+                </p>
+              )}
               <button type="button" className={`${smallBtn} mt-2`} disabled={used.has(x.id)} onClick={() => take(x)}>
                 {used.has(x.id) ? "Taget med" : x.replaces ? "Brug den nye version" : "Tag kampagnen med"}
               </button>
@@ -168,13 +244,13 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
   );
 }
 
-export function AdsPanel({ siteId, c, s, set, leads }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
+export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
   const [copied, setCopied] = useState<string | null>(null);
   const pages = c.pages.map((p) => [p.slug ? `/${p.slug}` : "/", pageLabel(p)] as const);
   const edit = (id: string, fn: (x: Campaign) => void) => set((d) => void d.campaigns.filter((x) => x.id === id).forEach(fn));
   const add = () =>
     set((d) => {
-      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [] });
+      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "" });
     });
   const tags = new Set(s.campaigns.map((x) => x.tag || slug(x.name)));
   const other = [...new Set(leads.map((l) => l.source?.utmCampaign).filter((t): t is string => Boolean(t) && !tags.has(t!)))];
@@ -275,6 +351,9 @@ export function AdsPanel({ siteId, c, s, set, leads }: { siteId: string; c: Site
               <span className="text-[12px] font-medium text-[#6e6e73]">Billede eller film</span>
               <textarea className={`${input} mt-1 text-[14px]`} rows={2} value={x.visual} onChange={(e) => edit(x.id, (y) => void (y.visual = e.target.value.slice(0, 600)))} placeholder="Hvad det viser" />
             </label>
+            <LinesField label="Materialer at lave" value={x.materials} max={10} onChange={(v) => edit(x.id, (y) => void (y.materials = v.map((k) => k.slice(0, 400))))} hint="Format og idé, én pr. linje, fx Reel 9:16, 8 sek: ..." />
+            <LinesField label="Indstillinger i annoncekontoen" value={x.settings} max={15} onChange={(v) => edit(x.id, (y) => void (y.settings = v.map((k) => k.slice(0, 300))))} hint="Én pr. linje, fx Budstrategi: Maksimér konverteringer" />
+            <Landing siteId={siteId} c={c} x={x} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} />
             {(x.headlines.some(Boolean) || x.texts.some(Boolean)) && (
               <button
                 type="button"

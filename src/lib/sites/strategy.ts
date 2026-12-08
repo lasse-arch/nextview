@@ -73,6 +73,12 @@ export type Campaign = {
   /** Google: search words to buy, and words the ads must never show for. */
   keywords: string[];
   negatives: string[];
+  /** What to set in the ad account (bidding, location, placements, budget), one per line - from the ad playbook. */
+  settings: string[];
+  /** The ads to make: format and idea, one per line (e.g. "Reel 9:16, 10 sek: ..."). */
+  materials: string[];
+  /** A landing page nextviewAI recommends building for the campaign ("kampagne-slug"), "" = the page above is right. */
+  landing: string;
 };
 export const AD_STAGES = [["kold", "Nye folk"], ["varm", "Har vist interesse"], ["retarget", "Har været på siden"]] as const;
 export type AdStage = (typeof AD_STAGES)[number][0];
@@ -104,6 +110,9 @@ const campaignsOf = (v: unknown): Campaign[] =>
       visual: str(c.visual, 600),
       keywords: list(c.keywords, 40, 80),
       negatives: list(c.negatives, 40, 80),
+      settings: list(c.settings, 15, 300),
+      materials: list(c.materials, 10, 400),
+      landing: typeof c.landing === "string" ? c.landing.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60) : "",
     }));
 
 const adPlanOf = (v: unknown): AdPlan => {

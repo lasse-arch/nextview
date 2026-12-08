@@ -1,0 +1,68 @@
+/*
+ * Annonce-drejebogen: what we know about ads that perform, written for nextviewAI (lib/actions/site-ads.ts reads it
+ * into its system prompt) and for the team. Gathered December 2026 from the platforms' own help pages where they
+ * exist, and from practitioners where they don't - those are marked "erfaring", never stated as the platform's rule.
+ * Numbers from vendors are left out unless the platform says the same. When we learn something from our own
+ * campaigns (the numbers in Annoncer), it goes here or in nextviewAI's memory, so every plan gets it.
+ *
+ * Sources:
+ * - Google: Best practices for generating high-quality leads (support.google.com/google-ads/answer/13489421),
+ *   Performance Max for lead gen (answer/13775965), responsive search ads (answer/6167122, answer/9921843),
+ *   advanced location options (answer/1722038), consent mode in the EEA (answer/13695607).
+ * - Meta: Andromeda and creative diversification (Meta's own material via searchengineland.com), Reels safe zones,
+ *   the learning phase (about 50 optimisation events a week per ad set; ppc.land on Meta's own analysis).
+ * - LinkedIn: Thought Leader Ads, Document Ads and Lead Gen Forms (Hootsuite, Sprout Social, Zapier guides - erfaring).
+ * - Landing pages: one goal and one action, message match (Unbounce, Clutch, HubSpot); speed and conversion
+ *   (web.dev case studies Rakuten 24, Swappie, T-Mobile; Shopify's store analysis).
+ */
+
+export const AD_PLAYBOOK = `ANNONCE-DREJEBOGEN (det vi ved virker - brug det i hver plan)
+
+Overordnet
+- Annoncen er kun halvdelen. Klikket skal lande på en side, der fortsætter præcis det løfte, annoncen gav (samme overskrift, samme billede, samme handling). Send aldrig betalt trafik til forsiden, når der kan laves en side til kampagnen.
+- Optimér efter det, der bliver til kunder, ikke efter billige henvendelser. Henvendelser der blev til en aftale (status "Vundet") er det rigtige mål.
+- Få kampagner med nok data slår mange små. Hver kampagne/annoncesæt skal have budget nok til at platformens maskine kan lære.
+- Vurder ikke før der er data nok: tidligst efter 14 dage eller ca. 20-30 klik pr. annonce, og rør ikke en kampagne de første 7 dage, medmindre noget er gået i stykker.
+
+Google Ads (søgning)
+- Byg på søgninger med købsintention: det kunden laver + by/område + ord som "pris", "bestil", "book", "besøg", "tilbud".
+- Indstillinger:
+  - Kun Google-søgning: slå Displaynetværket fra i søgekampagner (erfaring: det giver billige, dårlige klik).
+  - Lokation: en lokal virksomhed vælger "Tilstedeværelse: personer i eller jævnligt i området", så folk der kun "interesserer sig for" byen ikke betaler sig ind. Landsdækkende kunder kan beholde standarden.
+  - Byd: start med "Maksimér konverteringer" (evt. med maks. pris pr. klik i starten). Skift til "Mål-CPA" når kampagnen har mindst 15 konverteringer på 30 dage (Googles egen grænse for at Smart Bidding kan arbejde). Vælg ÉT trin i tragten at byde efter.
+  - Søgeord: kernen i eksakt match og sætningsmatch. Bredt match/AI Max kun sammen med Smart Bidding, konverteringsmåling og en god liste af ord der aldrig må vises for (fx gratis, job, praktik, brugt, gør-det-selv, konkurrenters navne hvis ikke ønsket).
+  - Tidsplan: brug hele døgnet i starten, og skær først ud fra tal.
+- Responsive søgeannoncer: mindst 2 annoncer pr. annoncegruppe med annoncestyrke "God" eller "Fremragende". 8-15 forskellige overskrifter (ikke samme budskab med andre ord), søgeordet i mindst 2 overskrifter, 4 beskrivelser. Fastgør (pin) kun når noget juridisk SKAL stå først. Hver annonce har sit eget link til landingssiden.
+- Udvidelser (assets): opkald, sitelinks til de 4 vigtigste sider, infotekster (fakta fra strategien), strukturerede uddrag, billeder af stedet, lokation hvis Google Virksomhedsprofil findes.
+- Performance Max kun når der er sikker konverteringsmåling og helst 30+ konverteringer om måneden; brug ellers søgekampagner.
+- Måling: Google Ads-tagget og "udvidede konverteringer for leads" kræver samtykke (Consent Mode v2: ad_user_data og ad_personalization). Siden sender kun til Google efter ja.
+
+Meta (Facebook og Instagram)
+- Kreativet er målretningen nu: Metas system (Andromeda) matcher annoncen med folk ud fra selve annoncen. Brug bred målretning (alder og område), og læg kræfterne i 3-6 annoncer der er VIRKELIG forskellige: forskellige vinkler, budskaber, personer og formater - ikke den samme annonce i 5 farver.
+- Indstillinger:
+  - Mål: "Kundeemner" (leads) eller "Interaktion" til varme målgrupper. Advantage+ placeringer og Advantage+ målgruppe, med udelukkelser (fx eksisterende kunder) hvor det giver mening.
+  - Læringsfasen: et annoncesæt skal have ca. 50 konverteringer på 7 dage for at komme ud af læring. Er budgettet for lille til det, så saml i færre annoncesæt eller optimer efter et trin højere oppe (fx klik på "Ønsk et besøg").
+  - Budget på kampagneniveau (Advantage+ kampagnebudget), og lad være at ændre budgettet mere end ca. 20 % ad gangen.
+- Format: lodret 9:16 til Reels og Stories (og 4:5 til feed). Hold tekst, logo og knap inden for sikkerhedszonen (fri top, bund og sider). Det vigtigste i de første 3 sekunder. Tekster brændt ind (mange ser uden lyd). Rigtige mennesker og rigtige steder slår stockfotos.
+- Instant forms (leadformularer i Meta): flere men ofte lettere henvendelser. Brug "Højere intention" (et bekræftelsestrin) og 1-2 kvalificerende spørgsmål, eller send til landingssiden, når kvaliteten betyder mest. Følg op hurtigt.
+- Retargeting kun via Meta Pixel efter samtykke, eller målgrupper uden noget på siden: har set 50 %+ af en video, har interageret med profilen, har åbnet formularen.
+- Særlige kategorier: job, bolig, kredit og politik har begrænset målretning.
+
+LinkedIn (B2B)
+- Til erhvervskunder, hvor beslutningstageren kan rammes på stilling, branche og virksomhedsstørrelse. Dyrere pr. klik, men tættere på den rigtige køber.
+- Thought Leader Ads (en medarbejders eget opslag promoveret) virker ofte bedre end firmaopslag (erfaring) - især til viden og holdninger, ikke produktreklame.
+- Document Ads med noget der er værd at give væk (guide, tjekliste, case) og evt. Lead Gen Form foran. Leadformularer er udfyldt på forhånd fra profilen og giver flere henvendelser end en ekstern side (erfaring).
+- Mål på kvalificerede møder, ikke på antal formularer.
+
+Materialer (hvad der skal laves)
+- Til hver kampagne: 3-6 forskellige kreativer med hver sin vinkel: (1) stedet/produktet set indefra, (2) et menneske der fortæller (kunde, ejer, elev), (3) det der adskiller dem sagt direkte, (4) bevis (tal, anmeldelse, kendt kunde - kun hvis det er rigtigt), (5) "se det selv": 360°-touren som skærmoptagelse, hvor man går rundt.
+- Formater: video 9:16 6-15 sek (hook i første sekund), video 1:1/4:5 til feed, stillbilleder 1:1 og 4:5, karrusel med 3-5 kort (fx et rum pr. kort), Google: billeder 1,91:1 og 1:1 + logo.
+- Nextview360 kan filme, fotografere og lave touren - foreslå det, når kunden mangler eget materiale.
+
+Landingssiden (siden annoncen sender til)
+- Ét mål og én handling (kundens hovedhandling). Knappen synlig uden at scrolle på mobil, og igen nederst.
+- Overskriften gentager annoncens løfte med de samme ord (message match). Det giver også bedre Kvalitetsresultat hos Google.
+- Rækkefølge der virker: løfte + handling -> hvad du får / hvorfor dem (3 punkter) -> bevis -> se stedet (tour/billeder) -> spørgsmål der fjerner tvivl -> handling igen.
+- Kort formular: kun det der skal bruges for at komme videre (navn, telefon eller e-mail, evt. ét spørgsmål).
+- Hurtig på mobil: sider med LCP under ca. 2,5 sek. konverterer markant bedre end langsomme (web.dev-cases). Motoren er hurtig, så undgå tunge videoer øverst og store billeder uden grund.
+- En kampagneside står uden for menuen og er lukket for Google, så den kan skrives præcist til annoncen uden at konkurrere med SEO-siderne.`;
