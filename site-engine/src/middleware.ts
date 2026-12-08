@@ -21,6 +21,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // Turnstile's public site key (the forms' human check), when Arpo gave one.
     const ts = process.env.SITE_TURNSTILE?.trim();
     context.locals.turnstile = ts && /^[\w-]{10,100}$/.test(ts) ? ts : undefined;
+    // The site's own code folder (sites/<id>/kode), next to its own pictures (scripts/prepare.mjs).
+    const id = (site as { id?: unknown }).id;
+    context.locals.kode = typeof id === "string" && /^[a-z0-9-]{1,60}$/.test(id) ? id : undefined;
     try {
       const raw = JSON.parse(process.env.SITE_FACTS || "{}") as Record<string, unknown>;
       context.locals.facts = Object.fromEntries(["familyMails", "tourLink", "crm", "counting", "helper"].filter((k) => raw[k] === true).map((k) => [k, true]));

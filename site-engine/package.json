@@ -4,10 +4,10 @@
   "type": "module",
   "description": "Motoren til kundernes hjemmesider: én indholdsfil (design + sider med blokke) bliver til en hurtig, statisk Astro-side.",
   "scripts": {
-    "prepare-site": "node --experimental-strip-types --no-warnings scripts/prepare.mjs",
+    "prepare-site": "node --experimental-strip-types --no-warnings scripts/check-kode.mjs && node --experimental-strip-types --no-warnings scripts/prepare.mjs",
     "dev": "npm run prepare-site && astro dev",
     "build": "npm run prepare-site && astro build",
-    "build:renderer": "SITE_RENDERER=1 astro build && node --experimental-strip-types --no-warnings scripts/renderer-files.mjs",
+    "build:renderer": "node --experimental-strip-types --no-warnings scripts/check-kode.mjs && SITE_RENDERER=1 astro build && node --experimental-strip-types --no-warnings scripts/renderer-files.mjs",
     "preview": "astro preview",
     "check:mobile": "node scripts/mobile-check.mjs"
   },

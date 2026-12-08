@@ -1,0 +1,25 @@
+---
+/*
+ * Kundens egen kode (src/kode-rules.ts): draws sites/<site>/kode/<name>.astro - only from the folder of the site being
+ * built (locals.kode, set by Arpo or the build, never by the content), so one site's content can't reach another's code.
+ * A name with no file draws nothing.
+ */
+import type { Block } from "../../schema";
+import { ctx } from "../../site";
+type B = Extract<Block, { type: "kode" }>;
+type Comp = (props: { block: B }) => unknown;
+const KODE = import.meta.glob<{ default: Comp }>("../../../sites/*/kode/*.astro", { eager: true });
+const b = (Astro.props as { block: B }).block;
+const { kode } = ctx(Astro);
+const C = kode ? KODE[`../../../sites/${kode}/kode/${b.name}.astro`]?.default : undefined;
+const Own = C as unknown as typeof import("./Text.astro").default;
+---
+{C && (
+  <section class:list={["sec", `t-${b.tone}`, "kode"]} id={b.anchor}>
+    <div class="wrap">
+      {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+      {b.title && <h2>{b.title}</h2>}
+      <Own block={b as never} />
+    </div>
+  </section>
+)}
