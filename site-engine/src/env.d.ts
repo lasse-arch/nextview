@@ -13,5 +13,7 @@ declare namespace App {
     facts?: { familyMails?: boolean; tourLink?: boolean; crm?: boolean; counting?: boolean; helper?: boolean };
     /** Where the helper (Spørg) sends its questions: Arpo's address for this site. Left out when the site has no helper. */
     helper?: string;
+    /** Cloudflare Turnstile's public site key: the forms get a quiet human check (left out until it is set up in Arpo). */
+    turnstile?: string;
   }
 }

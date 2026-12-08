@@ -12,7 +12,7 @@ import { rich } from "../../richtext";
 import { ctx } from "../../site";
 type B = Extract<Block, { type: "privacy" }>;
 const b = (Astro.props as { block: B }).block;
-const { site, facts, counter } = ctx(Astro);
+const { site, facts, counter, turnstile } = ctx(Astro);
 const { business, tags } = site;
 const name = business.name;
 const blocks = site.pages.flatMap((p) => p.blocks);
@@ -133,7 +133,7 @@ if (facts.helper) {
 out.push({
   h: "Hvem behandler oplysningerne for os?",
   p: [
-    `${site.skin ? "" : "Nextview360 driver hjemmesiden og vores system til henvendelser for os som databehandler. "}Siden ligger hos Cloudflare, som behandler din IP-adresse for at kunne vise siden og beskytte den mod angreb. Vi sælger aldrig dine oplysninger og giver dem ikke videre til andre.`,
+    `${site.skin ? "" : "Nextview360 driver hjemmesiden og vores system til henvendelser for os som databehandler. "}Siden ligger hos Cloudflare, som behandler din IP-adresse for at kunne vise siden og beskytte den mod angreb.${forms && turnstile ? " Når du udfylder en formular, tjekker Cloudflare Turnstile, at du ikke er en robot. Det sker ud fra din IP-adresse og tekniske oplysninger om din browser, uden cookies." : ""} Vi sælger aldrig dine oplysninger og giver dem ikke videre til andre.`,
   ],
 });
 out.push({

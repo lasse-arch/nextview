@@ -1,4 +1,5 @@
 import "server-only";
+import { turnstileSiteKey } from "@/lib/turnstile";
 import { prisma } from "@/lib/db";
 import { deployPages, ensurePagesProject, type PagesFile } from "@/lib/cloudflare-pages";
 import { engineFile, mediaIn, privacyFacts, renderer, sharedFiles, siteMedia, type SiteContent } from "@/lib/sites/renderer";
@@ -74,7 +75,7 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
   if (!checked.ok) throw new Error(`Indholdet passer ikke til kontrakten: ${checked.issues.slice(0, 3).map((i) => `${i.path}: ${i.message}`).join("; ")}`);
   const site: SiteContent = checked.site;
   const facts = await privacyFacts(siteId);
-  const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId), facts, helper: facts.helper ? `${arpoOrigin()}/api/sites/${siteId}/hjaelper` : undefined };
+  const locals = { site, indexable, endpoint: formEndpoint(siteId), counter: counterEndpoint(siteId), facts, helper: facts.helper ? `${arpoOrigin()}/api/sites/${siteId}/hjaelper` : undefined, turnstile: turnstileSiteKey() };
   const plan = r.plan(site);
   const files: PagesFile[] = [];
 

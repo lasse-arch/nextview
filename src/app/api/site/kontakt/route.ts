@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { receiveInquiry } from "@/lib/site-inquiry";
+import { checkHuman, HUMAN_CHECK_ERROR } from "@/lib/turnstile";
 
 /*
  * The contact form on nextview360.dk posts here (website/public/site.js; the pages are built from website/ - see scripts/build-website.mjs). A
@@ -18,6 +19,8 @@ export async function POST(request: NextRequest) {
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Skriv dit navn og en gyldig e-mail." }, { status: 400 });
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "ukendt";
+  const human = await checkHuman(data.cf, ip);
+  if (human === "missing" || human === "failed") return NextResponse.json({ error: HUMAN_CHECK_ERROR }, { status: 400 });
   const result = await receiveInquiry(
     {
       name,

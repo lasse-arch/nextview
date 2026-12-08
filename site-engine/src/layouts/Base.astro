@@ -25,7 +25,7 @@ import { LOCALES } from "../i18n";
 
 interface Props { page: Page }
 const { page } = Astro.props;
-const { site, SITE_URL, INDEXABLE, counter, t, home, versions, own } = ctx(Astro);
+const { site, SITE_URL, INDEXABLE, counter, t, home, versions, own, turnstile } = ctx(Astro);
 // The policy is never optional: no CSP, no page.
 const csp = Astro.csp;
 if (!csp) throw new Error("Content-Security-Policy er slået fra.");
@@ -38,6 +38,8 @@ const { tags } = site;
 if (tags.ga4 || tags.googleAds) csp.insertScriptResource("https://www.googletagmanager.com");
 if (tags.metaPixel) csp.insertScriptResource("https://connect.facebook.net");
 if (tags.linkedin) csp.insertScriptResource("https://snap.licdn.com");
+// The forms' human check (Cloudflare Turnstile): its script is fetched only when a visitor starts filling in a form.
+if (turnstile) csp.insertScriptResource("https://challenges.cloudflare.com");
 const { business } = site;
 const url = SITE_URL + pathOf(page);
 const abs = (src: string) => (src.startsWith("https://") ? src : SITE_URL + src);
@@ -127,7 +129,7 @@ const locale = LOCALES[site.language];
 {skin && <link rel="stylesheet" href={`/skins/${skin}.css`} />}
 <script type="application/ld+json" set:html={ld} />
 </head>
-<body class:list={{ "has-callbar": hasCall, nv: Boolean(skin) }} data-count={counter} data-words={words} data-missing={page.slug === "404" ? "1" : undefined}>
+<body class:list={{ "has-callbar": hasCall, nv: Boolean(skin) }} data-count={counter} data-ts={turnstile} data-words={words} data-missing={page.slug === "404" ? "1" : undefined}>
 <a class="skip" href="#indhold">{t("Spring til indhold")}</a>
 {skin ? <SkinHeader current={page.slug} /> : <Header current={page.slug} langs={langs} />}
 <main id="indhold">{crumbs.length > 0 && <nav class="crumbs wrap" aria-label={t("Brødkrumme")}><a href={home}>{t("Forside")}</a>{crumbs.map((c) => <Fragment><span aria-hidden="true">/</span>{c.current ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</Fragment>)}</nav>}<slot /></main>
