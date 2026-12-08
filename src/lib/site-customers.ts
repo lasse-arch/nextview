@@ -254,16 +254,17 @@ export function customerBandHtml(all: SiteCustomer[], { noStyle = false } = {}):
 }
 
 /**
- * The reference grid (<!--referencer-->, nextview360.dk's "references" section): every customer who may be shown, as
- * logo and name - those online first, then those on the way, marked "Kommer snart". A customer without a logo
- * yet is shown by name.
+ * The reference band (<!--referencer-->, nextview360.dk's "customers" section, variant "pills"), as on the screen in
+ * the office: every customer who may be shown, as logo and name, running from side to side - those online first,
+ * then those on the way, marked "Kommer snart". A customer without a logo yet is shown by name.
  */
-export function referenceGridHtml(all: SiteCustomer[]): string {
+export function referenceBandHtml(all: SiteCustomer[]): string {
   if (!all.length) return "";
   const list = [...all.filter((c) => !c.soon), ...all.filter((c) => c.soon)];
-  const card = (c: SiteCustomer) =>
-    `<li class="rf${c.soon ? " rf-soon" : ""}"><span class="rf-logo">${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" class="t-${c.tone}">` : `<span class="rf-word">${esc(c.name)}</span>`}</span><span class="rf-name">${esc(c.name)}</span>${c.soon ? `<span class="rf-tag">Kommer snart</span>` : ""}</li>`;
-  return `<ul class="rf-grid">${list.map(card).join("")}</ul>`;
+  const pill = (c: SiteCustomer) =>
+    `<li class="rf${c.soon ? " rf-soon" : ""}">${c.logo ? `<span class="rf-logo"><img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" class="t-${c.tone}"></span>` : ""}<span class="rf-name">${esc(c.name)}</span>${c.soon ? `<span class="rf-tag">Kommer snart</span>` : ""}</li>`;
+  const one = list.map(pill).join("");
+  return `<ul class="rf-track" style="--rf-dur:${Math.max(30, list.length * 5)}s">${one}${one.replace(/<li class="/g, '<li aria-hidden="true" class="')}</ul>`;
 }
 
 /**
@@ -274,5 +275,5 @@ export async function fillCustomerBand(html: string, origin?: string): Promise<s
   if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->")) return html;
   const list = await siteCustomers().catch(() => [] as SiteCustomer[]);
   const out = origin ? list.map((c) => (c.logo?.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;
-  return html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceGridHtml(out));
+  return html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceBandHtml(out));
 }
