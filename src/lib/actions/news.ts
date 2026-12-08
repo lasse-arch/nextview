@@ -657,6 +657,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Jobopslag viser ledige stillinger, som foldes ud med hele teksten og en knap til at søge. Med en opslagsdato kan Google Jobs vise stillingen. Efter ansøgningsfristen står den som lukket, uden søgeknap, og den tages ud af Google Jobs, næste gang siden udgives. Er der ingen stillinger, står der en kort tekst i stedet.\n\nBooking viser det, der kan bookes, med tid og pris, og en knap til kundens eget bookingsystem. Systemet åbner først, når den besøgende trykker, så det giver ingen cookies på siden. Under knappen står \"Eller ring\" med virksomhedens telefonnummer. Begge findes også som moduler under Strategi.",
     screenshotUrl: "/news/jobopslag-booking.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Samtykkelog: hvert ja og nej til cookies gemmes som bevis",
+    body: "Har en kundes hjemmeside Google Analytics, Google Ads, Meta eller LinkedIn, gemmer Arpo nu hvert svar på cookiebanneret. Vi gemmer tidspunktet, de tjenester banneret spurgte om, versionen af siden og et tilfældigt id, som den besøgende har i sin browser. Der gemmes ingen IP-adresse og intet andet om personen.\n\nUnder Udgivelse i Website-builderen står det under Samtykkelog: hvor mange der har sagt ja og nej de sidste 30 dage, de seneste svar, og en søgning på et samtykke-id. Det er beviset, hvis en besøgende eller Datatilsynet spørger, hvad der er sagt ja til. Siderne får loggen med, næste gang de udgives.",
+    screenshotUrl: "/news/samtykkelog.png",
+  },
 ];
 
 /**

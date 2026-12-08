@@ -2755,6 +2755,26 @@ model Site {
   feedback     SiteFeedback[]
   outages      SiteOutage[]
   memories     SiteAiMemory[]
+  consents     SiteConsent[]
+}
+
+/// One answer to a published site's cookie banner (app/api/sites/[id]/samtykke): the proof that the visitor said yes
+/// (or no) to these services, when, to which version of the site. consentId is a random id made in the visitor's
+/// browser and kept there with the choice; nothing else about the visitor (no IP address, no browser) is stored.
+model SiteConsent {
+  id          String   @id @default(cuid())
+  siteId      String
+  site        Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  consentId   String
+  /// "ja" or "nej"
+  choice      String
+  /// The services the banner asked about: ga4, googleAds, metaPixel, linkedin.
+  services    String[]
+  siteVersion Int
+  at          DateTime @default(now())
+
+  @@index([siteId, at])
+  @@index([siteId, consentId])
 }
 
 /// What nextviewAI remembers when it writes for a site (lib/sites/ai-memory.ts): about this customer, or for every
