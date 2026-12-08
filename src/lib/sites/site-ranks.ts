@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
-import { dataForSeoReady, googleResults, placeOf, searchVolumes } from "@/lib/dataforseo";
-import { hostOf, MAX_RANK_WORDS, type WebRank } from "./seo-watch";
+import { dataForSeoReady, googleResults, phoneResult, placeFor, placeOf, searchVolumes } from "@/lib/dataforseo";
+import { hostOf, MAX_RANK_WORDS, type PhoneRank, type WebRank } from "./seo-watch";
 import { strategyOf } from "./strategy";
 import type { SiteContent } from "./content";
 
@@ -11,6 +11,11 @@ import type { SiteContent } from "./content";
  * through DataForSEO (the first 30 results, about 0,04 kr. a word), one
  * SiteRank row per word and day. The weekly SEO watch and the customer's page
  * read the newest day from here instead of searching again.
+ *
+ * Each word is also searched on a phone from the customer's town (their postcode, else their town, else all of
+ * Denmark), the first page only and with Google's AI answer loaded: the phone place, whether Google shows map
+ * results and the customer among them, and whether the AI answer uses or names the customer. That is 2 more searches
+ * a word (about 0,03 kr.).
  */
 
 /** How deep we look: 30 results = 3 of Google's pages, paid per 10. */
@@ -28,20 +33,23 @@ export function rankWords(strategy: unknown): string[] {
  * moved (that is the starting point the launch watch compares with), ours after. Cloudflare's own address is never
  * looked for, it isn't what anybody finds.
  */
-async function rankHost(site: { id: string; liveUrl: string | null }): Promise<string | null> {
+async function rankTarget(site: { id: string; liveUrl: string | null }): Promise<{ host: string; name: string; address: SiteContent["business"]["address"] } | null> {
   const v = await prisma.siteVersion.findFirst({ where: { siteId: site.id }, orderBy: { number: "desc" }, select: { content: true } });
-  const domain = (v?.content as unknown as SiteContent | null)?.domain;
-  if (domain) return hostOf(`https://${domain}/`);
+  const c = v?.content as unknown as SiteContent | null;
   const own = site.liveUrl ? hostOf(site.liveUrl) : null;
-  return own && !own.endsWith(".pages.dev") ? own : null;
+  const host = c?.domain ? hostOf(`https://${c.domain}/`) : own && !own.endsWith(".pages.dev") ? own : null;
+  return host ? { host, name: c?.business?.name ?? "", address: c?.business?.address } : null;
 }
 
 /** Today's places for one site (words already done today are skipped). Returns how many were searched. A site that isn't out yet is measured too - its starting point. */
 export async function rankSite(siteId: string): Promise<{ searched: number; failed: number }> {
   const site = await prisma.site.findUnique({ where: { id: siteId }, select: { id: true, liveUrl: true, strategy: true } });
   if (!site) return { searched: 0, failed: 0 };
-  const host = await rankHost(site);
-  if (!host) return { searched: 0, failed: 0 };
+  const target = await rankTarget(site);
+  if (!target) return { searched: 0, failed: 0 };
+  const { host } = target;
+  // Google's own place for the customer's town; all of Denmark when there is no address or Google doesn't know it.
+  const place = await placeFor(target.address).catch(() => null);
   const day = today();
   const done = new Set((await prisma.siteRank.findMany({ where: { siteId, day }, select: { query: true } })).map((r) => r.query));
   const words = rankWords(site.strategy).filter((w) => !done.has(w));
@@ -52,10 +60,15 @@ export async function rankSite(siteId: string): Promise<{ searched: number; fail
       const { items } = await googleResults(query, RANK_DEPTH);
       const hit = placeOf(items, host);
       const top = items.slice(0, 5).map((i) => ({ host: i.domain, title: i.title }));
+      // The phone is a bonus: when it fails, the day's computer place is kept without it.
+      const phone = await phoneResult(query, place?.code ?? null, host, target.name).then((r) => r.result).catch(() => null);
+      const mobile = phone
+        ? { mobilePlace: place?.name ?? "Danmark", mobilePosition: phone.position, mapShown: phone.map.shown, mapPosition: phone.map.position, aiShown: phone.ai.shown, aiCited: phone.ai.cited }
+        : {};
       await prisma.siteRank.upsert({
         where: { siteId_query_day: { siteId, query, day } },
-        create: { siteId, query, day, position: hit?.rank ?? null, url: hit?.url ?? null, top },
-        update: { position: hit?.rank ?? null, url: hit?.url ?? null, top },
+        create: { siteId, query, day, position: hit?.rank ?? null, url: hit?.url ?? null, top, ...mobile },
+        update: { position: hit?.rank ?? null, url: hit?.url ?? null, top, ...mobile },
       });
       searched++;
     } catch {
@@ -106,6 +119,18 @@ export async function rankHistory(siteId: string, days = 90): Promise<Record<str
   const out: Record<string, { day: string; position: number | null }[]> = {};
   for (const r of rows) (out[r.query] ??= []).push({ day: r.day.toISOString().slice(0, 10), position: r.position });
   return out;
+}
+
+/** Each word's newest phone measurement (the last 3 days), and the place it was searched from. */
+export async function latestPhone(siteId: string): Promise<{ place: string | null; words: Record<string, PhoneRank> }> {
+  const rows = await prisma.siteRank.findMany({
+    where: { siteId, mobilePlace: { not: null }, day: { gte: new Date(Date.now() - 3 * 86_400_000) } },
+    orderBy: { day: "desc" },
+    select: { query: true, mobilePlace: true, mobilePosition: true, mapShown: true, mapPosition: true, aiShown: true, aiCited: true },
+  });
+  const words: Record<string, PhoneRank> = {};
+  for (const r of rows) words[r.query] ??= { position: r.mobilePosition, mapShown: Boolean(r.mapShown), mapPosition: r.mapPosition, aiShown: Boolean(r.aiShown), aiCited: Boolean(r.aiCited) };
+  return { place: rows[0]?.mobilePlace ?? null, words };
 }
 
 function pathOf(url: string, host: string): string | null {

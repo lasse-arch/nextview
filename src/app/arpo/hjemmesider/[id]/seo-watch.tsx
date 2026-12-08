@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { type SiteContent, type SiteBlock } from "@/lib/sites/content";
 import { CHANGE_KINDS, VERDICTS, customers, restReason, type LearningRow, type PageRest, type SiteChangeView, type Verdict } from "@/lib/sites/seo-changes";
 import type { Strategy } from "@/lib/sites/strategy";
-import { aiShare, CARD_AREAS, CARD_STATUS, type CardStatus, type GscReport, type SeoCard, type WatchData, type WebRank } from "@/lib/sites/seo-watch";
+import { aiShare, CARD_AREAS, CARD_STATUS, type CardStatus, type GscReport, type PhoneRank, type SeoCard, type WatchData, type WebRank } from "@/lib/sites/seo-watch";
 import { setSeoCardStatus } from "@/lib/actions/site-seo-watch";
 import { TEMPLATES } from "./block-form";
 import { Intro, type Edit, type EditStrategy, type Go } from "./stages";
@@ -425,10 +425,32 @@ function RankSpark({ seq }: { seq: { day: string; position: number | null }[] })
   );
 }
 
+/** Google's name for a place ("8000,Central Denmark Region,Denmark" or "Aarhus,Central Denmark Region,Denmark") as we say it. */
+function placeLabel(name: string): string {
+  const first = name.split(",")[0];
+  return /^\d{4}$/.test(first) ? `postnummer ${first}` : first === "Copenhagen" ? "København" : first;
+}
+
+const chip = (good: boolean | null) => `rounded-full px-1.5 text-[11px] font-medium ${good == null ? "bg-[#f2f2f7] text-[#6e6e73]" : good ? "bg-[#e9f7ee] text-[#1e7a36]" : "bg-[#fdecea] text-[#c4271c]"}`;
+
+/** The word on a phone: the place on the first page, the map results and the AI answer - only what Google showed. */
+function PhoneChips({ p }: { p: PhoneRank }) {
+  return (
+    <div className="mt-0.5 flex flex-wrap gap-1">
+      <span className={chip(p.position == null ? false : p.position <= 3 ? true : null)}>{p.position == null ? "Mobil: ikke på side 1" : `Mobil: ${p.position}`}</span>
+      {p.mapShown && <span className={chip(p.mapPosition != null)}>{p.mapPosition == null ? "Kort: ikke med" : `Kort: nr. ${p.mapPosition}`}</span>}
+      {p.aiShown && <span className={chip(p.aiCited)}>{p.aiCited ? "AI-svar: bruger siden" : "AI-svar: uden siden"}</span>}
+    </div>
+  );
+}
+
 function GoogleRanksView({ google, keywords }: { google: WatchData["google"]; keywords: string[] }) {
   const words = [...new Set([...keywords.filter((k) => google.daily[k]), ...Object.keys(google.daily)])];
   return (
-    <Group title="Søgeordene på Google" hint="Googles egne resultater i Danmark, målt hver morgen (DataForSEO). Placeringen er blandt de første 30. Stregen viser de sidste 90 dage, den stiplede linje er plads 10. Søgninger er pr. måned i Danmark.">
+    <Group
+      title="Søgeordene på Google"
+      hint={`Googles egne resultater i Danmark, målt hver morgen (DataForSEO). Placeringen er på computer blandt de første 30. Stregen viser de sidste 90 dage, den stiplede linje er plads 10. Søgninger er pr. måned i Danmark.${google.phone.place ? ` Mobil er søgt på en telefon fra ${placeLabel(google.phone.place)}: placeringen på første side, om Google viser kortresultater og om Googles AI-svar bruger siden.` : ""}`}
+    >
       <div className="space-y-1.5">
         {words.map((q) => {
           const seq = google.daily[q] ?? [];
@@ -440,6 +462,7 @@ function GoogleRanksView({ google, keywords }: { google: WatchData["google"]; ke
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{q}</div>
                 <div className="text-[12px] text-[#6e6e73]">{vol == null ? "Søgninger ukendt" : `${vol.toLocaleString("da-DK")} søgninger om måneden`}</div>
+                {google.phone.words[q] && <PhoneChips p={google.phone.words[q]} />}
               </div>
               {seq.length > 1 && <RankSpark seq={seq} />}
               <div className="w-20 flex-none text-right">

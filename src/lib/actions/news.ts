@@ -597,6 +597,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Alle hjemmesider på motoren har nu en privatlivspolitik, som er linket fra bunden af siden. Den skriver sig selv ud fra det, siden faktisk bruger: formularerne, Ønsk et besøg, mails om besøget, det personlige tour-link, tællingen uden cookies, statistik- og annoncecookies, kort, video og touren. Derfor står der kun det, der er sandt for netop den side.\n\nSkolen kan selv skrive, hvor længe de gemmer henvendelser, og tilføje egne afsnit. Mangler virksomhedens e-mail eller adresse, er det et rødt punkt i særpræg-tjekket, for politikken skal kunne sige, hvem man skal skrive til.",
     screenshotUrl: "/news/privatlivspolitik.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Placeringer på mobil fra kundens by, med kort og Googles AI-svar",
+    body: "Søgeordene på Google under SEO-overvågning bliver nu også målt hver morgen på en telefon, der søger fra kundens postnummer eller by. Ved hvert søgeord står der, hvor siden ligger på mobilens første side, om Google viser kortresultater, og om kunden er med i dem. Det står også, om Googles AI-svar bruger siden som kilde.\n\nDet er der, de fleste lokale kunder søger, og det kan se helt anderledes ud end på en computer. Grøn betyder, at kunden er med eller i top 3. Rød betyder, at kunden ikke er med.",
+    screenshotUrl: "/news/placeringer-mobil.png",
+  },
 ];
 
 /**

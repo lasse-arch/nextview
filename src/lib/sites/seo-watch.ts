@@ -115,7 +115,16 @@ export type SeoCheckLite = { id: string; status: "RUNNING" | "DONE" | "FAILED"; 
 export type WatchData = { checks: SeoCheckLite[]; latest: (SeoCheckLite & { result: SeoCheckResult }) | null; history: { at: string; ranks: WebRank[]; ai: AiAnswer[]; gsc: { clicks: number; impressions: number } | null }[]; cards: SeoCard[]; account: string | null; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[]; google: GoogleRanks };
 
 /** Google's own places, day by day (DataForSEO, lib/sites/site-ranks.ts), and the words' monthly searches. */
-export type GoogleRanks = { ready: boolean; daily: Record<string, { day: string; position: number | null }[]>; volumes: Record<string, number | null> };
+export type GoogleRanks = {
+  ready: boolean;
+  daily: Record<string, { day: string; position: number | null }[]>;
+  volumes: Record<string, number | null>;
+  /** The newest phone measurement per word, searched from `place` (Google's name for the town, or "Danmark"). */
+  phone: { place: string | null; words: Record<string, PhoneRank> };
+};
+
+/** A word on a phone from the customer's town: the first page, the map results and Google's AI answer. */
+export type PhoneRank = { position: number | null; mapShown: boolean; mapPosition: number | null; aiShown: boolean; aiCited: boolean };
 
 export const CARD_AREAS: Record<CardArea, string> = { seo: "SEO", geo: "AI-svar", indhold: "Indhold", teknik: "Teknik" };
 export const CARD_STATUS: Record<CardStatus, string> = { ny: "Ny", "lagt-ind": "Lagt i kladden", udfoert: "Udført", afvist: "Fravalgt" };
