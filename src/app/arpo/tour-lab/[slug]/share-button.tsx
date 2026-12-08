@@ -13,6 +13,25 @@ import { CLOUDFLARE_TOUR_ORIGIN } from "@/lib/public-urls";
  */
 
 /** The address to share. */
+/** Copies with a hidden, selected text field and the copy command - for where the clipboard is refused (an iframe). */
+function copyOld(text: string): boolean {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.setAttribute("readonly", "");
+  ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  return ok;
+}
+
 export function shareLink(slug: string, configured?: string): string {
   if (configured && /^https?:\/\//i.test(configured)) return configured;
   if (typeof window !== "undefined") {
@@ -54,6 +73,8 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
   const tr = useT();
   const [open, setOpen] = useState<{ link: string; phone: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [manual, setManual] = useState(false);
+  const linkRef = useRef<HTMLInputElement>(null);
   const btn = useRef<HTMLButtonElement>(null);
   const [lift, setLift] = useState(0);
   // Never on top of or under something else: whatever the tour shows at the button's own spot (a room picker, a
@@ -123,6 +144,7 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
   async function show() {
     if (open) return setOpen(null);
     setCopied(false);
+    setManual(false);
     const link = shareLink(slug, url);
     const phone = window.matchMedia("(pointer: coarse)").matches;
     // iPhone and Android: the phone's own sharing at once (AirDrop, Beskeder, WhatsApp, Kopiér …). Our own sheet only
@@ -140,10 +162,23 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
     onShare?.("open");
   }
   async function copy(link: string) {
+    // In the customer's page the tour is an iframe, and the browser may refuse it the clipboard: then the old way
+    // (a selected text field and the copy command), which works on a click. Never a browser prompt box.
+    let ok = false;
     try {
       await navigator.clipboard.writeText(link);
+      ok = true;
     } catch {
-      window.prompt(tr("Kopiér linket"), link);
+      ok = copyOld(link);
+    }
+    if (!ok) {
+      // Still not allowed: the link is selected in the box, ready to copy by hand.
+      const el = linkRef.current;
+      if (el) {
+        el.focus();
+        el.select();
+      }
+      setManual(true);
       return;
     }
     onShare?.("copy");
@@ -203,9 +238,9 @@ export function ShareButton({ slug, title, url, onShare }: { slug: string; title
               )}
             </div>
             <div className="hv-del-link">
-              <span>{open.link.replace(/^https?:\/\//, "")}</span>
+              <input ref={linkRef} readOnly value={manual ? open.link : open.link.replace(/^https?:\/\//, "")} onFocus={(e) => e.currentTarget.select()} aria-label={tr("Link til touren")} />
               <button type="button" className={copied ? "kopieret" : ""} onClick={() => copy(open.link)}>
-                {copied ? `✓ ${tr("Link kopieret")}` : tr("Kopiér link")}
+                {copied ? `✓ ${tr("Link kopieret")}` : manual ? tr("Markeret, kopiér selv") : tr("Kopiér link")}
               </button>
             </div>
           </div>
@@ -230,7 +265,7 @@ export const SHARE_CSS = `
 .hv-del-vej:hover span{transform:scale(1.06)}
 .hv-del-vej svg{width:22px;height:22px}
 .hv-del-link{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:#f2f2f4}
-.hv-del-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;color:#6e6e73}
+.hv-del-link input{flex:1;min-width:0;border:0;background:none;padding:0;outline:none;text-overflow:ellipsis;font:inherit;font-size:12.5px;color:#6e6e73}
 .hv-del-link button{flex:none;border:0;border-radius:9px;padding:8px 12px;background:var(--c-main,#1d1d1f);color:#fff;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
 .hv-del-link button.kopieret{background:#34c759}
 /* Out of the way: never under a menu, a card or another button in the bottom right - it steps up or aside. */
