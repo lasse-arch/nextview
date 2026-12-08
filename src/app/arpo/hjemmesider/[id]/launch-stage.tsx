@@ -7,6 +7,7 @@ import { measureSiteRanks, writeSiteLaunchReport } from "@/lib/actions/site-repo
 import type { LaunchWatchView } from "@/lib/sites/launch-watch";
 import { isLaunch, LAUNCH_REPORT_DAY, WATCH_DAYS, type LaunchNumbers } from "@/lib/sites/report-shared";
 import { ReportWork, type SiteReportRow } from "./monthly-report";
+import { DomainPanel } from "./domain-panel";
 import { pageLabel, type SiteContent } from "@/lib/sites/content";
 import { LAUNCH_CHECKLIST } from "@/lib/sites/profiles";
 import type { Strategy } from "@/lib/sites/strategy";
@@ -111,6 +112,8 @@ export function LaunchStage({ siteId, c, edit, s, set, missing, liveAt, watch, r
   return (
     <>
       <Intro>Den gamle side må ikke tabe sine placeringer i Google. Hver gammel adresse sendes videre til den nye side, der svarer til den, og de første 30 dage holder vi øje med adresser, der mangler. Ændringer i flyttelisten kommer ud, når siden udgives igen.</Intro>
+
+      {!own && <DomainPanel siteId={siteId} />}
 
       <Group title={`Flyttelisten (${redirects.length})`} hint="Gamle adresser sendes videre med en 301, så Google flytter placeringen med. Adressen på en side, der findes på den nye hjemmeside, skal ikke stå her.">
         <div className="flex flex-wrap gap-2">
