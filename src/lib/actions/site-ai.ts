@@ -12,6 +12,7 @@ import { checkPruned } from "@/lib/sites/preview";
 import type { SiteContent } from "@/lib/sites/content";
 import { publicUrl, siteResearch } from "@/lib/site-digest";
 import { dataForSeoReady, searchVolumes, volumeOf } from "@/lib/dataforseo";
+import { memoryFor } from "@/lib/sites/ai-memory";
 
 /*
  * nextviewAI in the Website-builder: "Skriv blokken". It gets the block's
@@ -41,6 +42,8 @@ const Out = z.object({
   missing: z.array(z.string()),
   /** One short sentence on what was changed. */
   note: z.string(),
+  /** Something learned from the wish that is worth remembering next time - the team is asked first. */
+  ask_remember: z.array(z.object({ shared: z.boolean(), text: z.string() })),
 });
 
 const SYSTEM = `Du skriver tekster til en dansk virksomheds hjemmeside i Nextview360's Website-builder. Du får én blok ad gangen med dens tekstfelter nummereret, og du skriver nye tekster til de samme felter.
@@ -57,6 +60,8 @@ Sådan skriver du:
 - Gentag ikke det, de andre blokke på siden allerede siger.
 - Felter, der er tomme nu og ikke er nødvendige, må gerne blive tomme. Skriv ikke markdown andet end *ord*.
 
+Hukommelse: følg det, der står i <hukommelse>. Lærer du noget af ønsket, som kan bruges igen - teamet retter dig, siger hvordan kunden vil have det, eller hvordan Nextview360 altid vil have det - så skriv det som én kort sætning i ask_remember (shared true = gælder alle sider, false = kun denne kunde). Teamet bliver spurgt, før noget huskes. Højst 2, og ingen når ønsket bare er "gør det bedre" eller allerede står i hukommelsen.
+
 Svar med hver tekst under sit nummer (kun dem du ændrer), det der mangler, og én kort sætning om hvad du har gjort.`;
 
 const line = (title: string, v: string | string[] | undefined) => {
@@ -67,7 +72,7 @@ const line = (title: string, v: string | string[] | undefined) => {
 export async function writeSiteBlock(
   siteId: string,
   input: { content: string; page: number; block: number; ask?: string }
-): Promise<{ ok: true; block: unknown; missing: string[]; note: string } | { ok: false; error: string }> {
+): Promise<{ ok: true; block: unknown; missing: string[]; note: string; askRemember: { shared: boolean; text: string }[] } | { ok: false; error: string }> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Kun admin." };
   const key = process.env.ANTHROPIC_API_KEY || null;
@@ -93,7 +98,9 @@ export async function writeSiteBlock(
     .map((b, i) => (i === Number(input.block) ? "" : `${i + 1}. ${blockName(b.type)}: ${String((b as { title?: string }).title ?? "").slice(0, 120)}`))
     .filter(Boolean);
   const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1];
+  const memory = await memoryFor(String(siteId));
   const context = [
+    ...(memory ? [memory] : []),
     `<virksomhed>\n${[line("Navn", content.business?.name), line("Om", content.business?.about), line("Telefon", content.business?.phone), line("By", content.business?.address?.city)].filter(Boolean).join("\n")}\n</virksomhed>`,
     `<strategi>\n${[line("Mål", s.goal), line("Målgruppe", s.audience), line("Hovedhandling", action ? `${action}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}` : ""), line("Det særlige", s.special), line("Bevis", s.proof), line("Stemme", s.voice), line("Undgå", s.avoid), line("Søgeord", s.keywords), line("Konkurrenter", s.competitors)].filter(Boolean).join("\n") || "(ikke udfyldt)"}\n</strategi>`,
     `<side adresse="/${page.slug}">\n${others.join("\n")}\n</side>`,
@@ -139,7 +146,14 @@ export async function writeSiteBlock(
     trial.pages[Number(input.page)].blocks[Number(input.block)] = next as SiteContent["pages"][number]["blocks"][number];
     const checked = await checkPruned(trial);
     const broken = checked.ok ? [] : checked.issues.filter((i) => i.path.includes(`blok ${Number(input.block) + 1}`));
-    if (!red.length && !broken.length) return { ok: true, block: next, missing: out.missing.slice(0, 8), note: out.note.slice(0, 300) };
+    if (!red.length && !broken.length)
+      return {
+        ok: true,
+        block: next,
+        missing: out.missing.slice(0, 8),
+        note: out.note.slice(0, 300),
+        askRemember: ask ? out.ask_remember.filter((n) => n.text.trim()).slice(0, 2).map((n) => ({ shared: Boolean(n.shared), text: n.text.trim().slice(0, 300) })) : [],
+      };
     feedback = `\n\nDit forrige forslag kunne ikke bruges: ${[...red.map((ph) => `det indeholdt "${ph}"`), ...broken.map((i) => `${i.path}: ${i.message}`)].join("; ")}. Skriv det om.`;
   }
   return { ok: false, error: "nextviewAI's forslag holdt ikke reglerne. Prøv igen, eller skriv mere præcist, hvad du vil have." };

@@ -2751,6 +2751,20 @@ model Site {
   reviews      SiteReview[]
   feedback     SiteFeedback[]
   outages      SiteOutage[]
+  memories     SiteAiMemory[]
+}
+
+/// What nextviewAI remembers when it writes for a site (lib/sites/ai-memory.ts): about this customer, or for every
+/// site (siteId null). Written by the team, or by nextviewAI once the team says yes to "Skal jeg huske det?".
+model SiteAiMemory {
+  id        String   @id @default(cuid())
+  siteId    String?
+  site      Site?    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  text      String
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@index([siteId])
 }
 
 /// A time a published site did not answer (lib/sites/uptime.ts): opened after two failed checks in a row, closed when it answers again.
