@@ -11,6 +11,18 @@ export const onRequest = defineMiddleware(async (context, next) => {
     const { default: site } = await import("./generated/site.json");
     context.locals.site = site as unknown as NonNullable<App.Locals["site"]>;
     context.locals.indexable = process.env.SITE_INDEXABLE === "1";
+    // A copy built outside Arpo (a site taken home, lib/sites/export.ts in Arpo): where its forms, counting and helper
+    // send to, and what its privacy policy says, as Arpo gave them in the README. Only https addresses.
+    const https = (v: string | undefined) => (v && /^https:\/\/[^\s"'<>]+$/.test(v) ? v : undefined);
+    context.locals.endpoint = https(process.env.SITE_FORM_ENDPOINT);
+    context.locals.counter = https(process.env.SITE_COUNTER);
+    context.locals.helper = https(process.env.SITE_HELPER);
+    try {
+      const raw = JSON.parse(process.env.SITE_FACTS || "{}") as Record<string, unknown>;
+      context.locals.facts = Object.fromEntries(["familyMails", "tourLink", "crm", "counting", "helper"].filter((k) => raw[k] === true).map((k) => [k, true]));
+    } catch {
+      context.locals.facts = {};
+    }
   }
   return next();
 });

@@ -747,6 +747,18 @@ function PublishStage(props: {
           ))}
         </ul>
       </Group>
+      {versions.length > 0 && (
+        <Group title="Hent siden" hint="Den udgivne version (eller den nyeste) som ZIP: den færdige side, præcis som den er udgivet, og alt indhold i én fil. Med Astro-projekt følger motoren med, så siden kan bygges igen andre steder. Til kunden, der vil have sin side, eller til en kopi hos os.">
+          <div className="flex flex-wrap gap-2">
+            <a className={smallBtn} href={`/api/sites/${site.id}/udtraek`} download>
+              Hent som ZIP
+            </a>
+            <a className={smallBtn} href={`/api/sites/${site.id}/udtraek?astro=1`} download>
+              Med Astro-projekt
+            </a>
+          </div>
+        </Group>
+      )}
     </>
   );
 }

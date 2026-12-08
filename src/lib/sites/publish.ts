@@ -29,7 +29,7 @@ export const counterEndpoint = (siteId: string, origin = arpoOrigin()) => `${ori
 /** "/" → /index.html, "/priser" → /priser.html (Cloudflare serves it as /priser). */
 const fileOf = (path: string) => (path === "/" ? "/index.html" : `${path}.html`);
 
-function headersFile(indexable: boolean): string {
+export function headersFile(indexable: boolean): string {
   return [
     "/*",
     "  X-Content-Type-Options: nosniff",
