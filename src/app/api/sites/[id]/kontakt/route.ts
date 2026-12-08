@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { tooManyFrom } from "@/lib/ip-limit";
 import { webLeadIntoArpo } from "@/lib/sites/web-leads";
+import { noticeCustomerOfLead } from "@/lib/sites/lead-notice";
 import { isLeadRole, leadSourceOf } from "@/lib/sites/leads";
 import { allowedOrigin, corsHeaders, siteOrigins } from "@/lib/sites/origins";
 
@@ -86,5 +87,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   });
   // Our own site: the message becomes a lead in Arpo (Leadindbakken, the bell, a mail to the admins). Never fails the form.
   await webLeadIntoArpo(lead.id);
+  // The customer's people get a short mail (when the team has switched it on). Never fails the form.
+  await noticeCustomerOfLead(site.id, data.slags === "besoeg" ? "besoeg" : null);
   return NextResponse.json({ ok: true }, { headers });
 }

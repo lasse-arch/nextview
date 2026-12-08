@@ -61,6 +61,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       reviewToken: true,
       features: true,
       familyMails: true,
+      leadMails: true,
       mailFrom: true,
       mailDomainStatus: true,
       mailTexts: true,
@@ -97,7 +98,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   return (
     <SiteStudio
       key={`${site.versions[0].number}-${site.draftAt ? "d" : "v"}`}
-      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG, features: site.features, hasDeal: Boolean(site.dealId), mail: { on: site.familyMails, from: site.mailFrom, status: site.mailDomainStatus, texts: textsOf(site.mailTexts), settings: settingsOf(site.visitSettings), sender: sender ? { name: sender.fromName, address: sender.fromAddress, own: sender.own } : null, policyUrl } }}
+      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, own: site.slug === OWN_SITE_SLUG, features: site.features, hasDeal: Boolean(site.dealId), leadMails: site.leadMails, mail: { on: site.familyMails, from: site.mailFrom, status: site.mailDomainStatus, texts: textsOf(site.mailTexts), settings: settingsOf(site.visitSettings), sender: sender ? { name: sender.fromName, address: sender.fromAddress, own: sender.own } : null, policyUrl } }}
       profiles={profiles}
       missing={missing}
       design={{ ...design, token: site.designToken, hasDeal: Boolean(site.dealId) }}
