@@ -37,6 +37,12 @@ Google Ads (søgning)
   - Tidsplan: brug hele døgnet i starten, og skær først ud fra tal.
 - Responsive søgeannoncer: mindst 2 annoncer pr. annoncegruppe med annoncestyrke "God" eller "Fremragende". 8-15 forskellige overskrifter (ikke samme budskab med andre ord), søgeordet i mindst 2 overskrifter, 4 beskrivelser. Fastgør (pin) kun når noget juridisk SKAL stå først. Hver annonce har sit eget link til landingssiden.
 - Udvidelser (assets): opkald, sitelinks til de 4 vigtigste sider, infotekster (fakta fra strategien), strukturerede uddrag, billeder af stedet, lokation hvis Google Virksomhedsprofil findes.
+- AI Max for søgekampagner (Googles AI-tilvalg til en søgekampagne: søgeordsfri matchning ud fra siden og annoncerne, tekster Google selv tilpasser, og at Google selv vælger landingsside): kun når konverteringsmålingen er sikker og kampagnen allerede giver henvendelser. Sæt det op sådan:
+  - Udvidelse af landingssidens URL ("final URL expansion") SLÅS FRA, når kampagnen har sin egen landingsside, sender ind i touren eller har overskrift pr. søgeord. Ellers send kun til de rigtige sider med URL-medtagelser, og udeluk job, privatlivspolitik, kontakt til fagfolk og lignende.
+  - Teksttilpasning: tjek de tekster Google laver, før de kører. Slå den fra, hvis kunden har ord, der ikke må stå (specialefterskoler, sundhed, jura, priser der skifter).
+  - Brug brand-udelukkelser (konkurrenter, eller kundens eget navn i en kampagne til nye folk) og lokation som ved almindelige søgekampagner.
+  - Se søgetermrapporten under "AI Max" hver uge de første 4 uger og læg dårlige ord i "aldrig vis for". Sammenlign med kampagnen før (Googles egne eksperimenter), ikke med en følelse.
+- Overskrift pr. søgeord (Arpo): en Google-kampagnes link sender søgeordet med (utm_term={keyword}). En landingsside med "Overskrift pr. søgeord" viser den overskrift, der passer til søgningen, så annonce og side siger det samme (message match) uden en side pr. søgeord. Google og alle andre ser den almindelige.
 - Performance Max kun når der er sikker konverteringsmåling og helst 30+ konverteringer om måneden; brug ellers søgekampagner.
 - Måling: Google Ads-tagget og "udvidede konverteringer for leads" kræver samtykke (Consent Mode v2: ad_user_data og ad_personalization). Siden sender kun til Google efter ja.
 

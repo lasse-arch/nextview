@@ -31,6 +31,7 @@ const ITEM_SHAPES: Record<string, unknown> = {
   "hours.rows": { label: "", time: "" },
   "logos.items": { image: image(), href: "" },
   "hero.proof": { value: "", text: "" },
+  "hero.matches": { words: [], title: "", lead: "" },
   "section.items": { title: "", text: "", label: "", href: "", linkLabel: "", image: image(), list: [], actions: [] },
   "section.images": image(),
   meta: { label: "", value: "" },
@@ -71,6 +72,7 @@ const LABELS: Record<string, string> = {
   list: "Linjer (én pr. linje)", kicker: "Lille linje", heading: "Overskrift i panelet", meta: "Fakta", visual: "Tegning (fast)", tags: "Mærker",
   lines: "Linjer at vælge imellem (efterskole, én pr. linje)", years: "Skoleår at vælge imellem (fx 2027/28)", askRole: "Spørg hvem der skriver (forælder, den unge, UU-vejleder, kommune)", times: "Tidspunkter at krydse af (fx Formiddag)", questions: "Spørgsmål", answers: "Svar", to: "Giver point til (resultaternes navne, ét pr. linje)", results: "Resultater", resultLabel: "Overskrift over resultatet", file: "Filen (PDF)", retention: "Hvor længe I gemmer henvendelser (fx Vi sletter henvendelser to år efter sidste kontakt)", extra: "Egne afsnit (fx om ansøgninger eller kunder)", updated: "Senest ændret (ÅÅÅÅ-MM-DD)", person: "Kontaktperson for fagfolk", pricePerWeek: "Skolens pris pr. uge før støtte (kr., 0 = vis ikke)", weeks: "Antal uger i skoleåret (0 = vis ikke helårsprisen)", alsoLabel: "Overskrift over de næste forslag", again: "Tekst på \"prøv igen\"", missing: "Besked hvis et spørgsmål mangler svar", days: "Hvor mange dage de kan foreslå (1-3)",
   employment: "Ansættelse", place: "Arbejdssted", start: "Start (fx 1. marts eller Snarest)", posted: "Slået op (ÅÅÅÅ-MM-DD, til Google Jobs)", deadline: "Ansøgningsfrist (ÅÅÅÅ-MM-DD)", apply: "Knap til at søge (mailto: eller link)", empty: "Tekst, når der ingen stillinger er", duration: "Varighed (fx 45 min.)", call: "Vis \"Eller ring\" med telefonnummeret",
+  matches: "Overskrift pr. søgeord (annoncer)", words: "Når søgeordet indeholder (ét pr. linje)",
   proof: "Beviser under knapperne", video: "Film (.mp4)", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
 const LONG = new Set(["empty", "body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote", "extra", "retention"]);
@@ -81,6 +83,7 @@ const HINTS: Record<string, string> = {
   src: "Kundens egne billeder (/site/...) eller https. Ingen stockfotos.",
   alt: "Hvad viser billedet? Læses op for blinde og bruges af Google.",
   value: "Kun sande tal, der kan dokumenteres.",
+  matches: "Kommer man fra en Google-annonce, hvis søgeord indeholder et af ordene, vises denne overskrift i stedet. Google og alle andre ser den almindelige.",
   body: "Afsnit, - lister, **fed**, *kursiv* og [links](https://...).",
   quote: "Kun rigtige udtalelser, med tilladelse fra den, der har sagt det.",
   url: "Video: YouTube, Vimeo eller /site/...mp4. Rundvisning: tour.nextview360.dk/... eller my.matterport.com.",

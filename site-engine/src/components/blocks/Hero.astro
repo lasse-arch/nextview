@@ -2,6 +2,7 @@
 import type { Block } from "../../schema";
 import { inline } from "../../richtext";
 import Actions from "../Actions.astro";
+import HeroMatches from "../HeroMatches.astro";
 type Hero = Extract<Block, { type: "hero" }>;
 interface Props { block: Hero }
 const b = Astro.props.block;
@@ -12,6 +13,7 @@ const b = Astro.props.block;
       {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
       <h1 set:html={inline(b.title)} />
       {b.lead && <p class="lead">{b.lead}</p>}
+      <HeroMatches matches={b.matches} />
       <Actions actions={b.actions} />
     </div>
     {b.image && <figure><img src={b.image.src} alt={b.image.alt} width="1600" height="900" fetchpriority="high" /></figure>}
@@ -24,6 +26,7 @@ const b = Astro.props.block;
       {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
       <h1 set:html={inline(b.title)} />
       {b.lead && <p class="lead">{b.lead}</p>}
+      <HeroMatches matches={b.matches} />
       <Actions actions={b.actions} />
     </div>
   </section>
@@ -35,6 +38,7 @@ const b = Astro.props.block;
         {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
         <h1 set:html={inline(b.title)} />
         {b.lead && <p class="lead">{b.lead}</p>}
+        <HeroMatches matches={b.matches} />
         <Actions actions={b.actions} />
       </div>
       {b.variant === "split" && b.image && <figure><img src={b.image.src} alt={b.image.alt} width="1200" height="900" fetchpriority="high" /></figure>}

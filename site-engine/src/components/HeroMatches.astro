@@ -1,0 +1,13 @@
+---
+/*
+ * The hero's headline per search word (schema: hero.matches), kept in inert <template>s next to the ordinary title:
+ * site.ts swaps them in when the address's utm_term holds one of the words. Nothing is shown or read by search
+ * engines from a template, so the page keeps its own title for everyone else.
+ */
+import { inline } from "../richtext";
+interface Props { matches?: { words: string[]; title: string; lead?: string }[] }
+const { matches = [] } = Astro.props;
+---
+{matches.map((m) => (
+  <template data-match={JSON.stringify(m.words)}><h1 set:html={inline(m.title)} />{m.lead && <p class="lead">{m.lead}</p>}</template>
+))}

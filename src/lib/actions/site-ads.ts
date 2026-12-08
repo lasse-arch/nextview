@@ -321,6 +321,8 @@ const LandingOut = z.object({
   title: z.string(),
   description: z.string(),
   blocks: z.array(z.object({ type: z.enum([...IMPORT_BLOCKS, ...LANDING_EXTRA, ...REUSE]), json: z.string() })),
+  /** Google: the opening's title per group of search words (hero.matches) - swapped in from the ad's keyword. */
+  matches: z.array(z.object({ words: z.array(z.string()), title: z.string(), lead: z.string() })),
   /** What the team must check or get from the customer before the page goes out. */
   check: z.array(z.string()),
 });
@@ -344,6 +346,10 @@ Slags side (<slags>):
 - "side": en almindelig landingsside. Brug ikke quiz eller support.
 - "quiz": siden er bygget om en quiz (type "quiz"), der hjælper den besøgende med at finde det, der passer til dem: linjen, pakken, ydelsen, værelset, holdet. Den står lige efter åbningen, og åbningens knap peger på "#quiz". 3-5 korte spørgsmål med 2-4 svar hver, og 2-4 resultater, som alle er noget, kunden faktisk tilbyder (fra siderne). Hvert svar giver point til et eller flere resultater ("to" er resultaternes navne, præcis som de står). Hvert resultat har en kort tekst og en knap til "#kontakt". Lige efter quizzen kommer formularen ("contact", eller "visit"/"booking"): resultatets navn sendes med henvendelsen, så kunden ved, hvad de skal tale om. Spørg aldrig om helbred, diagnoser, økonomi, religion eller andet følsomt, kun om lyst, interesser og behov.
 - "beregner": kun for efterskoler. "support"-blokken (hvad koster et år med statens elevstøtte) står lige efter åbningen og svarer på det, der holder flest tilbage: prisen. Sæt "pricePerWeek" og "weeks" kun, hvis prisen og antal uger står på siderne, ellers 0, og skriv i "check", at prisen skal på. Formularen eller besøget kommer lige efter.
+
+Overskrift pr. søgeord ("matches", kun Google-kampagner med søgeord, ellers tom liste):
+- Del kampagnens søgeord i 2-6 grupper efter hvad folk leder efter (fx "pris", "besøg", en bestemt linje eller ydelse). For hver gruppe: "words" er 1-8 korte ord eller ordstykker med små bogstaver, som søgeordet indeholder (fx "pris", "koster"), "title" er åbningens overskrift skrevet til netop den søgning (samme løfte, deres ord), og "lead" en kort underrubrik eller tom.
+- Siden viser selv den overskrift, der passer til annoncens søgeord. Alle andre, også Google, ser den almindelige. Ingen nye fakta i dem.
 
 Regler:
 - Kun fakta fra det, du har fået. Ingen opfundne tal, priser, frister, citater, anmeldelser eller navne. Mangler noget, står det i "check".
@@ -477,6 +483,19 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
   // Buttons that point at "#kontakt" need a form with that anchor on the page.
   const form = blocks.find((b) => b.type === "contact" || b.type === "visit" || b.type === "booking");
   if (form) (form as { anchor?: string }).anchor = "kontakt";
+  // The opening's title per search word: clean words, at most six, only on a Google campaign.
+  const hero = blocks.find((b) => b.type === "hero");
+  if (hero && c.channel === "google") {
+    const matches = o.matches
+      .map((m) => ({ words: [...new Set(m.words.map((w) => w.toLowerCase().replace(/\s+/g, " ").trim().slice(0, 40)).filter((w) => w.length >= 2))].slice(0, 8), title: m.title.replace(/\s+/g, " ").trim().slice(0, 160), lead: m.lead.replace(/\s+/g, " ").trim().slice(0, 400) }))
+      .filter((m) => m.words.length && m.title)
+      .slice(0, 6)
+      .map((m) => (m.lead ? m : { words: m.words, title: m.title }));
+    if (matches.length) {
+      const withMatches = { ...hero, matches } as SiteBlock;
+      if (await blockFits(content, withMatches)) blocks[blocks.indexOf(hero)] = withMatches;
+    }
+  }
   const quiz = blocks.find((b) => b.type === "quiz");
   if (quiz) (quiz as { anchor?: string }).anchor = "quiz";
   const page: SitePage = { slug, title: o.title.trim().slice(0, 70) || c.name, description: o.description.trim().slice(0, 160), noindex: true, blocks };
