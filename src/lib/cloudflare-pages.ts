@@ -94,3 +94,56 @@ export async function deployPages(project: string, files: PagesFile[], opts: { h
   const made = await cf<{ url?: string }>(`${account()}/pages/projects/${project}/deployments`, { method: "POST", body: form });
   return made?.url ?? null;
 }
+
+/*
+ * The customer's own domain on a site's Pages project (lib/sites/domain.ts).
+ * Adding a name to the project makes Cloudflare issue its certificate once
+ * the name points to the project. DNS records are only made in a zone that
+ * is in our own Cloudflare account, and only when the token is allowed to
+ * (Zone: DNS Edit) - never MX or anything else to do with the mail.
+ */
+export type PagesDomain = { name: string; status: string; ssl: string | null; error: string | null };
+
+type RawDomain = { name: string; status?: string; validation_data?: { status?: string; error_message?: string }; verification_data?: { status?: string; error_message?: string } };
+const domainOf = (d: RawDomain): PagesDomain => ({ name: d.name, status: d.status ?? "ukendt", ssl: d.validation_data?.status ?? null, error: d.validation_data?.error_message || d.verification_data?.error_message || null });
+
+const validHost = (h: string) => /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h);
+
+export async function pagesDomains(project: string): Promise<PagesDomain[]> {
+  if (!validProject(project)) throw new Error(`Ugyldigt projektnavn: ${project}`);
+  return (await cf<RawDomain[]>(`${account()}/pages/projects/${project}/domains`)).map(domainOf);
+}
+
+export async function addPagesDomain(project: string, name: string): Promise<PagesDomain> {
+  if (!validProject(project) || !validHost(name)) throw new Error(`Ugyldigt domæne: ${name}`);
+  return domainOf(await cf<RawDomain>(`${account()}/pages/projects/${project}/domains`, json({ name })));
+}
+
+/** Asks Cloudflare to check the name again (after the DNS was changed). */
+export async function recheckPagesDomain(project: string, name: string): Promise<void> {
+  if (!validProject(project) || !validHost(name)) throw new Error(`Ugyldigt domæne: ${name}`);
+  await cf(`${account()}/pages/projects/${project}/domains/${name}`, { method: "PATCH" });
+}
+
+export type Zone = { id: string; name: string; status: string; nameServers: string[] };
+
+/** The domain's zone in our own account, or null (not ours, or the token may not see zones). */
+export async function ourZone(domain: string): Promise<Zone | null> {
+  if (!validHost(domain)) return null;
+  const zones = await cf<{ id: string; name: string; status: string; name_servers?: string[]; account?: { id?: string } }[]>(`/zones?name=${encodeURIComponent(domain)}&account.id=${process.env.CLOUDFLARE_ACCOUNT_ID}`).catch(() => null);
+  const z = zones?.[0];
+  return z ? { id: z.id, name: z.name, status: z.status, nameServers: z.name_servers ?? [] } : null;
+}
+
+export type DnsRecord = { id: string; type: string; name: string; content: string; proxied?: boolean };
+
+export async function zoneRecords(zoneId: string, name: string): Promise<DnsRecord[]> {
+  if (!/^[0-9a-f]{32}$/.test(zoneId) || !validHost(name)) throw new Error("Ugyldig zone.");
+  return cf<DnsRecord[]>(`/zones/${zoneId}/dns_records?name=${encodeURIComponent(name)}&per_page=50`);
+}
+
+/** A proxied CNAME (Cloudflare flattens it at the zone's top). Only CNAME - this never touches other records. */
+export async function addCname(zoneId: string, name: string, target: string): Promise<void> {
+  if (!/^[0-9a-f]{32}$/.test(zoneId) || !validHost(name) || !validHost(target)) throw new Error("Ugyldig DNS-post.");
+  await cf(`/zones/${zoneId}/dns_records`, json({ type: "CNAME", name, content: target, proxied: true, ttl: 1, comment: "Nextview360 hjemmeside" }));
+}
