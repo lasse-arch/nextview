@@ -24,7 +24,7 @@ import type { Inspiration } from "@/lib/sites/inspiration";
 import { designApproved } from "@/lib/sites/design";
 import { ResultsView } from "./results-view";
 import { LeadBoard } from "@/components/lead-board";
-import { FamilyMailsPanel, FeaturesView } from "./features-view";
+import { FamilyMailsPanel, FeaturesView, LeadMailsToggle } from "./features-view";
 import { FamilyMailEditor } from "@/components/family-mail-editor";
 import type { FamilyMailKey, MailText, VisitSettings } from "@/lib/sites/family-mail-text";
 import type { LeadView } from "@/lib/sites/leads";
@@ -43,7 +43,7 @@ import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
 type Props = {
-  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null; policyUrl: string | null } };
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; leadMails: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null; policyUrl: string | null } };
   profiles: ProfileOption[];
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
@@ -563,6 +563,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   <p className="px-1 text-[13px] text-[#6e6e73]">
                     Beskeder fra sidens formularer, med status, noter og hvor de kom fra.{site.own ? " På vores egen side bliver de også til leads i Leadindbakken." : site.features.includes("crm") ? " Kunden ser og retter de samme i /kunde, under Henvendelser." : " Kunden ser kun beskederne under Statistik i /kunde. Status og noter får de med tilvalget Mini-CRM."}
                   </p>
+                  {!site.own && site.hasDeal && <LeadMailsToggle siteId={site.id} on={site.leadMails} domain={content.domain || "jeres hjemmeside"} />}
                   <Group>
                     <LeadBoard leads={leads} as="team" flow={site.features.includes("efterskole") ? "efterskole" : "standard"} visits={site.features.includes("besoeg") ? { host: site.mail.settings.host } : undefined} />
                   </Group>

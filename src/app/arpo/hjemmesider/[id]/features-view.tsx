@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setSiteFeature } from "@/lib/actions/site-features";
+import { setLeadMails, setSiteFeature } from "@/lib/actions/site-features";
+import { leadNoticeText } from "@/lib/sites/lead-notice-text";
 import { checkMailDomain, setFamilyMails, setMailFrom } from "@/lib/actions/site-family-mail";
 import type { DnsRecord } from "@/lib/sites/mail-domain";
 import { FEATURES, type FeatureId } from "@/lib/sites/features";
@@ -146,5 +147,51 @@ export function FamilyMailsPanel({ siteId, on: initialOn, mailFrom, status: init
       </Group>
       <Group title="Teksterne">{children}</Group>
     </>
+  );
+}
+
+/** "Mail til kunden ved ny henvendelse": a switch for the team, with the mail as the customer gets it. */
+export function LeadMailsToggle({ siteId, on: initialOn, domain }: { siteId: string; on: boolean; domain: string }) {
+  const [on, setOn] = useState(initialOn);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const mail = leadNoticeText({ domain, link: "https://nextview360.dk/kunde?side=henvendelser", visit: false });
+  return (
+    <Group title="Mail til kunden">
+      <label className="flex cursor-pointer items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-medium">Mail ved ny henvendelse</div>
+          <div className="text-[13px] leading-snug text-[#6e6e73]">Kundens ejere og medarbejdere får en kort mail med et link til Henvendelser. Navn og besked står ikke i mailen. Højst én mail pr. kvarter.</div>
+        </div>
+        <input
+          type="checkbox"
+          role="switch"
+          className="peer sr-only"
+          checked={on}
+          disabled={pending}
+          aria-label="Mail ved ny henvendelse"
+          onChange={(e) => {
+            const v = e.target.checked;
+            start(async () => {
+              setError(null);
+              const r = await setLeadMails(siteId, v);
+              if (r.ok) setOn(v);
+              else setError(r.error);
+            });
+          }}
+        />
+        <span aria-hidden className={`mt-0.5 flex h-[26px] w-[44px] flex-none items-center rounded-full p-[2px] transition ${on ? "bg-[#34c759]" : "bg-[#e9e9eb]"}`}>
+          <span className={`h-[22px] w-[22px] rounded-full bg-white shadow transition ${on ? "translate-x-[18px]" : ""}`} />
+        </span>
+      </label>
+      {error && <p className="mt-2 text-[13px] text-[#d70015]">{error}</p>}
+      <details className="mt-3 text-[13px]">
+        <summary className="cursor-pointer text-[#0071e3]">Se mailen</summary>
+        <div className="mt-2 rounded-xl bg-[#f5f5f7] p-3">
+          <div className="font-medium">{mail.subject}</div>
+          <p className="mt-2 whitespace-pre-line leading-relaxed text-[#1d1d1f]">{mail.body}</p>
+        </div>
+      </details>
+    </Group>
   );
 }

@@ -17,3 +17,12 @@ export async function setSiteFeature(siteId: string, feature: string, on: boolea
   revalidatePath("/kunde");
   return { ok: true, features };
 }
+
+/** "Mail til kunden ved ny henvendelse" on or off (lib/sites/lead-notice.ts). Admins only. */
+export async function setLeadMails(siteId: string, on: boolean): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!(await guardSiteAdmin())) return { ok: false, error: "Log ind igen." };
+  const done = await prisma.site.update({ where: { id: String(siteId) }, data: { leadMails: Boolean(on) } }).catch(() => null);
+  if (!done) return { ok: false, error: "Ukendt hjemmeside." };
+  revalidatePath(`/arpo/hjemmesider/${siteId}`);
+  return { ok: true };
+}

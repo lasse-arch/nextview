@@ -2705,6 +2705,10 @@ model Site {
   features     String[]          @default([])
   /// Mails to the families (lib/sites/family-mail.ts): on only when the team switches them on.
   familyMails  Boolean           @default(false)
+  /// Mail to the customer's people when a form message comes in (lib/sites/lead-notice.ts): on only when the team
+  /// switches it on. leadMailAt = the last one, so messages close together go in one mail.
+  leadMails    Boolean           @default(false)
+  leadMailAt   DateTime?
   /// The school's own address to send from (e.g. kontor@aabaek.dk) - used only once its domain is verified at Resend
   /// (mailDomainStatus "verified"); until then the mails go from nextview360.dk in the school's name, answers to it.
   mailFrom         String?
