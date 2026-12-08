@@ -32,6 +32,8 @@ import type { FamilyMailKey, MailText, VisitSettings } from "@/lib/sites/family-
 import type { LeadView } from "@/lib/sites/leads";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
+import type { UptimeView } from "@/lib/sites/uptime";
+import { UptimePanel } from "./uptime-panel";
 
 /*
  * The Website-builder for one site, full screen like the tour editor: the
@@ -75,6 +77,7 @@ type Props = {
   rankReady: boolean;
   /** The newest mobile check. */
   mobileCheck: MobileCheckView | null;
+  uptime: UptimeView | null;
   /** Open on Månedsrapport (?fane=rapport). */
   openReports?: boolean;
   /** What the customer sent from Ret hjemmesiden in /kunde. */
@@ -91,7 +94,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, edits, launchWatch, launchReport, rankReady, mobileCheck, newFile, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, edits, launchWatch, launchReport, rankReady, mobileCheck, uptime, newFile, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -517,6 +520,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                 <PublishStage
                   site={site}
                   mobileCheck={mobileCheck}
+                  uptime={uptime}
                   versions={versions}
                   hasDraft={hasDraft}
                   red={flow.red + flow.seoRed}
@@ -664,6 +668,7 @@ function Frame({ src, reload, device }: { src: string; reload: number; device: "
 function PublishStage(props: {
   site: Props["site"];
   mobileCheck: MobileCheckView | null;
+  uptime: UptimeView | null;
   versions: Version[];
   hasDraft: boolean;
   red: number;
@@ -701,6 +706,7 @@ function PublishStage(props: {
         {red > 0 && <p className="text-[13px] text-[#b3261e]">Særpræg- og SEO-tjekket har {red} røde punkter. De skal rettes, før siden kan udgives.</p>}
         <p className="text-[12px] text-[#8e8e93]">Udgives på Cloudflare med noindex, indtil kundens eget domæne peger på siden.</p>
       </Group>
+      {props.uptime && <UptimePanel uptime={props.uptime} />}
       <MobileCheckPanel siteId={site.id} check={props.mobileCheck} publishing={publishing} />
       {hasDraft && (
         <Group title="Kladden" hint="Kladden gemmes af sig selv. En version er et fast punkt, du kan udgive og vende tilbage til.">

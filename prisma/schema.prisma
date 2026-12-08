@@ -2721,6 +2721,8 @@ model Site {
   mailTexts    Json?
   /// The practical words the mails fill in: { host, parking, program, address, phone, replyTo }.
   visitSettings Json?
+  /// The uptime check (lib/sites/uptime.ts), per address: { [url]: { fails, okAt, checkedAt, ms } }.
+  uptime       Json?
   createdById  String?
   createdBy    User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt    DateTime          @default(now())
@@ -2743,6 +2745,21 @@ model Site {
   changes      SiteChange[]
   reviews      SiteReview[]
   feedback     SiteFeedback[]
+  outages      SiteOutage[]
+}
+
+/// A time a published site did not answer (lib/sites/uptime.ts): opened after two failed checks in a row, closed when it answers again.
+model SiteOutage {
+  id        String    @id @default(cuid())
+  siteId    String
+  site      Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  url       String
+  /// What the check saw, e.g. "Svarer med fejl 522" or "svarede ikke inden for 10 sek."
+  reason    String
+  startedAt DateTime
+  endedAt   DateTime?
+
+  @@index([siteId, startedAt])
 }
 
 /// One SEO watch of a live site (lib/sites/seo-watch.ts): the site read again with the analysis's checks, Search Console's numbers, the search words' places in web search, whether AI answers name the customer - and the SEO agent's summary. Weekly by api/cron/seo-watch, or when the team asks.

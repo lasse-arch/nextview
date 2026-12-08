@@ -1,3 +1,4 @@
+import { uptimeOf } from "@/lib/sites/uptime";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
@@ -122,6 +123,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       launchWatch={launchWatch}
       launchReport={launchRow ? row(launchRow) : null}
       rankReady={dataForSeoReady()}
+      uptime={site.liveVersion ? await uptimeOf(id) : null}
       mobileCheck={check ? { ...check, result: check.result as unknown as MobileCheckResult, createdAt: check.createdAt.toISOString() } : null}
       openReports={fane === "rapport"}
       edits={edits}
