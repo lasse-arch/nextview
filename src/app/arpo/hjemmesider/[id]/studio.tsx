@@ -574,7 +574,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               )}
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
-              {tab === "annoncer" && <AdsPanel siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} />}
+              {tab === "annoncer" && <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} />}
               {tab === "sprog" && <LanguagesPanel siteId={site.id} c={content} edit={edit} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} reportMails={!site.own && site.hasDeal ? { on: site.reportMails } : null} domain={content.domain || "jeres hjemmeside"} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}

@@ -78,6 +78,7 @@ Landingssiden (siden annoncen sender til)
 - Andre landingssider end den almindelige (vælges i Annoncer):
   - Touren som landingsside: annoncen sender direkte ind i kundens 360°-tour. Stærkt hvor stedet sælger (efterskoler, hoteller, restauranter, lokaler, boliger) og til "se stedet"-annoncer og retargeting. Kræver en tydelig book/kontakt-knap i touren. Besøgene tælles under kampagnen, og kampagnen følger med kundens knapper videre.
   - Quiz ("Hvilken linje/pakke passer til dig?"): engagerer kolde målgrupper, der ikke er klar til at skrive endnu, og giver en bedre henvendelse, fordi resultatet sendes med. 3-5 lette spørgsmål, resultatet, så formularen. Aldrig følsomme spørgsmål.
+  - Hjælperen (når kunden har tilvalget): kampagnens link åbner sidens hjælper, så de kan spørge i stedet for at udfylde en formular. Arpos svar på Metas "klik for at sende en besked", men på kundens egen side og uden Messenger. Godt til kolde målgrupper og spørgsmål om pris, optagelse og praktik.
   - Prisberegner (efterskoler: statens elevstøtte): fjerner den største tvivl, prisen, og passer til forældre i overvejelsesfasen. Indkomsten bliver i browseren.
 
 Målet afgør kampagnen (kundens hovedhandling)
