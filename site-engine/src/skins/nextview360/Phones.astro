@@ -1,0 +1,11 @@
+---
+/**
+ * Real pictures from customers' tours, each in a phone frame with its caption under it (whose tour, which feature).
+ * Side by side on wide screens, a row to swipe on phones. `dark` for the navy band.
+ */
+interface Props { pics: { src: string; alt: string; caption?: string }[]; dark?: boolean }
+const { pics, dark } = Astro.props;
+---
+<div class:list={["ph", `n${pics.length}`, { dark }]}>{pics.map((p) => (
+  <figure><div class="ph-frame"><img src={p.src} alt={p.alt} loading="lazy" width="600" height="1022" /></div>{p.caption && <figcaption>{p.caption}</figcaption>}</figure>
+))}</div>

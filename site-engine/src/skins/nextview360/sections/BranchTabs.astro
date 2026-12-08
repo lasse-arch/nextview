@@ -2,12 +2,13 @@
 /*
  * "Én tour. Bygget til jeres hverdag": a tab per branch (title, the small line under it, icon) and its panel - who
  * uses it (kicker), the heading, the text, the examples (list, **fed** allowed), buttons and the drawing of their
- * tour (visual, with the item's picture). The tabs change by themselves until the visitor picks one (skin.js).
+ * tour (visual, with the item's picture), or real pictures from customers' tours in phones (images) where it has them. The tabs change by themselves until the visitor picks one (skin.js).
  */
 import type { Section } from "./types";
 import Head from "../Head.astro";
 import Btns from "../Btns.astro";
 import Visual from "../Visual.astro";
+import Phones from "../Phones.astro";
 import { ICON_PATHS } from "../../../icons";
 import { inline } from "../../../richtext";
 const b = (Astro.props as { block: Section }).block;
@@ -23,7 +24,7 @@ const bold = (l: string) => inline(l).replace(/<(\/?)strong>/g, "<$1b>");
 <div class="bp-txt">{i.kicker && <p class="bp-who">{i.kicker}</p>}{i.heading && <h3>{i.heading}</h3>}{i.text && <p>{i.text}</p>}
 {i.list.length > 0 && <ul class="bp-ex">{i.list.map((l) => <li set:html={bold(l)} />)}</ul>}
 <Btns actions={i.actions} first="btn-navy" /></div>
-{i.visual && <Visual visual={i.visual} image={i.image} />}
+{i.images.length > 0 ? <Phones pics={i.images} /> : i.visual && <Visual visual={i.visual} image={i.image} />}
 </div>
 ))}
 </div></section>
