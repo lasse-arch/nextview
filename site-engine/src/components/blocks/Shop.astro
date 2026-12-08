@@ -1,0 +1,37 @@
+---
+/*
+ * Webshop (Shopify): the shop's products as cards with a button to the product in the shop. Plain links - no script
+ * from the shop and no cookies here; the visitor buys in the shop itself (src/schema.ts checks every link goes there).
+ */
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import { ctx } from "../../site";
+type B = Extract<Block, { type: "shop" }>;
+const b = (Astro.props as { block: B }).block;
+const { ext } = ctx(Astro);
+---
+<section class:list={["sec", `t-${b.tone}`]} id={b.anchor}>
+  <div class="wrap">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    <ul class="shop">
+      {b.items.map((it) => (
+        <li class="shop-item">
+          {it.image && <img src={it.image.src} alt={it.image.alt} width="600" height="600" loading="lazy" decoding="async" />}
+          <div class="shop-body">
+            <h3>{it.name}</h3>
+            {it.note && <p class="shop-note">{it.note}</p>}
+            <div class="shop-foot">
+              {it.price && <span class="shop-price">{it.price}</span>}
+              <a class="btn btn-main shop-btn" href={it.href} aria-label={`${b.buttonLabel}: ${it.name}`} {...ext(it.href)}>{b.buttonLabel}</a>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+    {b.more && (
+      <div class="btn-row">
+        <a class="btn btn-line" href={b.more.href} {...ext(b.more.href)}>{b.more.label}</a>
+      </div>
+    )}
+  </div>
+</section>

@@ -1,5 +1,6 @@
 "use client";
 
+import { shopifyProducts } from "@/lib/actions/site-shop";
 import { useState } from "react";
 import type { SiteBlock, SiteImage } from "@/lib/sites/content";
 import { TEMPLATES } from "@/lib/sites/block-templates";
@@ -129,6 +130,7 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
 
   return (
     <div className="space-y-3">
+      {block.type === "shop" && <ShopFetch block={block} onChange={onChange} />}
       {Object.entries(block)
         .filter(([k]) => !HIDDEN.has(k))
         .sort(([a], [b]) => rank(a) - rank(b))
@@ -361,4 +363,41 @@ function summary(item: unknown): string {
   const o = item as Record<string, unknown>;
   for (const k of ["title", "name", "q", "label", "alt", "date", "quote"]) if (typeof o[k] === "string" && o[k]) return o[k] as string;
   return "";
+}
+
+/** Webshop: fetch the products from the customer's Shopify shop (lib/actions/site-shop.ts) into the block. */
+function ShopFetch({ block, onChange }: { block: SiteBlock; onChange: (b: SiteBlock) => void }) {
+  const [store, setStore] = useState(typeof block.store === "string" ? block.store : "");
+  const [n, setN] = useState(8);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    setMsg("");
+    const r = await shopifyProducts(store, n).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
+    setBusy(false);
+    if (!r.ok) return setMsg(r.error);
+    if (Array.isArray(block.items) && block.items.some((x) => (x as { name?: string }).name) && !window.confirm(`Blokkens ${block.items.length} varer bliver erstattet af ${r.items.length} fra butikken. Fortsæt?`)) return;
+    const more = block.more && typeof block.more === "object" ? (block.more as { label?: string }) : null;
+    onChange({ ...block, store: r.store, items: r.items, more: { label: more?.label || "Se hele butikken", href: `https://${r.store}` } });
+    setMsg(`${r.items.length} varer hentet. Tjek priser og billeder, før siden udgives.`);
+  };
+  return (
+    <div className="space-y-1.5 rounded-xl bg-[#f9f9fb] p-2.5">
+      <div className="flex flex-wrap gap-2">
+        <input className={`${input} min-w-[180px] flex-1`} placeholder="Butikkens domæne, fx butik.dk" value={store} onChange={(e) => setStore(e.target.value)} aria-label="Butikkens domæne" />
+        <select className={`${input} w-auto`} value={n} onChange={(e) => setN(Number(e.target.value))} aria-label="Antal varer">
+          {[4, 8, 12, 24].map((x) => (
+            <option key={x} value={x}>
+              {x} varer
+            </option>
+          ))}
+        </select>
+        <button type="button" className={smallBtn} disabled={busy || store.trim().length < 4} onClick={run}>
+          {busy ? "Henter…" : "Hent varer fra Shopify"}
+        </button>
+      </div>
+      <p className="text-[12px] text-[#8e8e93]">{msg || "Henter de nyeste varer fra butikkens offentlige vareliste. Køb sker i butikken, så siden får hverken script eller cookies fra Shopify."}</p>
+    </div>
+  );
 }

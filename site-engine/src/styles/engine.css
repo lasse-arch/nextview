@@ -443,3 +443,15 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .booking-list a { color: inherit; }
 .booking-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .booking-note { margin-top: 14px; font-size: 14px; }
+
+/* Webshop (blocks/Shop.astro) */
+.shop { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 20px; }
+.shop-item { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.shop-item img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--soft); }
+.shop-body { display: flex; flex-direction: column; gap: 6px; padding: 16px; flex: 1; }
+.shop-body h3 { margin: 0; font-size: 17px; line-height: 1.3; }
+.shop-note { margin: 0; color: var(--muted); font-size: 15px; }
+.shop-foot { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.shop-price { font-weight: 700; font-size: 17px; color: var(--ink); }
+.shop-btn { padding: 12px 18px; min-height: 44px; }
+.shop-btn.btn-main::after { content: none; }
