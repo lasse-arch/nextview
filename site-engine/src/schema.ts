@@ -27,6 +27,8 @@ export const safeSrc = z
 const color = z.string().trim().regex(/^#[0-9a-f]{3,8}$/i, "Farve skal være #rrggbb");
 const image = z.object({ src: safeSrc, alt: text(200), caption: text(200).optional() });
 const link = z.object({ label: text(60), href: safeHref });
+/** A date as ÅÅÅÅ-MM-DD. */
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dato skal være ÅÅÅÅ-MM-DD");
 /** Rich text: paragraphs, - lists, **fed**, *kursiv* and [links](https://…). */
 const rich = text(6000);
 
@@ -329,6 +331,50 @@ export const blockSchema = z.discriminatedUnion("type", [
     thanks: text(200).default("Tak! Vi vender tilbage med et tidspunkt, der passer."),
     submitLabel: text(40).default("Send ønske om besøg"),
     privacy: text(300).optional(),
+  }),
+  /**
+   * Ledige stillinger: each opens to its full text, with a button to apply (a mail or the customer's own job page). With
+   * a "posted" date, Google Jobs can show it (JobPosting); a position past its deadline when the site is built says so
+   * and is left out of Google Jobs.
+   */
+  z.object({
+    ...blockBase,
+    type: z.literal("jobs"),
+    title: text(120),
+    intro: text(400).optional(),
+    items: z
+      .array(
+        z.object({
+          title: text(120),
+          employment: z.enum(["fuldtid", "deltid", "elev", "praktik", "fritid", "vikar"]).default("fuldtid"),
+          place: text(120).optional(),
+          start: text(60).optional(),
+          posted: day.optional(),
+          deadline: day.optional(),
+          body: text(5000),
+          apply: link.optional(),
+        })
+      )
+      .max(12)
+      .default([]),
+    /** Shown when there are no positions. */
+    empty: text(300).default("Vi har ingen ledige stillinger lige nu. Du er velkommen til at sende en uopfordret ansøgning."),
+    more: link.optional(),
+  }),
+  /**
+   * Booking: what can be booked (with time and price) and a button to the customer's own booking system. Nothing from
+   * that system is loaded on the page; it opens when the visitor clicks, so no cookies come with it.
+   */
+  z.object({
+    ...blockBase,
+    type: z.literal("booking"),
+    title: text(120),
+    intro: text(400).optional(),
+    action: link,
+    items: z.array(z.object({ name: text(80), duration: text(40).optional(), price: text(40).optional(), href: safeHref.optional() })).max(12).default([]),
+    /** "Eller ring" with the business's phone under the button. */
+    call: z.boolean().default(true),
+    note: text(200).optional(),
   }),
   z.object({ ...blockBase, type: z.literal("signup"), title: text(120), lead: text(400).optional(), topic: z.string().regex(/^[a-z0-9-]{1,40}$/), submitLabel: text(40).default("Giv mig besked") }),
   z.object({

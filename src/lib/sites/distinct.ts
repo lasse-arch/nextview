@@ -274,6 +274,8 @@ export const BLOCK_NAMES: Record<string, string> = {
   video: "Video",
   tour: "360° rundvisning",
   logos: "Logoer",
+  jobs: "Jobopslag",
+  booking: "Booking",
   section: "Sektion",
 };
 export const blockName = (type: string) => BLOCK_NAMES[type] ?? type;

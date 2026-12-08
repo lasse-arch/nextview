@@ -26,7 +26,7 @@ import { memoryFor } from "@/lib/sites/ai-memory";
  */
 
 /** Fields that are not text a visitor reads - never touched. */
-const NOT_TEXT = new Set(["type", "variant", "tone", "icon", "href", "src", "anchor", "date", "phone", "email", "topic", "id", "fields", "featured", "background", "url", "rating", "quote", "source", "contact", "address", "__proto__", "constructor", "prototype"]);
+const NOT_TEXT = new Set(["employment", "posted", "deadline", "call", "type", "variant", "tone", "icon", "href", "src", "anchor", "date", "phone", "email", "topic", "id", "fields", "featured", "background", "url", "rating", "quote", "source", "contact", "address", "__proto__", "constructor", "prototype"]);
 
 type Leaf = { path: (string | number)[]; text: string };
 function textsIn(v: unknown, path: (string | number)[] = [], out: Leaf[] = []): Leaf[] {

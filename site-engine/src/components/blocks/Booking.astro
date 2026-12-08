@@ -1,0 +1,32 @@
+---
+import type { Block } from "../../schema";
+import Head from "../Head.astro";
+import { ctx, telHref } from "../../site";
+type B = Extract<Block, { type: "booking" }>;
+const b = (Astro.props as { block: B }).block;
+const { site, ext } = ctx(Astro);
+const phone = b.call ? site.business.phone : undefined;
+---
+<section class:list={["sec", `t-${b.tone}`]}>
+  <div class="wrap booking">
+    <Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} />
+    {b.items.length > 0 && (
+      <ul class="booking-list">
+        {b.items.map((i) => {
+          const facts = [i.duration, i.price].filter(Boolean).join(", ");
+          return (
+            <li>
+              {i.href ? <a href={i.href} {...ext(i.href)}><b>{i.name}</b></a> : <b>{i.name}</b>}
+              {facts && <span>{facts}</span>}
+            </li>
+          );
+        })}
+      </ul>
+    )}
+    <div class="booking-go">
+      <a class="btn btn-main" href={b.action.href} {...ext(b.action.href)}>{b.action.label}</a>
+      {phone && <span class="muted">Eller ring på <a href={telHref(phone)}>{phone}</a></span>}
+    </div>
+    {b.note && <p class="muted booking-note">{b.note}</p>}
+  </div>
+</section>
