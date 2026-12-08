@@ -20,13 +20,15 @@ export type CustomerPerm =
   /** Inviting and removing users. */
   | "users"
   /** "Skattejagt": the list of those who entered a draw (personal data) - drawing the winner, exporting, deleting. */
-  | "entries";
+  | "entries"
+  /** "Ret hjemmesiden": sending corrections to the website's texts, pictures and contact details (the team puts them in). */
+  | "edit";
 
 export type DealAccess = { dealId: string; role: CustomerRole; canApprove: boolean };
 
 const PERMS: Record<CustomerRole, CustomerPerm[]> = {
-  OWNER: ["stats", "embed", "review", "approve", "contract", "users", "entries"],
-  STAFF: ["stats", "embed", "review", "entries"],
+  OWNER: ["stats", "embed", "review", "approve", "contract", "users", "entries", "edit"],
+  STAFF: ["stats", "embed", "review", "entries", "edit"],
   DEVELOPER: ["embed"],
   VIEWER: ["stats"],
 };
@@ -65,6 +67,7 @@ export function roleScope(role: CustomerRole, canApprove: boolean, lang: "da" | 
     contract: "kontrakten",
     users: "brugerne (invitere og fjerne)",
     entries: "listen over deltagere i en skattejagt og beskeder fra jeres hjemmeside",
+    edit: "rettelser til jeres hjemmeside",
   };
   const en = {
     stats: "your tours and statistics",
@@ -74,6 +77,7 @@ export function roleScope(role: CustomerRole, canApprove: boolean, lang: "da" | 
     contract: "the contract",
     users: "the users (invite and remove)",
     entries: "the list of treasure hunt entries and messages from your website",
+    edit: "corrections to your website",
   };
   const words = lang === "en" ? en : da;
   const all: CustomerPerm[] = ["stats", "embed", "review", "approve", "contract", "users"];

@@ -12,6 +12,7 @@ import { designOf } from "@/lib/sites/design-db";
 import { reviewOf } from "@/lib/sites/review-db";
 import { listInspirations } from "@/lib/sites/inspiration-db";
 import { watchOf } from "@/lib/sites/seo-watch-db";
+import { editsOf } from "@/lib/sites/site-edit-db";
 import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
 import { launchWatchOf } from "@/lib/sites/launch-watch";
 import { dataForSeoReady } from "@/lib/dataforseo";
@@ -73,7 +74,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   if (!site || !site.versions.length) notFound();
   const newest = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.versions[0].number } }, select: { content: true } });
   const live = site.liveVersion ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: id, number: site.liveVersion } }, select: { content: true } }) : null;
-  const [leads, files, results, profiles, missing, design, inspirations, watch, reports, review] = await Promise.all([
+  const [leads, files, results, profiles, missing, design, inspirations, watch, reports, review, edits] = await Promise.all([
     leadsOfSites([id]),
     siteFiles(id),
     live ? siteResults(id, live.content as unknown as SiteContent) : null,
@@ -84,6 +85,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
     watchOf(id),
     prisma.siteReport.findMany({ where: { siteId: id }, orderBy: { month: "desc" }, take: 25, select: { id: true, kind: true, month: true, status: true, text: true, numbers: true, writtenByName: true, editedByName: true, approvedByName: true, approvedAt: true, updatedAt: true } }),
     reviewOf(id),
+    editsOf(id),
   ]);
   const launchWatch = await launchWatchOf(id);
   const sender = site.features.includes("besoeg") ? await senderForSite(id) : null;
@@ -122,6 +124,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       rankReady={dataForSeoReady()}
       mobileCheck={check ? { ...check, result: check.result as unknown as MobileCheckResult, createdAt: check.createdAt.toISOString() } : null}
       openReports={fane === "rapport"}
+      edits={edits}
       newFile={newFile}
       files={files}
     />
