@@ -5,7 +5,7 @@ import type { Celebration } from "@/lib/celebrations";
 
 /*
  * The celebration on top of Arpo (lib/celebrations.ts says what): a banner over the page, fireworks the first time it's
- * seen in a session (and again on "Skyd en raket af"), snow at Christmas. Nothing can be clicked through the effects,
+ * seen in a session (and again on "Fyr en raket af"), beer flooding the page on "Drik en øl på Arpo", snow at Christmas. Nothing can be clicked through the effects,
  * they stop when the tab is hidden, and with "reduce motion" only the banner is shown. Closed, a banner stays away for
  * the rest of the day on this computer.
  */
@@ -16,6 +16,8 @@ const STYLE: Record<Celebration["kind"], { bg: string; icon: string }> = {
   jul: { bg: "linear-gradient(100deg,#7f1d1d,#b91c1c 50%,#14532d)", icon: "🎄" },
   nytaar: { bg: "linear-gradient(100deg,#0b1026,#312e81 55%,#a16207)", icon: "🥂" },
 };
+
+const party = "rounded-full bg-white/15 px-2 py-1 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25 sm:px-3 sm:py-1.5 sm:text-xs";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const store = {
@@ -39,6 +41,7 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
   const [ready, setReady] = useState(false);
   const [calm, setCalm] = useState(true);
   const [fire, setFire] = useState(0);
+  const [beer, setBeer] = useState(0);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -62,34 +65,40 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
   return (
     <>
       {fire > 0 && <Fireworks key={fire} />}
+      {beer > 0 && <Beer key={`b${beer}`} />}
       {christmas && ready && !calm && <Snow />}
       {shown.map((c) => (
-        <div key={c.key} className="relative mx-4 mt-3 overflow-hidden rounded-2xl px-5 py-4 text-white shadow-lg sm:mx-6 md:mx-10" style={{ background: STYLE[c.kind].bg }} role="status">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="text-3xl" aria-hidden>
+        <div key={c.key} className="relative mx-4 mt-2 overflow-hidden rounded-xl px-3 py-2 text-white shadow-md sm:mx-6 sm:mt-3 sm:rounded-2xl sm:px-5 sm:py-4 sm:shadow-lg md:mx-10" style={{ background: STYLE[c.kind].bg }} role="status">
+          <div className="flex items-center gap-2.5 sm:gap-4">
+            <span className="text-xl sm:text-3xl" aria-hidden>
               {STYLE[c.kind].icon}
             </span>
-            <div className="min-w-[200px] flex-1">
-              <div className="text-lg font-bold leading-tight sm:text-xl">{c.title}</div>
-              <div className="text-sm text-white/85">{c.text}</div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-bold leading-tight sm:text-xl">{c.title}</div>
+              <div className="hidden text-sm text-white/85 sm:block">{c.text}</div>
             </div>
-            <div className="ml-auto flex items-center gap-2">
-            {c.kind !== "jul" && (
-              <button type="button" onClick={() => !calm && setFire((n) => n + 1)} className="rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/30 hover:bg-white/25">
-                Skyd en raket af 🚀
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {c.kind !== "jul" && (
+                <button type="button" onClick={() => !calm && setFire((n) => n + 1)} title="Fyr en raket af" aria-label="Fyr en raket af" className={party}>
+                  <span className="hidden sm:inline">Fyr en raket af </span>🚀
+                </button>
+              )}
+              {(c.kind === "salg" || c.kind === "team") && (
+                <button type="button" onClick={() => !calm && setBeer((n) => n + 1)} title="Drik en øl på Arpo" aria-label="Drik en øl på Arpo" className={party}>
+                  <span className="hidden sm:inline">Drik en øl på Arpo </span>🍺
+                </button>
+              )}
+              <button
+                type="button"
+                aria-label="Luk"
+                onClick={() => {
+                  store.set(window.localStorage, `fejring-lukket:${c.key}`, today());
+                  setClosed((x) => [...x, c.key]);
+                }}
+                className="rounded-full px-1.5 py-1 text-sm text-white/70 hover:bg-white/15 hover:text-white sm:px-2"
+              >
+                ✕
               </button>
-            )}
-            <button
-              type="button"
-              aria-label="Luk"
-              onClick={() => {
-                store.set(window.localStorage, `fejring-lukket:${c.key}`, today());
-                setClosed((x) => [...x, c.key]);
-              }}
-              className="rounded-full px-2 py-1 text-white/70 hover:bg-white/15 hover:text-white"
-            >
-              ✕
-            </button>
             </div>
           </div>
         </div>
@@ -200,6 +209,54 @@ function Snow() {
       ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
       ctx.fill();
     }
+    return true;
+  });
+  return <canvas ref={ref} className={canvasClass} aria-hidden />;
+}
+
+/** "Drik en øl på Arpo": beer rises up the page with foam and bubbles, stays a moment and runs out again (about 7 seconds). */
+function Beer() {
+  const bubbles = useRef<{ x: number; y: number; r: number; v: number }[]>([]);
+  const ref = useCanvas((ctx, w, h, t) => {
+    const up = 2600;
+    const stay = 1800;
+    const down = 2400;
+    if (t > up + stay + down) return false;
+    const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+    const share = t < up ? ease(t / up) : t < up + stay ? 1 : 1 - ease((t - up - stay) / down);
+    const top = h - share * h * 0.78;
+    // The beer, with a wavy top.
+    const wave = (x: number) => top + Math.sin(x / 55 + t / 260) * 7 + Math.sin(x / 23 - t / 180) * 3;
+    const g = ctx.createLinearGradient(0, top, 0, h);
+    g.addColorStop(0, "rgba(246,178,38,0.93)");
+    g.addColorStop(1, "rgba(196,110,8,0.95)");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    for (let x = 0; x <= w + 10; x += 10) ctx.lineTo(x, wave(x));
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+    // Bubbles rising in it.
+    if (bubbles.current.length < 140 && share > 0.05) for (let i = 0; i < 4; i++) bubbles.current.push({ x: Math.random() * w, y: h + 5, r: 1 + Math.random() * 3, v: 1 + Math.random() * 2.5 });
+    ctx.fillStyle = "rgba(255,244,214,0.7)";
+    for (const b of bubbles.current) {
+      b.y -= b.v;
+      b.x += Math.sin((b.y + b.r * 40) / 30) * 0.3;
+      if (b.y < wave(b.x) + 8) b.y = h + 5 + Math.random() * 40;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // The foam on top.
+    ctx.fillStyle = "rgba(255,252,240,0.97)";
+    for (let x = -10; x <= w + 20; x += 18) {
+      const y = wave(x);
+      ctx.beginPath();
+      ctx.arc(x, y - 4, 14 + Math.sin(x * 1.7) * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillRect(0, top - 6, w, 12);
     return true;
   });
   return <canvas ref={ref} className={canvasClass} aria-hidden />;
