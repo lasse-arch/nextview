@@ -1476,3 +1476,26 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .ov-pulse.at-skoler { left:72%; top:43% }
 .ov-map .pin:nth-of-type(1){left:30%;top:30%} .ov-map .pin:nth-of-type(2){left:55%;top:25%} .ov-map .pin:nth-of-type(3){left:44%;top:52%} .ov-map .pin:nth-of-type(4){left:70%;top:58%} .ov-map .pin:nth-of-type(5){left:62%;top:38%}
 .g-ppl i img, .fc-ppl i img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+
+/* "Kontakt os" (ContactDock.astro): a button at the bottom right once you scroll, opening to the people to ring. */
+.kd { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); z-index: 60; display: grid; justify-items: end; gap: 10px; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .25s, transform .25s; }
+.kd.on { opacity: 1; transform: none; pointer-events: auto; }
+.kd-btn { display: inline-flex; align-items: center; gap: 10px; border: 0; cursor: pointer; font: inherit; font-size: 15px; font-weight: 700; color: #fff; background: var(--navy); border-radius: 999px; padding: 7px 18px 7px 7px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .9), 0 14px 34px -12px rgba(18, 29, 59, .55); }
+.kd-btn:hover { background: var(--navy-2); }
+.kd-btn:focus-visible { outline: 3px solid #AEB8D3; outline-offset: 2px; }
+.kd-faces { display: inline-flex; }
+.kd-faces img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; border: 2px solid var(--navy); }
+.kd-faces img + img { margin-left: -10px; }
+.kd-panel { width: min(300px, calc(100vw - 32px)); background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 16px; box-shadow: 0 24px 50px -20px rgba(18, 29, 59, .45); }
+.kd-title { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+.kd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.kd-p { display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 12px; text-decoration: none; color: var(--ink); }
+.kd-p:hover { background: var(--soft); }
+.kd-p img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; }
+.kd-p span { display: grid; gap: 1px; }
+.kd-p b { font-size: 15px; }
+.kd-p small { font-size: 13px; color: var(--ink-2); }
+.kd-write { display: block; margin-top: 8px; padding: 10px; border-radius: 12px; background: var(--soft); text-align: center; font-size: 14px; font-weight: 700; color: var(--ink); text-decoration: none; }
+.kd-write:hover { background: var(--sky); }
+@media (prefers-reduced-motion: reduce) { .kd { transition: none; } }
+@media print { .kd { display: none; } }

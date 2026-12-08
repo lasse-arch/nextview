@@ -132,3 +132,13 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
     else new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { grid.classList.add('seen'); o.disconnect(); } }, { threshold: .25 }).observe(grid);
   }
 })();
+
+/* "Kontakt os" (ContactDock.astro): shows after the first screen, opens and closes, and steps aside while a form or the footer is in view. */
+(function(){var kd=document.querySelector('[data-kd]');if(!kd)return;var bt=kd.querySelector('.kd-btn'),pn=kd.querySelector('.kd-panel'),busy=0;
+function set(open){pn.hidden=!open;bt.setAttribute('aria-expanded',open?'true':'false');}
+function upd(){var on=window.scrollY>window.innerHeight*0.6&&!busy;kd.classList.toggle('on',on);if(!on)set(false);}
+bt.addEventListener('click',function(){set(pn.hidden);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pn.hidden){set(false);bt.focus();}});
+document.addEventListener('click',function(e){if(!pn.hidden&&!kd.contains(e.target))set(false);});
+if('IntersectionObserver' in window){var seen=new Set();var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)seen.add(e.target);else seen.delete(e.target);});busy=seen.size;upd();});document.querySelectorAll('main form, footer.foot').forEach(function(el){io.observe(el);});}
+window.addEventListener('scroll',upd,{passive:true});upd();})();
