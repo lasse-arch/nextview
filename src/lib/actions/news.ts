@@ -645,6 +645,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Under Strategi i Website-builderen er der kommet \"nextviewAI husker\". Skriv korte noter som \"De siger altid De\" eller \"Nævn aldrig priser\", så følger nextviewAI dem, hver gang den skriver for kunden: blokke, designbud, SEO-forslag og månedsrapporter. Sæt flueben ved \"Gælder alle sider\" for noget, der gælder alle vores kunder.\n\nNår du beder nextviewAI om at rette en blok og siger, hvordan kunden vil have det, spørger den \"Skal jeg huske det?\". Den husker kun, hvis du siger ja, og en note kan altid glemmes igen.",
     screenshotUrl: "/news/ai-hukommelse.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Søgeord fra Google i Strategi: Beskyt, Løft og Nyt",
+    body: "Under Strategi i Website-builderen er der kommet \"Søgeord fra Google\". Skriv kundens nuværende domæne og tryk \"Find søgeord\". Arpo spørger Google via DataForSEO, Search Console når kunden har givet os adgang, og de tre nærmeste konkurrenter. Søgeordene deles i tre:\n\nBeskyt er det, siden allerede findes på i top 3 eller får klik fra. Det skal med på den nye side, på samme adresse eller med en omdirigering. Løft er det, siden findes på som nr. 4 til 30. Nyt er det, konkurrenterne findes på, og kunden slet ikke. \"+ Tilføj\" lægger et ord i strategiens søgeord. Det koster et par kroner hos DataForSEO, hver gang det hentes.",
+    screenshotUrl: "/news/soegeord-plan.png",
+  },
 ];
 
 /**

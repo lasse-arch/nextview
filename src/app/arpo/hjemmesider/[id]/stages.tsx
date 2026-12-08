@@ -8,6 +8,7 @@ import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites
 import { BlockForm, TEMPLATES } from "./block-form";
 import { ImageField, MediaContext } from "./media";
 import { AiMemory, AskRemember } from "./ai-memory";
+import { KeywordPlanView } from "./keyword-plan";
 import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
 import { suggestDirections } from "@/lib/actions/site-directions";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
@@ -99,6 +100,7 @@ export function StrategyStage({ s, set, domain = "" }: { s: Strategy; set: EditS
           <Lines value={s.keywords} onChange={(v) => set((d) => void (d.keywords = v))} rows={2} />
         </Field>
       </Group>
+      <KeywordPlanView s={s} set={set} domain={domain} />
       <Group title="Billeder">
         <Field title="Har vi egne billeder?" hint="Egne billeder er det stærkeste værn mod en side, der ligner alle andre. Nextview kan filme og fotografere.">
           <Choice value={s.ownImages || ("" as never)} options={[["ja", "Ja"], ["delvis", "Delvis"], ["nej", "Nej, skal laves"]] as const} onChange={(v) => set((d) => void (d.ownImages = v))} />
