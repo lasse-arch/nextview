@@ -26,6 +26,14 @@ const nextConfig: NextConfig = {
     // The Website-builder renders and publishes sites with the engine's renderer (lib/sites/renderer.ts, built in
     // vercel-build) and reads the sites' own pictures and site #0's content file from the engine's folder.
     "/api/sites/**": ["./site-engine/dist-renderer/**/*", "./site-engine/sites/**/*", "./website/public/img/**/*"],
+    // "Hent siden" as an Astro project (lib/sites/export.ts) hands out the engine's own source.
+    "/api/sites/[id]/udtraek": [
+      "./site-engine/src/**/*",
+      "./site-engine/scripts/*",
+      "./site-engine/skins/**/*",
+      "./site-engine/renderer/entry.mjs",
+      "./site-engine/{README.md,astro.config.mjs,package.json,package-lock.json,tsconfig.json}",
+    ],
     "/arpo/hjemmesider/**": ["./site-engine/dist-renderer/**/*", "./site-engine/sites/**/*"],
     "/arpo/hjemmesider": ["./site-engine/dist-renderer/**/*", "./site-engine/sites/**/*"],
     // Headless Chromium (~67 MB) is in no function: it's fetched on first use from the deployment's own static files

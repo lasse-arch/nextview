@@ -615,6 +615,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Kunder med en hjemmeside på motoren har fået siden \"Ret hjemmesiden\" i /kunde. De kan rette kontaktoplysninger, overskrifter, tekster, knapper, åbningstider og spørgsmål, og de kan skifte billeder ud. De ser det hele side for side, som det står på den udgivne side. Når de sender rettelserne, kan de skrive en note med.\n\nI Arpo står rettelserne øverst på fanen Indhold under \"Rettelser fra kunden\", med før og efter. \"Læg i kladden\" sætter dem ind, og siden går først ud, når vi udgiver den som altid. Vi kan også svare kunden, fx hvis noget ikke er ændret. Ejere og medarbejdere hos kunden kan rette, og hvis man ser /kunde som kunden, kan man kun kigge.",
     screenshotUrl: "/news/ret-hjemmesiden.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Hent en kundes hjemmeside som ZIP",
+    body: "Under Udgivelse i Website-builderen er der kommet \"Hent siden\". Du får den udgivne version som ZIP, med den færdige side præcis som den er udgivet, så den kan lægges på et hvilket som helst webhotel. Alt indhold og design følger med i én fil.\n\n\"Med Astro-projekt\" lægger motoren ved, sammen med sidens indhold og billeder. Så kan siden bygges igen andre steder med én kommando, som står i den medfølgende vejledning. Det er til kunder, der vil have deres side med, eller til en kopi hos os. Kun admins kan hente den.",
+    screenshotUrl: "/news/hent-siden.png",
+  },
 ];
 
 /**
