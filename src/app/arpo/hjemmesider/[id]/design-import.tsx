@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { SiteBlock, SiteTheme } from "@/lib/sites/content";
-import { importClaudeDesign } from "@/lib/actions/site-import";
+import { importClaudeDesign, type DesignFeature } from "@/lib/actions/site-import";
 import { TEMPLATES } from "@/lib/sites/block-templates";
 import { Area, Group, smallBtn } from "./ui";
 
@@ -21,7 +21,7 @@ export function DesignImport({ siteId, flush, onTheme, onBlocks, homeBlocks }: {
   const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [got, setGot] = useState<{ theme: SiteTheme; blocks: SiteBlock[]; check: string[]; dropped: string[]; themeAdded?: boolean; blocksUsed?: boolean } | null>(null);
+  const [got, setGot] = useState<{ theme: SiteTheme; blocks: SiteBlock[]; check: string[]; dropped: string[]; features: DesignFeature[]; themeAdded?: boolean; blocksUsed?: boolean } | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   const read = async (f: File | undefined) => {
@@ -111,6 +111,7 @@ export function DesignImport({ siteId, flush, onTheme, onBlocks, homeBlocks }: {
               <p className="mt-1 text-[12px] text-[#8e8e93]">Billederne er tomme, så kundens egne kan komme på.</p>
             </div>
           )}
+          {got.features.length > 0 && <Features list={got.features} />}
           {(got.check.length > 0 || got.dropped.length > 0) && (
             <div className="rounded-xl bg-[#fff8e6] p-3 text-[13px] text-[#6b4e00]">
               <div className="font-semibold">Tjek med kunden</div>
@@ -125,5 +126,41 @@ export function DesignImport({ siteId, flush, onTheme, onBlocks, homeBlocks }: {
         </div>
       )}
     </Group>
+  );
+}
+
+const KINDS: { kind: DesignFeature["kind"]; title: string; about: string; tone: string }[] = [
+  { kind: "findes", title: "Findes allerede i motoren", about: "Kan bruges med det samme.", tone: "bg-[#e8f8ec] text-[#1d5e2c]" },
+  { kind: "kode", title: "Kundens egen kode", about: "Kun denne kunde har brug for det. Bygges i kundens kode-mappe og godkendes af en af os.", tone: "bg-[#e8f1fd] text-[#0b4a8f]" },
+  { kind: "motor", title: "Ny funktion i motoren", about: "Andre kunder kan også bruge det. Bygges som en ny blok til alle sider.", tone: "bg-[#f3ecfc] text-[#53288f]" },
+];
+
+/** The design's functions, sorted by nextviewAI: what the engine has, what is the customer's own code, and what should become new engine code. */
+function Features({ list }: { list: DesignFeature[] }) {
+  return (
+    <div className="space-y-2">
+      <div className="text-[13px] font-semibold">Funktionerne i designet</div>
+      {KINDS.map((k) => {
+        const items = list.filter((f) => f.kind === k.kind);
+        if (!items.length) return null;
+        return (
+          <div key={k.kind} className={`rounded-xl p-3 text-[13px] ${k.tone}`}>
+            <div className="font-semibold">
+              {k.title} ({items.length})
+            </div>
+            <div className="text-[12px] opacity-80">{k.about}</div>
+            <ul className="mt-1.5 space-y-1">
+              {items.map((f, i) => (
+                <li key={i}>
+                  <span className="font-medium">{f.part}</span>
+                  {f.uses && <span className={k.kind === "kode" ? "font-mono text-[12px]" : ""}>: {f.uses}</span>}
+                  <div className="opacity-80">{f.why}</div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
   );
 }
