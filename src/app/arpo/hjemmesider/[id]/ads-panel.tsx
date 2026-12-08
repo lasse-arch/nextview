@@ -52,7 +52,7 @@ export function linkOf(domain: string, c: Campaign, tourAt?: string): string {
   // with a headline per search word (hero.matches) shows the one that fits.
   const term = c.channel === "google" ? "&utm_term={keyword}" : "";
   if (tourAt) return `${tourAt}?${q}${term}`;
-  return `https://${domain || "domæne.dk"}${c.page === "/" ? "/" : c.page}?${q}${term}`;
+  return `https://${domain || "domæne.dk"}${c.page === "/" ? "/" : c.page}?${q}${term}${c.helper ? "#hjaelper" : ""}`;
 }
 
 const lines = (v: string, max: number) => v.split("\n").slice(0, max).map((x) => x.slice(0, 600));
@@ -179,7 +179,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
   const take = (x: Campaign & { replaces: string }) => {
     set((d) => {
       const { replaces, ...rest } = x;
-      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing, tour: rest.tour };
+      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing, tour: rest.tour, helper: rest.helper };
       const i = replaces ? d.campaigns.findIndex((y) => y.id === replaces) : -1;
       if (i >= 0) d.campaigns[i] = c;
       else d.campaigns.push(c);
@@ -311,7 +311,7 @@ function TourLanding({ tour, stat }: { tour: AdTour | undefined; stat: AdTourSta
   );
 }
 
-export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
+export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads }: { siteId: string; helperOn: boolean; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
   const [copied, setCopied] = useState<string | null>(null);
   const [tourInfo, setTourInfo] = useState<{ tours: AdTour[]; stats: Record<string, AdTourStat> }>({ tours: [], stats: {} });
   useEffect(() => {
@@ -328,7 +328,7 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
   const edit = (id: string, fn: (x: Campaign) => void) => set((d) => void d.campaigns.filter((x) => x.id === id).forEach(fn));
   const add = () =>
     set((d) => {
-      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "", tour: "" });
+      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "", tour: "", helper: false });
     });
   const tags = new Set(s.campaigns.map((x) => x.tag || slug(x.name)));
   const other = [...new Set(leads.map((l) => l.source?.utmCampaign).filter((t): t is string => Boolean(t) && !tags.has(t!)))];
@@ -461,6 +461,15 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
             </label>
             <LinesField label="Materialer at lave" value={x.materials} max={10} onChange={(v) => edit(x.id, (y) => void (y.materials = v.map((k) => k.slice(0, 400))))} hint="Format og idé, én pr. linje, fx Reel 9:16, 8 sek: ..." />
             <LinesField label="Indstillinger i annoncekontoen" value={x.settings} max={15} onChange={(v) => edit(x.id, (y) => void (y.settings = v.map((k) => k.slice(0, 300))))} hint="Én pr. linje, fx Budstrategi: Maksimér konverteringer" />
+            {!x.tour && (helperOn || x.helper) && (
+              <label className="flex items-start gap-2 text-[13px]">
+                <input type="checkbox" className="mt-0.5" checked={x.helper} onChange={(e) => edit(x.id, (y) => void (y.helper = e.target.checked))} />
+                <span>
+                  Åbn hjælperen, når de kommer
+                  <span className="block text-[12px] text-[#6e6e73]">Til dem, der hellere vil spørge end udfylde en formular. Den besøgende skriver selv det første spørgsmål.{helperOn ? "" : " Hjælperen er ikke slået til under Tilvalg."}</span>
+                </span>
+              </label>
+            )}
             {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} x={x} school={school} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} />}
             {(x.headlines.some(Boolean) || x.texts.some(Boolean)) && (
               <button

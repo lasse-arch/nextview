@@ -566,6 +566,16 @@ document.querySelectorAll<HTMLElement>("[data-helper]").forEach((box) => {
     return p;
   };
   open.addEventListener("click", () => show(panel.hidden));
+  // "#hjaelper" opens it: an ad's link that lands in a conversation (Annoncer), or a button on the page. Nothing is
+  // asked by itself - the visitor writes the first question.
+  if (location.hash === "#hjaelper") setTimeout(() => show(true), 400);
+  window.addEventListener("hashchange", () => location.hash === "#hjaelper" && show(true));
+  document.addEventListener("click", (e) => {
+    const a = (e.target as Element | null)?.closest?.('a[href="#hjaelper"]');
+    if (!a) return;
+    e.preventDefault();
+    show(true);
+  });
   box.querySelector("[data-helper-close]")!.addEventListener("click", () => show(false));
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") show(false);

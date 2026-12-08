@@ -81,6 +81,8 @@ export type Campaign = {
   landing: string;
   /** The customer's tour as the landing page (its slug): the ad's link goes straight into the tour, "" = the page above. */
   tour: string;
+  /** The ad's link opens the site's helper (#hjaelper) on the page - for people who'd rather ask than fill a form. */
+  helper: boolean;
 };
 export const AD_STAGES = [["kold", "Nye folk"], ["varm", "Har vist interesse"], ["retarget", "Har været på siden"]] as const;
 export type AdStage = (typeof AD_STAGES)[number][0];
@@ -116,6 +118,7 @@ const campaignsOf = (v: unknown): Campaign[] =>
       materials: list(c.materials, 10, 400),
       landing: typeof c.landing === "string" ? c.landing.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60) : "",
       tour: typeof c.tour === "string" && /^[a-z0-9][a-z0-9-]{0,79}$/.test(c.tour) ? c.tour : "",
+      helper: c.helper === true,
     }));
 
 const adPlanOf = (v: unknown): AdPlan => {

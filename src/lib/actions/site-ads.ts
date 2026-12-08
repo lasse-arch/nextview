@@ -293,6 +293,7 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
       materials: c.materials.map((x) => x.trim().slice(0, 400)).filter(Boolean).slice(0, 10),
       landing: landingSlug(c.landing, paths),
       tour: tourSlugs.has(c.tour) ? c.tour : "",
+      helper: old?.helper ?? false,
       why: c.why.slice(0, 400),
       replaces,
     };
