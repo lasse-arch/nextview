@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiUrl } from "../tours/api";
+import { apiInit, apiUrl } from "../tours/api";
 import { useT } from "../tours/i18n-react";
 import type { TourConfig } from "../tours/types";
 import { TourLink } from "./links";
@@ -21,7 +21,7 @@ export function useTourEvents(T: TourConfig): TourEvent[] | null | undefined {
   useEffect(() => {
     if (!wanted) return;
     let dead = false;
-    fetch(apiUrl(`/api/tour-dates/${encodeURIComponent(T.slug)}`))
+    fetch(apiUrl(`/api/tour-dates/${encodeURIComponent(T.slug)}`), apiInit())
       .then((r) => r.json())
       .then((d: { events?: TourEvent[] }) => !dead && setEvents(d.events?.length ? d.events : null))
       .catch(() => !dead && setEvents(null));

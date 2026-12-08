@@ -286,7 +286,7 @@
           "template": "orbit",
           "eyebrow": "Sådan virker det",
           "title": "Touren hænger sammen med det, I allerede har.",
-          "lead": "Den ligger på jeres hjemmeside, Google og sociale medier. Den henter det, der er ledigt, fra jeres booking, webshop eller tilmelding, og sender folk videre derhen, hvor de booker.",
+          "lead": "Den ligger på jeres hjemmeside og sociale medier. Den henter det, der er ledigt, fra jeres booking, webshop eller tilmelding, og sender folk videre derhen, hvor de booker.",
           "items": [
             {
               "title": "Henter",
@@ -310,7 +310,6 @@
           "note": "Jeres tour",
           "list": [
             "Hjemmeside",
-            "Google",
             "Instagram",
             "Booking",
             "Webshop",
@@ -456,11 +455,10 @@
               "kicker": "Første indtryk",
               "title": "Velkomsten",
               "text": "Touren åbner i jeres stil, med logo, et par ord og et klart valg: Vis mig rundt, eller gå selv på opdagelse.",
-              "label": "Hos Stidsholt Efterskole",
-              "tags": "wide",
+              "label": "Hos Skyum Idrætsefterskole",
               "image": {
-                "src": "/site/img/stidsholt-tour-poster.webp",
-                "alt": "Stidsholt Efterskoles tour: velkomst og menu"
+                "src": "/site/img/ft-velkomst.webp",
+                "alt": "Skyum Idrætsefterskoles velkomst med Vis mig rundt, Find dit linjefag, Find vej og Book en rundvisning"
               }
             },
             {
@@ -644,7 +642,7 @@
             },
             {
               "title": "Live og opfølgning",
-              "text": "Touren kommer på jeres hjemmeside og Google, og vi forbedrer den løbende ud fra tallene i kundeportalen."
+              "text": "Touren kommer på jeres hjemmeside, og vi forbedrer den løbende ud fra tallene i kundeportalen."
             }
           ]
         },
@@ -655,7 +653,7 @@
           "items": [
             {
               "q": "Hvad er en Nextview360 Tour?",
-              "a": "En interaktiv, virtuel rundvisning af jeres sted. Man går selv rundt, trykker på infopunkter, får vist vej og kan gå videre til booking, direkte fra jeres hjemmeside, Google eller sociale medier."
+              "a": "En interaktiv, virtuel rundvisning af jeres sted. Man går selv rundt, trykker på infopunkter, får vist vej og kan gå videre til booking, direkte fra jeres hjemmeside eller sociale medier."
             },
             {
               "q": "Hvad koster det?",
@@ -663,7 +661,7 @@
             },
             {
               "q": "Kan touren ligge på vores hjemmeside?",
-              "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også lægge den på Google og dele den på sociale medier."
+              "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også dele den på sociale medier."
             },
             {
               "q": "Kan den vise, hvad der er ledigt?",
@@ -744,7 +742,7 @@
           "variant": "page",
           "eyebrow": "Nextview360 Tour",
           "title": "Lad kunderne gå rundt hos jer, før de træder ind",
-          "lead": "En virtuel rundvisning viser jeres lokaler præcis, som de er, døgnet rundt. På hjemmesiden, på Google og på sociale medier. Kunderne ved, hvad de får, og vælger jer hurtigere.",
+          "lead": "En virtuel rundvisning viser jeres lokaler præcis, som de er, døgnet rundt. På hjemmesiden og på sociale medier. Kunderne ved, hvad de får, og vælger jer hurtigere.",
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
@@ -819,7 +817,7 @@
             {
               "value": "03",
               "title": "Synlig døgnet rundt",
-              "text": "Touren arbejder for jer på Google og hjemmesiden, også når I har lukket. Kunderne bliver længere på siden."
+              "text": "Touren arbejder for jer på hjemmesiden, også når I har lukket. Kunderne bliver længere på siden."
             },
             {
               "value": "04",
@@ -1241,7 +1239,7 @@
             },
             {
               "q": "Hvad er en virtuel rundvisning?",
-              "a": "Det er en interaktiv Nextview360 Tour af jeres lokaler. Besøgende kan selv gå rundt, kigge sig omkring og klikke sig videre mellem rum, direkte fra hjemmesiden, Google eller sociale medier."
+              "a": "Det er en interaktiv Nextview360 Tour af jeres lokaler. Besøgende kan selv gå rundt, kigge sig omkring og klikke sig videre mellem rum, direkte fra hjemmesiden eller sociale medier."
             },
             {
               "q": "Hvad koster en virtuel rundvisning?",
@@ -1249,7 +1247,7 @@
             },
             {
               "q": "Kan I lægge rundvisningen på vores hjemmeside?",
-              "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også lægge den på Google og dele den på sociale medier."
+              "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også dele den på sociale medier."
             },
             {
               "q": "Kan kunderne købe varer direkte i touren?",
@@ -1745,7 +1743,7 @@
               "features": [
                 "Optaget i skarp 4K",
                 "Eget design og menu",
-                "Hjemmeside, Google og SoMe",
+                "Hjemmeside og SoMe",
                 "Hosting inkluderet"
               ],
               "action": {
@@ -2542,7 +2540,7 @@
           "items": [
             {
               "q": "Er en rundvisning ikke for meget for en lille café?",
-              "a": "Nej. Touren optages på få timer og koster fra 500 kr. om måneden. Den arbejder for jer på Google døgnet rundt."
+              "a": "Nej. Touren optages på få timer og koster fra 500 kr. om måneden. Den arbejder for jer på hjemmesiden døgnet rundt."
             },
             {
               "q": "Hvad koster en virtuel rundvisning for caféer og bagerier?",
@@ -5693,7 +5691,7 @@
           "variant": "page",
           "eyebrow": "Branche",
           "title": "Virtuel rundvisning til restauranter",
-          "lead": "Vis stemningen, før gæsten booker bordet. Gæster vælger restaurant med øjnene. En rundvisning viser borde, bar, terrasse og selskabslokale, og den kan ligge på Google, så den dukker op, når nogen søger efter et sted at spise.",
+          "lead": "Vis stemningen, før gæsten booker bordet. Gæster vælger restaurant med øjnene. En rundvisning viser borde, bar, terrasse og selskabslokale, så gæsten kan se stedet, før de booker bord.",
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
@@ -5715,7 +5713,7 @@
             {
               "label": "Virtuel rundvisning",
               "title": "Sådan bruger restauranter en rundvisning",
-              "text": "Gæster vælger restaurant med øjnene. En rundvisning viser borde, bar, terrasse og selskabslokale, og den kan ligge på Google, så den dukker op, når nogen søger efter et sted at spise.",
+              "text": "Gæster vælger restaurant med øjnene. En rundvisning viser borde, bar, terrasse og selskabslokale, så gæsten kan se stedet, før de booker bord.",
               "list": [
                 "Vis selskabslokaler til fester og firmaarrangementer",
                 "Link direkte til bordbooking fra touren"
@@ -6439,7 +6437,7 @@
               "list": [
                 "Nye medlemmer ser centret, før de melder sig ind",
                 "Færre spørgsmål om udstyr og omklædning",
-                "Synlig på Google døgnet rundt"
+                "Åben for besøg døgnet rundt"
               ],
               "actions": [
                 {
@@ -6564,7 +6562,7 @@
               "label": "Sushirestaurant, Aalborg",
               "list": [
                 "Gæsterne ser restauranten, før de kommer",
-                "Kan deles på sociale medier og Google",
+                "Kan deles på sociale medier",
                 "Bruges i kampagner med QR-kode"
               ],
               "actions": [
@@ -6765,8 +6763,7 @@
               "heading": "Eleven læser om skolen",
               "text": "Touren ligger ved linjefag, værelser og skolens hverdag på hjemmesiden. Den kommende elev kan gå fra opholdsstuen til spisesalen og videre til sit mulige værelse, i stedet for at bladre i billeder.",
               "list": [
-                "Hjemmeside",
-                "Google"
+                "Hjemmeside"
               ]
             },
             {
@@ -6845,7 +6842,7 @@
             },
             {
               "title": "Levering og deling",
-              "text": "Ét link til hjemmeside, Google, mails, annoncer og QR-koder."
+              "text": "Ét link til hjemmeside, mails, annoncer og QR-koder."
             }
           ]
         },
@@ -7183,7 +7180,7 @@
               "visual": "tdemo",
               "label": "Nextview360 Tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -7349,7 +7346,7 @@
               "visual": "tdemo",
               "label": "Nextview360 Tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -7515,7 +7512,7 @@
               "visual": "tdemo",
               "label": "Nextview360 Tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -7669,7 +7666,7 @@
           "template": "split",
           "tone": "soft",
           "title": "Lokale, der kommer ud til jer",
-          "lead": "Vi kender byen og kører gerne derop for at optage. Rundvisningen kan ligge på jeres hjemmeside, Google og sociale medier.",
+          "lead": "Vi kender byen og kører gerne derop for at optage. Rundvisningen kan ligge på jeres hjemmeside og sociale medier.",
           "body": "Vi arbejder også i Sæby, Skagen, Strandby og Ålbæk.",
           "actions": []
         },
@@ -7681,7 +7678,7 @@
               "visual": "tdemo",
               "label": "Nextview360 Tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -7738,7 +7735,7 @@
           "items": [
             {
               "q": "Laver I virtuelle rundvisninger i Frederikshavn?",
-              "a": "Ja. Vi kender byen og kører gerne derop for at optage. Rundvisningen kan ligge på jeres hjemmeside, Google og sociale medier."
+              "a": "Ja. Vi kender byen og kører gerne derop for at optage. Rundvisningen kan ligge på jeres hjemmeside og sociale medier."
             },
             {
               "q": "Kommer I ud til os?",
@@ -7847,7 +7844,7 @@
               "visual": "tdemo",
               "label": "Nextview360 Tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden, Google og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",

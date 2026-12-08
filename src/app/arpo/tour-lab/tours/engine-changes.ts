@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-08", kind: "rettelse", text: "Kundegennemsyn: ledige pladser (pladskortets \"Vis ledige\"), datoer og hold virker nu også på gennemsynslinket, før touren er udgivet. Før svarede de \"Ikke fundet.\". Linkets egen nøgle sendes med og giver kun adgang til den ene tour." },
   { date: "2026-12-08", kind: "rettelse", text: "Del-menuen: \"Kopiér link\" kopierer nu også, når touren ligger indlejret på kundens egen side. Før kom browserens egen boks (\"En integreret side siger … Kopiér linket\"). Kan browseren slet ikke kopiere, står linket markeret i feltet, klar til at kopiere selv." },
   { date: "2026-12-07", kind: "ny", text: "Familiens eget link fra skolen (takkemailen efter et besøg) giver touren et besøgs-id med (?besoeg=). Besøget måles under det, så skolen under henvendelsen kan se, hvilke rum familien kiggede i, og hvor længe. Id'et tages ud af adressen med det samme, så touren kan deles uden det." },
   { date: "2026-12-07", kind: "rettelse", text: "Skjulte scanpunkter holdes nu skjult hele tiden: touren tjekker Matterports egen liste over tændte punkter efter hvert skridt og hver ændring og slukker dem, Matterport selv tænder igen. Før kunne et skjult punkt dukke op som en ring, man kunne gå hen til." },
