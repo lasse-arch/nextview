@@ -58,6 +58,12 @@ export default async function RingelistePage({
         },
       })
     : [];
+  // The latest mail sent to each lead from the mail generator ("Send mail" here, or Salg → Generator).
+  const mails = deals.length
+    ? await prisma.salesMail.findMany({ where: { dealId: { in: deals.map((d) => d.id) }, finalHow: "sendt" }, orderBy: { finalAt: "desc" }, select: { dealId: true, finalAt: true, userName: true } })
+    : [];
+  const lastMail = new Map<string, { at: string; by: string }>();
+  for (const m of mails) if (m.dealId && m.finalAt && !lastMail.has(m.dealId)) lastMail.set(m.dealId, { at: m.finalAt.toISOString(), by: m.userName });
   // For "Inviter også" when booking a meeting straight from the list.
   const users = await prisma.user.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
 
@@ -78,6 +84,7 @@ export default async function RingelistePage({
         deals={deals.map(({ notes, ...d }) => ({
           ...d,
           place: placeOf(d.address),
+          lastMail: lastMail.get(d.id) ?? null,
           lastCallNote: notes[0] ? { body: notes[0].body.replace(/^Opkald: /, ""), at: notes[0].createdAt.toISOString(), by: personName(notes[0].author) } : null,
         }))}
         users={users}

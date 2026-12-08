@@ -89,6 +89,12 @@ export function MailGenerator({ deals, tours, signature: mine, learned, senders,
   const [website, setWebsite] = useState(kept?.website ?? preset?.website ?? "");
   const [to, setTo] = useState(kept?.to ?? preset?.to ?? "");
   const [notes, setNotes] = useState(kept?.notes ?? preset?.notes ?? "");
+  const [colleagues, setColleagues] = useState(kept?.colleagues ?? "");
+  const [withPrice, setWithPrice] = useState(kept?.withPrice ?? false);
+  const [price, setPrice] = useState(kept?.price ?? { establishment: "", monthly: "", locations: "", bindingMonths: "", conditions: "" });
+  const [delivery, setDelivery] = useState(kept?.delivery ?? "");
+  const [picked, setPicked] = useState<string[]>(() => (kept?.picked ?? []).filter((k) => tours.some((t) => t.key === k)));
+  const [tourQuery, setTourQuery] = useState("");
   // From a lead: its industry (and website, if the lead has none) from the deal itself.
   useEffect(() => {
     if (!fromPreset || !preset) return;
@@ -97,17 +103,18 @@ export function MailGenerator({ deals, tours, signature: mine, learned, senders,
         if (!d) return;
         if (d.industry && d.industry !== "Andet") setIndustry((x) => x || d.industry);
         if (d.website) setWebsite((x) => x || d.website);
+        // Two tours from the same industry to show, out on the net already - ours first (they go as showcase links,
+        // so the seller hears when the lead looks). Never one that isn't out yet: that's the seller's own choice.
+        if (d.industry && d.industry !== "Andet") {
+          const same = tours.filter((t) => t.industry === d.industry && !t.demoOnly && t.url);
+          const best = [...same.filter((t) => t.slug), ...same.filter((t) => !t.slug)].slice(0, 2).map((t) => t.key);
+          if (best.length) setPicked((x) => (x.length ? x : best));
+        }
       })
       .catch(() => {});
     // Once, as it opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const [colleagues, setColleagues] = useState(kept?.colleagues ?? "");
-  const [withPrice, setWithPrice] = useState(kept?.withPrice ?? false);
-  const [price, setPrice] = useState(kept?.price ?? { establishment: "", monthly: "", locations: "", bindingMonths: "", conditions: "" });
-  const [delivery, setDelivery] = useState(kept?.delivery ?? "");
-  const [picked, setPicked] = useState<string[]>(() => (kept?.picked ?? []).filter((k) => tours.some((t) => t.key === k)));
-  const [tourQuery, setTourQuery] = useState("");
   /** Our own tours go out as showcase links: the recipient's own, with the walk-through - and the seller hears when they look. */
   const [asDemo, setAsDemo] = useState(kept?.asDemo ?? true);
   /** The showcase links made for this mail (tour + recipient), so a new suggestion doesn't make new ones. */
@@ -461,7 +468,16 @@ export function MailGenerator({ deals, tours, signature: mine, learned, senders,
 
         <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           {!draft ? (
-            <div className="flex h-full min-h-60 items-center justify-center text-center text-sm text-slate-400">{busy ? "nextviewAI skriver …" : "Forslaget kommer her - og du kan rette i det, før du sender."}</div>
+            <div className="flex h-full min-h-60 flex-col items-center justify-center gap-3 text-center text-sm text-slate-400">
+              {busy ? "nextviewAI skriver …" : "Forslaget kommer her - og du kan rette i det, før du sender."}
+              {/* From a lead the form is filled in already: write straight away, without scrolling down to the button. */}
+              {embedded && !busy && (
+                <button type="button" onClick={() => write()} className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                  Skriv mail
+                </button>
+              )}
+              {embedded && !busy && picked.length > 0 && <span className="max-w-sm text-xs">Med tours: {picked.map((k) => tours.find((t) => t.key === k)?.name).filter(Boolean).join(", ")}. Ret dem til venstre.</span>}
+            </div>
           ) : (
             <div className="space-y-3">
               <div>

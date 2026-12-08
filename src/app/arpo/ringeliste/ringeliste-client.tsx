@@ -38,6 +38,8 @@ type QueueDeal = {
   ownerId: string;
   /** Where the lead is - from the postcode in its address (null when there's none). */
   place: LeadPlace | null;
+  /** The latest mail sent to the lead from the mail generator. */
+  lastMail?: { at: string; by: string } | null;
   /** The latest note written while calling. */
   lastCallNote?: { body: string; at: string; by: string } | null;
 };
@@ -347,6 +349,7 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
   const [voicemailCount, setVoicemailCount] = useState(deal.voicemailCount ?? (deal.lastVoicemailAt ? 1 : 0));
   /** "Send mail": the mail generator over the list, filled in from the lead. */
   const [mailing, setMailing] = useState(false);
+  const [mailSent, setMailSent] = useState(deal.lastMail ?? null);
   const router = useRouter();
   const showToast = useToast();
 
@@ -685,6 +688,11 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
                 {voicemailCount > 1 ? ` · ${voicemailCount}. forsøg` : ""}
               </span>
             )}
+            {mailSent && (
+              <span className="ml-2 rounded-full bg-violet-50 px-2 py-0.5 normal-case tracking-normal text-violet-700 ring-1 ring-inset ring-violet-600/15">
+                ✉️ Mail sendt {formatVoicemailTime(mailSent.at)} · {mailSent.by}
+              </span>
+            )}
           </p>
 
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -826,12 +834,17 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
             to: deal.contactEmail ?? "",
             website: displayedWebsite ?? "",
             // What was said on the phone is what the mail builds on.
-            notes: lastNote ? `Fra opkaldet: ${lastNote.body}` : "",
-            kind: "foerste",
+            notes: lastNote
+              ? `Fra opkaldet: ${lastNote.body}`
+              : voicemailCount > 0
+                ? `Har ringet ${voicemailCount === 1 ? "én gang" : `${voicemailCount} gange`} uden at få fat i nogen (telefonsvar).`
+                : "",
+            kind: "efter-opkald",
           }}
           onClose={() => setMailing(false)}
           onSent={() => {
             setMailing(false);
+            setMailSent({ at: new Date().toISOString(), by: "dig" });
             showToast("Mailen er sendt og ligger på dealen");
           }}
         />
