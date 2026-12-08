@@ -24,6 +24,8 @@ import { ipOf, rememberTeamNetwork } from "@/lib/team-network";
 import { syncContractsIfDue } from "@/lib/contract-sync";
 import { sendFilmingAsksIfDue } from "@/lib/filming-ask-mail";
 import { WeekNumberHint } from "@/components/week-number-hint";
+import { celebrations } from "@/lib/celebrations";
+import { CelebrationBar } from "./celebration";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Every team member gets the frame; what's in the menu follows their role (src/lib/team-roles.ts), and each page checks again.
@@ -42,6 +44,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (sales) after(syncContractsIfDue);
   // 24 hours after a signature: the mail asking for dates to film (lib/filming-ask-mail.ts) - checked while the team is here, and daily.
   if (sales) after(sendFilmingAsksIfDue);
+
+  // A seller's million, the team's millions, Christmas and New Year's Eve (lib/celebrations.ts). The sales milestones only
+  // for those who see sales, and never while Arpo is shown to a customer.
+  const party = await celebrations(sales && !presenting).catch(() => []);
 
   const [unreadNewsCount, unreadBell, overdue] = sales
     ? await Promise.all([getUnreadNewsCount(user.id, user.newsReadAt ?? null), unreadNotifications(user), overdueTasksFor(user.id)])
@@ -224,6 +230,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               </a>
             </div>
           )}
+          {party.length > 0 && <CelebrationBar items={party} />}
           <main className="arpo-main flex-1 px-4 pb-10 pt-4 sm:px-6 md:px-10">{children}</main>
         </div>
       </div>
