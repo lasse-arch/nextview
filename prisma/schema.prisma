@@ -3046,6 +3046,18 @@ model SiteRank {
   url       String?
   /// The first results: [{ host, title }]
   top       Json?
+  /// Mobile, searched from the customer's town (DataForSEO location name, or "Danmark"); null = not measured on mobile that day
+  mobilePlace    String?
+  /// 1-10 on the phone's first page, null = not there
+  mobilePosition Int?
+  /// Google showed map results (the local pack) for the word
+  mapShown       Boolean?
+  /// The customer's place among the map results, null = not among them
+  mapPosition    Int?
+  /// Google showed an AI answer (AI Overview)
+  aiShown        Boolean?
+  /// The AI answer used the customer's site as a source or named the customer
+  aiCited        Boolean?
   createdAt DateTime @default(now())
 
   @@unique([siteId, query, day])

@@ -27,16 +27,16 @@ type Task<T> = { status_code: number; status_message: string; cost?: number; res
 type Envelope<T> = { status_code: number; status_message: string; cost?: number; tasks?: Task<T>[] };
 
 /** One live task. Throws DataForSeoError with a short Danish reason (never the credentials). */
-async function call<T>(path: string, task: object, timeoutMs = 60_000): Promise<{ result: T[]; cost: number }> {
+async function call<T>(path: string, task: object | null, timeoutMs = 60_000): Promise<{ result: T[]; cost: number }> {
   const login = process.env.DATAFORSEO_LOGIN;
   const password = process.env.DATAFORSEO_PASSWORD;
   if (!login || !password) throw new DataForSeoError("DataForSEO er ikke sat op (DATAFORSEO_LOGIN og DATAFORSEO_PASSWORD i Vercel).");
   let res: Response;
   try {
     res = await safeFetch(`${API}${path}`, {
-      method: "POST",
-      headers: { Authorization: `Basic ${Buffer.from(`${login}:${password}`).toString("base64")}`, "Content-Type": "application/json" },
-      body: JSON.stringify([task]),
+      method: task ? "POST" : "GET",
+      headers: { Authorization: `Basic ${Buffer.from(`${login}:${password}`).toString("base64")}`, ...(task ? { "Content-Type": "application/json" } : {}) },
+      ...(task ? { body: JSON.stringify([task]) } : {}),
       signal: AbortSignal.timeout(timeoutMs),
       maxRedirects: 0,
     });
@@ -76,6 +76,115 @@ export async function googleResults(keyword: string, depth = 30): Promise<{ item
 export function placeOf(items: SerpItem[], host: string): SerpItem | null {
   const h = host.replace(/^www\./, "").toLowerCase();
   return items.find((i) => i.domain === h || i.domain.endsWith(`.${h}`)) ?? null;
+}
+
+// ---- On a phone, from the customer's town ----
+
+/** Google's places in Denmark (postcodes and towns), kept 30 days in SiteCache - the list itself costs nothing. */
+const PLACES_KEY = "dataforseo:serp-locations:dk";
+type Place = { code: number; name: string; type: string };
+
+async function danishPlaces(): Promise<Place[]> {
+  const kept = await prisma.siteCache.findUnique({ where: { url: PLACES_KEY } });
+  if (kept && Date.now() - kept.fetchedAt.getTime() < VOLUME_DAYS * 86_400_000) {
+    try {
+      return JSON.parse(kept.text) as Place[];
+    } catch {
+      /* fetch again */
+    }
+  }
+  type R = { location_code: number; location_name: string; location_type: string };
+  const { result } = await call<R>("/serp/google/locations/dk", null);
+  const list = result.filter((r) => r.location_code && r.location_name).map((r) => ({ code: r.location_code, name: r.location_name, type: r.location_type }));
+  if (list.length) {
+    const text = JSON.stringify(list);
+    await prisma.siteCache.upsert({ where: { url: PLACES_KEY }, create: { url: PLACES_KEY, text }, update: { text, fetchedAt: new Date() } }).catch(() => {});
+  }
+  return list;
+}
+
+/** Google's English names for the towns Danes write in Danish. */
+const TOWN_NAMES: Record<string, string> = { "københavn": "copenhagen", "kobenhavn": "copenhagen", "århus": "aarhus", "ålborg": "aalborg" };
+const townKey = (t: string) => {
+  const k = t.trim().toLowerCase().replace(/\s+(c|k|n|s|v|ø|sv|nv)$/i, "");
+  return TOWN_NAMES[k] ?? k;
+};
+
+/** Where a business is, as Google knows the place: its postcode first, then its town. Null when Google has neither. */
+export async function placeFor(address: { zip?: string; city?: string } | null | undefined): Promise<{ code: number; name: string } | null> {
+  if (!address || (!address.zip && !address.city)) return null;
+  const places = await danishPlaces();
+  const zip = (address.zip ?? "").replace(/\D/g, "");
+  const byZip = zip.length === 4 ? places.find((p) => p.type === "Postal Code" && p.name.split(",")[0] === zip) : undefined;
+  if (byZip) return { code: byZip.code, name: byZip.name };
+  const town = address.city ? townKey(address.city) : "";
+  const byTown = town ? (places.find((p) => p.type === "City" && p.name.split(",")[0].toLowerCase() === town) ?? places.find((p) => p.type === "Municipality" && p.name.split(",")[0].toLowerCase() === town)) : undefined;
+  return byTown ? { code: byTown.code, name: byTown.name } : null;
+}
+
+export type PhoneResult = {
+  /** The customer's place on the phone's first page, null = not there. */
+  position: number | null;
+  url: string | null;
+  map: { shown: boolean; position: number | null };
+  ai: { shown: boolean; cited: boolean };
+};
+
+/**
+ * One search on a phone (Android) from a place (Google's location code, or all of Denmark), the first page only, with
+ * Google's AI answer loaded: where the customer is, whether the map results are there and the customer among them,
+ * and whether the AI answer is there and uses or names the customer. Costs 2 searches (the AI answer is one more).
+ */
+export async function phoneResult(keyword: string, place: number | null, host: string, name: string): Promise<{ result: PhoneResult; cost: number }> {
+  type R = { items?: PhoneItem[] | null };
+  const { result, cost } = await call<R>("/serp/google/organic/live/advanced", {
+    keyword: keyword.slice(0, 200),
+    location_code: place ?? DK.location_code,
+    language_code: DK.language_code,
+    device: "mobile",
+    os: "android",
+    depth: 10,
+    load_async_ai_overview: true,
+  });
+  return { result: readPhone(result[0]?.items ?? [], host, name), cost };
+}
+
+type PhoneItem = { type: string; rank_group?: number; domain?: string; url?: string; title?: string; items?: unknown[] | null };
+
+/** Reads one phone search's items (DataForSEO's advanced result) for the customer's host and name. */
+export function readPhone(items: PhoneItem[], host: string, name: string): PhoneResult {
+  const h = host.replace(/^www\./, "").toLowerCase();
+  const ours = (d: string | undefined) => {
+    const x = (d ?? "").replace(/^www\./, "").toLowerCase();
+    return Boolean(x) && (x === h || x.endsWith(`.${h}`));
+  };
+  const plain = (s: string) => s.toLowerCase().replace(/[^a-zæøå0-9]+/g, " ").trim();
+  const ourName = plain(name);
+  const hit = items.find((i) => i.type === "organic" && ours(i.domain));
+  const pack = items.filter((i) => i.type === "local_pack");
+  const packHit = pack.findIndex((i) => ours(i.domain) || (ourName.length > 3 && plain(i.title ?? "").includes(ourName)));
+  const overview = items.find((i) => i.type === "ai_overview");
+  let cited = false;
+  // The sources are deep in the answer (references, links); any domain or url of ours counts, and so does the name in its text.
+  const walk = (v: unknown, depth: number): void => {
+    if (cited || depth > 8 || !v || typeof v !== "object") return;
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, depth + 1));
+    const o = v as Record<string, unknown>;
+    if (typeof o.domain === "string" && ours(o.domain)) cited = true;
+    else if (typeof o.url === "string" && ours(hostOfUrl(o.url))) cited = true;
+    else if (ourName.length > 3 && typeof o.text === "string" && plain(o.text).includes(ourName)) cited = true;
+    for (const x of Object.values(o)) walk(x, depth + 1);
+  };
+  if (overview) walk(overview, 0);
+  return { position: hit?.rank_group ?? null, url: hit?.url ?? null, map: { shown: pack.length > 0, position: packHit >= 0 ? packHit + 1 : null }, ai: { shown: Boolean(overview), cited } };
+}
+
+function hostOfUrl(u: string): string {
+  try {
+    return new URL(u).hostname;
+  } catch {
+    return "";
+  }
 }
 
 // ---- Search volume ----

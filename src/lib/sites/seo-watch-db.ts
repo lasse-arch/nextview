@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/db";
 import { dataForSeoReady, storedVolumes } from "@/lib/dataforseo";
 import { searchConsoleAccount } from "./search-console";
-import { rankHistory } from "./site-ranks";
+import { latestPhone, rankHistory } from "./site-ranks";
 import { strategyOf } from "./strategy";
 import { changesOf, learningOf, restOf } from "./seo-changes-run";
 import type { SiteContent } from "./content";
@@ -13,7 +13,7 @@ export async function watchOf(siteId: string): Promise<WatchData> {
   const site = await prisma.site.findUnique({ where: { id: siteId }, select: { liveVersion: true, strategy: true } });
   const live = site?.liveVersion != null ? await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId, number: site.liveVersion } }, select: { content: true } }) : null;
   const pages = ((live?.content ?? null) as unknown as SiteContent | null)?.pages ?? [];
-  const [rows, cards, changes, rest, learning, daily, volumes] = await Promise.all([
+  const [rows, cards, changes, rest, learning, daily, volumes, phone] = await Promise.all([
     prisma.siteSeoCheck.findMany({ where: { siteId }, orderBy: { createdAt: "desc" }, take: 16, select: { id: true, status: true, trigger: true, error: true, summary: true, result: true, createdAt: true, createdByName: true } }),
     prisma.siteSeoCard.findMany({ where: { siteId }, orderBy: [{ createdAt: "desc" }], take: 80 }),
     changesOf(siteId),
@@ -21,6 +21,7 @@ export async function watchOf(siteId: string): Promise<WatchData> {
     learningOf(),
     rankHistory(siteId),
     storedVolumes(strategyOf(site?.strategy).keywords),
+    latestPhone(siteId),
   ]);
   const lite = rows.map((r) => ({ id: r.id, status: checkState(r), trigger: r.trigger, error: r.status === "RUNNING" && checkState(r) === "FAILED" ? "Målingen blev ikke færdig." : r.error, summary: r.summary, at: r.createdAt.toISOString(), by: r.createdByName }));
   const done = rows.filter((r) => r.status === "DONE" && r.result);
@@ -58,6 +59,6 @@ export async function watchOf(siteId: string): Promise<WatchData> {
     changes,
     rest,
     learning,
-    google: { ready: dataForSeoReady(), daily, volumes },
+    google: { ready: dataForSeoReady(), daily, volumes, phone },
   };
 }
