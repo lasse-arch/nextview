@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { ipOf, tooManyFrom } from "@/lib/ip-limit";
 import { checkHuman, HUMAN_CHECK_ERROR } from "@/lib/turnstile";
+import { sealLeadText } from "@/lib/sites/lead-crypt";
 import { webLeadIntoArpo } from "@/lib/sites/web-leads";
 import { noticeCustomerOfLead } from "@/lib/sites/lead-notice";
 import { isLeadRole, leadSourceOf } from "@/lib/sites/leads";
@@ -76,7 +77,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       phone: text(data.telefon, 40) || null,
       company: text(data.firma, 160) || null,
       interest: text(data.interesse, 120) || null,
-      message: text(data.besked, 5000) || null,
+      message: sealLeadText(text(data.besked, 5000) || null),
       page: page.startsWith("/") && !page.startsWith("//") ? page : null,
       ...source,
       // The extra questions a form can ask (an efterskole's: which line, which school year, who is writing).

@@ -1,4 +1,5 @@
 import "server-only";
+import { leadTextNeedsSeal, openLeadText, sealLeadText } from "./lead-crypt";
 import { prisma } from "@/lib/db";
 import { CHANNELS, type Channel } from "./arrivals";
 import { isLeadRole, isLeadStatus, type LeadView } from "./leads";
@@ -34,7 +35,7 @@ export async function leadsOfSites(siteIds: string[], take = 300): Promise<LeadV
     phone: l.phone,
     company: l.company,
     interest: l.interest,
-    message: l.message,
+    message: openLeadText(l.message),
     page: l.page,
     status: isLeadStatus(l.status) ? l.status : "NEW",
     statusAt: l.statusAt?.toISOString() ?? null,
@@ -152,4 +153,18 @@ export async function confirmVisit(leadId: string, at: Date, host: string, by: {
     prisma.siteLeadNote.create({ data: { leadId, kind: "note", text: `Besøg aftalt ${dato} kl. ${tid}${host ? ` med ${host}` : ""}.`, ...who } }),
   ]);
   return sendFamilyMail(leadId, "bekraeft");
+}
+
+/** Seals the messages that are still plain text (from before encryption, or with the weaker key) - a batch per run. */
+export async function sealOldLeadTexts(batch = 500): Promise<number> {
+  const rows = await prisma.siteLead.findMany({ where: { message: { not: null }, NOT: { message: { startsWith: process.env.TOKEN_ENCRYPTION_KEY ? "lk1:" : "lk0:" } } }, select: { id: true, message: true }, take: batch });
+  let n = 0;
+  for (const r of rows) {
+    if (!leadTextNeedsSeal(r.message)) continue;
+    const plain = openLeadText(r.message);
+    if (plain?.startsWith("(Beskeden kan ikke læses")) continue;
+    await prisma.siteLead.update({ where: { id: r.id }, data: { message: sealLeadText(plain) } });
+    n++;
+  }
+  return n;
 }
