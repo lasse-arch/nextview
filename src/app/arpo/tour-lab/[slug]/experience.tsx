@@ -25,7 +25,7 @@ import { SitePlan360Layer, sitePlan360Ready, SITE_PLAN_360_CSS } from "./site-pl
 import { SITE_PLAN_CSS, SitePlanControls, SitePlanLegend, type SitePlanState } from "./site-plan";
 import { FeatureTour, featuresSeen, FEATURES_CSS, type DemoContact } from "./features";
 import { FinderSheet, FINDER_CSS, WalkLines } from "./finder";
-import { apiUrl, isStaticTour } from "../tours/api";
+import { apiUrl, isStaticTour, setReviewToken } from "../tours/api";
 import type { DroneArrow, DroneView, FindStepAside, GuideTurn, MenuEntry, PanoCover, StagingItem, TourConfig, TourPlace, TourPoint, WelcomeGo } from "../tours/types";
 import { sideCtas } from "../tours/types";
 import { contrast } from "../tours/contrast";
@@ -548,6 +548,8 @@ function TourExperience({
   setLang,
   played = false,
 }: ExperienceProps & { setLang?: (lang: string) => void; /** Started from the play button - that was the front page, so the cover isn't shown again. */ played?: boolean }) {
+  // On the review link, what the tour fetches from Arpo carries the review token (tours/api.ts), so ledige pladser work before it's published.
+  setReviewToken(review);
   // The setup in the visitor's language; names that reach outside it (statistics, ?rum=, pictures) stay Danish.
   // "Direkte i touren" (design.welcome "none"): the welcome's tiles are kept in the setup, never shown.
   const T = useMemo(() => withPeople(withoutDeadAerialLinks(asScene(localize(savedTour.design?.welcome === "none" ? { ...savedTour, welcome: undefined } : savedTour, lang)))), [savedTour, lang]);

@@ -19,6 +19,16 @@ export async function tourOfReviewToken(token: unknown): Promise<{ slug: string;
   return notes ? { slug: notes.slug, canApprove: false } : null;
 }
 
+/**
+ * May this request see the tour while it isn't published, as the customer reviewing it? Only with the review link's
+ * own token (header x-review-token, sent by the review page) and only for that token's own tour. Used by the tour's
+ * read-only endpoints (ledige pladser, datoer, hold), which otherwise only answer for published tours and the team.
+ */
+export async function reviewSeesTour(request: Request, slug: string): Promise<boolean> {
+  const hit = await tourOfReviewToken(request.headers.get("x-review-token"));
+  return hit?.slug === slug;
+}
+
 /** The notes-only link of a tour (made the first time), or null when review is off (no review link at all). */
 export async function noteTokenOf(slug: string): Promise<string | null> {
   const tour = await prisma.tour.findUnique({ where: { slug }, select: { reviewToken: true, reviewNoteToken: true } });

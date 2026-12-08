@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useT } from "../tours/i18n-react";
-import { apiUrl } from "../tours/api";
+import { apiInit, apiUrl } from "../tours/api";
 import { safeHref } from "../tours/safe";
 import type { SiteUnit, TourConfig } from "../tours/types";
 import { unitCatKey, unitGroups, unitTour } from "../tours/site-units";
@@ -157,7 +157,7 @@ export function SitePlanControls({
     setBusy(true);
     setNote(null);
     try {
-      const res = await fetch(apiUrl(`/api/tour-sites/${encodeURIComponent(T.slug)}?${new URLSearchParams({ fra: from, til: to })}`));
+      const res = await fetch(apiUrl(`/api/tour-sites/${encodeURIComponent(T.slug)}?${new URLSearchParams({ fra: from, til: to })}`), apiInit());
       const data = (await res.json().catch(() => ({}))) as { free?: string[]; error?: string };
       if (!res.ok || !data.free) throw new Error(data.error ?? tr("Bookingen svarer ikke lige nu - prøv igen om lidt."));
       setState((s) => ({ ...s, free: new Set(data.free), picked: null, stay: { from, to } }));

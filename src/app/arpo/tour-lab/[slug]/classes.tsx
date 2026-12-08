@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { apiUrl } from "../tours/api";
+import { apiInit, apiUrl } from "../tours/api";
 import { useLang, useT } from "../tours/i18n-react";
 import type { TourConfig } from "../tours/types";
 import { TourLink } from "./links";
@@ -23,7 +23,7 @@ export function useTourClasses(T: TourConfig): TourClasses | null {
   useEffect(() => {
     if (!source) return;
     let dead = false;
-    fetch(apiUrl(`/api/tour-classes/${encodeURIComponent(T.slug)}`))
+    fetch(apiUrl(`/api/tour-classes/${encodeURIComponent(T.slug)}`), apiInit())
       .then((r) => r.json())
       .then((d: { classes?: TourClass[] }) => {
         if (dead || !d.classes?.length) return;

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { teamSeesTour } from "@/lib/auth";
+import { reviewSeesTour } from "@/lib/review-tokens";
 import { prisma } from "@/lib/db";
 import { tourCors } from "@/lib/tour-cors";
 import { flexyboxClasses } from "@/lib/availability/flexybox";
@@ -32,7 +33,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   if (tooMany(request)) return NextResponse.json({ error: "For mange forespørgsler - prøv igen om lidt." }, { status: 429, headers: tourCors(request, { "Retry-After": "60" }) });
   const slug = (await params).slug;
   const tour = await prisma.tour.findUnique({ where: { slug: String(slug) }, select: { config: true, published: true } });
-  const team = tour && !tour.published ? Boolean(await teamSeesTour(slug)) : false;
+  // Not published: the team, or the customer reviewing it on its review link - never cached for others.
+  const team = tour && !tour.published ? Boolean(await teamSeesTour(slug)) || (await reviewSeesTour(request, slug)) : false;
   const k = tour ? (tour.config as unknown as TourConfig).classes : undefined;
   if (!tour || (!tour.published && !team) || !k?.source) return NextResponse.json({ error: "Ikke fundet." }, { status: 404, headers: tourCors(request) });
   try {

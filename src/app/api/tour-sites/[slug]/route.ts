@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { teamSeesTour } from "@/lib/auth";
+import { reviewSeesTour } from "@/lib/review-tokens";
 import { prisma } from "@/lib/db";
 import { tourCors } from "@/lib/tour-cors";
 import { nextStayFree, stayProblem } from "@/lib/availability/next-stay";
@@ -42,7 +43,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
 
   const tour = await prisma.tour.findUnique({ where: { slug: String(slug) }, select: { config: true, published: true } });
   const plan = tour ? (tour.config as unknown as TourConfig).sitePlan : undefined;
-  const team = tour && !tour.published ? Boolean(await teamSeesTour(slug)) : false;
+  // Not published: the team, or the customer reviewing it on its review link - never cached for others.
+  const team = tour && !tour.published ? Boolean(await teamSeesTour(slug)) || (await reviewSeesTour(request, slug)) : false;
   if (!tour || (!tour.published && !team) || !plan?.nextStay || !plan.units?.length) return NextResponse.json({ error: "Ikke fundet." }, { status: 404, headers: tourCors(request) });
 
   try {
