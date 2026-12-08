@@ -48,8 +48,11 @@ const slug = (s: string) =>
 export function linkOf(domain: string, c: Campaign, tourAt?: string): string {
   const { source, medium } = SOURCE[c.channel];
   const q = new URLSearchParams({ utm_source: source, utm_medium: medium, utm_campaign: c.tag || slug(c.name) || "kampagne" });
-  if (tourAt) return `${tourAt}?${q}`;
-  return `https://${domain || "domæne.dk"}${c.page === "/" ? "/" : c.page}?${q}`;
+  // Google fills in the keyword the ad showed for ({keyword}, written as is): the lead gets the search word, and a page
+  // with a headline per search word (hero.matches) shows the one that fits.
+  const term = c.channel === "google" ? "&utm_term={keyword}" : "";
+  if (tourAt) return `${tourAt}?${q}${term}`;
+  return `https://${domain || "domæne.dk"}${c.page === "/" ? "/" : c.page}?${q}${term}`;
 }
 
 const lines = (v: string, max: number) => v.split("\n").slice(0, max).map((x) => x.slice(0, 600));

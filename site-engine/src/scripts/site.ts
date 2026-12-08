@@ -90,6 +90,30 @@ const w = (danish: string) => WORDS[danish] || danish;
 /** Arpo answers in Danish, so on a page in another language a failed form shows the page's own message. */
 const danishPage = document.documentElement.lang === "da";
 
+// The hero's headline per search word (an ad landing page): the ad's keyword (utm_term) picks the matching title and
+// lead. Read from the address only - nothing stored, nothing sent.
+{
+  const term = (new URLSearchParams(location.search).get("utm_term") ?? "").toLowerCase().replace(/\+/g, " ").trim().slice(0, 100);
+  if (term) {
+    for (const t of document.querySelectorAll<HTMLTemplateElement>("template[data-match]")) {
+      let words: unknown = [];
+      try {
+        words = JSON.parse(t.dataset.match ?? "[]");
+      } catch {}
+      if (!Array.isArray(words) || !words.some((w) => typeof w === "string" && w.length > 1 && term.includes(w))) continue;
+      const box = t.parentElement!;
+      const h1 = box.querySelector(":scope > h1");
+      const lead = box.querySelector(":scope > .lead");
+      const next = t.content.cloneNode(true) as DocumentFragment;
+      const nh1 = next.querySelector("h1");
+      const nlead = next.querySelector(".lead");
+      if (h1 && nh1) h1.replaceWith(nh1);
+      if (nlead) lead ? lead.replaceWith(nlead) : box.querySelector(":scope > h1")?.after(nlead);
+      break;
+    }
+  }
+}
+
 // Menu on phones
 const bar = document.getElementById("top");
 const toggle = bar?.querySelector<HTMLButtonElement>(".menu-toggle");

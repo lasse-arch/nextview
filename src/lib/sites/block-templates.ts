@@ -12,7 +12,7 @@ const image = () => ({ src: "", alt: "" });
 
 /** Every block the engine has, with every field, empty - and what it is good for. */
 export const TEMPLATES: Record<string, { name: string; about: string; make: () => SiteBlock }> = {
-  hero: { name: "Åbning", about: "Sidens første sætning med billede og knapper. Vis stedet eller folkene, ikke bare tekst.", make: () => ({ type: "hero", variant: "split", eyebrow: "", title: "", lead: "", actions: [link()], image: image(), tone: "plain" }) },
+  hero: { name: "Åbning", about: "Sidens første sætning med billede og knapper. Vis stedet eller folkene, ikke bare tekst.", make: () => ({ type: "hero", variant: "split", eyebrow: "", title: "", lead: "", actions: [link()], image: image(), matches: [], tone: "plain" }) },
   textImage: { name: "Tekst og billede", about: "Fortæl én ting ordentligt, med et rigtigt billede. Det stærkeste værn mod skabelon-look.", make: () => ({ type: "textImage", variant: "imageLeft", eyebrow: "", title: "", body: "", image: image(), steps: [], actions: [], tone: "plain" }) },
   services: { name: "Ydelser", about: "Det, de laver. Brug liste eller nummereret frem for ikon-kort, og gerne billeder.", make: () => ({ type: "services", variant: "list", eyebrow: "", title: "", intro: "", items: [{ title: "", text: "", href: "", linkLabel: "", image: image() }], actions: [], tone: "plain" }) },
   facts: { name: "Tal og fakta", about: "Op til fire sande tal. Ingen \"100%\" eller \"24/7\", medmindre det kan dokumenteres.", make: () => ({ type: "facts", variant: "row", title: "", intro: "", items: [{ value: "", title: "", text: "" }], tone: "soft" }) },

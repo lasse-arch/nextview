@@ -149,6 +149,12 @@ export const blockSchema = z.discriminatedUnion("type", [
     proof: z.array(z.object({ value: text(12), text: text(80) })).max(4).default([]),
     /** A fixed animation in place of the picture (nextview360 skin): "tfly" flies through the tiles' three pictures. */
     visual: z.enum(["tfly"]).optional(),
+    /**
+     * A headline per search word (an ad's landing page): when the address's utm_term (the ad's keyword) holds one of
+     * the words, the title and lead are swapped for these - in the browser, from the address only, nothing stored. The
+     * page itself (and Google) always has the ordinary title.
+     */
+    matches: z.array(z.object({ words: z.array(z.string().trim().toLowerCase().min(2).max(40)).min(1).max(8), title: text(160).min(1), lead: text(400).optional() })).max(6).default([]),
   }),
   z.object({
     ...blockBase,
