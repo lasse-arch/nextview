@@ -313,11 +313,14 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
 
 /** Blocks the page may take from the site as they are (they hold the customer's own tour, film and visit form). */
 const REUSE = ["tour", "video", "visit"] as const;
+/** Blocks only a landing page of that kind gets: the quiz ("Med quiz") and the efterskole's support calculator ("Med beregner"). */
+const LANDING_EXTRA = ["quiz", "support"] as const;
+export type LandingKind = "side" | "quiz" | "beregner";
 
 const LandingOut = z.object({
   title: z.string(),
   description: z.string(),
-  blocks: z.array(z.object({ type: z.enum([...IMPORT_BLOCKS, ...REUSE]), json: z.string() })),
+  blocks: z.array(z.object({ type: z.enum([...IMPORT_BLOCKS, ...LANDING_EXTRA, ...REUSE]), json: z.string() })),
   /** What the team must check or get from the customer before the page goes out. */
   check: z.array(z.string()),
 });
@@ -335,7 +338,12 @@ Sådan bygges siden (5-8 blokke):
 - Formularen beder kun om det nødvendige: navn, telefon eller e-mail, og højst ét spørgsmål.
 
 Blokkene (json er blokken som JSON-tekst med "type" og præcis felterne fra skabelonen, billeder med tom "src" og hvad billedet skal vise i "alt"):
-${templatesText()}
+${templatesText(LANDING_EXTRA)}
+
+Slags side (<slags>):
+- "side": en almindelig landingsside. Brug ikke quiz eller support.
+- "quiz": siden er bygget om en quiz (type "quiz"), der hjælper den besøgende med at finde det, der passer til dem: linjen, pakken, ydelsen, værelset, holdet. Den står lige efter åbningen, og åbningens knap peger på "#quiz". 3-5 korte spørgsmål med 2-4 svar hver, og 2-4 resultater, som alle er noget, kunden faktisk tilbyder (fra siderne). Hvert svar giver point til et eller flere resultater ("to" er resultaternes navne, præcis som de står). Hvert resultat har en kort tekst og en knap til "#kontakt". Lige efter quizzen kommer formularen ("contact", eller "visit"/"booking"): resultatets navn sendes med henvendelsen, så kunden ved, hvad de skal tale om. Spørg aldrig om helbred, diagnoser, økonomi, religion eller andet følsomt, kun om lyst, interesser og behov.
+- "beregner": kun for efterskoler. "support"-blokken (hvad koster et år med statens elevstøtte) står lige efter åbningen og svarer på det, der holder flest tilbage: prisen. Sæt "pricePerWeek" og "weeks" kun, hvis prisen og antal uger står på siderne, ellers 0, og skriv i "check", at prisen skal på. Formularen eller besøget kommer lige efter.
 
 Regler:
 - Kun fakta fra det, du har fået. Ingen opfundne tal, priser, frister, citater, anmeldelser eller navne. Mangler noget, står det i "check".
@@ -346,6 +354,19 @@ Regler:
 Landingssiden i drejebogen:
 ${AD_PLAYBOOK.slice(AD_PLAYBOOK.indexOf("Landingssiden"))}`;
 
+/** A quiz that works: answers only point at results there are, every question has an answer that scores, at least two results. */
+function tidyQuiz(block: SiteBlock): SiteBlock | null {
+  const q = block as SiteBlock & { questions: { q: string; answers: { label: string; to: string[] }[] }[]; results: { name: string }[] };
+  q.results = q.results.filter((r) => r.name.trim());
+  // A result's button goes to the form on the page (a link away was emptied by cleanBlock).
+  for (const r of q.results as { action?: { label: string; href: string } }[]) if (r.action?.label.trim() && !r.action.href) r.action.href = "#kontakt";
+  const names = new Map(q.results.map((r) => [r.name.trim().toLowerCase(), r.name.trim()]));
+  q.questions = q.questions
+    .map((x) => ({ ...x, answers: x.answers.filter((a) => a.label.trim()).map((a) => ({ ...a, to: a.to.map((t) => names.get(t.trim().toLowerCase())).filter((t): t is string => Boolean(t)) })) }))
+    .filter((x) => x.q.trim() && x.answers.length >= 2 && x.answers.some((a) => a.to.length));
+  return q.results.length >= 2 && q.questions.length >= 2 ? q : null;
+}
+
 export type LandingResult = { ok: true; page: SitePage; check: string[]; dropped: string[] } | { ok: false; error: string };
 
 /**
@@ -354,7 +375,7 @@ export type LandingResult = { ok: true; page: SitePage; check: string[]; dropped
  * and closed to Google, and every block is checked against the engine's contract - blocks that don't fit are
  * dropped and named. Nothing is saved here: the panel puts the page in the draft.
  */
-export async function buildLanding(siteId: string, input: { campaign: unknown; slug: string }): Promise<LandingResult> {
+export async function buildLanding(siteId: string, input: { campaign: unknown; slug: string; kind?: LandingKind }): Promise<LandingResult> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Kun admin." };
   const key = process.env.ANTHROPIC_API_KEY || null;
@@ -372,6 +393,8 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
   if (used >= PER_HOUR) return { ok: false, error: "Annonce-agenten har arbejdet meget den sidste time. Prøv igen lidt senere." };
 
   const s = strategyOf(site.strategy);
+  const kind: LandingKind = input?.kind === "quiz" || input?.kind === "beregner" ? input.kind : "side";
+  if (kind === "beregner" && !/efterskole/.test(branchOf(content, s)) && !content.pages.some((p) => p.blocks.some((b) => b.type === "support"))) return { ok: false, error: "Beregneren af elevstøtte er kun til efterskoler." };
   // The site's own tour, film and visit form, to be copied as they are.
   const reuse = new Map<string, SiteBlock>();
   for (const p of content.pages) for (const b of p.blocks) if ((REUSE as readonly string[]).includes(b.type) && !reuse.has(b.type)) reuse.set(b.type, b);
@@ -395,6 +418,7 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
     c.keywords.length ? `Søgeord: ${c.keywords.filter(Boolean).join(", ")}` : "",
     c.note ? `Note: ${c.note}` : "",
     "</kampagne>",
+    `<slags>${kind}</slags>`,
     `<genbrug>${[...reuse.keys()].join(", ") || "intet"}</genbrug>`,
     contactBlock ? `Sidens egen kontaktformular (brug samme felter og valg): ${JSON.stringify(contactBlock).slice(0, 1500)}` : "",
     `<sider>\n${pages}\n</sider>`,
@@ -435,9 +459,15 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
       dropped.push(b.type);
       continue;
     }
-    let block = cleanBlock(b.type, raw);
+    // The quiz and the calculator only on a page of their kind.
+    if ((b.type === "quiz" && kind !== "quiz") || (b.type === "support" && kind !== "beregner")) {
+      dropped.push(b.type);
+      continue;
+    }
+    let block = cleanBlock(b.type, raw, LANDING_EXTRA);
+    if (block?.type === "quiz") block = tidyQuiz(block);
     if (block && !(await blockFits(content, block))) {
-      const plain = cleanBlock(b.type, { ...(raw as object), variant: undefined });
+      const plain = cleanBlock(b.type, { ...(raw as object), variant: undefined }, LANDING_EXTRA);
       block = plain && (await blockFits(content, plain)) ? plain : null;
     }
     if (block) blocks.push(block);
@@ -447,6 +477,8 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
   // Buttons that point at "#kontakt" need a form with that anchor on the page.
   const form = blocks.find((b) => b.type === "contact" || b.type === "visit" || b.type === "booking");
   if (form) (form as { anchor?: string }).anchor = "kontakt";
+  const quiz = blocks.find((b) => b.type === "quiz");
+  if (quiz) (quiz as { anchor?: string }).anchor = "quiz";
   const page: SitePage = { slug, title: o.title.trim().slice(0, 70) || c.name, description: o.description.trim().slice(0, 160), noindex: true, blocks };
   return { ok: true, page, check: o.check.slice(0, 15).map((x) => x.slice(0, 300)), dropped };
 }

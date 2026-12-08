@@ -76,7 +76,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       email,
       phone: text(data.telefon, 40) || null,
       company: text(data.firma, 160) || null,
-      interest: text(data.interesse, 120) || null,
+      // A quiz on the page gives its result's name (site.ts), shown in the form before it's sent.
+      interest: [text(data.interesse, 120), text(data.quiz, 100) && `Quiz: ${text(data.quiz, 100)}`].filter(Boolean).join(", ").slice(0, 240) || null,
       message: sealLeadText(text(data.besked, 5000) || null),
       page: page.startsWith("/") && !page.startsWith("//") ? page : null,
       ...source,

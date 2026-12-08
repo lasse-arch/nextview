@@ -2,7 +2,8 @@
 /*
  * A quiz that points the visitor to what fits them (e.g. an efterskole's lines). Each answer gives a point to the
  * results it names; the one with most points is shown, the next ones under "Kig også på". Worked out in the browser
- * (site.ts) - nothing is sent or stored. Without scripts the results are simply listed.
+ * (site.ts); the answers are never sent. Only the best result's name goes with a form on the same page, shown in the
+ * form first (a quiz landing page). Without scripts the results are simply listed.
  */
 import type { Block } from "../../schema";
 import Head from "../Head.astro";

@@ -453,6 +453,21 @@ document.querySelectorAll<HTMLFormElement>("form[data-quiz]").forEach((form) => 
     alsoLabel.hidden = more.length === 0;
     again.hidden = false;
     form.hidden = true;
+    // The result goes with a form on the same page (a quiz landing page: result, then "Kontakt os"), shown in the form
+    // so the visitor sees what is sent. Only the result's name - never the answers.
+    const result = best.r.querySelector("h3")?.textContent?.trim().slice(0, 100) ?? "";
+    document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
+      let field = f.querySelector<HTMLInputElement>("input[name=quiz]");
+      let note = f.querySelector<HTMLElement>(".quiz-sent");
+      if (!field) {
+        field = Object.assign(document.createElement("input"), { type: "hidden", name: "quiz" });
+        note = Object.assign(document.createElement("p"), { className: "quiz-sent" });
+        f.querySelector("button[type=submit]")?.before(field, note);
+      }
+      field.value = result;
+      if (note) note.textContent = w("Dit resultat i quizzen sendes med: {result}").replace("{result}", result);
+    });
+    send({ e: "q", b: blockOf(form) });
     box.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     best.r.querySelector("h3")?.setAttribute("tabindex", "-1");
     best.r.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });

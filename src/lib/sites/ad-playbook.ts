@@ -69,6 +69,10 @@ Landingssiden (siden annoncen sender til)
 - Kort formular: kun det der skal bruges for at komme videre (navn, telefon eller e-mail, evt. ét spørgsmål).
 - Hurtig på mobil: sider med LCP under ca. 2,5 sek. konverterer markant bedre end langsomme (web.dev-cases). Motoren er hurtig, så undgå tunge videoer øverst og store billeder uden grund.
 - En kampagneside står uden for menuen og er lukket for Google, så den kan skrives præcist til annoncen uden at konkurrere med SEO-siderne.
+- Andre landingssider end den almindelige (vælges i Annoncer):
+  - Touren som landingsside: annoncen sender direkte ind i kundens 360°-tour. Stærkt hvor stedet sælger (efterskoler, hoteller, restauranter, lokaler, boliger) og til "se stedet"-annoncer og retargeting. Kræver en tydelig book/kontakt-knap i touren. Besøgene tælles under kampagnen, og kampagnen følger med kundens knapper videre.
+  - Quiz ("Hvilken linje/pakke passer til dig?"): engagerer kolde målgrupper, der ikke er klar til at skrive endnu, og giver en bedre henvendelse, fordi resultatet sendes med. 3-5 lette spørgsmål, resultatet, så formularen. Aldrig følsomme spørgsmål.
+  - Prisberegner (efterskoler: statens elevstøtte): fjerner den største tvivl, prisen, og passer til forældre i overvejelsesfasen. Indkomsten bliver i browseren.
 
 Målet afgør kampagnen (kundens hovedhandling)
 - Skrive/formular: kampagner optimeret efter henvendelser, målt med kampagnelinket i Arpo, og efter "Vundet", når annoncekontoen kan få det.
