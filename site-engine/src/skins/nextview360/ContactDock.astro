@@ -23,7 +23,7 @@ const show = site.callButton && people.length > 0 && current !== "kontakt";
     <div class="kd-panel" id="kd-panel" hidden>
       <ul class="kd-list">
         {people.map((p) => (
-          <li><a class="kd-p" href={telHref(p.phone!)}>{p.photo && <img src={p.photo.src} alt="" width="44" height="44" loading="lazy" />}<span><b>Ring til {p.name}</b><small>{p.phone}{p.role && <Fragment><br />{p.role}</Fragment>}</small></span></a></li>
+          <li><a class="kd-p" href={telHref(p.phone!)}>{p.photo && <img src={p.photo.src} alt="" width="44" height="44" loading="lazy" />}<span><b>Ring til {p.name}</b><small>{p.phone}</small></span></a></li>
         ))}
       </ul>
       {contact && <a class="kd-write" href="/kontakt">Skriv til os i stedet</a>}
