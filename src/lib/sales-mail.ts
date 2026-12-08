@@ -7,6 +7,7 @@
 
 export const MAIL_KINDS = {
   "efter-moede": "Efter et møde",
+  "efter-opkald": "Efter et opkald",
   foerste: "Første henvendelse",
   tilbud: "Tilbud",
   opfoelgning: "Opfølgning",
@@ -151,10 +152,17 @@ Touren kan være klar den 1. december, med forbehold for at vi kan få adgang ti
 Sig endelig til, hvis I har spørgsmål, eller hvis vi skal finde datoer til optagelserne.`,
 };
 
+/** What a kind of mail is for, when it needs saying - the rest speak for themselves. */
+const KIND_HINT: Partial<Record<MailKind, string>> = {
+  "efter-opkald":
+    "Mailen følger op på et telefonopkald (fx fra vores ringeliste). Personen kender os måske kun fra opkaldet. Hold den kort (80-150 ord): tak for snakken, hvad vi kan gøre for netop dem i én eller to sætninger ud fra det, de sagde, gerne en tour de kan kigge i, og til sidst et konkret forslag om et kort møde (online eller hos dem) - uden pres. Står der i noterne, at vi ikke fik fat i nogen (telefonsvar), så skriv i stedet kort, at vi har prøvet at ringe, og hvorfor vi tager kontakt - og bed dem ringe tilbage eller svare på mailen. Opfind ikke, hvad der blev sagt.",
+};
+
 /** What the seller filled in, as the model reads it. */
 export function describeInput(i: SalesMailInput, sellerName: string): string {
   const lines = [
     `Slags mail: ${MAIL_KINDS[i.kind]}`,
+    KIND_HINT[i.kind],
     `Til: ${i.name || "(ikke angivet)"}${i.company ? `, ${i.company}` : ""}`,
     i.industry && `Branche: ${i.industry}`,
     `Fra: ${sellerName}${i.colleagues ? ` (sammen med ${i.colleagues})` : ""}`,
