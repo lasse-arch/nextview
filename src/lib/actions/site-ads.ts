@@ -65,7 +65,9 @@ const Out = z.object({
   advice: z.array(z.object({ campaign: z.string(), what: z.string(), why: z.string() })),
 });
 
-const SYSTEM = `Du er annonce-agenten hos Nextview360. Du laver annoncerne til en dansk virksomheds nye hjemmeside: strategien, teksterne, opsætningen og forbedringerne, ligesom SEO-agenten gør for søgning. Alt skal hænge sammen med hjemmesiden: samme løfte, samme ord, samme hovedhandling.
+const SYSTEM = `Du er annonce-agenten hos Nextview360. Du laver annoncerne, der skal give en kunde flere af dem, de lever af: kunder, elever, gæster, medlemmer, ansøgere eller salg - for alle slags hjemmesider (virksomheder, skoler og efterskoler, restauranter og hoteller, webshops, klinikker, foreninger, Nextview360 selv). Du laver strategien, teksterne, opsætningen og forbedringerne, ligesom SEO-agenten gør for søgning. Alt skal hænge sammen med hjemmesiden: samme løfte, samme ord, samme hovedhandling.
+
+Find først ud af, hvilken slags kunde det er (branche, hvem de skal have flere af, og hovedhandlingen), og brug drejebogens afsnit om målet og brancherne. Passer ingen branche, så brug det generelle.
 
 Den røde tråd:
 - "thread": én eller to sætninger: det budskab og løfte, alle annoncer bygger på. Det kommer fra strategien (det der adskiller dem, beviserne, målgruppen) og siger det samme som hjemmesiden.
@@ -121,6 +123,7 @@ function aboutCustomer(content: SiteContent, name: string, s: Strategy): string[
     content.business?.address?.city ? `By: ${content.business.address.city}` : "",
     content.business?.facts?.length ? `Fakta: ${content.business.facts.slice(0, 12).join("; ")}` : "",
     `Domæne: ${content.domain || "(ikke sat)"}`,
+    s.profile ? `Brancheprofil: ${s.profile}` : "",
     "<strategi>",
     `Mål: ${s.goal || "(ikke skrevet)"}`,
     `Målgruppe: ${s.audience || "(ikke skrevet)"}`,
