@@ -693,6 +693,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Forsiden på nextview360.dk viser nu rigtige billeder fra vores kunders tours i stedet for tegninger. Under Brancher ser man fx Skyums velkomst, Halvorsmindes kort fra luften, Tolnes \"Sådan ser en dag ud\", Nibes pladskort, Boxdepotets ledige rum og Find vej og Fitness Uniteds holdsal. Under \"Sådan virker det\" ses det, touren henter, hvor den fører hen, og hvad kundeportalen måler. Kundeportalen er vist med en testtour.\n\nTouren lover ikke længere, at den ligger på Google. Der står i stedet hjemmeside og sociale medier.\n\nI tour-motoren er der også en rettelse: ledige pladser, datoer og hold virker nu også, når kunden ser touren på sit gennemsynslink, før den er udgivet.",
     screenshotUrl: "/news/nextview360-rigtige-tours.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Annoncer kan sende direkte ind i touren, til en quiz eller til en prisberegner",
+    body: "Under Annoncer i Website-builderen kan en kampagne nu sende folk direkte ind i kundens 360°-tour i stedet for til en side. Vælg touren under \"Hvor annoncen sender hen\", så får kampagnen et link, der går lige ind i touren. Touren tæller besøgene under kampagnen, og kampagnekortet viser, hvor mange der kom ind i touren fra annoncen, og hvor mange af dem der trykkede på book eller kontakt. Når de trykker på kundens egne knapper i touren, følger kampagnen med videre, så en henvendelse på kundens side tæller for annoncen og ikke bare for touren. Det huskes kun på siden, uden cookies.\n\nNår nextviewAI bygger en landingsside til en kampagne, kan I også vælge \"Med quiz\" eller, for efterskoler, \"Med prisberegner\". Quizzen hjælper den besøgende med at finde det, der passer til dem, fx en linje eller en pakke, og formularen kommer lige efter. Resultatet står i formularen og sendes med henvendelsen, så kunden ved, hvad de skal tale om. Svarene sendes aldrig. Prisberegneren viser, hvad et år koster efter statens elevstøtte, og indkomsten bliver i browseren.\n\nnextviewAI's annonceplan kender nu kundens udgivne tours og kan selv foreslå at sende en kampagne ind i touren, hvor stedet er det, der sælger.",
+    screenshotUrl: "/news/annoncer-landingssider.png",
+  },
 ];
 
 /**
