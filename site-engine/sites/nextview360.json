@@ -209,7 +209,7 @@
           "type": "hero",
           "variant": "showcase",
           "title": "Vi viser jeres verden frem. *Online*.",
-          "lead": "Nextview360 Tour er en virtuel rundvisning, der fortæller jeres historie, viser vej og får folk til at vælge jer. Og som viser jer, hvad den giver.",
+          "lead": "Virtuelle rundvisninger, der fortæller jeres historie, viser vej og får folk til at vælge jer. Og som viser jer, hvad de giver.",
           "actions": [
             {
               "label": "Book en gennemgang",
@@ -232,7 +232,9 @@
           "type": "section",
           "template": "customers",
           "title": "Steder, der allerede viser sig frem med Nextview360",
-          "note": "Virksomheder, der har valgt Nextview360"
+          "note": "Virksomheder, der har valgt Nextview360",
+          "variant": "pills",
+          "anchor": "referencer"
         },
         {
           "type": "section",
@@ -502,21 +504,6 @@
         },
         {
           "type": "section",
-          "template": "customers",
-          "variant": "grid",
-          "anchor": "referencer",
-          "eyebrow": "Referencer",
-          "title": "De viser sig frem med Nextview360 Tour",
-          "lead": "Skoler, campingpladser, fitnesscentre, hoteller og virksomheder. Nogle er online nu, andre er på vej.",
-          "actions": [
-            {
-              "label": "Se hvordan de bruger den",
-              "href": "/cases"
-            }
-          ]
-        },
-        {
-          "type": "section",
           "template": "portal",
           "eyebrow": "Kundeportalen",
           "title": "Touren bliver aldrig færdig. Den bliver bedre.",
@@ -581,29 +568,20 @@
         },
         {
           "type": "section",
-          "template": "cards",
-          "tone": "soft",
-          "eyebrow": "Mere end en tour",
-          "title": "Bygget rundt om jeres tour",
-          "lead": "Touren er det, vi er bedst til. Når I vil have mere ud af den, laver vi også det, der hænger sammen med den.",
+          "template": "links",
+          "title": "Vi laver også",
           "items": [
             {
               "title": "Droneoptagelser",
-              "text": "Luftfoto og et kort fra luften, hvor man trykker sig ind i touren. Det giver overblik over hele stedet.",
-              "href": "/droneoptagelser",
-              "linkLabel": "Læs om droneoptagelser"
+              "href": "/droneoptagelser"
             },
             {
-              "title": "Hjemmeside",
-              "text": "En hjemmeside med touren i centrum, som fører folk videre til booking, tilmelding eller et opkald.",
-              "href": "/hjemmeside",
-              "linkLabel": "Læs om hjemmesider"
+              "title": "Hjemmesider",
+              "href": "/hjemmeside"
             },
             {
               "title": "SEO og AI-synlighed",
-              "text": "Så I og touren bliver fundet på Google og i svarene fra ChatGPT og andre AI-tjenester.",
-              "href": "/seo",
-              "linkLabel": "Læs om SEO"
+              "href": "/seo"
             }
           ]
         },

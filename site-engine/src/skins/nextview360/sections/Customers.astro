@@ -1,20 +1,15 @@
 ---
 /**
  * "Steder, der allerede viser sig frem": the customers - filled when the page is sent (Arpo, lib/site-customers.ts).
- * Plain: the moving band of logos of those online. Variant "grid": the reference wall - logo and name of every
- * customer whose contract lets us show them, those on the way marked "Kommer snart".
+ * Plain: the moving band of logos of those online. Variant "pills": logo and name of every customer whose
+ * contract lets us show them, running from side to side as on the office screen, those on the way marked "Kommer snart".
  */
 import type { Section } from "./types";
-import { has, sec } from "./types";
-import Head from "../Head.astro";
-import Btns from "../Btns.astro";
+import { has } from "./types";
 const b = (Astro.props as { block: Section }).block;
 ---
-{has(b, "grid") ? (
-  <section class:list={sec(b, "rf-sec")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
-  <div class="rf-view"><Fragment set:html="<!--referencer-->" /></div>
-  {b.note && <p class="rf-note">{b.note}</p>}
-  {b.actions.length > 0 && <div class="rf-btns"><Btns actions={b.actions} /></div>}</div></section>
+{has(b, "pills") ? (
+  <section class="rf-sec" id={b.anchor} aria-label={b.note || "Virksomheder, der har valgt Nextview360"}>{b.title && <p>{b.title}</p>}<div class="rf-view"><Fragment set:html="<!--referencer-->" /></div></section>
 ) : (
   <section class="cb" id={b.anchor} aria-label={b.note || "Virksomheder, der har valgt Nextview360"}>{b.title && <p>{b.title}</p>}<div class="cb-view"><Fragment set:html="<!--kunder-->" /></div></section>
 )}
