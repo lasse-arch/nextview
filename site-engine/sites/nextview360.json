@@ -448,64 +448,82 @@
           "template": "toptoe",
           "tone": "soft",
           "eyebrow": "Funktionerne",
-          "title": "Touren fra top til tå",
-          "lead": "Sådan møder jeres besøgende touren, trin for trin. Billederne er fra rigtige tours, vi har lavet.",
+          "title": "Ingen tours er ens",
+          "lead": "Vi bygger hver tour til stedet og til dem, der besøger det, og vælger funktionerne sammen med jer. Her er nogle af dem, og hvordan vores kunder bruger dem i praksis.",
           "items": [
             {
-              "kicker": "Første indtryk",
-              "title": "Velkomsten",
-              "text": "Touren åbner i jeres stil, med logo, et par ord og et klart valg: Vis mig rundt, eller gå selv på opdagelse.",
-              "label": "Hos Skyum Idrætsefterskole",
+              "title": "Velkomst med klare valg",
+              "text": "Touren åbner i jeres stil med de få valg, der betyder mest for jeres besøgende.",
               "image": {
                 "src": "/site/img/ft-velkomst.webp",
                 "alt": "Skyum Idrætsefterskoles velkomst med Vis mig rundt, Find dit linjefag, Find vej og Book en rundvisning"
-              }
+              },
+              "meta": [
+                {
+                  "label": "Skyum Idrætsefterskole",
+                  "value": "Kommende elever vælger mellem Vis mig rundt, Find dit linjefag, Find vej og Book en rundvisning."
+                }
+              ]
             },
             {
-              "kicker": "Overblik",
               "title": "Kort fra luften",
               "text": "Et dronebillede af hele stedet med prikker på det vigtige. Tryk på en prik, og du står inde i rummet.",
-              "label": "Hos Halvorsminde Efterskole",
               "image": {
                 "src": "/site/img/ft-luften.webp",
                 "alt": "Halvorsminde Efterskole set fra luften med prikker på værelser, værksteder og spisesal"
-              }
+              },
+              "meta": [
+                {
+                  "label": "Halvorsminde Efterskole",
+                  "value": "Familien ser hele skolen fra luften og går direkte ind på værelser, værksteder og spisesal."
+                }
+              ]
             },
             {
-              "kicker": "Få det fortalt",
               "title": "Vis mig rundt",
-              "text": "En rundvisning, der går fra sted til sted i den rækkefølge, der sælger. Med speak, så den besøgende bare kan lytte med.",
-              "label": "Hos Tolne Efterskole",
+              "text": "En guidet rundvisning med speak, der går fra sted til sted. Den besøgende kan bare lytte med.",
               "image": {
                 "src": "/site/img/ft-guide.webp",
                 "alt": "Tolne Efterskoles rundvisning: første stop, Velkommen, med knap til næste stop og lyd"
-              }
+              },
+              "meta": [
+                {
+                  "label": "Tolne Efterskole",
+                  "value": "Skolen fortæller selv, stop for stop, så elever og forældre får den samme rundvisning hjemmefra."
+                }
+              ]
             },
             {
-              "kicker": "Find det, man leder efter",
               "title": "Find vej",
               "text": "Skriv et rum eller et nummer, og touren går derhen gennem bygningen, som man selv ville gå.",
-              "label": "Hos Boxdepotet",
               "image": {
                 "src": "/site/img/ft-findvej.webp",
                 "alt": "Boxdepotets tour: Find vej med søgning på depotrumsnummer"
-              }
+              },
+              "meta": [
+                {
+                  "label": "Boxdepotet",
+                  "value": "Kunden skriver sit rumnummer og bliver vist vej gennem bygningen hen til rummet."
+                }
+              ]
             },
             {
-              "kicker": "Få mere at vide",
               "title": "Stedkort",
-              "text": "Hvert sted kan få sit eget kort med tekst, billeder og en knap. I holdsalen viser kortet dagens næste hold, så man kan booke lige dér.",
-              "label": "Hos Fitness United",
+              "text": "Et sted kan få sit eget kort med tekst, billeder og en knap, der fører videre.",
               "image": {
                 "src": "/site/img/ft-stedkort.webp",
                 "alt": "Fitness Uniteds tour: stedkort i holdsalen med dagens næste hold og Book-knapper"
-              }
+              },
+              "meta": [
+                {
+                  "label": "Fitness United Risskov",
+                  "value": "I holdsalen viser kortet dagens næste hold med instruktør, og man kan booke lige dér."
+                }
+              ]
             },
             {
-              "kicker": "Se, hvad der er ledigt",
               "title": "Ledigt lige nu",
-              "text": "Ledige pladser, rum og datoer hentes fra jeres eget booking- eller tilmeldingssystem. Så viser touren altid det, der er til salg nu.",
-              "label": "Hos Nibe Camping, Skyum Idrætsefterskole og Boxdepotet",
+              "text": "Ledige pladser, rum og datoer hentes fra jeres eget booking- eller tilmeldingssystem, så touren viser det, der er til salg nu.",
               "images": [
                 {
                   "src": "/site/img/ft-nibe.webp",
@@ -522,22 +540,39 @@
                   "alt": "Boxdepotets tour: ledige depotrum i hver størrelse med pris",
                   "caption": "Boxdepotet: ledige rum"
                 }
+              ],
+              "meta": [
+                {
+                  "label": "Nibe Camping",
+                  "value": "Gæsten vælger datoer og ser de ledige pladser på pladskortet."
+                },
+                {
+                  "label": "Skyum Idrætsefterskole",
+                  "value": "De næste rundvisninger står med dato, så familien kan melde sig til."
+                },
+                {
+                  "label": "Boxdepotet",
+                  "value": "Hver rumstørrelse viser, hvor mange der er ledige, og hvad de koster."
+                }
               ]
             },
             {
-              "kicker": "Tag næste skridt",
               "title": "Book lige dér",
               "text": "Book, tilmeld, ring eller skriv. Knapperne sidder, hvor lysten opstår, og fører direkte ind i jeres eget system.",
-              "label": "Hos Halvorsminde Efterskole",
               "image": {
                 "src": "/site/img/ft-book.webp",
                 "alt": "Halvorsminde Efterskoles velkomst med Book en rundvisning som næste skridt"
-              }
+              },
+              "meta": [
+                {
+                  "label": "Halvorsminde Efterskole",
+                  "value": "Book en rundvisning står som næste skridt allerede på velkomsten."
+                }
+              ]
             },
             {
-              "kicker": "Efter touren",
               "title": "Kundeportalen",
-              "text": "Touren bliver aldrig færdig. Den bliver bedre. I kundeportalen følger I med, og I siger til, når noget skal ændres.",
+              "text": "Touren bliver aldrig færdig. Den bliver bedre. I kundeportalen følger I med og siger til, når noget skal ændres.",
               "tags": "wide",
               "list": [
                 "Besøg, mest sete steder og hvor mange der trykker book",

@@ -1501,15 +1501,23 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 @media print { .kd { display: none; } }
 
 /* "Fra top til tå": each step of the tour with real pictures from a customer's tour (sections/TopToe.astro). */
-.tt-steps { list-style: none; padding: 0; margin: 56px 0 0; display: grid; gap: clamp(56px, 8vw, 110px); }
+.tt-steps { margin: 64px 0 0; display: grid; gap: clamp(56px, 8vw, 110px); }
 .tt-step { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(28px, 5vw, 72px); align-items: center; }
 .tt-step.flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
 .tt-step.flip .tt-txt { order: 2; }
 .tt-step:has(.tt-pics.n3) { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
 .tt-step.flip:has(.tt-pics.n3) { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
-.tt-num { display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.tt-num span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--navy); color: #fff; font-size: 14px; letter-spacing: 0; }
-.tt-txt h3 { margin-top: 18px; font-size: clamp(24px, 2.6vw, 32px); }
+.tt-num { font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.tt-txt h3 { font-size: clamp(24px, 2.6vw, 32px); }
+.tt-num + h3 { margin-top: 12px; }
+.tt-chips { margin: 32px auto 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 860px; }
+.tt-chips a { padding: 9px 16px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--line); font-size: 14.5px; font-weight: 600; color: var(--ink); text-decoration: none; transition: box-shadow .15s, color .15s; }
+.tt-chips a:hover, .tt-chips a:focus-visible { box-shadow: inset 0 0 0 1.5px var(--blue-deep); color: var(--blue-deep); }
+.tt-step { scroll-margin-top: 110px; }
+.tt-cases { margin-top: 22px; display: grid; gap: 10px; }
+.tt-case { margin: 0; padding: 14px 16px 14px 18px; border-radius: 14px; background: #fff; box-shadow: inset 3px 0 0 var(--blue-deep), 0 1px 0 var(--line); font-size: 15.5px; line-height: 1.5; }
+.tt-case b { display: block; margin-bottom: 3px; font-size: 12.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--blue-deep); }
+.tt-txt > .tt-case, .tt-cases p { margin-top: 0 !important; }
 .tt-txt > p:not(.tt-num):not(.tt-use) { margin-top: 14px; }
 .tt-list { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .tt-list li { position: relative; padding-left: 26px; font-size: 16px; }
@@ -1531,6 +1539,9 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .tt-note { margin: 56px auto 0; max-width: 720px; text-align: center; font-size: 14px; color: var(--muted); }
 .tt .btn-row.tt-actions { justify-content: center; margin-top: 40px; }
 @media (max-width: 900px) {
+  .tt-chips { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 2px var(--gutter) 6px; scrollbar-width: none; }
+  .tt-chips::-webkit-scrollbar { display: none; }
+  .tt-chips a { flex: none; }
   .tt-step, .tt-step.flip, .tt-step:has(.tt-pics.n3), .tt-step.flip:has(.tt-pics.n3) { grid-template-columns: 1fr; }
   .tt-step.flip .tt-txt { order: 0; }
   .tt-pics figure { flex-basis: 250px; }
