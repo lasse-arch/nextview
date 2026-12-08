@@ -1,4 +1,5 @@
 import { z } from "astro/zod";
+import { LANGS } from "./i18n.ts";
 
 /*
  * The one contract between Arpo (the design studio, the design agent, /kunde)
@@ -512,7 +513,23 @@ export const siteSchema = z.object({
   /** Arpo's id for the site (used by forms, tracking and consent). */
   id: z.string().regex(/^[a-z0-9-]{2,60}$/),
   domain: z.string().regex(/^[a-z0-9.-]+\.[a-z]{2,}$/),
-  language: z.enum(["da", "en", "de", "sv", "no"]).default("da"),
+  /** The language the content is written in. */
+  language: z.enum(LANGS).default("da"),
+  /** Extra languages: the same site at /<code>/... with a language switcher and hreflang (src/i18n.ts). */
+  languages: z.array(z.enum(LANGS)).max(8).default([]),
+  /**
+   * Per extra language: texts = the original text -> its translation (a text without one is shown as it is), and
+   * slugs = a page's slug -> its address in that language (left out = the same as the original).
+   */
+  translations: z
+    .partialRecord(
+      z.enum(LANGS),
+      z.object({
+        texts: z.record(z.string().max(6000), z.string().trim().max(6000)).default({}),
+        slugs: z.record(z.string().max(200), z.string().trim().regex(/^[a-z0-9-]+(\/[a-z0-9-]+)*$/, "Adressen må kun have små bogstaver, tal, - og /")).default({}),
+      })
+    )
+    .default({}),
   business: z.object({
     name: text(120),
     shortName: text(40).optional(),
@@ -602,6 +619,10 @@ export const siteSchema = z.object({
       );
     })
   );
+  if (site.languages.includes(site.language)) ctx.addIssue({ code: "custom", path: ["languages"], message: "Sidens eget sprog skal ikke også stå som ekstra sprog" });
+  for (const [lang, t] of Object.entries(site.translations)) {
+    if (t && Object.keys(t.texts).length > 5000) ctx.addIssue({ code: "custom", path: ["translations", lang, "texts"], message: "Højst 5000 oversatte tekster pr. sprog" });
+  }
   if (!site.themes[site.theme]) ctx.addIssue({ code: "custom", path: ["theme"], message: `Designet "${site.theme}" findes ikke i themes` });
   const seen = new Set<string>();
   site.pages.forEach((p, i) => {

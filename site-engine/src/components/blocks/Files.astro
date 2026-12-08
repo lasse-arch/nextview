@@ -5,9 +5,10 @@
  */
 import type { Block } from "../../schema";
 import Head from "../Head.astro";
-import { telHref } from "../../site";
+import { ctx, telHref } from "../../site";
 type B = Extract<Block, { type: "files" }>;
 const b = (Astro.props as { block: B }).block;
+const { t } = ctx(Astro);
 const c = b.person;
 const own = (href: string) => href.startsWith("/site/");
 ---
@@ -21,14 +22,14 @@ const own = (href: string) => href.startsWith("/site/");
           <a href={f.file} {...(own(f.file) ? { download: "" } : { target: "_blank", rel: "noopener" })}>
             <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M6 2h8l6 6v14H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 11v7m-3-3 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <span><b>{f.label}</b>{f.about && <small>{f.about}</small>}</span>
-            <span class="files-get">{own(f.file) ? "Hent PDF" : "Åbn"}</span>
+            <span class="files-get">{own(f.file) ? t("Hent PDF") : t("Åbn")}</span>
           </a>
         </li>
       ))}
     </ul>
     {c && (
       <address class="files-contact">
-        <span class="eyebrow">Kontakt for fagfolk</span>
+        <span class="eyebrow">{t("Kontakt for fagfolk")}</span>
         <b>{c.name}</b>
         {c.role && <span>{c.role}</span>}
         {c.phone && <a href={telHref(c.phone)}>{c.phone}</a>}

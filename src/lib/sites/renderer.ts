@@ -32,6 +32,8 @@ type Renderer = {
   check: (raw: unknown) => CheckResult;
   /** skin = the skin's stylesheet and script (skins/<file>), media = the pictures its fixed drawings use (site/<file>). */
   plan: (site: SiteContent) => { pages: string[]; extra: string[]; fonts: string[]; skin?: string[]; media?: string[] };
+  /** More languages (site-engine/src/i18n.ts): what a translation must cover, and the engine's words a language still needs. */
+  languages: { translatableTexts: (site: SiteContent) => string[]; pageTexts: (site: SiteContent, slug: string) => string[]; missingUiWords: (lang: string) => string[] };
 };
 
 export const RENDERER_DIR = path.join(process.cwd(), "site-engine", "dist-renderer");

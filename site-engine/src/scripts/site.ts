@@ -78,13 +78,25 @@ const blockOf = (el: Element | null) => {
 /** Leads and contacts also go to Google/Meta as conversions - set only once the visitor has said yes (below). */
 let tagged: ((event: "lead" | "contact") => void) | null = null;
 
+/** The engine's words in the page's language (Base.astro puts them on the body; Danish if missing). */
+const WORDS = (() => {
+  try {
+    return JSON.parse(document.body.dataset.words || "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+})();
+const w = (danish: string) => WORDS[danish] || danish;
+/** Arpo answers in Danish, so on a page in another language a failed form shows the page's own message. */
+const danishPage = document.documentElement.lang === "da";
+
 // Menu on phones
 const bar = document.getElementById("top");
 const toggle = bar?.querySelector<HTMLButtonElement>(".menu-toggle");
 toggle?.addEventListener("click", () => {
   const open = bar!.classList.toggle("open");
   toggle.setAttribute("aria-expanded", String(open));
-  toggle.textContent = open ? "Luk" : "Menu";
+  toggle.textContent = open ? w("Luk") : w("Menu");
 });
 
 // Date fields for a visit: from tomorrow, at most a year ahead.
@@ -115,21 +127,21 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
     data.kilde = visitSource();
     const label = btn.textContent;
     btn.disabled = true;
-    btn.textContent = "Sender…";
+    btn.textContent = w("Sender…");
     err.hidden = true;
     try {
       const res = await fetch(f.dataset.action!, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
       const j = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(j.error || "");
       ok.hidden = false;
-      btn.textContent = "Sendt";
+      btn.textContent = w("Sendt");
       send({ e: "f", b: blockOf(f) });
       tagged?.("lead");
       f.querySelectorAll<HTMLInputElement>("input,select,textarea").forEach((x) => (x.disabled = true));
     } catch (x) {
       btn.disabled = false;
       btn.textContent = label;
-      err.textContent = (x instanceof Error && x.message) || f.dataset.fallback || "";
+      err.textContent = (danishPage && x instanceof Error && x.message) || f.dataset.fallback || "";
       err.hidden = false;
     }
   });
@@ -298,7 +310,7 @@ if (reader && "speechSynthesis" in window) {
   const label = reader.querySelector("span")!;
   const startWord = label.textContent ?? "";
   const stopWord = reader.dataset.stop ?? startWord;
-  const lang = { da: "da-DK", en: "en-GB", de: "de-DE", sv: "sv-SE", no: "nb-NO" }[document.documentElement.lang] ?? document.documentElement.lang;
+  const lang = { da: "da-DK", en: "en-GB", de: "de-DE", sv: "sv-SE", no: "nb-NO", fr: "fr-FR", es: "es-ES", it: "it-IT", nl: "nl-NL", pl: "pl-PL", fi: "fi-FI" }[document.documentElement.lang] ?? document.documentElement.lang;
   let marked: Element | null = null;
   let reading = false;
   const mark = (el: Element | null) => {

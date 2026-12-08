@@ -6,8 +6,10 @@
  */
 import { tourOf, type Block } from "../../schema";
 import Head from "../Head.astro";
+import { ctx } from "../../site";
 type B = Extract<Block, { type: "tour" }>;
 const b = (Astro.props as { block: B }).block;
+const { t } = ctx(Astro);
 const src = tourOf(b.url)!;
 const name = b.title ? b.title.replace(/\*/g, "") : "360° rundvisning";
 ---
@@ -20,6 +22,6 @@ const name = b.title ? b.title.replace(/\*/g, "") : "360° rundvisning";
         <button type="button" class="btn btn-main play">{b.label}</button>
       </div>
     </div>
-    <p class="embed-links"><a href={src} target="_blank" rel="noopener">Åbn i fuld skærm</a></p>
+    <p class="embed-links"><a href={src} target="_blank" rel="noopener">{t("Åbn i fuld skærm")}</a></p>
   </div>
 </section>

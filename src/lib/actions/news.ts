@@ -681,6 +681,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "På hvert lead i ringelisten er der kommet en knap, \"Send mail\". Den åbner mailgeneratoren oven på listen, udfyldt med det, leadet allerede har: firma, kontaktperson, e-mail, hjemmeside og branche. Den seneste note fra opkaldet står under \"Hvad skal mailen sige?\". Er der kun ringet uden svar, står det der i stedet. Mailgeneratoren har fået en ny slags mail, \"Efter et opkald\": kort, med tak for snakken og et forslag om et møde. Den bruges, når man trykker \"Send mail\" på et lead, og kan også vælges på Generator-siden. Op til to tours fra samme branche, som allerede er ude, er valgt på forhånd.\n\nAlt kan rettes, før nextviewAI skriver, og forslaget kan rettes, før det sendes. Mailen går fra din egen Gmail, ligger på dealen og giver en opfølgningsopgave. På leadet står der bagefter \"Mail sendt\" med dato og navn. Lukker du vinduet, før mailen er sendt, er det, du har skrevet, der stadig, når du åbner det igen.",
     screenshotUrl: "/news/ringeliste-mail.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Hjemmesider på flere sprog",
+    body: "En hjemmeside på motoren kan nu være på flere sprog. Under Sprog i Website-builderen slår I sprogene til: engelsk, tysk, svensk, norsk, fransk, spansk, italiensk, hollandsk, polsk og finsk. Hvert sprog bliver den samme side på sin egen adresse, fx /en/priser, med en sprogvælger i toppen. På mobilen ligger den i menuen. Google får at vide, hvilke sider der hører sammen, så den rigtige udgave bliver vist i hvert land.\n\nI kan oversætte hele siden, én side eller en enkelt tekst. Det kan gøres med nextviewAI, der kender virksomheden og skriver som en tekstforfatter i landet, også titler til Google og adresserne. Det kan også gøres med DeepL, et oversættelsesprogram, når det er sat op. Hver tekst står ved siden af den danske og kan rettes, og forhåndsvisningen viser sproget med det samme. En tekst uden oversættelse vises på dansk. Privatlivspolitikken bliver på dansk.",
+    screenshotUrl: "/news/flere-sprog.png",
+  },
 ];
 
 /**

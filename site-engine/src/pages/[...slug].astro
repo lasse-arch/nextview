@@ -3,6 +3,7 @@ import Base from "../layouts/Base.astro";
 import Block from "../components/Block.astro";
 import { ctx } from "../site";
 import type { Page } from "../schema";
+import { extraLanguages, slugIn } from "../i18n";
 
 /*
  * Built by itself, the engine makes every page of the one content file ahead
@@ -12,7 +13,9 @@ import type { Page } from "../schema";
 export async function getStaticPaths() {
   if (import.meta.env.SITE_RENDERER) return [];
   const { default: site } = await import("../generated/site.json");
-  return (site as { pages: Page[] }).pages.map((page) => ({ params: { slug: page.slug || undefined } }));
+  const s = site as unknown as Parameters<typeof slugIn>[0];
+  const slugs = new Set([s.language, ...extraLanguages(s)].flatMap((l) => s.pages.map((page) => slugIn(s, l, page))));
+  return [...slugs].map((slug) => ({ params: { slug: slug || undefined } }));
 }
 const { site } = ctx(Astro);
 const slug = Astro.params.slug ?? "";

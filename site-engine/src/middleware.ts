@@ -1,4 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
+import { langOfPath, localize } from "./i18n";
 
 /*
  * Built by itself (npm run build), the engine renders the one content file
@@ -22,6 +23,15 @@ export const onRequest = defineMiddleware(async (context, next) => {
       context.locals.facts = Object.fromEntries(["familyMails", "tourLink", "crm", "counting", "helper"].filter((k) => raw[k] === true).map((k) => [k, true]));
     } catch {
       context.locals.facts = {};
+    }
+  }
+  // An extra language (/en/...): the pages see the site translated, and the original next to it.
+  const site = context.locals.site;
+  if (site && !context.locals.base) {
+    const lang = langOfPath(site, context.url.pathname);
+    if (lang !== site.language) {
+      context.locals.base = site;
+      context.locals.site = localize(site, lang);
     }
   }
   return next();

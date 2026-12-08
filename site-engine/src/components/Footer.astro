@@ -1,7 +1,7 @@
 ---
 import { ctx, telHref, pathOf } from "../site";
 import { privacyPage } from "../schema";
-const { menu, site, ext } = ctx(Astro);
+const { menu, site, ext, t } = ctx(Astro);
 const { business, footer, tags } = site;
 const hasTags = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
 const year = new Date().getFullYear();
@@ -19,13 +19,13 @@ const columns = footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => 
         {business.address && <p>{business.address.street}<br />{business.address.zip} {business.address.city}</p>}
       </div>
       {menu.length > 0 && (
-        <nav aria-label="Sider"><h2>Sider</h2><ul>{menu.map((p) => <li><a href={pathOf(p)}>{p.nav!.label}</a></li>)}</ul></nav>
+        <nav aria-label={t("Sider")}><h2>{t("Sider")}</h2><ul>{menu.map((p) => <li><a href={pathOf(p)}>{p.nav!.label}</a></li>)}</ul></nav>
       )}
       {columns.map((c) => (
         <nav aria-label={c.title}><h2>{c.title}</h2><ul>{c.links.map((l) => <li><a href={l.href} {...ext(l.href)}>{l.label}</a></li>)}</ul></nav>
       ))}
       <div>
-        <h2>Kontakt</h2>
+        <h2>{t("Kontakt")}</h2>
         <ul>
           {business.phone && <li><a href={telHref(business.phone)}>{business.phone}</a></li>}
           {business.email && <li><a href={`mailto:${business.email}`}>{business.email}</a></li>}
@@ -35,8 +35,8 @@ const columns = footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => 
     </div>
     <div class="bottom">
       <span>© {year} {business.name}{business.cvr && `, CVR ${business.cvr}`}</span>
-      {policy && <a href={pathOf(policy)}>Privatlivspolitik</a>}
-      {hasTags && <button type="button" data-consent-open>Cookieindstillinger</button>}
+      {policy && <a href={pathOf(policy)}>{t("Privatlivspolitik")}</a>}
+      {hasTags && <button type="button" data-consent-open>{t("Cookieindstillinger")}</button>}
     </div>
   </div>
 </footer>

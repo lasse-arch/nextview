@@ -7,7 +7,7 @@ import { ctx } from "../../site";
 import { EMPLOYMENT, jobOpen } from "../../jobs";
 type B = Extract<Block, { type: "jobs" }>;
 const b = (Astro.props as { block: B }).block;
-const { ext } = ctx(Astro);
+const { ext, t } = ctx(Astro);
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" });
 ---
 <section class:list={["sec", `t-${b.tone}`]}>
@@ -25,7 +25,7 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("da-DK"
               <summary>
                 <span class="job-title">{j.title}</span>
                 <span class="job-facts">{facts.join(", ")}</span>
-                {j.deadline && <span class:list={["job-deadline", { closed: !open }]}>{open ? `Ansøgningsfrist ${day(j.deadline)}` : "Ansøgningsfristen er udløbet"}</span>}
+                {j.deadline && <span class:list={["job-deadline", { closed: !open }]}>{open ? t("Ansøgningsfrist {date}", { date: day(j.deadline) }) : t("Ansøgningsfristen er udløbet")}</span>}
               </summary>
               <div class="job-body">
                 <div class="prose" set:html={rich(j.body)} />

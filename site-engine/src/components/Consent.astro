@@ -8,7 +8,7 @@
  */
 import { ctx, pathOf } from "../site";
 import { privacyPage } from "../schema";
-const { site, counter } = ctx(Astro);
+const { site, counter, t } = ctx(Astro);
 const { tags, business } = site;
 // The consent log (Arpo's /api/sites/<id>/samtykke) sits next to the counter; no counter = nothing is logged.
 const log = counter ? counter.replace(/\/tael$/, "/samtykke") : undefined;
@@ -17,12 +17,12 @@ const any = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedi
 ---
 {any && (
   <div class="consent" role="dialog" aria-labelledby="consent-t" hidden data-consent data-ga4={tags.ga4} data-ads={tags.googleAds} data-meta={tags.metaPixel} data-li={tags.linkedin} data-log={log}>
-    <b id="consent-t">Må vi måle dit besøg?</b>
-    <p>{business.shortName || business.name} vil gerne bruge cookies til statistik og annoncer, så vi kan se, hvad der virker. Siden virker fint uden.{policy && <Fragment> <a href={`${pathOf(policy)}#cookies`}>Læs om cookies</a></Fragment>}</p>
+    <b id="consent-t">{t("Må vi måle dit besøg?")}</b>
+    <p>{t("{name} vil gerne bruge cookies til statistik og annoncer, så vi kan se, hvad der virker. Siden virker fint uden.", { name: business.shortName || business.name })}{policy && <Fragment> <a href={`${pathOf(policy)}#cookies`}>{t("Læs om cookies")}</a></Fragment>}</p>
     <div class="btn-row">
-      <button class="btn btn-line" type="button" data-consent-no>Nej tak</button>
-      <button class="btn btn-main" type="button" data-consent-yes>Ja tak</button>
+      <button class="btn btn-line" type="button" data-consent-no>{t("Nej tak")}</button>
+      <button class="btn btn-main" type="button" data-consent-yes>{t("Ja tak")}</button>
     </div>
-    <small class="consent-id" hidden data-consent-id>Dit samtykke-id: <span></span></small>
+    <small class="consent-id" hidden data-consent-id>{t("Dit samtykke-id:")} <span></span></small>
   </div>
 )}
