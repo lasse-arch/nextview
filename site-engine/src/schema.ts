@@ -89,7 +89,7 @@ export const ICONS = ["camera", "screen", "chart", "map", "star", "heart", "buil
 export const SECTION_TEMPLATES = [
   "customers", "why", "solution", "orbit", "branchTabs", "features", "portal", "teamIntro", "split", "caseCards", "links", "solutions",
   "feat", "sell", "shots", "portalPhones", "loop", "marquee", "branchGrid", "values", "numbers", "cards", "facts", "showcase", "process", "closing",
-  "workGrid", "branchSearch", "journey", "callers", "sitemap", "text",
+  "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe",
 ] as const;
 /** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
 export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit"] as const;
@@ -104,6 +104,8 @@ const sectionItem = z.object({
   href: safeHref.optional(),
   linkLabel: text(60).optional(),
   image: image.optional(),
+  /** More pictures side by side, where one step shows several (three customers' tours, two views of a portal). */
+  images: z.array(image).max(4).default([]),
   icon: z.enum(ICONS).optional(),
   list: z.array(text(300)).max(30).default([]),
   meta: z.array(z.object({ label: text(40), value: text(160) })).max(6).default([]),
