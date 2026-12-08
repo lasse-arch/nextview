@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
@@ -8,6 +8,8 @@ import { checkLanding } from "@/lib/sites/landing-check";
 import { ResearchBox } from "./research-box";
 import { AD_LIMITS, AD_STAGES, CHANNELS_AD, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { buildLanding, planAds, type AdResult } from "@/lib/actions/site-ads";
+import { adTours, type AdTour } from "@/lib/actions/ad-tours";
+import type { AdTourStat } from "@/lib/sites/ad-tours";
 import type { Edit, EditStrategy } from "./stages";
 import { Intro } from "./stages";
 import { blueBtn, Group, IconBtn, ICONS, input, smallBtn } from "./ui";
@@ -42,9 +44,11 @@ const slug = (s: string) =>
     .replace(/^-|-$/g, "")
     .slice(0, 60);
 
-export function linkOf(domain: string, c: Campaign): string {
+/** The ad's link: to the page, or straight into the tour (`tourAt` = the published tour's address) - always with the campaign's tags. */
+export function linkOf(domain: string, c: Campaign, tourAt?: string): string {
   const { source, medium } = SOURCE[c.channel];
   const q = new URLSearchParams({ utm_source: source, utm_medium: medium, utm_campaign: c.tag || slug(c.name) || "kampagne" });
+  if (tourAt) return `${tourAt}?${q}`;
   return `https://${domain || "domæne.dk"}${c.page === "/" ? "/" : c.page}?${q}`;
 }
 
@@ -157,7 +161,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
   const take = (x: Campaign & { replaces: string }) => {
     set((d) => {
       const { replaces, ...rest } = x;
-      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing };
+      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing, tour: rest.tour };
       const i = replaces ? d.campaigns.findIndex((y) => y.id === replaces) : -1;
       if (i >= 0) d.campaigns[i] = c;
       else d.campaigns.push(c);
@@ -210,7 +214,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <span className="text-[14px] font-semibold">{x.name}</span>
                 <span className="text-[12px] text-[#6e6e73]">
-                  {CHANNEL_NAME[x.channel]}, {STAGE_NAME[x.stage]?.toLowerCase()}, til {x.page}
+                  {CHANNEL_NAME[x.channel]}, {STAGE_NAME[x.stage]?.toLowerCase()}, {x.tour ? "ind i touren" : `til ${x.page}`}
                   {x.budget ? `, ${x.budget}` : ""}
                 </span>
               </div>
@@ -245,13 +249,67 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
   );
 }
 
+/** The tour as the campaign's landing page: whether it's ready for ads, and what the campaign brought into it. */
+function TourLanding({ tour, stat }: { tour: AdTour | undefined; stat: AdTourStat | undefined }) {
+  const v = stat?.visits ?? 0;
+  const checks = [
+    tour ? { ok: tour.published, text: tour.published ? `Touren ${tour.name} er udgivet.` : `Touren ${tour.name} er ikke udgivet endnu. Annoncen må først starte, når den er.` } : { ok: false, text: "Touren findes ikke længere. Vælg en anden eller en side." },
+    { ok: true, text: "Touren tæller besøgene under kampagnen, og kundens knapper i touren sender kampagnen videre, så henvendelser på siden tæller med herunder." },
+    { ok: true, text: "Tjek i touren, at der er en tydelig knap til hovedhandlingen (book, kontakt eller besøg), og at annoncens tekst lover det, touren viser." },
+  ];
+  return (
+    <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-3">
+      <div className="flex items-baseline justify-between gap-2">
+        <span className="text-[13px] font-semibold">Sender ind i touren</span>
+        {tour && (
+          <a href={`/arpo/tour-lab/${tour.slug}/rediger`} className="text-[12px] font-medium text-[#0066cc]">
+            Åbn touren
+          </a>
+        )}
+      </div>
+      <ul className="space-y-1 text-[13px]">
+        {checks.map((f) => (
+          <li key={f.text} className="flex gap-2">
+            <span aria-hidden className={f.ok ? "text-[#248a3d]" : "text-[#b25000]"}>
+              {f.ok ? "✓" : "!"}
+            </span>
+            <span className={f.ok ? "text-[#3a3a3c]" : ""}>{f.text}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="grid grid-cols-2 gap-2 text-center">
+        {[
+          [v, "besøg i touren fra annoncen"],
+          [stat?.actions ?? 0, "trykkede book eller kontakt"],
+        ].map(([n, t]) => (
+          <div key={t as string} className="rounded-xl bg-white p-2 ring-1 ring-black/[.06]">
+            <div className="text-[20px] font-semibold tabular-nums">{n}</div>
+            <div className="text-[12px] text-[#6e6e73]">{t}</div>
+          </div>
+        ))}
+      </div>
+      {v > 0 && <p className="text-[12px] text-[#8e8e93]">De sidste 120 dage, {Math.round(((stat?.mobile ?? 0) / v) * 100)} % på mobil.</p>}
+    </div>
+  );
+}
+
 export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
   const [copied, setCopied] = useState<string | null>(null);
+  const [tourInfo, setTourInfo] = useState<{ tours: AdTour[]; stats: Record<string, AdTourStat> }>({ tours: [], stats: {} });
+  useEffect(() => {
+    let on = true;
+    adTours(siteId)
+      .then((r) => on && r && setTourInfo(r))
+      .catch(() => {});
+    return () => {
+      on = false;
+    };
+  }, [siteId]);
   const pages = c.pages.map((p) => [p.slug ? `/${p.slug}` : "/", pageLabel(p)] as const);
   const edit = (id: string, fn: (x: Campaign) => void) => set((d) => void d.campaigns.filter((x) => x.id === id).forEach(fn));
   const add = () =>
     set((d) => {
-      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "" });
+      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "", tour: "" });
     });
   const tags = new Set(s.campaigns.map((x) => x.tag || slug(x.name)));
   const other = [...new Set(leads.map((l) => l.source?.utmCampaign).filter((t): t is string => Boolean(t) && !tags.has(t!)))];
@@ -306,7 +364,8 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
         const mine = leads.filter((l) => l.source?.utmCampaign === tag);
         const won = mine.filter((l) => l.status === "WON").length;
         const clicks = mine.filter((l) => l.source?.adClick).length;
-        const link = linkOf(c.domain, { ...x, tag });
+        const tour = x.tour ? tourInfo.tours.find((t) => t.slug === x.tour) : undefined;
+        const link = linkOf(c.domain, { ...x, tag }, tour?.url);
         const page = c.pages.find((p) => (p.slug ? `/${p.slug}` : "/") === x.page);
         return (
           <Group key={x.id} title={x.name || "Ny kampagne"} aside={<IconBtn d={ICONS.trash} title="Fjern kampagnen" danger onClick={() => window.confirm("Fjern kampagnen? Henvendelserne bliver, hvor de er.") && set((d) => void (d.campaigns = d.campaigns.filter((y) => y.id !== x.id)))} />}>
@@ -319,12 +378,39 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
                   </option>
                 ))}
               </select>
-              <select className={input} value={x.page} onChange={(e) => edit(x.id, (y) => void (y.page = e.target.value))} aria-label="Siden annoncen sender til">
-                {pages.map(([p, n]) => (
-                  <option key={p} value={p}>
-                    {n} ({p})
-                  </option>
-                ))}
+              <select
+                className={input}
+                value={x.tour ? `tour:${x.tour}` : x.page}
+                onChange={(e) =>
+                  edit(x.id, (y) => {
+                    const v = e.target.value;
+                    if (v.startsWith("tour:")) y.tour = v.slice(5);
+                    else {
+                      y.tour = "";
+                      y.page = v;
+                    }
+                  })
+                }
+                aria-label="Hvor annoncen sender hen"
+              >
+                <optgroup label="Sider">
+                  {pages.map(([p, n]) => (
+                    <option key={p} value={p}>
+                      {n} ({p})
+                    </option>
+                  ))}
+                </optgroup>
+                {(tourInfo.tours.length > 0 || x.tour) && (
+                  <optgroup label="Direkte ind i touren">
+                    {tourInfo.tours.map((t) => (
+                      <option key={t.slug} value={`tour:${t.slug}`}>
+                        {t.name}
+                        {t.published ? "" : " (ikke udgivet)"}
+                      </option>
+                    ))}
+                    {x.tour && !tourInfo.tours.some((t) => t.slug === x.tour) && <option value={`tour:${x.tour}`}>{x.tour}</option>}
+                  </optgroup>
+                )}
               </select>
               <input className={`${input} font-mono text-[13px]`} placeholder={slug(x.name) || "kampagnens-maerke"} value={x.tag} onChange={(e) => edit(x.id, (y) => void (y.tag = e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 60)))} aria-label="Kampagnens mærke i linket" />
               <input className={input} type="date" value={x.start} onChange={(e) => edit(x.id, (y) => void (y.start = e.target.value))} aria-label="Start" />
@@ -356,7 +442,7 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
             </label>
             <LinesField label="Materialer at lave" value={x.materials} max={10} onChange={(v) => edit(x.id, (y) => void (y.materials = v.map((k) => k.slice(0, 400))))} hint="Format og idé, én pr. linje, fx Reel 9:16, 8 sek: ..." />
             <LinesField label="Indstillinger i annoncekontoen" value={x.settings} max={15} onChange={(v) => edit(x.id, (y) => void (y.settings = v.map((k) => k.slice(0, 300))))} hint="Én pr. linje, fx Budstrategi: Maksimér konverteringer" />
-            <Landing siteId={siteId} c={c} x={x} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} />
+            {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} x={x} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} />}
             {(x.headlines.some(Boolean) || x.texts.some(Boolean)) && (
               <button
                 type="button"
@@ -369,7 +455,7 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
                 {copied?.endsWith(link) && copied !== link ? "Kopieret" : "Kopiér teksterne til annoncekontoen"}
               </button>
             )}
-            {page && !page.noindex && page.nav && <p className="text-[12px] text-[#8e8e93]">Tip: en kampagneside uden for menuen og lukket for Google (under Struktur) kan skrives præcist til annoncen.</p>}
+            {!x.tour && page && !page.noindex && page.nav && <p className="text-[12px] text-[#8e8e93]">Tip: en kampagneside uden for menuen og lukket for Google (under Struktur) kan skrives præcist til annoncen.</p>}
             <div className="flex items-center gap-2 rounded-xl bg-[#f9f9fb] p-2">
               <code className="min-w-0 flex-1 truncate text-[12px]">{link}</code>
               <button type="button" className={smallBtn} onClick={() => copy(link)}>

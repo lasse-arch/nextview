@@ -68,6 +68,7 @@ import { ROUTE_CSS, RouteLine, RouteSheet, RouteStatus, flightMs, routeNetwork, 
 import { LINKS_CSS, LinkPopup, LinkProvider, MailText, TourLink, openLink, popupSize, prefetchFrames, prefetchLinks, siteOf, type LinkPopupState } from "./links";
 import { Stories, STORIES_CSS, storyJpeg, type StoryRoom } from "./stories";
 import { LIGHTBOX_CSS, Lightbox, type LightboxState } from "./lightbox";
+import { rememberAd } from "../tours/link-tag";
 import "pannellum/build/pannellum.css";
 
 /* ---------------------------------------------------------------------------
@@ -620,6 +621,10 @@ function TourExperience({
     const framed = window.parent !== window;
     tracking.inArpo = framed && from?.origin === arpo;
     track("tour_open", { label: from ? from.hostname : "direkte" });
+    // Came in from an ad (the campaign's link points straight at the tour): counted under the campaign, and the
+    // customer's links pass the ad's tags on (tours/link-tag.ts), so a lead on their site counts for the ad too.
+    const ad = rememberAd(location.search);
+    if (ad) track("ad_visit", { label: ad });
     // The page it's shown on - without anything after "?" or "#" (it may hold someone's details).
     if (framed && !tracking.inArpo) track("tour_embed", { label: from?.hostname ?? "ukendt side", ...(from && /^https?:$/.test(from.protocol) ? { link_url: `${from.origin}${from.pathname}` } : {}) });
     const leave = () => flushEvents();

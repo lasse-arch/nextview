@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-08", kind: "ny", text: "Touren som landingsside for annoncer: kommer man ind fra en annonce (linket fra Arpos Annoncer med kampagnens mærke), tælles besøget under kampagnen, og kundens egne links i touren (book, kontakt) sender kampagnen videre i stedet for \"nextview360\", så en henvendelse på kundens side tæller for annoncen. Mærket huskes kun på siden, ingen cookies." },
   { date: "2026-12-08", kind: "rettelse", text: "Kundegennemsyn: ledige pladser (pladskortets \"Vis ledige\"), datoer og hold virker nu også på gennemsynslinket, før touren er udgivet. Før svarede de \"Ikke fundet.\". Linkets egen nøgle sendes med og giver kun adgang til den ene tour." },
   { date: "2026-12-08", kind: "rettelse", text: "Del-menuen: \"Kopiér link\" kopierer nu også, når touren ligger indlejret på kundens egen side. Før kom browserens egen boks (\"En integreret side siger … Kopiér linket\"). Kan browseren slet ikke kopiere, står linket markeret i feltet, klar til at kopiere selv." },
   { date: "2026-12-07", kind: "ny", text: "Familiens eget link fra skolen (takkemailen efter et besøg) giver touren et besøgs-id med (?besoeg=). Besøget måles under det, så skolen under henvendelsen kan se, hvilke rum familien kiggede i, og hvor længe. Id'et tages ud af adressen med det samme, så touren kan deles uden det." },

@@ -79,6 +79,8 @@ export type Campaign = {
   materials: string[];
   /** A landing page nextviewAI recommends building for the campaign ("kampagne-slug"), "" = the page above is right. */
   landing: string;
+  /** The customer's tour as the landing page (its slug): the ad's link goes straight into the tour, "" = the page above. */
+  tour: string;
 };
 export const AD_STAGES = [["kold", "Nye folk"], ["varm", "Har vist interesse"], ["retarget", "Har været på siden"]] as const;
 export type AdStage = (typeof AD_STAGES)[number][0];
@@ -113,6 +115,7 @@ const campaignsOf = (v: unknown): Campaign[] =>
       settings: list(c.settings, 15, 300),
       materials: list(c.materials, 10, 400),
       landing: typeof c.landing === "string" ? c.landing.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60) : "",
+      tour: typeof c.tour === "string" && /^[a-z0-9][a-z0-9-]{0,79}$/.test(c.tour) ? c.tour : "",
     }));
 
 const adPlanOf = (v: unknown): AdPlan => {

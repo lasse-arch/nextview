@@ -15,6 +15,7 @@ import { cleanBlock, IMPORT_BLOCKS, templatesText } from "@/lib/sites/design-imp
 import { blockFits } from "@/lib/sites/block-fit";
 import { checkLanding } from "@/lib/sites/landing-check";
 import { branchOf, researchFor } from "@/lib/sites/ai-research";
+import { tourAdStats, toursOfSite } from "@/lib/sites/ad-tours";
 import { RED_PHRASES } from "@/lib/sites/distinct";
 
 /*
@@ -53,6 +54,8 @@ const CampaignOut = z.object({
   materials: z.array(z.string()),
   /** A new landing page to build for the campaign: its address without "/" - "" when an existing page is right. */
   landing: z.string(),
+  /** The customer's tour as the landing page: its slug from <tours>, "" = the page. */
+  tour: z.string(),
   why: z.string(),
 });
 
@@ -73,6 +76,7 @@ Find først ud af, hvilken slags kunde det er (branche, hvem de skal have flere 
 Den røde tråd:
 - "thread": én eller to sætninger: det budskab og løfte, alle annoncer bygger på. Det kommer fra strategien (det der adskiller dem, beviserne, målgruppen) og siger det samme som hjemmesiden.
 - Hver kampagne sender til den side, der fortsætter annoncens løfte (samme overskrift eller ord øverst på siden). Vælg "page" blandt sidernes adresser i <sider>, præcis som de står.
+- Har kunden en udgivet 360°-tour (<tours>), kan annoncen sende direkte ind i touren i stedet for til en side: sæt "tour" til tourens adresse præcis som i <tours>. Det virker bedst, hvor oplevelsen af stedet sælger (efterskoler, hoteller, restauranter, lokaler, klinikker, butikker, boliger), og i kampagner, der lover at "se stedet" eller "kig indenfor". Annoncens tekst skal så love touren, og touren skal have en tydelig knap til hovedhandlingen (book, kontakt, besøg); mangler den, så skriv det i "asks". Touren måles under kampagnen, og kundens knapper i touren sender kampagnen videre, så henvendelser tæller med. Ellers tom.
 - Teksterne lyder som kunden (stemmen), bruger kundens egne ord og aldrig ordene i "undgå".
 
 Tragten ("funnel"): forklar kort, hvordan kampagnerne spiller sammen: nye folk (kold), folk der har vist interesse (varm: har set en video, været inde på profilen, søger efter det kunden laver), og folk der har været på siden (retarget). Fordel budgettet i procent, hvis der ikke står et beløb.
@@ -193,6 +197,9 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
   const count = (xs: typeof leads) => `${xs.length} henvendelser, ${xs.filter((l) => l.source.adClick).length} fra annonceklik, ${xs.filter((l) => l.status === "WON").length} blev til en aftale`;
   const byChannel = new Map<string, typeof leads>();
   for (const l of leads) byChannel.set(l.source.channel ?? "ukendt", [...(byChannel.get(l.source.channel ?? "ukendt") ?? []), l]);
+  const tourRows = (await toursOfSite(site.id)).filter((t) => t.published);
+  const tourSlugs = new Set(tourRows.map((t) => t.slug));
+  const tourStats = await tourAdStats([...tourSlugs]);
   const campaignLines = s.campaigns.map((c) => {
     const tag = c.tag || slugTag(c.name);
     const mine = leads.filter((l) => l.source.utmCampaign === tag);
@@ -203,7 +210,9 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
       c.texts.length ? `  Tekster: ${c.texts.join(" | ")}` : "",
       c.keywords.length ? `  Søgeord: ${c.keywords.join(", ")}` : "",
       c.note && `  Note: ${c.note}`,
+      c.tour && `  Sender ind i touren ${c.tour}: ${tourStats[tag]?.visits ?? 0} besøg i touren fra kampagnen, ${tourStats[tag]?.actions ?? 0} af dem trykkede på en kontakt- eller bookknap i touren`,
       (() => {
+        if (c.tour) return "";
         const bad = checkLanding(content, c).filter((f) => !f.ok);
         return bad.length ? `  Landingssiden mangler: ${bad.map((f) => f.text).join(" ")}` : "  Landingssiden følger drejebogen.";
       })(),
@@ -221,6 +230,7 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
     s.adPlan.thread ? `Den nuværende røde tråd: ${s.adPlan.thread}` : "",
     `<tags>${tagNames.length ? tagNames.join(", ") : "ingen"}</tags>`,
     `<sider>\n${pages}\n</sider>`,
+    `<tours>${tourRows.length ? tourRows.map((t) => `${t.slug} (${t.name})`).join(", ") : "ingen udgivne"}</tours>`,
     "<tal> (de sidste 180 dage)",
     `I alt: ${count(leads)}`,
     ...[...byChannel].map(([k, xs]) => `Kanal ${k}: ${count(xs)}`),
@@ -282,6 +292,7 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
       settings: c.settings.map((x) => x.trim().slice(0, 300)).filter(Boolean).slice(0, 15),
       materials: c.materials.map((x) => x.trim().slice(0, 400)).filter(Boolean).slice(0, 10),
       landing: landingSlug(c.landing, paths),
+      tour: tourSlugs.has(c.tour) ? c.tour : "",
       why: c.why.slice(0, 400),
       replaces,
     };
