@@ -414,6 +414,17 @@ export const blockSchema = z.discriminatedUnion("type", [
     footnote: text(200).optional(),
   }),
   z.object({ ...blockBase, type: z.literal("text"), title: text(120).optional(), body: rich }),
+  /** Kundens egen kode (src/kode-rules.ts): the component sites/<site>/kode/<name>.astro, with what it needs to say in data. */
+  z.object({
+    ...blockBase,
+    type: z.literal("kode"),
+    name: z.string().regex(/^[A-Z][A-Za-z0-9]{1,40}$/),
+    title: text(120).optional(),
+    data: z
+      .record(z.string().regex(/^[a-zA-Z][a-zA-Z0-9_]{0,30}$/), z.union([text(2000), z.number().finite(), z.boolean()]))
+      .refine((d) => Object.keys(d).length <= 40, "Højst 40 felter")
+      .default({}),
+  }),
   z.object({
     ...blockBase,
     type: z.literal("gallery"),

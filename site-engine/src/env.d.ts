@@ -15,5 +15,7 @@ declare namespace App {
     helper?: string;
     /** Cloudflare Turnstile's public site key: the forms get a quiet human check (left out until it is set up in Arpo). */
     turnstile?: string;
+    /** The site's own code folder (sites/<kode>/kode, src/kode-rules.ts): its name, set by Arpo (the site's slug) or the build. */
+    kode?: string;
   }
 }

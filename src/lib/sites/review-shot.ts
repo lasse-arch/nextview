@@ -21,7 +21,7 @@ export async function shootSpot(slug: string, content: unknown, page: string, bl
     const r = await renderer();
     const checked = r.check(content);
     if (!checked.ok) return null;
-    const res = await r.render(page ? `/${page}` : "/", { site: checked.site, indexable: false, endpoint: `${HOST}/formular` });
+    const res = await r.render(page ? `/${page}` : "/", { site: checked.site, indexable: false, endpoint: `${HOST}/formular`, kode: slug });
     if (res.status !== 200) return null;
     const html = await res.text();
     browser = await launchHeadlessChromium();
