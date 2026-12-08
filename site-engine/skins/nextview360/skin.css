@@ -1102,6 +1102,26 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .cb-track li:hover img { opacity: 1; }
 .cb-track li:hover img.t-dark, .cb-track li:hover img.t-box, .cb-track li:hover img.t-boxdark { filter: none; }
 @keyframes cbRun { to { transform: translateX(-50%); } }
+/* The reference wall (section "customers", variant "grid"): logo and name of every customer we may show, those on the way marked. */
+.rf-view:empty { display: none; }
+.rf-view:empty + .rf-note { display: none; }
+.rf-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.rf { position: relative; display: grid; grid-template-rows: 88px auto; align-items: center; justify-items: center; gap: 10px; padding: 18px 16px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; text-align: center; transition: border-color .2s, box-shadow .2s, transform .2s; }
+.rf:hover { border-color: #C9D0E0; box-shadow: 0 10px 30px -18px rgba(18, 29, 59, .35); transform: translateY(-2px); }
+.rf-logo { display: grid; place-items: center; width: 100%; height: 88px; }
+.rf-logo img { max-height: 60px; max-width: 150px; width: auto; height: auto; object-fit: contain; }
+.rf-logo img.t-light { filter: brightness(0); opacity: .8; }
+.rf-logo img.t-box { mix-blend-mode: multiply; }
+.rf-logo img.t-boxdark { border-radius: 8px; }
+.rf-word { font-size: 19px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); line-height: 1.15; }
+.rf-name { font-size: 13px; font-weight: 600; color: var(--ink-2); line-height: 1.35; }
+.rf-soon { background: var(--soft); border-style: dashed; }
+.rf-soon .rf-logo img { opacity: .75; }
+.rf-tag { position: absolute; top: 10px; right: 10px; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--blue); background: var(--sky); border-radius: 999px; padding: 3px 9px; }
+.rf-note { margin-top: 22px; text-align: center; font-size: 14px; color: var(--muted); }
+.rf-btns { margin-top: 28px; display: flex; justify-content: center; }
+@media (max-width: 560px) { .rf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .rf { grid-template-rows: 64px auto; padding: 16px 10px 12px; } .rf-logo { height: 64px; } .rf-logo img { max-height: 44px; max-width: 120px; } .rf-word { font-size: 16px; } .rf-tag { position: static; grid-row: 3; } }
+
 @media (prefers-reduced-motion: reduce) {
   .cb-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }
   .cb-track li[aria-hidden="true"] { display: none; }

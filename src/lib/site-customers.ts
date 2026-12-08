@@ -12,10 +12,22 @@ import { readLimited, safeFetch } from "@/lib/safe-fetch";
  * SiteLogo, checked again once a month). A new customer appears by itself
  * once their tour is online. Only the logo already shown in their public tour
  * leaves here - and the name, as the logo's alt text.
+ *
+ * Only customers whose contract has section 7 "Brug som reference" (on unless
+ * switched off - Deal.contractProducts.referenceUse) are shown at all. Those
+ * who have signed but aren't online yet are shown too, marked "Kommer snart"
+ * (the reference grid on the front page; the moving band shows only the
+ * ones who are online): their name, and their logo when we have it - from
+ * their tour in Arpo or read from their own website.
  */
 
 export type LogoTone = "dark" | "light" | "box" | "boxdark";
-export type SiteCustomer = { name: string; logo: string; tone: LogoTone; key: string };
+export type SiteCustomer = { name: string; logo: string | null; tone: LogoTone; key: string; soon?: boolean };
+
+/** Signed, not online yet - "Kommer snart". */
+const COMING = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW"] as const;
+/** Section 7 "Brug som reference" is in the contract (on unless switched off, also on contracts from before the choice). */
+const mayRefer = (products: unknown) => !(products && typeof products === "object" && (products as { referenceUse?: unknown }).referenceUse === false);
 
 /** Taken off the website on the owner's request - never shown in the band. */
 const HIDDEN = ["jalsa", "is kompagniet"];
@@ -42,16 +54,21 @@ function exploreUrl(urls: (string | null)[]): string | null {
 }
 
 export async function siteCustomers(): Promise<SiteCustomer[]> {
-  const [tours, deals] = await Promise.all([
+  const [tours, deals, coming] = await Promise.all([
     prisma.tour.findMany({
       where: { OR: [{ published: true }, { liveVersion: { not: null } }] },
-      select: { name: true, config: true, dealId: true, deal: { select: { companyName: true, displayName: true, churnedAt: true } } },
+      select: { name: true, config: true, dealId: true, deal: { select: { companyName: true, displayName: true, churnedAt: true, contractProducts: true } } },
       orderBy: { createdAt: "asc" },
     }),
     prisma.deal.findMany({
       where: { stage: "LIVE", churnedAt: null },
-      select: { id: true, companyName: true, displayName: true, siteLogo: true, items: { where: { url: { not: null } }, select: { productType: true, url: true } } },
+      select: { id: true, companyName: true, displayName: true, contractProducts: true, siteLogo: true, items: { where: { url: { not: null } }, select: { productType: true, url: true } } },
       orderBy: { liveAt: "asc" },
+    }),
+    prisma.deal.findMany({
+      where: { stage: { in: [...COMING] }, contractSignedAt: { not: null }, churnedAt: null },
+      select: { id: true, companyName: true, displayName: true, contractProducts: true, siteLogo: true, tours: { select: { config: true }, orderBy: { createdAt: "asc" } } },
+      orderBy: { contractSignedAt: "desc" },
     }),
   ]);
   const out: SiteCustomer[] = [];
@@ -65,7 +82,7 @@ export async function siteCustomers(): Promise<SiteCustomer[]> {
   const withTour = new Set<string>();
   for (const t of tours) {
     // A customer who has left isn't shown, even if an old tour of theirs is still up.
-    if (t.deal?.churnedAt) continue;
+    if (t.deal?.churnedAt || (t.deal && !mayRefer(t.deal.contractProducts))) continue;
     if (t.dealId) withTour.add(t.dealId);
     const cfg = (t.config ?? {}) as { brand?: unknown; logo?: unknown; logoOnLight?: unknown };
     const logo = safeLogo(cfg.logo);
@@ -74,10 +91,21 @@ export async function siteCustomers(): Promise<SiteCustomer[]> {
     add({ name: name.slice(0, 80), logo, tone: cfg.logoOnLight === true ? "dark" : "light", key: logo });
   }
   for (const d of deals) {
-    if (withTour.has(d.id)) continue;
+    if (withTour.has(d.id) || !mayRefer(d.contractProducts)) continue;
     const l = d.siteLogo;
     if (!l?.url || !l.tone) continue;
     add({ name: dealName(d).slice(0, 80), logo: l.url, tone: l.tone as LogoTone, key: l.hash ?? l.url });
+  }
+  // Signed, on the way: the logo in their tour in Arpo (even before it's published), else the one read from their website.
+  const names = new Set(out.map((c) => c.name.trim().toLowerCase()));
+  for (const d of coming) {
+    const name = dealName(d).slice(0, 80);
+    if (!mayRefer(d.contractProducts) || names.has(name.trim().toLowerCase())) continue;
+    names.add(name.trim().toLowerCase());
+    const cfg = d.tours.map((t) => (t.config ?? {}) as { logo?: unknown; logoOnLight?: unknown }).find((c) => safeLogo(c.logo));
+    const logo = cfg ? safeLogo(cfg.logo) : d.siteLogo?.url && d.siteLogo.tone ? d.siteLogo.url : null;
+    const tone: LogoTone = cfg ? (cfg.logoOnLight === true ? "dark" : "light") : ((d.siteLogo?.tone as LogoTone | undefined) ?? "dark");
+    add({ name, logo, tone, key: `deal:${d.id}`, soon: true });
   }
   return out;
 }
@@ -99,6 +127,21 @@ export async function refreshSiteLogos(limit = 6): Promise<void> {
     })
     .filter(({ d, tour, source }) => tour && (!d.siteLogo || d.siteLogo.source !== source || Date.now() - d.siteLogo.checkedAt.getTime() > MONTH))
     .slice(0, limit);
+  // Signed, not online yet, no logo in a tour of theirs: the logo on their own website (for "Kommer snart").
+  const coming = await prisma.deal.findMany({
+    where: { stage: { in: [...COMING] }, contractSignedAt: { not: null }, churnedAt: null, websiteUrl: { not: null } },
+    select: { id: true, websiteUrl: true, contractProducts: true, siteLogo: { select: { checkedAt: true, source: true } }, tours: { select: { config: true } } },
+  });
+  const comingDue = coming
+    .filter((d) => mayRefer(d.contractProducts) && !d.tours.some((t) => safeLogo(((t.config ?? {}) as { logo?: unknown }).logo)))
+    .map((d) => ({ d, site: webUrl(d.websiteUrl) }))
+    .filter(({ d, site }) => site && (!d.siteLogo || d.siteLogo.source !== site || Date.now() - d.siteLogo.checkedAt.getTime() > MONTH))
+    .slice(0, Math.max(0, limit - due.length));
+  for (const { d, site } of comingDue) {
+    const found = await readWebsiteLogo(site!).catch(() => null);
+    const data = { source: site!, url: found?.url ?? null, tone: found?.tone ?? null, hash: found?.hash ?? null, checkedAt: new Date() };
+    await prisma.siteLogo.upsert({ where: { dealId: d.id }, create: { dealId: d.id, ...data }, update: data });
+  }
   for (const { d, tour, site, source } of due) {
     // The logo in their tour - else the one on their own website.
     const found = (await readExploreLogo(tour!).catch(() => null)) ?? (site ? await readWebsiteLogo(site).catch(() => null) : null);
@@ -202,7 +245,8 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 
 /** The band's inside, as HTML: the list twice over, so it can run without a seam. */
 /** The band's markup. noStyle: for a page whose security policy allows no style attributes (the site engine) - the band then glides at the stylesheet's own pace. */
-export function customerBandHtml(list: SiteCustomer[], { noStyle = false } = {}): string {
+export function customerBandHtml(all: SiteCustomer[], { noStyle = false } = {}): string {
+  const list = all.filter((c): c is SiteCustomer & { logo: string } => Boolean(c.logo) && !c.soon);
   if (!list.length) return "";
   const one = list.map((c) => `<li><img src="${esc(c.logo)}" alt="${esc(c.name)}" loading="lazy" decoding="async" class="t-${c.tone}"></li>`).join("");
   const dur = Math.max(30, list.length * 4);
@@ -210,12 +254,25 @@ export function customerBandHtml(list: SiteCustomer[], { noStyle = false } = {})
 }
 
 /**
+ * The reference grid (<!--referencer-->, nextview360.dk's "references" section): every customer who may be shown, as
+ * logo and name - those online first, then those on the way, marked "Kommer snart". A customer without a logo
+ * yet is shown by name.
+ */
+export function referenceGridHtml(all: SiteCustomer[]): string {
+  if (!all.length) return "";
+  const list = [...all.filter((c) => !c.soon), ...all.filter((c) => c.soon)];
+  const card = (c: SiteCustomer) =>
+    `<li class="rf${c.soon ? " rf-soon" : ""}"><span class="rf-logo">${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" class="t-${c.tone}">` : `<span class="rf-word">${esc(c.name)}</span>`}</span><span class="rf-name">${esc(c.name)}</span>${c.soon ? `<span class="rf-tag">Kommer snart</span>` : ""}</li>`;
+  return `<ul class="rf-grid">${list.map(card).join("")}</ul>`;
+}
+
+/**
  * A page from the site engine with the customer band filled in where nextview360.dk's own design marks it
  * (<!--kunder-->, src/skins/nextview360). origin: for a published page, our own logo files ("/…") get Arpo's address.
  */
 export async function fillCustomerBand(html: string, origin?: string): Promise<string> {
-  if (!html.includes("<!--kunder-->")) return html;
+  if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->")) return html;
   const list = await siteCustomers().catch(() => [] as SiteCustomer[]);
-  const out = origin ? list.map((c) => (c.logo.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;
-  return html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true }));
+  const out = origin ? list.map((c) => (c.logo?.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;
+  return html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceGridHtml(out));
 }
