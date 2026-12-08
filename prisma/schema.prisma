@@ -2709,6 +2709,9 @@ model Site {
   /// switches it on. leadMailAt = the last one, so messages close together go in one mail.
   leadMails    Boolean           @default(false)
   leadMailAt   DateTime?
+  /// Mail to the customer's people when a monthly or launch report is approved (lib/sites/report-notice.ts): on only
+  /// when the team switches it on.
+  reportMails  Boolean           @default(false)
   /// The school's own address to send from (e.g. kontor@aabaek.dk) - used only once its domain is verified at Resend
   /// (mailDomainStatus "verified"); until then the mails go from nextview360.dk in the school's name, answers to it.
   mailFrom         String?
@@ -3083,6 +3086,8 @@ model SiteReport {
   approvedByName String?
   approvedAt     DateTime?
   costUsd        Float     @default(0)
+  /// When the customer was told it is ready (report-notice.ts) - once per report.
+  mailedAt       DateTime?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
