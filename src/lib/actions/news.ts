@@ -639,6 +639,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Når en månedsrapport er godkendt, kan kunden hente den som PDF i /kunde under Tal. Det er de samme tal og afsnit som på siden, med vores logo, klar til at sende videre eller printe. Før-og-efter-rapporten efter en flytning kan hentes på samme måde.\n\nI Website-builderen er der også kommet en \"Hent PDF\"-knap ved rapporten, så vi selv kan se den, som kunden får den.",
     screenshotUrl: "/news/rapport-pdf.png",
   },
+  {
+    minutesAgo: 0,
+    title: "nextviewAI husker, hvordan hver kunde vil have det",
+    body: "Under Strategi i Website-builderen er der kommet \"nextviewAI husker\". Skriv korte noter som \"De siger altid De\" eller \"Nævn aldrig priser\", så følger nextviewAI dem, hver gang den skriver for kunden: blokke, designbud, SEO-forslag og månedsrapporter. Sæt flueben ved \"Gælder alle sider\" for noget, der gælder alle vores kunder.\n\nNår du beder nextviewAI om at rette en blok og siger, hvordan kunden vil have det, spørger den \"Skal jeg huske det?\". Den husker kun, hvis du siger ja, og en note kan altid glemmes igen.",
+    screenshotUrl: "/news/ai-hukommelse.png",
+  },
 ];
 
 /**

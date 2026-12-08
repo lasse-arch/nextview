@@ -7,6 +7,7 @@ import { blockLabel, type Finding } from "@/lib/sites/distinct";
 import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites/strategy";
 import { BlockForm, TEMPLATES } from "./block-form";
 import { ImageField, MediaContext } from "./media";
+import { AiMemory, AskRemember } from "./ai-memory";
 import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
 import { suggestDirections } from "@/lib/actions/site-directions";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
@@ -117,6 +118,7 @@ export function StrategyStage({ s, set, domain = "" }: { s: Strategy; set: EditS
           <Area value={s.wishes} onChange={(v) => set((d) => void (d.wishes = v))} rows={2} />
         </Field>
       </Group>
+      <AiMemory />
     </>
   );
 }
@@ -717,7 +719,7 @@ function WriteWithAi({ c, page, block, initialAsk = "", onWritten }: { c: SiteCo
   const { siteId } = useContext(MediaContext);
   const [ask, setAsk] = useState(initialAsk);
   const [busy, setBusy] = useState(false);
-  const [res, setRes] = useState<{ note: string; missing: string[]; before: unknown } | { error: string } | null>(null);
+  const [res, setRes] = useState<{ note: string; missing: string[]; before: unknown; askRemember: { shared: boolean; text: string }[] } | { error: string } | null>(null);
   async function run() {
     setBusy(true);
     setRes(null);
@@ -726,7 +728,7 @@ function WriteWithAi({ c, page, block, initialAsk = "", onWritten }: { c: SiteCo
     setBusy(false);
     if (!r.ok) return setRes({ error: r.error });
     onWritten(r.block);
-    setRes({ note: r.note, missing: r.missing, before });
+    setRes({ note: r.note, missing: r.missing, before, askRemember: r.askRemember });
   }
   return (
     <div className="space-y-2 rounded-xl bg-[#f5f8ff] p-2.5 ring-1 ring-[#0071e3]/15">
@@ -745,6 +747,7 @@ function WriteWithAi({ c, page, block, initialAsk = "", onWritten }: { c: SiteCo
               Fortryd
             </button>
           </div>
+          <AskRemember notes={res.askRemember} />
           {res.missing.length > 0 && (
             <div className="rounded-lg bg-white p-2 ring-1 ring-black/[.05]">
               <span className="font-medium">Spørg kunden:</span>

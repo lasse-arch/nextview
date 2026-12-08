@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { memoryFor } from "./ai-memory";
 import { apiKey } from "@/lib/web-brief";
 import { storedVolumes } from "@/lib/dataforseo";
 import { ringBell } from "@/lib/team-notifications";
@@ -195,7 +196,7 @@ export async function writeLaunchReport(siteId: string, byName: string): Promise
   const numbers = await launchNumbers(siteId);
   if (!numbers) return { ok: false, error: "Ingen tal endnu." };
   const name = (await liveContent(siteId, site.liveVersion))?.business?.name || site.name;
-  const written = await writeReportText({ key, system: LAUNCH_SYSTEM, data: launchText(numbers, name), slug: site.slug, byName, kind: "foer-og-efter" });
+  const written = await writeReportText({ key, system: LAUNCH_SYSTEM, data: (await memoryFor(siteId).then((m) => (m ? `${m}\n\n` : ""))) + launchText(numbers, name), slug: site.slug, byName, kind: "foer-og-efter" });
   if (!written.ok) return written;
   const data = { kind: "lancering", numbers: numbers as object, text: written.text, status: "kladde", writtenByName: byName, editedByName: null, approvedByName: null, approvedAt: null, costUsd: written.cost };
   const row = await prisma.siteReport.upsert({ where: { siteId_month: { siteId, month: launchDay } }, create: { siteId, month: launchDay, ...data }, update: data, select: { id: true } });
