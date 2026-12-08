@@ -9,6 +9,7 @@ import { setSeoCardStatus } from "@/lib/actions/site-seo-watch";
 import { TEMPLATES } from "./block-form";
 import { GoalsPanel } from "./goals-panel";
 import { Intro, type Edit, type EditStrategy, type Go } from "./stages";
+import { ResearchBox } from "./research-box";
 import { blueBtn, Choice, Field, Fold, Group, Lines, smallBtn } from "./ui";
 
 /*
@@ -96,6 +97,8 @@ export function SeoWatch({ siteId, live, c, edit, s, set, initial, go, onNew }: 
   return (
     <>
       <Intro>Hver uge måler Arpo den udgivne side igen: Googles tal fra Search Console, søgeordene i websøgning, om AI-svar nævner kunden, og analysens tjek. SEO-agenten læser det hele og foreslår, hvad vi gør nu. Et menneske godkender alt, før det kommer ud.</Intro>
+
+      <ResearchBox siteId={siteId} topic="seo" />
 
       <Group
         title="Målingen"
