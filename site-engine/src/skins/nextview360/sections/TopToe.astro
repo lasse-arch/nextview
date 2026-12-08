@@ -1,28 +1,31 @@
 ---
 /**
- * Funktionerne: some of the things a tour can do, each shown with real pictures from a customer's tour and how that
- * customer uses it in practice. Not a fixed sequence: every tour is built for its own place, so the items are a menu
- * of features, with a row of chips on top to jump between them.
- * An item is one feature: title (the feature), text (what it does), meta (label = the customer, value = how they use it),
- * label (an optional pill, e.g. "Vist med en testtour") and its pictures (image + images). Phone pictures sit in a
- * phone; an item tagged "wide" shows its pictures as wide screens instead.
+ * Funktionerne: a compact feature viewer. Every tour is built for its own place, so this is not a sequence but a
+ * menu of features: a tab per feature (title + whose tour the example is from) and one panel at a time with what it
+ * does, how a customer uses it in practice and real pictures from that customer's tour. Uses the skin's shared tab
+ * script (role=tab toggles its aria-controls panel), so without JS the first feature shows.
+ * An item: title (the feature), text (what it does), meta (label = the customer, value = how they use it), list,
+ * label (a pill, e.g. "Vist med en testtour") and pictures (image + images). Phone pictures sit in a phone; an item
+ * tagged "wide" shows its pictures as wide screens instead.
  */
 import { sec, type Section } from "./types";
 import Head from "../Head.astro";
 import Btns from "../Btns.astro";
 const b = (Astro.props as { block: Section }).block;
-const slug = (s: string) => "f-" + s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const who = (i: Section["items"][number]) => (i.meta.length > 1 ? `${i.meta.length} kunder` : (i.meta[0]?.label ?? i.label));
 ---
 <section class:list={sec(b, "tt")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} centerText />
-<nav class="tt-chips" aria-label="Funktioner">{b.items.map((i) => i.title && <a href={`#${slug(i.title)}`}>{i.title}</a>)}</nav>
-<div class="tt-steps">{b.items.map((i, n) => {
+<div class="tt-show">
+<div class="tt-tabs" role="tablist" aria-label="Funktioner">{b.items.map((i, k) => (
+  <button role="tab" id={`ttt${k}`} aria-controls={`ttp${k}`} aria-selected={k === 0 ? "true" : "false"} tabindex={k === 0 ? undefined : "-1"}><b>{i.title}</b>{who(i) && <small>{who(i)}</small>}</button>
+))}</div>
+<div class="tt-panels">{b.items.map((i, k) => {
   const pics = [...(i.image ? [i.image] : []), ...i.images];
   const wide = (i.tags ?? "").split(/\s+/).includes("wide");
   return (
-    <article class:list={["tt-step", { flip: n % 2 === 1, wide }]} id={i.title ? slug(i.title) : undefined}>
+    <div class:list={["tt-panel", { wide }]} role="tabpanel" id={`ttp${k}`} aria-labelledby={`ttt${k}`} hidden={k > 0}>
       <div class="tt-txt">
-        {i.kicker && <p class="tt-num">{i.kicker}</p>}
-        {i.title && <h3>{i.title}</h3>}
+        <h3>{i.title}</h3>
         {i.text && <p>{i.text}</p>}
         {i.list.length > 0 && <ul class="tt-list">{i.list.map((l) => <li>{l}</li>)}</ul>}
         {i.meta.length > 0 && <div class="tt-cases">{i.meta.map((m) => <p class="tt-case"><b>I praksis hos {m.label}</b>{m.value}</p>)}</div>}
@@ -31,9 +34,10 @@ const slug = (s: string) => "f-" + s.toLowerCase().replace(/æ/g, "ae").replace(
       <div class:list={["tt-pics", `n${pics.length}`]}>{pics.map((p) => (
         <figure><div class="tt-frame"><img src={p.src} alt={p.alt} loading="lazy" width={wide ? 1200 : 600} height={wide ? 900 : 1022} /></div>{p.caption && <figcaption>{p.caption}</figcaption>}</figure>
       ))}</div>
-    </article>
+    </div>
   );
 })}</div>
+</div>
 {b.note && <p class="tt-note">{b.note}</p>}
 <Btns actions={b.actions} first="btn-navy" class="tt-actions" />
 </div></section>
