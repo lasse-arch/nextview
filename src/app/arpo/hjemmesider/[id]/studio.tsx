@@ -33,6 +33,7 @@ import type { FamilyMailKey, MailText, VisitSettings } from "@/lib/sites/family-
 import type { LeadView } from "@/lib/sites/leads";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
+import { AdsPanel } from "./ads-panel";
 import type { UptimeView } from "@/lib/sites/uptime";
 import { UptimePanel } from "./uptime-panel";
 import { ConsentPanel } from "./consent-panel";
@@ -90,7 +91,7 @@ type Props = {
   newFile?: { pages: number } | null;
   files: SiteFile[];
 };
-type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport" | "sprog";
+type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport" | "sprog" | "annoncer";
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
@@ -327,7 +328,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : STAGES.find(([s]) => s === tab)?.[1];
+  const stageName = tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : tab === "annoncer" ? "Annoncer" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
     <MediaContext.Provider value={media}>
@@ -453,6 +454,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               <span className="flex-1">Månedsrapport</span>
               {reports.some((r) => r.status === "kladde") && <span className="rounded-full bg-[#ff9500] px-1.5 text-[11px] font-semibold text-white">{reports.filter((r) => r.status === "kladde").length}</span>}
             </button>
+            <button type="button" onClick={() => (setTab("annoncer"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "annoncer" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+                <Icon d={ICONS.annoncer} className="h-[14px] w-[14px]" />
+              </span>
+              <span className="flex-1">Annoncer</span>
+              {strategy.campaigns.length > 0 && <span className="text-[12px] text-[#8e8e93]">{strategy.campaigns.length}</span>}
+            </button>
             {!site.own && (
               <button type="button" onClick={() => (setTab("tilvalg"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "tilvalg" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
                 <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
@@ -566,6 +574,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               )}
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
+              {tab === "annoncer" && <AdsPanel c={content} s={strategy} set={editStrategy} leads={leads} />}
               {tab === "sprog" && <LanguagesPanel siteId={site.id} c={content} edit={edit} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} reportMails={!site.own && site.hasDeal ? { on: site.reportMails } : null} domain={content.domain || "jeres hjemmeside"} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}
