@@ -18,6 +18,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
     context.locals.endpoint = https(process.env.SITE_FORM_ENDPOINT);
     context.locals.counter = https(process.env.SITE_COUNTER);
     context.locals.helper = https(process.env.SITE_HELPER);
+    // Turnstile's public site key (the forms' human check), when Arpo gave one.
+    const ts = process.env.SITE_TURNSTILE?.trim();
+    context.locals.turnstile = ts && /^[\w-]{10,100}$/.test(ts) ? ts : undefined;
     try {
       const raw = JSON.parse(process.env.SITE_FACTS || "{}") as Record<string, unknown>;
       context.locals.facts = Object.fromEntries(["familyMails", "tourLink", "crm", "counting", "helper"].filter((k) => raw[k] === true).map((k) => [k, true]));

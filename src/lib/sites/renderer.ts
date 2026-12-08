@@ -28,7 +28,7 @@ export async function privacyFacts(siteId: string): Promise<PrivacyFacts> {
 }
 
 type Renderer = {
-  render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string; counter?: string; facts?: PrivacyFacts; helper?: string }) => Promise<Response>;
+  render: (path: string, locals: { site: SiteContent; indexable?: boolean; endpoint?: string; counter?: string; facts?: PrivacyFacts; helper?: string; turnstile?: string }) => Promise<Response>;
   check: (raw: unknown) => CheckResult;
   /** skin = the skin's stylesheet and script (skins/<file>), media = the pictures its fixed drawings use (site/<file>). */
   plan: (site: SiteContent) => { pages: string[]; extra: string[]; fonts: string[]; skin?: string[]; media?: string[] };

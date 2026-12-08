@@ -12,7 +12,7 @@ import { extraLanguages, slugIn, word, LANG_NAMES, type Lang } from "./i18n";
 export type SiteLocals = App.Locals;
 
 export function ctx(astro: { locals: App.Locals }) {
-  const { site, indexable = false, endpoint, counter, facts = {}, helper } = astro.locals;
+  const { site, indexable = false, endpoint, counter, facts = {}, helper, turnstile } = astro.locals;
   if (!site) throw new Error("Der er ingen side at bygge (locals.site mangler).");
   const SITE_URL = `https://${site.domain}`;
   // In an extra language, site is the translated site and base the original (src/i18n.ts, src/middleware.ts).
@@ -45,6 +45,8 @@ export function ctx(astro: { locals: App.Locals }) {
     counter,
     facts,
     helper,
+    /** Turnstile's public site key, when the forms have the human check. */
+    turnstile,
     /** Where the site's forms send to: Arpo's address for this site. */
     formAction: endpoint ?? `${site.endpoints?.base ?? ""}/api/site/kontakt`,
     /** The menu: pages with a nav entry, in their order. */

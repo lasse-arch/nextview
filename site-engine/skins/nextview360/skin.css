@@ -1576,3 +1576,7 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
   .ph.n1 { justify-content: center; }
 }
 @media (max-width: 900px) { .bp > .ph { order: -1; } }
+
+/* The forms' human check (Turnstile): takes no room until it has something to ask. */
+.form .ts:empty { display: none; }
+.form .ts { margin-block: 4px; }

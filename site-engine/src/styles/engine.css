@@ -243,6 +243,7 @@ a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 .form .ok { font-weight: 700; color: var(--accent); }
 .form .err { font-weight: 600; color: #b42318; }
 .form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.form .ts:empty { display: none; }
 .form fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: 8px; min-width: 0; }
 .form legend { font-size: 14px; font-weight: 600; color: var(--ink); padding: 0; margin-bottom: 6px; }
 .form .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

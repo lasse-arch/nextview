@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { tooManyFrom } from "@/lib/ip-limit";
+import { ipOf, tooManyFrom } from "@/lib/ip-limit";
+import { checkHuman, HUMAN_CHECK_ERROR } from "@/lib/turnstile";
 import { webLeadIntoArpo } from "@/lib/sites/web-leads";
 import { noticeCustomerOfLead } from "@/lib/sites/lead-notice";
 import { isLeadRole, leadSourceOf } from "@/lib/sites/leads";
@@ -15,7 +16,7 @@ const PER_DAY = 200;
  * The forms on a published site post here (the engine's Contact and Signup
  * blocks). Public by necessity, so: only from the site's own addresses
  * (CORS), a limit per address and per site, a hidden "website" field for
- * bots, every field cut to size. The message is kept with the site
+ * bots, Turnstile's human check when it is set up (lib/turnstile.ts), every field cut to size. The message is kept with the site
  * (SiteLead) for Arpo's Website-builder; on our own site it also becomes a
  * lead in Arpo (lib/sites/web-leads.ts).
  */
@@ -59,6 +60,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const name = text(data.navn, 120);
   const email = text(data.email, 200);
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Skriv dit navn og en gyldig e-mail." }, { status: 400, headers });
+  const human = await checkHuman(data.cf, ipOf(request));
+  if (human === "missing" || human === "failed") return NextResponse.json({ error: HUMAN_CHECK_ERROR }, { status: 400, headers });
   const since = new Date(Date.now() - 86_400_000);
   if ((await prisma.siteLead.count({ where: { siteId: site.id, createdAt: { gte: since } } })) >= PER_DAY) return NextResponse.json({ error: "Beskeden kunne ikke sendes lige nu. Ring eller skriv i stedet." }, { status: 429, headers });
 

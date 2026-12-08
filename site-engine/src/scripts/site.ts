@@ -106,8 +106,39 @@ document.querySelectorAll<HTMLInputElement>("input[type=date][data-future]").for
   d.max = day(366);
 });
 
+// The forms' quiet human check (Cloudflare Turnstile), when the site has it: the script is fetched the first time a
+// visitor starts filling in a form, never on page load, and most people never see it (it only asks when in doubt).
+type Turnstile = { render: (el: HTMLElement, o: Record<string, unknown>) => string; getResponse: (id: string) => string | undefined; reset: (id: string) => void };
+const tsKey = document.body.dataset.ts;
+let tsLoad: Promise<Turnstile | null> | null = null;
+function turnstile(): Promise<Turnstile | null> {
+  if (!tsKey) return Promise.resolve(null);
+  tsLoad ??= new Promise((done) => {
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.async = true;
+    s.onload = () => done((window as unknown as { turnstile?: Turnstile }).turnstile ?? null);
+    s.onerror = () => done(null);
+    document.head.append(s);
+  });
+  return tsLoad;
+}
+const tsIds = new WeakMap<HTMLFormElement, string>();
+function guard(f: HTMLFormElement) {
+  if (!tsKey || tsIds.has(f)) return;
+  tsIds.set(f, "");
+  void turnstile().then((ts) => {
+    if (!ts) return;
+    const box = document.createElement("div");
+    box.className = "ts";
+    f.querySelector("button[type=submit]")?.before(box);
+    tsIds.set(f, ts.render(box, { sitekey: tsKey, appearance: "interaction-only", size: "flexible", language: document.documentElement.lang || "da" }));
+  });
+}
+
 // Forms: sent as JSON to the site's Arpo, never as a page load
 document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
+  f.addEventListener("focusin", () => guard(f), { once: true });
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = f.querySelector<HTMLInputElement>("[name=navn]")!;
@@ -125,6 +156,8 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
       } else data[k] = String(v);
     });
     data.kilde = visitSource();
+    const tsId = tsIds.get(f);
+    if (tsId) data.cf = (await turnstile())?.getResponse(tsId) ?? "";
     const label = btn.textContent;
     btn.disabled = true;
     btn.textContent = w("Sender…");
@@ -141,6 +174,7 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
     } catch (x) {
       btn.disabled = false;
       btn.textContent = label;
+      if (tsId) void turnstile().then((ts) => ts?.reset(tsId));
       err.textContent = (danishPage && x instanceof Error && x.message) || f.dataset.fallback || "";
       err.hidden = false;
     }
