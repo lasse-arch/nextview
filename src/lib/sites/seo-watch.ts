@@ -112,7 +112,9 @@ export type SeoCard = {
 };
 
 export type SeoCheckLite = { id: string; status: "RUNNING" | "DONE" | "FAILED"; trigger: string; error: string | null; summary: string | null; at: string; by: string | null };
-export type WatchData = { checks: SeoCheckLite[]; latest: (SeoCheckLite & { result: SeoCheckResult }) | null; history: { at: string; ranks: WebRank[]; ai: AiAnswer[]; gsc: { clicks: number; impressions: number } | null }[]; cards: SeoCard[]; account: string | null; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[]; google: GoogleRanks };
+export type { GoalView } from "./goals-shared";
+import type { GoalView } from "./goals-shared";
+export type WatchData = { checks: SeoCheckLite[]; latest: (SeoCheckLite & { result: SeoCheckResult }) | null; history: { at: string; ranks: WebRank[]; ai: AiAnswer[]; gsc: { clicks: number; impressions: number } | null }[]; cards: SeoCard[]; account: string | null; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[]; google: GoogleRanks; goals: GoalView[] };
 
 /** Google's own places, day by day (DataForSEO, lib/sites/site-ranks.ts), and the words' monthly searches. */
 export type GoogleRanks = {

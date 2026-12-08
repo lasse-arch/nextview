@@ -603,6 +603,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Søgeordene på Google under SEO-overvågning bliver nu også målt hver morgen på en telefon, der søger fra kundens postnummer eller by. Ved hvert søgeord står der, hvor siden ligger på mobilens første side, om Google viser kortresultater, og om kunden er med i dem. Det står også, om Googles AI-svar bruger siden som kilde.\n\nDet er der, de fleste lokale kunder søger, og det kan se helt anderledes ud end på en computer. Grøn betyder, at kunden er med eller i top 3. Rød betyder, at kunden ikke er med.",
     screenshotUrl: "/news/placeringer-mobil.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Mål for kundens hjemmeside, og hvad vi arbejder på nu",
+    body: "Under SEO-overvågning kan vi nu sætte op til 5 mål for en kundes hjemmeside. Et mål kan være en placering på Google for et søgeord, eller et antal henvendelser, handlinger eller besøg på 30 dage. Til hvert mål skriver vi en linje om, hvad vi gør nu for at nå det. Arpo viser selv, hvor langt målet er nået, og markerer det, når det er nået.\n\nKunden ser målene i /kunde under Statistik, i afsnittet \"Det arbejder vi på nu\". De kan se, hvor langt hvert mål er, og hvad vi gør. Samtidig viser placeringsgrafen i SEO-overvågningen en orange streg de dage, hvor en ændring blev udgivet. Så kan man se, om ændringen flyttede placeringen.",
+    screenshotUrl: "/news/maal.png",
+  },
 ];
 
 /**

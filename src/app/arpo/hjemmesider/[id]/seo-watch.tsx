@@ -7,6 +7,7 @@ import type { Strategy } from "@/lib/sites/strategy";
 import { aiShare, CARD_AREAS, CARD_STATUS, type CardStatus, type GscReport, type PhoneRank, type SeoCard, type WatchData, type WebRank } from "@/lib/sites/seo-watch";
 import { setSeoCardStatus } from "@/lib/actions/site-seo-watch";
 import { TEMPLATES } from "./block-form";
+import { GoalsPanel } from "./goals-panel";
 import { Intro, type Edit, type EditStrategy, type Go } from "./stages";
 import { blueBtn, Choice, Field, Fold, Group, Lines, smallBtn } from "./ui";
 
@@ -127,6 +128,8 @@ export function SeoWatch({ siteId, live, c, edit, s, set, initial, go, onNew }: 
         {latest?.notes.length ? <p className="text-[12px] text-[#ff9500]">{latest.notes.join(" ")}</p> : null}
       </Group>
 
+      <GoalsPanel siteId={siteId} goals={data.goals} keywords={s.keywords.map((k) => k.trim()).filter(Boolean)} reload={reload} />
+
       <Group title={`Forslag fra SEO-agenten (${open.length})`}>
         <Choice
           value={show}
@@ -146,7 +149,7 @@ export function SeoWatch({ siteId, live, c, edit, s, set, initial, go, onNew }: 
       <LearningView rows={data.learning} />
 
       {latest && <GoogleView r={latest.gsc} account={data.account} />}
-      {Object.keys(data.google.daily).length > 0 && <GoogleRanksView google={data.google} keywords={s.keywords} />}
+      {Object.keys(data.google.daily).length > 0 && <GoogleRanksView google={data.google} keywords={s.keywords} changes={data.changes} />}
       {latest && <RanksView ranks={latest.ranks} history={data.history} keywords={s.keywords} go={go} google={Object.keys(data.google.daily).length > 0} />}
       {latest && <AiView latest={latest.ai} history={data.history} />}
 
@@ -410,15 +413,24 @@ function GoogleView({ r, account }: { r: GscReport; account: string | null }) {
 }
 
 /** A word's place day by day as a small line (place 1 at the top). */
-function RankSpark({ seq }: { seq: { day: string; position: number | null }[] }) {
+function RankSpark({ seq, marks = [] }: { seq: { day: string; position: number | null }[]; marks?: { day: string; what: string }[] }) {
   const w = 96;
   const h = 26;
   const pts = seq.map((x, i) => ({ x: seq.length > 1 ? (i / (seq.length - 1)) * w : w / 2, y: x.position == null ? null : 2 + ((Math.min(x.position, 30) - 1) / 29) * (h - 4) }));
+  // The published changes inside the line's days, as small orange ticks (the same day, one tick with all of them).
+  const ticks = [...new Set(marks.map((m) => m.day))]
+    .map((day) => ({ day, i: seq.findIndex((x) => x.day >= day), what: marks.filter((m) => m.day === day).map((m) => m.what) }))
+    .filter((t) => t.i > 0);
   const d = pts.reduce((acc, p, i) => (p.y == null ? acc : `${acc}${acc && pts[i - 1]?.y != null ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`), "");
   const last = [...pts].reverse().find((p) => p.y != null);
   return (
     <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="flex-none" aria-hidden>
       <line x1="0" x2={w} y1={2 + (9 / 29) * (h - 4)} y2={2 + (9 / 29) * (h - 4)} stroke="#e5e5ea" strokeDasharray="2 3" />
+      {ticks.map((t) => (
+        <line key={t.day} x1={pts[t.i].x} x2={pts[t.i].x} y1="0" y2={h} stroke="#ff9500" strokeWidth="1.5">
+          <title>{`${t.day}: ${t.what.join("; ")}`}</title>
+        </line>
+      ))}
       {d && <path d={d} fill="none" stroke="#0071e3" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />}
       {last && <circle cx={last.x} cy={last.y!} r="2.5" fill="#0071e3" />}
     </svg>
@@ -444,12 +456,13 @@ function PhoneChips({ p }: { p: PhoneRank }) {
   );
 }
 
-function GoogleRanksView({ google, keywords }: { google: WatchData["google"]; keywords: string[] }) {
+function GoogleRanksView({ google, keywords, changes }: { google: WatchData["google"]; keywords: string[]; changes: SiteChangeView[] }) {
   const words = [...new Set([...keywords.filter((k) => google.daily[k]), ...Object.keys(google.daily)])];
+  const marks = changes.map((c) => ({ day: c.publishedAt.slice(0, 10), what: c.what }));
   return (
     <Group
       title="Søgeordene på Google"
-      hint={`Googles egne resultater i Danmark, målt hver morgen (DataForSEO). Placeringen er på computer blandt de første 30. Stregen viser de sidste 90 dage, den stiplede linje er plads 10. Søgninger er pr. måned i Danmark.${google.phone.place ? ` Mobil er søgt på en telefon fra ${placeLabel(google.phone.place)}: placeringen på første side, om Google viser kortresultater og om Googles AI-svar bruger siden.` : ""}`}
+      hint={`Googles egne resultater i Danmark, målt hver morgen (DataForSEO). Placeringen er på computer blandt de første 30. Stregen viser de sidste 90 dage, den stiplede linje er plads 10, og de orange streger er dage, hvor en ændring blev udgivet (hold musen over for at se hvilken). Søgninger er pr. måned i Danmark.${google.phone.place ? ` Mobil er søgt på en telefon fra ${placeLabel(google.phone.place)}: placeringen på første side, om Google viser kortresultater og om Googles AI-svar bruger siden.` : ""}`}
     >
       <div className="space-y-1.5">
         {words.map((q) => {
@@ -464,7 +477,7 @@ function GoogleRanksView({ google, keywords }: { google: WatchData["google"]; ke
                 <div className="text-[12px] text-[#6e6e73]">{vol == null ? "Søgninger ukendt" : `${vol.toLocaleString("da-DK")} søgninger om måneden`}</div>
                 {google.phone.words[q] && <PhoneChips p={google.phone.words[q]} />}
               </div>
-              {seq.length > 1 && <RankSpark seq={seq} />}
+              {seq.length > 1 && <RankSpark seq={seq} marks={marks} />}
               <div className="w-20 flex-none text-right">
                 <div className={`text-[16px] font-semibold ${now == null ? "text-[#8e8e93]" : now <= 3 ? "text-[#1e7a36]" : ""}`}>{now ?? "Over 30"}</div>
                 <Change now={now} before={weekAgo} lowerIsBetter />
