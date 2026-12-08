@@ -166,6 +166,12 @@ export const TEXT = {
       measuring: "Måles nu",
     },
     statsLead: "Tallene opdateres hele tiden. Et besøg er én, der åbner touren.",
+    goals: {
+      title: "Det arbejder vi på nu",
+      lead: "Målene for jeres hjemmeside, og hvad vi gør for at nå dem. Placeringer er Googles egne, målt hver morgen. Tal er de sidste 30 dage.",
+      reached: "Nået",
+      reachedOn: (d: string) => `Nået ${d}`,
+    },
     report: {
       title: "Månedsrapport",
       lead: "Hvad skete der på jeres hjemmeside, hvad gjorde vi, hvad gav det, og hvad gør vi næste måned.",
@@ -438,6 +444,12 @@ export const TEXT = {
       measuring: "Being measured",
     },
     statsLead: "The numbers are always up to date. A visit is someone opening the tour.",
+    goals: {
+      title: "What we are working on now",
+      lead: "The goals for your website, and what we are doing to reach them. Places are Google's own, measured every morning. Numbers are the last 30 days.",
+      reached: "Reached",
+      reachedOn: (d: string) => `Reached ${d}`,
+    },
     report: {
       title: "Monthly report",
       lead: "What happened on your website, what we did, what it gave and what we do next month. The report is written in Danish.",

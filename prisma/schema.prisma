@@ -2735,6 +2735,7 @@ model Site {
   inspirations SiteInspiration[]
   seoChecks    SiteSeoCheck[]
   ranks        SiteRank[]
+  goals        SiteGoal[]
   reports      SiteReport[]
   mobileChecks SiteMobileCheck[]
   seoCards     SiteSeoCard[]
@@ -3062,6 +3063,32 @@ model SiteRank {
 
   @@unique([siteId, query, day])
   @@index([siteId, day])
+}
+
+/// A goal for a customer's site, with what we are doing about it now (lib/sites/goals.ts). The customer sees the active
+/// ones and the ones reached lately in /kunde under Statistik; the team sets them in the SEO watch.
+model SiteGoal {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// placering | henvendelser | handlinger | besoeg
+  kind          String
+  /// The search word, for placering
+  query         String?
+  /// The place to reach (placering), or the number in 30 days
+  target        Int
+  /// The value when the goal was set (placering: null = not in the first 30)
+  startValue    Int?
+  /// What we are doing about it now, in a line or two the customer reads
+  note          String    @default("")
+  /// aktiv | naaet | stoppet
+  status        String    @default("aktiv")
+  reachedAt     DateTime?
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([siteId, status])
 }
 
 /// How many search a word a month on Google in Denmark (DataForSEO / Google Ads), kept 30 days (lib/dataforseo.ts).

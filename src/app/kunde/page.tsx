@@ -33,6 +33,8 @@ import { PortalUsers } from "./portal-users";
 import { customerSeoOf } from "@/lib/sites/seo-customer";
 import { googleDashboard, siteDashboard, type Range } from "@/lib/sites/customer-stats";
 import { SiteDashboard } from "./site-dashboard";
+import { SiteGoals } from "./site-goals";
+import { goalsOf } from "@/lib/sites/goals";
 import { SiteReports } from "./site-reports";
 import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
 import { designStatus } from "@/lib/sites/design";
@@ -107,7 +109,7 @@ async function customerSites(dealIds: string[], withMessages: Set<string>, range
       const live = await prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: s.id, number: s.liveVersion! } }, select: { content: true } });
       const content = (live?.content ?? null) as unknown as SiteContent | null;
       const w = TEXT[lang].dash;
-      const [dash, google, messages, seo, reports] = await Promise.all([
+      const [dash, google, messages, seo, reports, goals] = await Promise.all([
         siteDashboard(s.id, content, range, { front: TEXT[lang].site.front, phone: w.phone, mail: w.mail, form: w.form }),
         googleDashboard(s.id, range).catch(() => null),
         s.dealId && withMessages.has(s.dealId)
@@ -120,8 +122,10 @@ async function customerSites(dealIds: string[], withMessages: Set<string>, range
         customerSeoOf(s.id, content).catch(() => null),
         // Månedsrapporten: only what the team has read and approved.
         prisma.siteReport.findMany({ where: { siteId: s.id, status: "godkendt" }, orderBy: { month: "desc" }, take: 12, select: { id: true, month: true, text: true, numbers: true } }),
+        // Mål: the active ones and those reached lately, with the team's line about them.
+        goalsOf(s.id, content, true).catch(() => []),
       ]);
-      return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo, reports: reports.map((r) => ({ id: r.id, month: r.month, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers })) };
+      return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo, goals, reports: reports.map((r) => ({ id: r.id, month: r.month, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers })) };
     })
   );
 }
@@ -687,6 +691,9 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                     </section>
                   )}
                 </SiteDashboard>
+              ))}
+              {sites.map((site) => (
+                <SiteGoals key={`g-${site.id}`} goals={site.goals} lang={lang} />
               ))}
               {sites.map((site) => (
                 <SiteReports key={`r-${site.id}`} reports={site.reports} lang={lang} />
