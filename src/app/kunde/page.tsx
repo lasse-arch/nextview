@@ -34,6 +34,9 @@ import { customerSeoOf } from "@/lib/sites/seo-customer";
 import { googleDashboard, siteDashboard, type Range } from "@/lib/sites/customer-stats";
 import { SiteDashboard } from "./site-dashboard";
 import { SiteGoals } from "./site-goals";
+import { SiteEditor, type EditorSite } from "./site-editor";
+import { editableOf } from "@/lib/sites/site-edit";
+import { editsOf } from "@/lib/sites/site-edit-db";
 import { goalsOf } from "@/lib/sites/goals";
 import { SiteReports } from "./site-reports";
 import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
@@ -62,7 +65,7 @@ import { portalUsers } from "@/lib/portal-users";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Jeres side - Nextview360", robots: { index: false, follow: false } };
 
-const PAGES = ["hjem", "tal", "henvendelser", "mails", "hjemmeside", "tips", "rettelser", "kontrakt", "brugere", "lodtraekning", "hjaelp"] as const;
+const PAGES = ["hjem", "tal", "henvendelser", "mails", "hjemmeside", "tips", "rettelser", "siden", "kontrakt", "brugere", "lodtraekning", "hjaelp"] as const;
 type Page = (typeof PAGES)[number];
 
 /**
@@ -189,7 +192,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
     const a = accessOf.get(dealId);
     return Boolean(a && roleCan(a, perm));
   };
-  const PAGE_PERM: Partial<Record<Page, CustomerPerm>> = { tal: "stats", hjemmeside: "embed", tips: "embed", rettelser: "review", kontrakt: "contract", brugere: "users" };
+  const PAGE_PERM: Partial<Record<Page, CustomerPerm>> = { tal: "stats", hjemmeside: "embed", tips: "embed", rettelser: "review", siden: "edit", kontrakt: "contract", brugere: "users" };
   // "Lodtrækning": only when one of their tours has a treasure chest with a draw (set below, once the tours are known).
   let hasContest = false;
   // "Henvendelser" (Mini-CRM, a tilvalg the team switches on per site): the messages from their published website's forms - visitors' personal data, so only
@@ -197,9 +200,13 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const leadSites = example
     ? []
     : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "entries")).map((d) => d.id) }, liveVersion: { not: null }, features: { has: "crm" } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, features: true, visitSettings: true } });
+  // "Ret hjemmesiden": their published websites on deals where their role may send corrections ("edit").
+  const editSiteRows = example
+    ? []
+    : await prisma.site.findMany({ where: { dealId: { in: deals.filter((d) => canOn(d.id, "edit")).map((d) => d.id) }, liveVersion: { not: null } }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, dealId: true, liveVersion: true } });
   // The example shows what's the same for every customer - never corrections, contract, users or draws (they'd be someone's).
   const EXAMPLE_PAGES: Page[] = ["hjem", "tal", "hjemmeside", "tips", "hjaelp"];
-  const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : p === "mails" ? leadSites.some((x) => x.features.includes("besoeg")) : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
+  const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : p === "siden" ? editSiteRows.length > 0 : p === "mails" ? leadSites.some((x) => x.features.includes("besoeg")) : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
   const scope = sted ? deals.filter((d) => d.id === sted) : deals;
   const root = deals.find((d) => !d.parentDealId || !deals.some((x) => x.id === d.parentDealId)) ?? deals[0];
   const company = root ? dealName(root) : (who.name ?? "Nextview360");
@@ -355,6 +362,19 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
           })
         )
       : [];
+  // "Ret hjemmesiden": each published site's texts, pictures and contact details, and what they have sent (lib/sites/site-edit.ts).
+  const editSites: EditorSite[] =
+    page === "siden"
+      ? await Promise.all(
+          editSiteRows
+            .filter((x) => !sted || x.dealId === sted)
+            .map(async (x) => {
+              const [live, edits] = await Promise.all([prisma.siteVersion.findUnique({ where: { siteId_number: { siteId: x.id, number: x.liveVersion! } }, select: { content: true } }), editsOf(x.id, 10)]);
+              const content = live?.content as unknown as SiteContent;
+              return { id: x.id, name: x.name, domain: content?.domain ?? "", editable: editableOf(content), edits: edits.map((e) => ({ id: e.id, at: e.at, status: e.status, answer: e.answer, count: e.changes.length, note: e.note })) };
+            })
+        )
+      : [];
   const users = page === "brugere" ? await portalUsers(deals.filter((d) => canOn(d.id, "users")).map((d) => d.id)) : null;
   const first = who.name?.split(" ")[0];
 
@@ -366,6 +386,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
     ["hjemmeside", t.nav.hjemmeside, <path key="i" d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9ZM3 8h14M8 11l-2 1.5L8 14m4-3 2 1.5-2 1.5" strokeLinejoin="round" />],
     ["tips", t.nav.tips, <path key="i" d="M10 2.5v2M4.7 4.7l1.4 1.4M2.5 10h2m11 0h2m-3.2-5.3-1.4 1.4M7.5 14.5h5M8 17.5h4M10 6.5a3.5 3.5 0 0 0-2 6.4v1.6h4v-1.6a3.5 3.5 0 0 0-2-6.4Z" strokeLinecap="round" strokeLinejoin="round" />],
     ["rettelser", t.nav.rettelser, <path key="i" d="M4 14.5V16h1.5l8.6-8.6-1.5-1.5L4 14.5Zm10.2-10.2 1.5 1.5M4 3.5h6m-6 3h3" strokeLinecap="round" strokeLinejoin="round" />],
+    ["siden", t.nav.siden, <path key="i" d="M3 5.5A1.5 1.5 0 0 1 4.5 4h11A1.5 1.5 0 0 1 17 5.5v9a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 14.5v-9ZM3 8h14M7 13.5l4.8-4.8 1.5 1.5-4.8 4.8H7v-1.5Z" strokeLinejoin="round" />],
     ["kontrakt", t.nav.kontrakt, <path key="i" d="M6 3h6l4 4v10H6V3Zm6 0v4h4M8.5 11h5m-5 3h5" strokeLinejoin="round" />],
     ["brugere", t.nav.brugere, <path key="i" d="M7.5 9.5a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 7.5c.4-2.9 2.5-4.5 5-4.5s4.6 1.6 5 4.5M13 3.7a3 3 0 0 1 0 5.6m1.8 3.4c1.5.6 2.5 2 2.7 4.3" strokeLinecap="round" />],
     ["lodtraekning", t.nav.lodtraekning, <path key="i" d="M3.5 8.5h13v8a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-8Zm0 0 1.5-4h10l1.5 4M3.5 11.5h13M9 10v3h2v-3" strokeLinejoin="round" />],
@@ -799,6 +820,20 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
             </>
           )}
 
+          {page === "siden" && (
+            <>
+              <div className="pt-1">
+                <h1 className="text-[30px] font-bold tracking-tight">{t.editor.title}</h1>
+                <p className="mt-1 max-w-2xl text-[15px] text-[#6e6e73]">{t.editor.lead}</p>
+              </div>
+              {editSites.map((x) => (
+                <div key={x.id} className="space-y-4">
+                  {editSites.length > 1 && <h2 className="pt-2 text-[20px] font-bold tracking-tight">{x.domain || x.name}</h2>}
+                  <SiteEditor site={x} lang={lang} readOnly={Boolean(who.preview)} />
+                </div>
+              ))}
+            </>
+          )}
           {page === "rettelser" && (
             <>
               <div className="pt-1">

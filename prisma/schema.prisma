@@ -2736,6 +2736,7 @@ model Site {
   seoChecks    SiteSeoCheck[]
   ranks        SiteRank[]
   goals        SiteGoal[]
+  edits        SiteEdit[]
   reports      SiteReport[]
   mobileChecks SiteMobileCheck[]
   seoCards     SiteSeoCard[]
@@ -3063,6 +3064,32 @@ model SiteRank {
 
   @@unique([siteId, query, day])
   @@index([siteId, day])
+}
+
+/// Rettelser the customer sent from their own editor in /kunde (lib/sites/site-edit.ts): texts, opening hours, contact
+/// details and pictures on the published site. Nothing goes out by itself - the team puts it in the draft and publishes.
+model SiteEdit {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// The customer login that sent it
+  accountId     String?
+  author        String?
+  /// The published version the customer saw
+  version       Int
+  /// [{ kind, page, block, field, label, oldText, text }] (lib/sites/site-edit.ts EditChange)
+  changes       Json
+  /// A message to us with the changes
+  note          String?
+  /// ny | lagt-ind | afvist
+  status        String    @default("ny")
+  /// Our answer the customer reads (fx why something wasn't changed)
+  answer        String?
+  decidedByName String?
+  decidedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([siteId, status])
 }
 
 /// A goal for a customer's site, with what we are doing about it now (lib/sites/goals.ts). The customer sees the active

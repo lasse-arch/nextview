@@ -609,6 +609,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Under SEO-overvågning kan vi nu sætte op til 5 mål for en kundes hjemmeside. Et mål kan være en placering på Google for et søgeord, eller et antal henvendelser, handlinger eller besøg på 30 dage. Til hvert mål skriver vi en linje om, hvad vi gør nu for at nå det. Arpo viser selv, hvor langt målet er nået, og markerer det, når det er nået.\n\nKunden ser målene i /kunde under Statistik, i afsnittet \"Det arbejder vi på nu\". De kan se, hvor langt hvert mål er, og hvad vi gør. Samtidig viser placeringsgrafen i SEO-overvågningen en orange streg de dage, hvor en ændring blev udgivet. Så kan man se, om ændringen flyttede placeringen.",
     screenshotUrl: "/news/maal.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Kunden kan selv rette sin hjemmeside i /kunde",
+    body: "Kunder med en hjemmeside på motoren har fået siden \"Ret hjemmesiden\" i /kunde. De kan rette kontaktoplysninger, overskrifter, tekster, knapper, åbningstider og spørgsmål, og de kan skifte billeder ud. De ser det hele side for side, som det står på den udgivne side. Når de sender rettelserne, kan de skrive en note med.\n\nI Arpo står rettelserne øverst på fanen Indhold under \"Rettelser fra kunden\", med før og efter. \"Læg i kladden\" sætter dem ind, og siden går først ud, når vi udgiver den som altid. Vi kan også svare kunden, fx hvis noget ikke er ændret. Ejere og medarbejdere hos kunden kan rette, og hvis man ser /kunde som kunden, kan man kun kigge.",
+    screenshotUrl: "/news/ret-hjemmesiden.png",
+  },
 ];
 
 /**

@@ -16,6 +16,8 @@ import { DesignRounds, type DesignData } from "./design-rounds";
 import { ReviewStage, type ReviewData } from "./review-stage";
 import { InspirationStage } from "./inspiration";
 import { SeoWatch } from "./seo-watch";
+import { CustomerEdits } from "./customer-edits";
+import type { SiteEditView } from "@/lib/sites/site-edit-db";
 import { MonthlyReports, type SiteReportRow } from "./monthly-report";
 import { MobileCheckPanel, type MobileCheckView } from "./mobile-check";
 import type { LaunchWatchView } from "@/lib/sites/launch-watch";
@@ -75,6 +77,8 @@ type Props = {
   mobileCheck: MobileCheckView | null;
   /** Open on Månedsrapport (?fane=rapport). */
   openReports?: boolean;
+  /** What the customer sent from Ret hjemmesiden in /kunde. */
+  edits: SiteEditView[];
   /** Open on this stage (the bell's link to a customer's design note or answer). */
   openTab?: FlowStage | "henvendelser" | "tilvalg";
   /** Site #0: the engine's content file holds a newer version from development (lib/sites/own-site.ts). */
@@ -87,7 +91,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, launchWatch, launchReport, rankReady, mobileCheck, newFile, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, edits, launchWatch, launchReport, rankReady, mobileCheck, newFile, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -248,6 +252,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   const approved = designApproved(design.rounds);
   /** The customer's review feedback nobody has answered yet (the menu's badge). */
   const newFeedback = review.feedback.filter((f) => f.status === "ny").length;
+  /** The customer's corrections from /kunde nobody has answered yet. */
+  const newEdits = edits.filter((e) => e.status === "ny").length;
   const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own, designApproved: approved, siteApproved: Boolean(review.approvedAny) }), [content, strategy, site.liveVersion, latest.number, hasDraft, site.own, approved, review.approvedAny]);
 
   /** Per block on a page: how many of its visitors saw it (%), from the live site - only while the page's blocks are as they are live. */
@@ -395,7 +401,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             {STAGES.map(([s, name], i) => {
               const done = flow.done[s];
               const current = flow.current === s;
-              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : s === "seo" && flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : s === "gennemsyn" && newFeedback ? { n: newFeedback, c: "#0071e3" } : null;
+              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : s === "seo" && flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : s === "gennemsyn" && newFeedback ? { n: newFeedback, c: "#0071e3" } : s === "indhold" && newEdits ? { n: newEdits, c: "#0071e3" } : null;
               return (
                 <button key={s} type="button" onClick={() => (setTab(s), setPane("stage"))} className={`group flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] transition ${tab === s ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
                   <span className={`flex h-[24px] w-[24px] flex-none items-center justify-center rounded-full text-[12px] font-semibold ${done ? "bg-[#34c759] text-white" : current ? "bg-[#0071e3] text-white" : "bg-white text-[#8e8e93] ring-1 ring-black/[.08]"}`}>
@@ -487,6 +493,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "design" && !site.own && designPart === "kunden" && <DesignRounds siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} data={design} flush={flush} />}
               {tab === "design" && designPart === "inspiration" && <InspirationStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} initial={inspirations} />}
               {tab === "design" && (designPart === "stil" || (site.own && designPart === "kunden")) && <DesignStage siteId={site.id} c={content} edit={edit} brand={strategy.brandColors} flush={flush} />}
+              {tab === "indhold" && <CustomerEdits siteId={site.id} c={content} edit={edit} initial={edits} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} />}
               {tab === "seo" && <SeoStage c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
               {tab === "saerpraeg" && (
