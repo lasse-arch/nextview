@@ -621,6 +621,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Under Udgivelse i Website-builderen er der kommet \"Hent siden\". Du får den udgivne version som ZIP, med den færdige side præcis som den er udgivet, så den kan lægges på et hvilket som helst webhotel. Alt indhold og design følger med i én fil.\n\n\"Med Astro-projekt\" lægger motoren ved, sammen med sidens indhold og billeder. Så kan siden bygges igen andre steder med én kommando, som står i den medfølgende vejledning. Det er til kunder, der vil have deres side med, eller til en kopi hos os. Kun admins kan hente den.",
     screenshotUrl: "/news/hent-siden.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Klokken ringer, hvis en kundes hjemmeside er nede",
+    body: "Arpo tjekker nu hver udgivet hjemmeside hvert 10. minut. Den tjekker Cloudflare-adressen, og kundens eget domæne, når det peger på siden. Svarer siden ikke to gange i træk, ringer klokken med det samme. Den ringer igen, når siden er oppe, og siger, hvor længe den var nede.\n\nUnder Udgivelse i Website-builderen står det under Oppetid: om siden er oppe lige nu, hvor hurtigt den svarer, hvor stor en del af tiden den har været oppe de sidste 30 dage, og hver gang den har været nede.",
+    screenshotUrl: "/news/oppetid.png",
+  },
 ];
 
 /**
