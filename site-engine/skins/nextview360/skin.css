@@ -1557,3 +1557,22 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
   .tt-pics.n3 figure { flex: 0 0 58%; scroll-snap-align: center; }
   .tt-pics.n3 figure:nth-child(2) { margin-top: 0; }
 }
+
+/* Real pictures from customers' tours in phones (Phones.astro): in the branch tabs and on the navy "Sådan virker det" band. */
+.ph { display: flex; justify-content: center; align-items: flex-start; gap: clamp(10px, 1.6vw, 18px); }
+.ph figure { margin: 0; flex: 0 1 250px; min-width: 0; }
+.ph.n3 figure, .ph.n4 figure { flex-basis: 190px; }
+.ph.n3 figure:nth-child(2) { margin-top: 32px; }
+.ph.n2 figure:nth-child(2) { margin-top: 40px; }
+.ph-frame { border-radius: 28px; padding: 6px; background: var(--navy); box-shadow: 0 30px 60px -30px rgba(18,29,59,.55); }
+.ph-frame img { display: block; border-radius: 23px; width: 100%; height: auto; }
+.ph figcaption { margin-top: 10px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.ph.dark .ph-frame { background: #0B1430; box-shadow: 0 0 0 1px rgba(174,198,255,.22), 0 30px 60px -24px rgba(0,0,0,.6); }
+.ph.dark figcaption { color: #fff; }
+@media (max-width: 720px) {
+  .ph { justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 12px; scrollbar-width: none; }
+  .ph::-webkit-scrollbar { display: none; }
+  .ph figure, .ph.n3 figure, .ph.n4 figure { flex: 0 0 58%; scroll-snap-align: center; margin-top: 0 !important; }
+  .ph.n1 { justify-content: center; }
+}
+@media (max-width: 900px) { .bp > .ph { order: -1; } }
