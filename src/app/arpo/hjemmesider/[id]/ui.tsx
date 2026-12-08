@@ -123,6 +123,7 @@ export const ICONS = {
   resultater: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   overvaagning: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 12l2 2 4-4"/>',
   sprog: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  annoncer: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>',
   rapport: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   drejebog: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',

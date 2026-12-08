@@ -50,6 +50,25 @@ export const MANUAL_CHECKS = [
 ] as const;
 export type ManualCheck = (typeof MANUAL_CHECKS)[number][0];
 
+/** An ad campaign (Annoncer, [id]/ads-panel.tsx): where it runs, the page it sends to and its campaign tag in the links. */
+export type Campaign = { id: string; name: string; channel: "google" | "meta" | "linkedin" | "andet"; page: string; tag: string; start: string; budget: string; note: string };
+export const CHANNELS_AD = [["google", "Google Ads"], ["meta", "Meta (Facebook og Instagram)"], ["linkedin", "LinkedIn"], ["andet", "Andet"]] as const;
+
+const campaignsOf = (v: unknown): Campaign[] =>
+  (Array.isArray(v) ? v : [])
+    .slice(0, 40)
+    .map((x) => (x && typeof x === "object" ? (x as Record<string, unknown>) : {}))
+    .map((c) => ({
+      id: typeof c.id === "string" && /^[a-z0-9]{4,20}$/.test(c.id) ? c.id : Math.random().toString(36).slice(2, 10),
+      name: str(c.name, 80),
+      channel: (["google", "meta", "linkedin", "andet"] as const).find((k) => k === c.channel) ?? "andet",
+      page: typeof c.page === "string" && /^\/[^\s]{0,200}$/.test(c.page) && !c.page.startsWith("//") ? c.page : "/",
+      tag: typeof c.tag === "string" ? c.tag.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 60) : "",
+      start: typeof c.start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.start) ? c.start : "",
+      budget: str(c.budget, 80),
+      note: str(c.note, 400),
+    }));
+
 export type Strategy = {
   /** What the site must achieve for the customer - measurable if possible. */
   goal: string;
@@ -90,6 +109,8 @@ export type Strategy = {
   mix: MixSources;
   /** SEO-overvågning: the questions AI answers are asked each week, and the competitors (hosts) we measure against - lib/sites/seo-watch.ts. */
   watch: WatchSettings;
+  /** Annoncer: the site's ad campaigns, with the tag their links carry (utm_campaign) so the leads they bring are counted. */
+  campaigns: Campaign[];
 };
 
 export type WatchSettings = {
@@ -132,6 +153,7 @@ export const EMPTY_STRATEGY: Strategy = {
   brief: { feel: "", must: "", never: "", deadline: "" },
   mix: EMPTY_MIX,
   watch: { questions: [], rivals: [] },
+  campaigns: [],
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -165,6 +187,7 @@ export function strategyOf(raw: unknown): Strategy {
     brief: briefOf(o.brief),
     mix: mixOf(o.mix),
     watch: watchOf(o.watch),
+    campaigns: campaignsOf(o.campaigns),
   };
 }
 
