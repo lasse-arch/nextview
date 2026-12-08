@@ -51,7 +51,37 @@ export const MANUAL_CHECKS = [
 export type ManualCheck = (typeof MANUAL_CHECKS)[number][0];
 
 /** An ad campaign (Annoncer, [id]/ads-panel.tsx): where it runs, the page it sends to and its campaign tag in the links. */
-export type Campaign = { id: string; name: string; channel: "google" | "meta" | "linkedin" | "andet"; page: string; tag: string; start: string; budget: string; note: string };
+export type Campaign = {
+  id: string;
+  name: string;
+  channel: "google" | "meta" | "linkedin" | "andet";
+  page: string;
+  tag: string;
+  start: string;
+  budget: string;
+  note: string;
+  /** Where in the funnel: kold (new people), varm (have shown interest), retarget (visited the site and said yes to cookies). */
+  stage: AdStage | "";
+  /** Who sees the ads: place, age, interests, search words or the retargeting audience. */
+  audience: string;
+  /** Headlines (Google: up to 15, 30 characters; Meta: 40; LinkedIn: 70). */
+  headlines: string[];
+  /** Body texts (Google descriptions: 90 characters; Meta primary text; LinkedIn intro). */
+  texts: string[];
+  /** What the picture or film shows (the brief for whoever makes it). */
+  visual: string;
+  /** Google: search words to buy, and words the ads must never show for. */
+  keywords: string[];
+  negatives: string[];
+};
+export const AD_STAGES = [["kold", "Nye folk"], ["varm", "Har vist interesse"], ["retarget", "Har været på siden"]] as const;
+export type AdStage = (typeof AD_STAGES)[number][0];
+/** Character limits per channel: [headline, text]. */
+export const AD_LIMITS: Record<Campaign["channel"], [number, number]> = { google: [30, 90], meta: [40, 500], linkedin: [70, 600], andet: [90, 600] };
+
+/** nextviewAI's ad plan (Annoncer): the red thread every ad follows, and how the campaigns work together. */
+export type AdPlan = { thread: string; funnel: string; retarget: string; measure: string; asks: string[]; at: string };
+const EMPTY_AD_PLAN: AdPlan = { thread: "", funnel: "", retarget: "", measure: "", asks: [], at: "" };
 export const CHANNELS_AD = [["google", "Google Ads"], ["meta", "Meta (Facebook og Instagram)"], ["linkedin", "LinkedIn"], ["andet", "Andet"]] as const;
 
 const campaignsOf = (v: unknown): Campaign[] =>
@@ -67,7 +97,19 @@ const campaignsOf = (v: unknown): Campaign[] =>
       start: typeof c.start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(c.start) ? c.start : "",
       budget: str(c.budget, 80),
       note: str(c.note, 400),
+      stage: (["kold", "varm", "retarget"] as const).find((k) => k === c.stage) ?? "",
+      audience: str(c.audience, 600),
+      headlines: list(c.headlines, 15, 90),
+      texts: list(c.texts, 5, 600),
+      visual: str(c.visual, 600),
+      keywords: list(c.keywords, 40, 80),
+      negatives: list(c.negatives, 40, 80),
     }));
+
+const adPlanOf = (v: unknown): AdPlan => {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  return { thread: str(o.thread, 600), funnel: str(o.funnel, 1500), retarget: str(o.retarget, 1000), measure: str(o.measure, 1000), asks: list(o.asks, 10, 300), at: typeof o.at === "string" ? o.at.slice(0, 30) : "" };
+};
 
 export type Strategy = {
   /** What the site must achieve for the customer - measurable if possible. */
@@ -111,6 +153,7 @@ export type Strategy = {
   watch: WatchSettings;
   /** Annoncer: the site's ad campaigns, with the tag their links carry (utm_campaign) so the leads they bring are counted. */
   campaigns: Campaign[];
+  adPlan: AdPlan;
 };
 
 export type WatchSettings = {
@@ -154,6 +197,7 @@ export const EMPTY_STRATEGY: Strategy = {
   mix: EMPTY_MIX,
   watch: { questions: [], rivals: [] },
   campaigns: [],
+  adPlan: EMPTY_AD_PLAN,
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -188,6 +232,7 @@ export function strategyOf(raw: unknown): Strategy {
     mix: mixOf(o.mix),
     watch: watchOf(o.watch),
     campaigns: campaignsOf(o.campaigns),
+    adPlan: adPlanOf(o.adPlan),
   };
 }
 

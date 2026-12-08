@@ -4,18 +4,23 @@ import { useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
-import { CHANNELS_AD, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { AD_LIMITS, AD_STAGES, CHANNELS_AD, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { planAds, type AdResult } from "@/lib/actions/site-ads";
 import type { EditStrategy } from "./stages";
 import { Intro } from "./stages";
-import { Group, IconBtn, ICONS, input, smallBtn } from "./ui";
+import { blueBtn, Group, IconBtn, ICONS, input, smallBtn } from "./ui";
 
 /*
  * Annoncer: the site's ad campaigns (Strategy.campaigns). Each gets links with
  * its own campaign tag for the ads, so every lead it brings carries the tag
  * (SiteLead.utmCampaign, read by the form without cookies) - and the
  * henvendelser, how many came from an ad click and how many were won are
- * counted here per campaign. Running the ads and sending conversions back to
- * Google, Meta and LinkedIn needs access to the ad accounts (not there yet).
+ * counted here per campaign. nextviewAI (lib/actions/site-ads.ts) makes the
+ * plan from the strategy - the red thread, the funnel, retargeting through the
+ * consent tags, texts within each channel's limits - and improves it from the
+ * numbers; what it gives is shown first and only goes in the strategy when the
+ * team says so. Running the ads and sending conversions back to Google, Meta and
+ * LinkedIn needs access to the ad accounts (not there yet).
  */
 
 const SOURCE: Record<Campaign["channel"], { source: string; medium: string }> = {
@@ -41,13 +46,135 @@ export function linkOf(domain: string, c: Campaign): string {
   return `https://${domain || "domæne.dk"}${c.page === "/" ? "/" : c.page}?${q}`;
 }
 
-export function AdsPanel({ c, s, set, leads }: { c: SiteContent; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
+const lines = (v: string, max: number) => v.split("\n").slice(0, max).map((x) => x.slice(0, 600));
+
+/** One line per entry, with how many are over the channel's limit. */
+function LinesField({ label, value, onChange, limit, max, hint }: { label: string; value: string[]; onChange: (v: string[]) => void; limit?: number; max: number; hint?: string }) {
+  const over = limit ? value.filter((x) => [...x.trim()].length > limit).length : 0;
+  return (
+    <label className="block">
+      <span className="text-[12px] font-medium text-[#6e6e73]">
+        {label}
+        {limit ? `, højst ${limit} tegn hver` : ""}
+      </span>
+      <textarea className={`${input} mt-1 min-h-[84px] text-[14px]`} rows={Math.min(8, Math.max(3, value.length + 1))} value={value.join("\n")} onChange={(e) => onChange(lines(e.target.value, max))} placeholder={hint} />
+      {over > 0 && <span className="text-[12px] font-medium text-[#d70015]">{over === 1 ? "1 linje er for lang" : `${over} linjer er for lange`}</span>}
+    </label>
+  );
+}
+
+const STAGE_NAME = Object.fromEntries(AD_STAGES) as Record<string, string>;
+const CHANNEL_NAME = Object.fromEntries(CHANNELS_AD) as Record<string, string>;
+
+function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStrategy }) {
+  const [budget, setBudget] = useState("");
+  const [wish, setWish] = useState("");
+  const [busy, setBusy] = useState<"plan" | "forbedr" | null>(null);
+  const [res, setRes] = useState<AdResult | null>(null);
+  const [used, setUsed] = useState<Set<string>>(new Set());
+  const run = async (mode: "plan" | "forbedr") => {
+    setBusy(mode);
+    setRes(null);
+    setUsed(new Set());
+    try {
+      setRes(await planAds(siteId, { mode, wish, budget }));
+    } catch {
+      setRes({ ok: false, error: "Noget gik galt. Prøv igen." });
+    }
+    setBusy(null);
+  };
+  const take = (x: Campaign & { replaces: string }) => {
+    set((d) => {
+      const { replaces, ...rest } = x;
+      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives };
+      const i = replaces ? d.campaigns.findIndex((y) => y.id === replaces) : -1;
+      if (i >= 0) d.campaigns[i] = c;
+      else d.campaigns.push(c);
+    });
+    setUsed((u) => new Set(u).add(x.id));
+  };
+  const ok = res?.ok ? res : null;
+  return (
+    <Group title="nextviewAI" hint="nextviewAI bygger på strategien, siderne, jeres noter om kunden og tallene fra henvendelserne (aldrig navne eller adresser). Intet gemmes, før I trykker på det.">
+      <div className="grid gap-2">
+        <input className={input} placeholder="Samlet budget, fx 5.000 kr. om måneden" value={budget} onChange={(e) => setBudget(e.target.value.slice(0, 120))} aria-label="Samlet budget" />
+        <input className={input} placeholder="Ønsker, fx åbent hus 14. januar, mest Instagram" value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} aria-label="Ønsker til annoncerne" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={blueBtn} disabled={busy !== null} onClick={() => run("plan")}>
+          {busy === "plan" ? "Laver planen..." : s.adPlan.thread ? "Lav planen igen" : "Lav annonceplanen"}
+        </button>
+        <button type="button" className={smallBtn} disabled={busy !== null || !s.campaigns.length} onClick={() => run("forbedr")}>
+          {busy === "forbedr" ? "Ser på tallene..." : "Forbedr ud fra tallene"}
+        </button>
+        {busy && <span className="text-[12px] text-[#8e8e93]">Det tager op til et par minutter.</span>}
+      </div>
+      {res && !res.ok && <p className="text-[13px] font-medium text-[#d70015]">{res.error}</p>}
+      {ok && (
+        <div className="space-y-3 border-t border-black/[.06] pt-3">
+          {ok.advice.length > 0 && (
+            <div>
+              <h4 className="text-[13px] font-semibold">Det bør vi ændre</h4>
+              <ul className="mt-1 space-y-1.5 text-[13px]">
+                {ok.advice.map((a, i) => (
+                  <li key={i}>
+                    {a.campaign && <span className="font-medium">{a.campaign}: </span>}
+                    {a.what} <span className="text-[#6e6e73]">{a.why}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="rounded-xl bg-[#f9f9fb] p-3 text-[13px]">
+            <p>
+              <span className="font-semibold">Rød tråd: </span>
+              {ok.plan.thread}
+            </p>
+            <button type="button" className={`${smallBtn} mt-2`} onClick={() => set((d) => void (d.adPlan = ok.plan))}>
+              {s.adPlan.at === ok.plan.at ? "Gemt i planen" : "Brug den røde tråd og planen"}
+            </button>
+          </div>
+          {ok.campaigns.map((x) => (
+            <div key={x.id} className="rounded-xl p-3 ring-1 ring-black/[.06]">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="text-[14px] font-semibold">{x.name}</span>
+                <span className="text-[12px] text-[#6e6e73]">
+                  {CHANNEL_NAME[x.channel]}, {STAGE_NAME[x.stage]?.toLowerCase()}, til {x.page}
+                  {x.budget ? `, ${x.budget}` : ""}
+                </span>
+              </div>
+              <p className="mt-1 text-[13px] text-[#3a3a3c]">{x.why}</p>
+              <p className="mt-1 text-[13px]">
+                <span className="text-[#6e6e73]">Målgruppe: </span>
+                {x.audience}
+              </p>
+              <ul className="mt-1 text-[13px]">
+                {x.headlines.slice(0, 4).map((h) => (
+                  <li key={h} className="font-medium">
+                    {h}
+                  </li>
+                ))}
+                {x.headlines.length > 4 && <li className="text-[#6e6e73]">og {x.headlines.length - 4} overskrifter mere</li>}
+              </ul>
+              <button type="button" className={`${smallBtn} mt-2`} disabled={used.has(x.id)} onClick={() => take(x)}>
+                {used.has(x.id) ? "Taget med" : x.replaces ? "Brug den nye version" : "Tag kampagnen med"}
+              </button>
+            </div>
+          ))}
+          {ok.dropped > 0 && <p className="text-[12px] text-[#8e8e93]">{ok.dropped} tekster var for lange til kanalen og er sorteret fra.</p>}
+        </div>
+      )}
+    </Group>
+  );
+}
+
+export function AdsPanel({ siteId, c, s, set, leads }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
   const [copied, setCopied] = useState<string | null>(null);
   const pages = c.pages.map((p) => [p.slug ? `/${p.slug}` : "/", pageLabel(p)] as const);
   const edit = (id: string, fn: (x: Campaign) => void) => set((d) => void d.campaigns.filter((x) => x.id === id).forEach(fn));
   const add = () =>
     set((d) => {
-      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "" });
+      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [] });
     });
   const tags = new Set(s.campaigns.map((x) => x.tag || slug(x.name)));
   const other = [...new Set(leads.map((l) => l.source?.utmCampaign).filter((t): t is string => Boolean(t) && !tags.has(t!)))];
@@ -63,7 +190,37 @@ export function AdsPanel({ c, s, set, leads }: { c: SiteContent; s: Strategy; se
 
   return (
     <>
-      <Intro>Hver kampagne får sit eget link til annoncerne. Så kan vi se, hvor mange henvendelser hver kampagne giver, og hvor mange der blev til en aftale, uden cookies. Selve annoncerne køres i Google, Meta og LinkedIn, til Arpo har adgang til kontoerne.</Intro>
+      <Intro>nextviewAI laver annonceplanen ud fra strategien, så annoncerne siger det samme som siden: én rød tråd, kampagner til nye folk, varme folk og dem, der har været på siden, og tekster til hver kanal. Hver kampagne får sit eget link, så vi kan se, hvor mange henvendelser og aftaler den giver, uden cookies. Selve annoncerne køres i Google, Meta og LinkedIn, til Arpo har adgang til kontoerne.</Intro>
+
+      <AdAgent siteId={siteId} s={s} set={set} />
+
+      {s.adPlan.thread && (
+        <Group title="Planen" aside={<span className="text-[12px] text-[#8e8e93]">{s.adPlan.at ? new Date(s.adPlan.at).toLocaleDateString("da-DK") : ""}</span>}>
+          {(
+            [
+              ["thread", "Den røde tråd", 3],
+              ["funnel", "Sådan spiller kampagnerne sammen", 5],
+              ["retarget", "Retargeting", 4],
+              ["measure", "Måling", 3],
+            ] as const
+          ).map(([k, t, rows]) => (
+            <label key={k} className="block">
+              <span className="text-[12px] font-medium text-[#6e6e73]">{t}</span>
+              <textarea className={`${input} mt-1 text-[14px]`} rows={rows} value={s.adPlan[k]} onChange={(e) => set((d) => void (d.adPlan[k] = e.target.value.slice(0, k === "funnel" ? 1500 : 1000)))} />
+            </label>
+          ))}
+          {s.adPlan.asks.length > 0 && (
+            <div>
+              <span className="text-[12px] font-medium text-[#6e6e73]">Spørg kunden om</span>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-[13px]">
+                {s.adPlan.asks.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </Group>
+      )}
 
       {s.campaigns.map((x) => {
         const tag = x.tag || slug(x.name);
@@ -93,7 +250,43 @@ export function AdsPanel({ c, s, set, leads }: { c: SiteContent; s: Strategy; se
               <input className={`${input} font-mono text-[13px]`} placeholder={slug(x.name) || "kampagnens-maerke"} value={x.tag} onChange={(e) => edit(x.id, (y) => void (y.tag = e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 60)))} aria-label="Kampagnens mærke i linket" />
               <input className={input} type="date" value={x.start} onChange={(e) => edit(x.id, (y) => void (y.start = e.target.value))} aria-label="Start" />
               <input className={input} placeholder="Budget, fx 3.000 kr. om måneden" value={x.budget} onChange={(e) => edit(x.id, (y) => void (y.budget = e.target.value.slice(0, 80)))} aria-label="Budget" />
+              <select className={input} value={x.stage} onChange={(e) => edit(x.id, (y) => void (y.stage = e.target.value as Campaign["stage"]))} aria-label="Hvem kampagnen er til">
+                <option value="">Hvem er den til?</option>
+                {AD_STAGES.map(([k, n]) => (
+                  <option key={k} value={k}>
+                    {n}
+                  </option>
+                ))}
+              </select>
             </div>
+            <label className="block">
+              <span className="text-[12px] font-medium text-[#6e6e73]">Målgruppe</span>
+              <textarea className={`${input} mt-1 text-[14px]`} rows={2} value={x.audience} onChange={(e) => edit(x.id, (y) => void (y.audience = e.target.value.slice(0, 600)))} placeholder="Sted, alder, interesser, eller hvem der har været på siden" />
+            </label>
+            <LinesField label="Overskrifter" value={x.headlines} limit={AD_LIMITS[x.channel][0]} max={15} onChange={(v) => edit(x.id, (y) => void (y.headlines = v))} hint="Én pr. linje" />
+            <LinesField label={x.channel === "google" ? "Beskrivelser" : "Tekster"} value={x.texts} limit={AD_LIMITS[x.channel][1]} max={5} onChange={(v) => edit(x.id, (y) => void (y.texts = v))} hint="Én pr. linje" />
+            {x.channel === "google" && (
+              <div className="grid gap-2 sm:grid-cols-2">
+                <LinesField label="Søgeord" value={x.keywords} max={40} onChange={(v) => edit(x.id, (y) => void (y.keywords = v.map((k) => k.slice(0, 80))))} hint="Ét pr. linje" />
+                <LinesField label="Aldrig vis for" value={x.negatives} max={40} onChange={(v) => edit(x.id, (y) => void (y.negatives = v.map((k) => k.slice(0, 80))))} hint="Ét pr. linje, fx gratis" />
+              </div>
+            )}
+            <label className="block">
+              <span className="text-[12px] font-medium text-[#6e6e73]">Billede eller film</span>
+              <textarea className={`${input} mt-1 text-[14px]`} rows={2} value={x.visual} onChange={(e) => edit(x.id, (y) => void (y.visual = e.target.value.slice(0, 600)))} placeholder="Hvad det viser" />
+            </label>
+            {(x.headlines.some(Boolean) || x.texts.some(Boolean)) && (
+              <button
+                type="button"
+                className={smallBtn}
+                onClick={() => {
+                  const all = [x.headlines.filter(Boolean).join("\n"), x.texts.filter(Boolean).join("\n\n"), x.keywords.length ? `Søgeord:\n${x.keywords.filter(Boolean).join("\n")}` : "", x.negatives.length ? `Aldrig vis for:\n${x.negatives.filter(Boolean).join("\n")}` : "", link].filter(Boolean).join("\n\n");
+                  void copy(all);
+                }}
+              >
+                {copied?.endsWith(link) && copied !== link ? "Kopieret" : "Kopiér teksterne til annoncekontoen"}
+              </button>
+            )}
             {page && !page.noindex && page.nav && <p className="text-[12px] text-[#8e8e93]">Tip: en kampagneside uden for menuen og lukket for Google (under Struktur) kan skrives præcist til annoncen.</p>}
             <div className="flex items-center gap-2 rounded-xl bg-[#f9f9fb] p-2">
               <code className="min-w-0 flex-1 truncate text-[12px]">{link}</code>
@@ -139,7 +332,7 @@ export function AdsPanel({ c, s, set, leads }: { c: SiteContent; s: Strategy; se
         <ul className="list-disc space-y-1 pl-5 text-[13px] text-[#3a3a3c]">
           <li>Annoncernes tal (visninger, klik, pris) ved siden af henvendelserne her.</li>
           <li>Henvendelser sendt tilbage som konverteringer fra serveren, så annoncerne lærer, hvem der bliver kunder, uden cookies på siden.</li>
-          <li>Annoncetekster skrevet af nextviewAI ud fra kampagnesiden.</li>
+          <li>Kampagnerne oprettet direkte i kontoen fra planen her, i stedet for at kopiere teksterne over.</li>
         </ul>
         <p className="text-[12px] text-[#8e8e93]">Det kræver en Google Ads-managerkonto med udvikleradgang, en Meta Business-app og LinkedIn Marketing-adgang under Nextview360.</p>
       </Group>
