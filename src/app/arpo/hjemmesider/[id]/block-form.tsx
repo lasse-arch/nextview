@@ -245,6 +245,17 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
         <p className="text-[12px] leading-snug text-[#8e8e93]">Kun det antal, personen selv gav (fx på Google).</p>
       </div>
     );
+  // Kundens egen kode's data (the "kode" block): each field as its own line, with the type it has.
+  if (name === "data" && value && typeof value === "object" && !Array.isArray(value))
+    return (
+      <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-2.5">
+        {title}
+        {Object.keys(value).length === 0 && <p className="text-[12px] text-[#8e8e93]">Ingen felter. Kode-agenten lægger dem ind, når den bygger komponenten.</p>}
+        {Object.entries(value as Record<string, unknown>).map(([k, v]) => (
+          <Value key={k} name={k} value={v} type={type} onChange={(x) => onChange({ ...(value as object), [k]: x })} />
+        ))}
+      </div>
+    );
   if (typeof value === "boolean")
     return (
       <label className="flex items-center gap-2 text-[14px]">

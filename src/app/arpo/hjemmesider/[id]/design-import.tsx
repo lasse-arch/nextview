@@ -17,7 +17,7 @@ import { Area, Group, smallBtn } from "./ui";
 
 const MAX = 900_000;
 
-export function DesignImport({ siteId, flush, onTheme, onBlocks, homeBlocks }: { siteId: string; flush: () => Promise<void>; onTheme: (t: SiteTheme) => void; onBlocks: (b: SiteBlock[]) => void; homeBlocks: number }) {
+export function DesignImport({ siteId, flush, onTheme, onBlocks, homeBlocks, onAgent }: { siteId: string; flush: () => Promise<void>; onTheme: (t: SiteTheme) => void; onBlocks: (b: SiteBlock[]) => void; homeBlocks: number; /** Hand a function to the kode-agent (KodePanel), with the design. */ onAgent?: (f: DesignFeature, design: string) => void }) {
   const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -111,7 +111,7 @@ export function DesignImport({ siteId, flush, onTheme, onBlocks, homeBlocks }: {
               <p className="mt-1 text-[12px] text-[#8e8e93]">Billederne er tomme, så kundens egne kan komme på.</p>
             </div>
           )}
-          {got.features.length > 0 && <Features list={got.features} />}
+          {got.features.length > 0 && <Features list={got.features} onAgent={onAgent ? (f) => onAgent(f, source) : undefined} />}
           {(got.check.length > 0 || got.dropped.length > 0) && (
             <div className="rounded-xl bg-[#fff8e6] p-3 text-[13px] text-[#6b4e00]">
               <div className="font-semibold">Tjek med kunden</div>
@@ -136,7 +136,7 @@ const KINDS: { kind: DesignFeature["kind"]; title: string; about: string; tone: 
 ];
 
 /** The design's functions, sorted by nextviewAI: what the engine has, what is the customer's own code, and what should become new engine code. */
-function Features({ list }: { list: DesignFeature[] }) {
+function Features({ list, onAgent }: { list: DesignFeature[]; onAgent?: (f: DesignFeature) => void }) {
   return (
     <div className="space-y-2">
       <div className="text-[13px] font-semibold">Funktionerne i designet</div>
@@ -155,6 +155,11 @@ function Features({ list }: { list: DesignFeature[] }) {
                   <span className="font-medium">{f.part}</span>
                   {f.uses && <span className={k.kind === "kode" ? "font-mono text-[12px]" : ""}>: {f.uses}</span>}
                   <div className="opacity-80">{f.why}</div>
+                  {onAgent && f.kind !== "findes" && (
+                    <button type="button" className="mt-0.5 text-[12px] font-medium underline" onClick={() => onAgent(f)}>
+                      Lad kode-agenten bygge den
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

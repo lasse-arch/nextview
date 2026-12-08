@@ -9,6 +9,7 @@ import { BlockForm, TEMPLATES } from "./block-form";
 import { ImageField, MediaContext } from "./media";
 import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
+import { KodePanel, type KodeAsk } from "./kode-panel";
 import { KeywordPlanView } from "./keyword-plan";
 import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
 import { suggestDirections } from "@/lib/actions/site-directions";
@@ -242,6 +243,7 @@ const COLOR_NAMES: [keyof SiteTheme["colors"], string][] = [
 ];
 
 export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string; c: SiteContent; edit: Edit; brand: string[]; flush: () => Promise<void> }) {
+  const [kodeAsk, setKodeAsk] = useState<KodeAsk | null>(null);
   const keys = Object.keys(c.themes);
   const t = c.themes[c.theme];
   const newKey = (base: string) => {
@@ -278,6 +280,10 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
       <DesignImport
         siteId={siteId}
         flush={flush}
+        onAgent={(f, design) => {
+          setKodeAsk({ name: f.kind === "kode" ? f.uses : f.uses.replace(/[^A-Za-zÆØÅæøå0-9 ]/g, "").replace(/[æÆ]/g, "ae").replace(/[øØ]/g, "oe").replace(/[åÅ]/g, "aa").replace(/(^|\s)(\w)/g, (_, __, c: string) => c.toUpperCase()).replace(/\s/g, "").slice(0, 40), task: `${f.part}. ${f.why}`, kind: f.kind === "motor" ? "motor" : "kode", design });
+          setTimeout(() => document.getElementById("kode-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+        }}
         homeBlocks={(c.pages.find((p) => p.slug === "") ?? c.pages[0])?.blocks.length ?? 0}
         onTheme={(th) => addTheme(`claude-${slugify(th.name) || "design"}`, th)}
         onBlocks={(blocks) =>
@@ -287,6 +293,19 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
           })
         }
       />
+      <div id="kode-panel" className="scroll-mt-4">
+        <KodePanel
+          key={kodeAsk ? `${kodeAsk.name}:${kodeAsk.task.length}` : "tom"}
+          siteId={siteId}
+          ask={kodeAsk}
+          onBlock={(b) =>
+            edit((d) => {
+              const home = d.pages.find((p) => p.slug === "") ?? d.pages[0];
+              if (home) home.blocks.push(structuredClone(b));
+            })
+          }
+        />
+      </div>
       <Group title="Ny retning" hint="Udgangspunkter, der er langt fra hinanden. Et uændret udgangspunkt markeres i særpræg-tjekket - gør det til kundens.">
         <div className="grid grid-cols-2 gap-2">
           {PRESETS.map((p) => (

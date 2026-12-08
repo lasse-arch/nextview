@@ -77,7 +77,7 @@ ${templatesText()}
 - kind "kode": kun denne kunde har brug for det (bygget på deres egne linjer, priser, regler). Det laves som kundens egen kode. uses: et kort navn til komponenten med stort forbogstav og kun bogstaver (fx "LinjeQuiz").
 - kind "motor": andre kunder vil også kunne bruge det, så det bør være en ny blok i motoren til alle. uses: et forslag til blokkens navn på dansk.
 - why: én sætning om valget, og for "kode" og "motor" kort hvad den skal kunne.
-- Motorens blokke: ${Object.values(TEMPLATES).map((t) => `${t.name} (${t.about.split(".")[0]})`).join("; ")}.
+- Motorens blokke: ${Object.entries(TEMPLATES).filter(([k]) => k !== "kode").map(([, t]) => `${t.name} (${t.about.split(".")[0]})`).join("; ")}.
 - Motorens andre funktioner: ${ENGINE_FEATURES.join("; ")}.
 - Kan noget næsten laves med en eksisterende blok, er det "findes", og hvad der mangler står i why.
 
