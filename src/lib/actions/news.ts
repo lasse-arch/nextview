@@ -687,6 +687,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "En hjemmeside på motoren kan nu være på flere sprog. Under Sprog i Website-builderen slår I sprogene til: engelsk, tysk, svensk, norsk, fransk, spansk, italiensk, hollandsk, polsk og finsk. Hvert sprog bliver den samme side på sin egen adresse, fx /en/priser, med en sprogvælger i toppen. På mobilen ligger den i menuen. Google får at vide, hvilke sider der hører sammen, så den rigtige udgave bliver vist i hvert land.\n\nI kan oversætte hele siden, én side eller en enkelt tekst. Det kan gøres med nextviewAI, der kender virksomheden og skriver som en tekstforfatter i landet, også titler til Google og adresserne. Det kan også gøres med DeepL, et oversættelsesprogram, når det er sat op. Hver tekst står ved siden af den danske og kan rettes, og forhåndsvisningen viser sproget med det samme. En tekst uden oversættelse vises på dansk. Privatlivspolitikken bliver på dansk.",
     screenshotUrl: "/news/flere-sprog.png",
   },
+  {
+    minutesAgo: 0,
+    title: "nextview360.dk viser rigtige tours",
+    body: "Forsiden på nextview360.dk viser nu rigtige billeder fra vores kunders tours i stedet for tegninger. Under Brancher ser man fx Skyums velkomst, Halvorsmindes kort fra luften, Tolnes \"Sådan ser en dag ud\", Nibes pladskort, Boxdepotets ledige rum og Find vej og Fitness Uniteds holdsal. Under \"Sådan virker det\" ses det, touren henter, hvor den fører hen, og hvad kundeportalen måler. Kundeportalen er vist med en testtour.\n\nTouren lover ikke længere, at den ligger på Google. Der står i stedet hjemmeside og sociale medier.\n\nI tour-motoren er der også en rettelse: ledige pladser, datoer og hold virker nu også, når kunden ser touren på sit gennemsynslink, før den er udgivet.",
+    screenshotUrl: "/news/nextview360-rigtige-tours.png",
+  },
 ];
 
 /**
