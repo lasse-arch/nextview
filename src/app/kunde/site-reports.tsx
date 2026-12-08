@@ -82,6 +82,9 @@ function Body({ r, lang }: { r: CustomerReport; lang: Lang }) {
           </div>
         ) : null
       )}
+      <a href={`/api/kunde/rapport/${r.id}/pdf?lang=${lang}`} className="inline-flex rounded-full bg-[#f2f2f7] px-3 py-1.5 text-[14px] font-medium text-[#1d1d1f] hover:bg-[#e9e9eb]">
+        {TEXT[lang].download}
+      </a>
     </div>
   );
 }

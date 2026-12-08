@@ -633,6 +633,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Indtil nu blev alle sider fra Website-builderen udgivet lukket for Google. Når der er sat flueben ved \"Domænet peger på den nye side\" under Flytning og lancering, åbner næste udgivelse siden for Google på kundens eget domæne. Cloudflare-adressen forbliver lukket, så siden ikke findes to steder. Under Udgivelse står det, om siden er åben, og om den skal udgives igen for at blive det.\n\nNår en åben side udgives, får Bing og de andre søgemaskiner, der bruger IndexNow, besked om de sider, der er ændret. Første gang er det alle sider. Google læser stadig sitemap.xml som før.",
     screenshotUrl: "/news/aaben-for-google.png",
   },
+  {
+    minutesAgo: 0,
+    title: "Månedsrapporten kan hentes som PDF",
+    body: "Når en månedsrapport er godkendt, kan kunden hente den som PDF i /kunde under Tal. Det er de samme tal og afsnit som på siden, med vores logo, klar til at sende videre eller printe. Før-og-efter-rapporten efter en flytning kan hentes på samme måde.\n\nI Website-builderen er der også kommet en \"Hent PDF\"-knap ved rapporten, så vi selv kan se den, som kunden får den.",
+    screenshotUrl: "/news/rapport-pdf.png",
+  },
 ];
 
 /**
