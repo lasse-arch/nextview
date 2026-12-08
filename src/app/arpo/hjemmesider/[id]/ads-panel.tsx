@@ -7,7 +7,7 @@ import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
 import { ResearchBox } from "./research-box";
 import { AD_LIMITS, AD_STAGES, CHANNELS_AD, type Campaign, type Strategy } from "@/lib/sites/strategy";
-import { buildLanding, planAds, type AdResult } from "@/lib/actions/site-ads";
+import { buildLanding, planAds, type AdResult, type LandingKind } from "@/lib/actions/site-ads";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
 import type { AdTourStat } from "@/lib/sites/ad-tours";
 import type { Edit, EditStrategy } from "./stages";
@@ -70,8 +70,9 @@ function LinesField({ label, value, onChange, limit, max, hint }: { label: strin
 }
 
 /** The campaign's landing page: the playbook's check on it, and "Byg landingssiden" (nextviewAI writes it into the draft). */
-function Landing({ siteId, c, x, editContent, editCampaign }: { siteId: string; c: SiteContent; x: Campaign; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void }) {
+function Landing({ siteId, c, x, school, editContent, editCampaign }: { siteId: string; c: SiteContent; x: Campaign; school: boolean; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void }) {
   const [typed, setAddr] = useState("");
+  const [kind, setKind] = useState<LandingKind>("side");
   const addr = typed || x.landing || slug(x.name);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string; check?: string[] } | null>(null);
@@ -81,7 +82,7 @@ function Landing({ siteId, c, x, editContent, editCampaign }: { siteId: string; 
     setBusy(true);
     setMsg(null);
     try {
-      const r = await buildLanding(siteId, { campaign: x, slug: addr });
+      const r = await buildLanding(siteId, { campaign: x, slug: addr, kind });
       if (!r.ok) setMsg({ ok: false, text: r.error });
       else if (c.pages.some((p) => p.slug === r.page.slug)) setMsg({ ok: false, text: `Der findes allerede en side på /${r.page.slug}.` });
       else {
@@ -114,6 +115,20 @@ function Landing({ siteId, c, x, editContent, editCampaign }: { siteId: string; 
         ))}
       </ul>
       {x.landing && <p className="text-[13px]">nextviewAI anbefaler en side skrevet til kampagnen.</p>}
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Slags landingsside">
+        {(
+          [
+            ["side", "Almindelig side", "Løftet, beviserne og formularen."],
+            ["quiz", "Med quiz", "Finder det, der passer til dem, og sender resultatet med henvendelsen."],
+            ...(school ? ([["beregner", "Med prisberegner", "Hvad et år koster med statens elevstøtte."]] as const) : []),
+          ] as const
+        ).map(([k, n, about]) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} title={about} onClick={() => setKind(k)} className={`rounded-full px-3 py-1 text-[13px] font-medium ${kind === k ? "bg-[#1d1d1f] text-white" : "bg-white text-[#1d1d1f] ring-1 ring-black/[.08]"}`}>
+            {n}
+          </button>
+        ))}
+      </div>
+      {kind !== "side" && <p className="text-[12px] text-[#6e6e73]">{kind === "quiz" ? "Quizzen hjælper dem med at finde det, der passer til dem. Resultatet står i formularen og sendes med henvendelsen, aldrig svarene." : "Familien ser, hvad et år koster efter statens elevstøtte. Indkomsten bliver i browseren og sendes aldrig."}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-[13px] text-[#6e6e73]">/</span>
         <input className={`${input} w-auto flex-1 font-mono text-[13px]`} value={typed} placeholder={x.landing || slug(x.name) || "kampagnens-side"} onChange={(e) => setAddr(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60))} aria-label="Landingssidens adresse" />
@@ -305,6 +320,7 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
       on = false;
     };
   }, [siteId]);
+  const school = /efterskole/i.test(s.profile) || c.pages.some((p) => p.blocks.some((b) => b.type === "support"));
   const pages = c.pages.map((p) => [p.slug ? `/${p.slug}` : "/", pageLabel(p)] as const);
   const edit = (id: string, fn: (x: Campaign) => void) => set((d) => void d.campaigns.filter((x) => x.id === id).forEach(fn));
   const add = () =>
@@ -442,7 +458,7 @@ export function AdsPanel({ siteId, c, edit: editContent, s, set, leads }: { site
             </label>
             <LinesField label="Materialer at lave" value={x.materials} max={10} onChange={(v) => edit(x.id, (y) => void (y.materials = v.map((k) => k.slice(0, 400))))} hint="Format og idé, én pr. linje, fx Reel 9:16, 8 sek: ..." />
             <LinesField label="Indstillinger i annoncekontoen" value={x.settings} max={15} onChange={(v) => edit(x.id, (y) => void (y.settings = v.map((k) => k.slice(0, 300))))} hint="Én pr. linje, fx Budstrategi: Maksimér konverteringer" />
-            {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} x={x} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} />}
+            {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} x={x} school={school} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} />}
             {(x.headlines.some(Boolean) || x.texts.some(Boolean)) && (
               <button
                 type="button"

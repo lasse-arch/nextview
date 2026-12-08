@@ -112,9 +112,9 @@ const safeHref = (h: unknown) => (typeof h === "string" && /^(\/(?!\/)[^\s"'<>]*
  * A block from nextviewAI made safe: its template's fields filled from what came back (same shape, text and
  * numbers only), pictures emptied (the customer's own go in later), links kept only when they stay on the site.
  */
-export function cleanBlock(type: string, raw: unknown): SiteBlock | null {
+export function cleanBlock(type: string, raw: unknown, also: readonly string[] = []): SiteBlock | null {
   const t = TEMPLATES[type];
-  if (!t || !(IMPORT_BLOCKS as readonly string[]).includes(type)) return null;
+  if (!t || !([...IMPORT_BLOCKS, ...also] as readonly string[]).includes(type)) return null;
   const fill = (shape: unknown, v: unknown, key = ""): unknown => {
     if (key === "src") return "";
     if (key === "href") return safeHref(v);
@@ -145,4 +145,4 @@ export function cleanBlock(type: string, raw: unknown): SiteBlock | null {
 }
 
 /** The templates as nextviewAI reads them: each block's fields, empty, and what it is for. */
-export const templatesText = () => IMPORT_BLOCKS.map((k) => `${k} (${TEMPLATES[k].name}): ${TEMPLATES[k].about}\n${JSON.stringify(TEMPLATES[k].make())}`).join("\n\n");
+export const templatesText = (also: readonly string[] = []) => [...IMPORT_BLOCKS, ...also].map((k) => `${k} (${TEMPLATES[k].name}): ${TEMPLATES[k].about}\n${JSON.stringify(TEMPLATES[k].make())}`).join("\n\n");

@@ -37,6 +37,11 @@ function hitsOf(body: Record<string, unknown>, page: KnownPage, shared: Set<stri
       const b = block(body.b);
       return b && ["contact", "signup"].includes(page.blocks[Number(b)]) ? [{ kind: "form", key: b }] : null;
     }
+    case "q": {
+      // A quiz answered (a quiz landing page): counted per block, like a form.
+      const b = block(body.b);
+      return b && page.blocks[Number(b)] === "quiz" ? [{ kind: "quiz", key: b }] : null;
+    }
     case "s": {
       const seen = Array.isArray(body.b) ? [...new Set(body.b.map(block).filter((x): x is string => x !== null))].slice(0, 30) : [];
       const depth = [25, 50, 75, 100].includes(body.d as number) ? [{ kind: "dybde", key: String(body.d) }] : [];
