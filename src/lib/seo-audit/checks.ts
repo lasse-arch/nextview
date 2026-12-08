@@ -68,6 +68,24 @@ export type PageFacts = {
   };
   /** A wait or "are you a robot" page (Cloudflare, LiteSpeed, captcha …) instead of the page itself. */
   botWall: boolean;
+  // For the AI Search report (absent in analyses from before 8 Dec 2026):
+  /** Images with alt="" (decorative - fine) as against no alt at all (imagesNoAlt). */
+  imagesEmptyAlt?: number;
+  /** Bullet/numbered lists and tables in the page's text. */
+  lists?: number;
+  tables?: number;
+  /** Who wrote it: an author meta tag, rel=author, an author in the JSON-LD or a Person. */
+  author?: boolean;
+  /** The newest date the page states (dateModified/datePublished, article:modified_time, <time datetime>), YYYY-MM-DD. */
+  dated?: string | null;
+  /** Limits on quoting the page in results and AI answers: nosnippet/max-snippet (meta or header) and data-nosnippet sections. */
+  snippet?: { nosnippet: boolean; maxSnippet: number | null; dataNosnippet: number };
+  /** The X-Robots-Tag header, when the page sends one. */
+  xRobots?: string;
+  /** How many of the other pages read link here (set by the crawl). */
+  inlinks?: number;
+  /** Who is behind the site, as said on the page: a CVR number, an e-mail address, a link to an about page and to a contact page. */
+  sender?: { cvr: boolean; email: boolean; about: boolean; contact: boolean };
 };
 
 export type ShopFacts = { isShop: boolean; platform: string | null };
@@ -82,6 +100,12 @@ export type SiteFacts = {
   llms: { found: boolean; bytes: number };
   /** Pages that kept showing a wait or "are you a robot" page instead of the page (left out of the findings). */
   walled?: number;
+  /** The sitemap files read and how many addresses each had (a sitemap index's children). */
+  sitemapFiles?: { url: string; urls: number }[];
+  /** lastmod in the sitemap: how many addresses have one, and the newest (YYYY-MM-DD). */
+  lastmod?: { with: number; of: number; newest: string | null };
+  /** Internal links between the pages read, as [from, to] indexes into pages (for the link map). */
+  links?: [number, number][];
 };
 
 export type Area = "seo" | "geo" | "tech" | "content" | "shop";
@@ -123,7 +147,7 @@ const meta = (html: string, key: string) => {
 };
 
 /** schema.org types in a JSON-LD value (with @graph and nested items), and the business's facts if it's there. */
-function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org"]; products?: PageFacts["products"] }, depth = 0) {
+function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org"]; products?: PageFacts["products"]; author?: boolean; dates?: string[] }, depth = 0) {
   if (depth > 6 || value == null || typeof value !== "object") return;
   if (Array.isArray(value)) {
     for (const v of value.slice(0, 50)) readJsonLd(v, types, org, depth + 1);
@@ -133,6 +157,8 @@ function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org
   const t = o["@type"];
   const list = (Array.isArray(t) ? t : [t]).filter((x): x is string => typeof x === "string").map((x) => x.replace(/^https?:\/\/schema\.org\//, "").slice(0, 40));
   for (const x of list) types.add(x);
+  if (o.author != null || list.includes("Person")) org.author = true;
+  for (const k of ["dateModified", "datePublished"]) if (typeof o[k] === "string") (org.dates ??= []).push(o[k] as string);
   if (list.includes("Product") || list.includes("ProductGroup")) {
     const p = (org.products ??= { count: 0, price: false, availability: false });
     p.count++;
@@ -154,14 +180,14 @@ function readJsonLd(value: unknown, types: Set<string>, org: { v: PageFacts["org
 }
 
 /** One page's HTML as facts. `url` is where it ended up (after redirects). */
-export function readPage(url: string, html: string, meta2: { status: number; ms: number; bytes: number; hint?: "product" | "category" }): PageFacts {
+export function readPage(url: string, html: string, meta2: { status: number; ms: number; bytes: number; hint?: "product" | "category"; xRobots?: string }): PageFacts {
   const host = new URL(url).hostname.replace(/^www\./, "");
   const head = html.slice(0, 200_000);
   const body = html.replace(/<(script|style|noscript|template|svg)\b[\s\S]*?<\/\1>/gi, " ");
   const text = strip(body.replace(/<head\b[\s\S]*?<\/head>/i, " "));
   const words = text ? text.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length : 0;
   const types = new Set<string>();
-  const org: { v: PageFacts["org"]; products?: PageFacts["products"] } = { v: null };
+  const org: { v: PageFacts["org"]; products?: PageFacts["products"]; author?: boolean; dates?: string[] } = { v: null };
   for (const m of html.matchAll(/<script\b[^>]*type\s*=\s*["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/gi)) {
     try {
       readJsonLd(JSON.parse(m[1].trim()), types, org);
@@ -225,7 +251,36 @@ export function readPage(url: string, html: string, meta2: { status: number; ms:
     : products.count === 1 || /\/(products?|produkt(er)?|vare)\/[^/]+/.test(path) || (signals.addToCart && products.count > 0 && products.count < 3) ? "product"
     : /\/(collections?|kategori(er)?|category|product-category|shop|butik)(\/|$)/.test(path) || types.has("CollectionPage") || products.count >= 3 ? "category"
     : "page";
+  // The AI Search report's facts.
+  const robotsAll = `${meta(head, "robots")} ${meta(head, "googlebot")} ${meta2.xRobots ?? ""}`.toLowerCase();
+  const maxSnip = /max-snippet\s*:\s*(-?\d+)/.exec(robotsAll);
+  const dates = [
+    ...(org.dates ?? []),
+    meta(head, "article:modified_time"),
+    meta(head, "article:published_time"),
+    ...tags(body, "time").map((t) => attr(t, "datetime")),
+  ]
+    .map((d) => /^(\d{4}-\d{2}-\d{2})/.exec(d.trim())?.[1])
+    .filter((d): d is string => Boolean(d) && d! >= "2000-01-01" && d! <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10))
+    .sort();
+  const hrefs = tags(body, "a").map((a) => attr(a, "href").toLowerCase());
+  const ext = {
+    imagesEmptyAlt: imgs.filter((i) => /\salt\s*=\s*(""|'')/i.test(i)).length,
+    lists: Math.max(0, tags(body, "ul").length + tags(body, "ol").length - tags(nav, "ul").length - tags(nav, "ol").length),
+    tables: tags(body, "table").length,
+    author: Boolean(org.author || meta(head, "author") || tags(html, "link").some((l) => attr(l, "rel").toLowerCase() === "author") || /\srel\s*=\s*["']?author/i.test(body)),
+    dated: dates.length ? dates[dates.length - 1] : null,
+    snippet: { nosnippet: /\bnosnippet\b/.test(robotsAll), maxSnippet: maxSnip ? Number(maxSnip[1]) : null, dataNosnippet: (body.match(/\sdata-nosnippet\b/gi) ?? []).length },
+    xRobots: meta2.xRobots ? cut(meta2.xRobots, 100) : undefined,
+    sender: {
+      cvr: /\b(cvr|cvr-nr|cvr\.?\s*nr)\.?\s*:?\s*(dk)?\s*\d{2}\s?\d{2}\s?\d{2}\s?\d{2}\b/i.test(text),
+      email: hrefs.some((h) => h.startsWith("mailto:")) || /[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(text),
+      about: hrefs.some((h) => /\/(om-os|om|about|about-us|hvem-er-vi|virksomheden)(\/|$|\?|#)/.test(h)),
+      contact: hrefs.some((h) => /\/(kontakt|kontakt-os|contact|contact-us)(\/|$|\?|#)/.test(h)),
+    },
+  };
   return {
+    ...ext,
     url,
     status: meta2.status,
     ms: meta2.ms,
@@ -322,6 +377,14 @@ const SHOP_PLATFORMS = new Set(["Shopify", "WooCommerce", "Magento", "PrestaShop
 export function shopOf(platform: string | null, pages: PageFacts[]): ShopFacts {
   const productish = pages.filter((p) => p.kind === "product" || p.kind === "category").length;
   return { platform, isShop: (platform != null && SHOP_PLATFORMS.has(platform)) || productish >= 2 || pages.some((p) => p.signals.addToCart && p.products.count > 0) };
+}
+
+/** The `<lastmod>` dates (YYYY-MM-DD) of a sitemap's `<url>` entries - one per entry that has one. */
+export function readLastmods(xml: string): string[] {
+  return [...xml.matchAll(/<url>[\s\S]*?<\/url>/gi)]
+    .map((m) => /<lastmod>\s*(\d{4}-\d{2}-\d{2})/i.exec(m[0])?.[1])
+    .filter((d): d is string => Boolean(d))
+    .slice(0, 5000);
 }
 
 /** The `<loc>` addresses in a sitemap (or sitemap index). */

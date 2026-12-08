@@ -663,6 +663,12 @@ const DEFAULT_POSTS: { title: string; body: string; minutesAgo: number; screensh
     body: "Har en kundes hjemmeside Google Analytics, Google Ads, Meta eller LinkedIn, gemmer Arpo nu hvert svar på cookiebanneret. Vi gemmer tidspunktet, de tjenester banneret spurgte om, versionen af siden og et tilfældigt id, som den besøgende har i sin browser. Der gemmes ingen IP-adresse og intet andet om personen.\n\nUnder Udgivelse i Website-builderen står det under Samtykkelog: hvor mange der har sagt ja og nej de sidste 30 dage, de seneste svar, og en søgning på et samtykke-id. Det er beviset, hvis en besøgende eller Datatilsynet spørger, hvad der er sagt ja til. Siderne får loggen med, næste gang de udgives.",
     screenshotUrl: "/news/samtykkelog.png",
   },
+  {
+    minutesAgo: 0,
+    title: "SEO-analysen har fået en AI Search-del",
+    body: "PDF'en fra SEO-analysen har nu en AI Search-del, som viser, om AI-tjenester kan finde, læse, stole på og citere kundens side. Øverst står en samlet score med søjler for hvert område, hvor mange tjek der er bestået, bør forbedres og er kritiske, og de tre vigtigste ting at gøre.\n\nBagefter kommer et kort for hvert tjek: AI-bots i robots.txt, sitemap, llms.txt, statuskoder, canonical og noindex, titler, tekst uden JavaScript, billeder, strukturerede data, interne links med et linkkort, afsender, citatgrænser, spørgsmål og lister, datoer, forfatter, svartid og delingsdata. Til sidst står det, vi kan måle, som andre ikke kan: hvor tit siden kom frem, da nextviewAI søgte som en kunde, og om siden svarer på de otte spørgsmål, kunderne stiller AI. Det er stadig én samlet PDF.",
+    screenshotUrl: "/news/ai-search-rapport.png",
+  },
 ];
 
 /**

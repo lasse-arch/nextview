@@ -97,3 +97,34 @@ test("a shop without search, filters, free shipping or delivery time is told so,
   for (const id of ["shop-search", "shop-filters", "shop-free-shipping", "shop-delivery-time", "shop-size-guide", "shop-cart"]) assert.ok(!ids2.includes(id), id);
   assert.ok(scoreOf(findIssues(site, poor, shop), null, true).total < scoreOf(findIssues(site, good, shop), null, true).total);
 });
+
+test("readPage: the AI Search report's facts", () => {
+  const h = `<html><head><meta name="robots" content="max-snippet:30"><meta property="article:modified_time" content="2026-11-23T10:00:00+01:00"></head>
+<body><nav><ul><li><a href="/om-os/">Om os</a></li></ul></nav><img src="a" alt=""><img src="b"><ul><li>a</li></ul><table><tr><td>x</td></tr></table>
+<p data-nosnippet>skjult</p><p>CVR: 12 34 56 78. Skriv til info@firma.dk</p><a href="/kontakt">Kontakt</a>
+<script type="application/ld+json">{"@type":"Article","author":{"@type":"Person","name":"A"},"datePublished":"2025-01-02"}</script></body></html>`;
+  const p = readPage("https://firma.dk/x", h, { status: 200, ms: 1, bytes: 1, xRobots: "noindex" });
+  assert.equal(p.imagesEmptyAlt, 1);
+  assert.equal(p.imagesNoAlt, 1);
+  assert.equal(p.lists, 1, "the menu's list isn't counted");
+  assert.equal(p.tables, 1);
+  assert.equal(p.author, true);
+  assert.equal(p.dated, "2026-11-23");
+  assert.deepEqual(p.snippet, { nosnippet: false, maxSnippet: 30, dataNosnippet: 1 });
+  assert.equal(p.xRobots, "noindex");
+  assert.deepEqual(p.sender, { cvr: true, email: true, about: true, contact: true });
+});
+
+test("aiSearchReport: areas, counts and 'ikke målt' for older analyses", async () => {
+  const { aiSearchReport } = await import("./ai-search");
+  const page = readPage("https://firma.dk/", html, { status: 200, ms: 300, bytes: html.length });
+  const old = { ...page } as Partial<typeof page>;
+  delete old.author;
+  delete old.dated;
+  const site: SiteFacts = { host: "firma.dk", https: true, httpRedirects: true, robots: { found: true, sitemaps: [], blockedAll: false }, aiBots: readRobots("User-agent: GPTBot\nDisallow: /").aiBots, sitemap: { found: true, urls: 10 }, llms: { found: false, bytes: 0 } };
+  const r = aiSearchReport({ name: "Firma", start: page.url, site, pages: [old as typeof page], issues: [], ai: null, pagespeed: null });
+  assert.equal(r.areas.find((a) => a.key === "voice")?.score, null);
+  assert.ok((r.areas.find((a) => a.key === "bots")?.score ?? 100) < 100, "GPTBot shut out lowers the bots score");
+  assert.equal(r.cards.find((c) => c.key === "author")?.badge.text, "Ikke målt");
+  assert.equal(r.counts.good + r.counts.warn + r.counts.bad > 10, true);
+});

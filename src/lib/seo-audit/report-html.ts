@@ -5,6 +5,8 @@ import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone }
 import type { AuditResult } from "@/lib/seo-audit/run";
 import type { DeepResult } from "@/lib/seo-audit/deep";
 import { CONVERSION_POINTS } from "@/lib/seo-audit/ai";
+import { aiSearchReport } from "@/lib/seo-audit/ai-search";
+import { AI_SEARCH_CSS, aiSearchHtml } from "@/lib/seo-audit/ai-search-html";
 
 /*
  * The analysis as an A4 report - the PDF (pdf.ts) that's downloaded and sent
@@ -67,7 +69,6 @@ function deepHtml(d: DeepResult): string {
 export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: AuditResult; summary: string | null; deep?: DeepResult | null }): string {
   const { result: r, scores: s } = a;
   const ai = r.ai;
-  const blocked = r.site.aiBots.filter((b) => !b.allowed);
   const found = ai?.searches.filter((x) => x.position != null).length ?? 0;
   const issuesBy = (["high", "medium", "low"] as Severity[]).map((sev) => ({ sev, list: r.issues.filter((i) => i.severity === sev) })).filter((g) => g.list.length);
 
@@ -107,6 +108,7 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
   .ul li { margin-bottom: 2px; }
   pre { white-space: pre-wrap; word-break: break-word; background: #f1f5f9; border-radius: 8px; padding: 8px 10px; font-size: 8.5pt; margin: 0 0 6px; font-family: ui-monospace, Menlo, Consolas, monospace; }
   .new { background: #e3f5ec; color: #0b4d36; border-radius: 6px; padding: 4px 8px; margin-top: 4px; }
+  ${AI_SEARCH_CSS}
   </style></head><body>
   <div class="top"><div><div class="eyebrow">SEO- og AI-analyse</div><h1>${esc(r.name)}</h1><div class="muted">${esc(r.site.host)}, ${esc(fmtDate(a.createdAt))}</div></div>${logo() ? `<img src="${logo()}" alt="Nextview360">` : ""}</div>
 
@@ -147,15 +149,11 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
   </tbody></table>
   ${ai.competitors.length ? `<p class="muted" style="margin-top:8px">Går igen i resultaterne: ${esc(ai.competitors.slice(0, 6).map((c) => `${c.host} (${c.count})`).join(", "))}</p>` : ""}` : ""}
 
-  <h2>AI-tjenesternes adgang</h2>
-  <p>${blocked.length ? `robots.txt lukker <b>${blocked.length}</b> AI-tjeneste${blocked.length === 1 ? "" : "r"} ude. De kan ikke læse siden og nævner den derfor ikke i deres svar.` : "Alle de store AI-tjenester må læse siden."} ${r.site.llms.found ? "Siden har en llms.txt." : "Siden har ingen llms.txt."}</p>
-  <table><thead><tr><th>Tjeneste</th><th>Bruges af</th><th>Adgang</th></tr></thead><tbody>
-  ${r.site.aiBots.map((b) => `<tr><td>${esc(b.bot)}</td><td class="muted">${esc(b.who)}</td><td>${b.allowed ? `<span class="badge ok-b">Må læse</span>` : `<span class="badge high">Lukket ude</span>`}</td></tr>`).join("")}
-  </tbody></table>
-
   ${r.pagespeed ? `<h2>Hastighed på mobil</h2><table><tbody><tr><td>Googles hastighedsscore</td><td><b>${r.pagespeed.score}/100</b></td></tr>${r.pagespeed.lcpMs != null ? `<tr><td>Største element vist (LCP)</td><td>${(r.pagespeed.lcpMs / 1000).toFixed(1)} sek. ${r.pagespeed.lcpMs <= 2500 ? `<span class="badge ok-b">Godt</span>` : `<span class="badge medium">Over 2,5 sek.</span>`}</td></tr>` : ""}${r.pagespeed.cls != null ? `<tr><td>Siden hopper (CLS)</td><td>${r.pagespeed.cls.toFixed(2)}</td></tr>` : ""}</tbody></table><p class="muted" style="font-size:9pt;margin-top:6px">${r.pagespeed.field ? "Målt hos rigtige besøgende (Chrome)." : "Målt i en test af forsiden."}</p>` : ""}
 
-  <h2>Alle fund</h2>
+  ${aiSearchHtml(aiSearchReport(r), r, fmtDate(a.createdAt))}
+
+  <h2 style="break-before:page;margin-top:0">Alle fund</h2>
   ${issuesBy.length ? issuesBy.map((g) => g.list.map((i) => `<div class="issue"><span class="badge ${g.sev}">${esc(SEVERITY_NAMES[g.sev])}</span> <span class="muted" style="font-size:8.5pt">${esc(AREA_NAMES[i.area])}</span><h3 style="margin-top:4px">${esc(i.title)}</h3><p>${esc(i.detail)}</p>${i.pages.length ? `<div class="pages">${esc(i.pages.slice(0, 8).map(pathOf).join(", "))}${i.pages.length > 8 ? ` og ${i.pages.length - 8} flere` : ""}</div>` : ""}</div>`).join("")).join("") : "<p>Ingen fund. Flot.</p>"}
 
   <h2>Siderne vi læste</h2>

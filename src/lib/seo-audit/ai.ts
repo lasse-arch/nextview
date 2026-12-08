@@ -43,7 +43,9 @@ export const CONVERSION_POINTS = [
 export type ConversionKey = (typeof CONVERSION_POINTS)[number][0];
 /** Each point 0 (mangler), 1 (halvt) or 2 (godt) - null when it couldn't be seen. The score is ours: the points' sum. */
 export type Conversion = { points: { key: ConversionKey; grade: 0 | 1 | 2 | null; note: string }[]; score: number | null };
-export type AiPart = { searches: AiSearch[]; competitors: { host: string; count: number }[]; summary: string; recommendations: Recommendation[]; ux: UxNote[]; conversion: Conversion | null; internal: Internal | null };
+/** A question the customers ask an AI assistant, and whether the pages read answer it (judged from their titles, headings and text). */
+export type PromptCheck = { prompt: string; covered: "ja" | "delvist" | "nej"; page: string | null; note: string };
+export type AiPart = { searches: AiSearch[]; competitors: { host: string; count: number }[]; summary: string; recommendations: Recommendation[]; ux: UxNote[]; conversion: Conversion | null; internal: Internal | null; /** Absent in analyses from before 8 Dec 2026. */ prompts?: PromptCheck[] };
 
 /** 0-100 from the graded points (null with fewer than 4 points seen). */
 export function conversionScore(points: Conversion["points"]): number | null {
@@ -60,12 +62,13 @@ Opgave:
 1. Lav PRÆCIS 5 søgninger med web_search - én ad gangen, på dansk - som rigtige kunder ville skrive til Google eller spørge en AI-assistent om, når de leder efter det, virksomheden tilbyder. Mindst 3 af dem uden virksomhedens navn (fx "bedste advokat til arv i Aarhus", "hvad koster ..."), og højst 1 med navnet. Brug byen/området, hvis det er kendt.
 2. Se skærmbillederne igennem som en kunde: kan man forstå, hvad de sælger, inden for 5 sekunder? Er menuen til at finde rundt i? Kan man søge og filtrere? Hvor mange klik er der til et produkt? Er knapperne til at ramme på mobil? Står pris, fragt og retur tydeligt? Hvor falder folk fra? Skriv kun det, du faktisk kan se. En cookiebanner er skjult på billedet, når det står ved det.
 3. Skriv derefter din vurdering som JSON i en \`\`\`json-blok og intet andet efter den:
-{"summary": "...", "recommendations": [{"title": "...", "why": "...", "how": "...", "area": "seo|geo|tech|content|shop|ux", "priority": 1}], "ux": [{"title": "...", "detail": "...", "where": "...", "device": "mobil|computer|begge"}], "conversion": [{"key": "soegning", "grade": 0, "note": "..."}], "internal": {"answer": "...", "verdict": "ja|måske|nej", "bigWins": [{"title": "...", "why": "...", "effect": "..."}], "weBuild": "...", "estimate": "...", "pitch": "...", "risks": "..."}}
+{"summary": "...", "prompts": [{"prompt": "...", "covered": "ja|delvist|nej", "page": "/sti eller null", "note": "..."}], "recommendations": [{"title": "...", "why": "...", "how": "...", "area": "seo|geo|tech|content|shop|ux", "priority": 1}], "ux": [{"title": "...", "detail": "...", "where": "...", "device": "mobil|computer|begge"}], "conversion": [{"key": "soegning", "grade": 0, "note": "..."}], "internal": {"answer": "...", "verdict": "ja|måske|nej", "bigWins": [{"title": "...", "why": "...", "effect": "..."}], "weBuild": "...", "estimate": "...", "pitch": "...", "risks": "..."}}
 
 Regler for teksten:
 - summary, recommendations og ux går til virksomhedens ejer. Almindeligt dansk, ikke til en udvikler. Ingen omtale af Nextview360's salg eller priser.
 - summary: 3-5 sætninger. Hvad er godt, hvad er det vigtigste at rette, og om de bliver fundet af AI-søgninger.
 - recommendations: 4-8 stk., vigtigste først. priority 1 = gør det nu, 2 = snart, 3 = når der er tid. "why" er én sætning om, hvad det betyder for dem. "how" er konkret (hvilken side, hvilken tekst, hvilket spørgsmål en FAQ skal have).
+- prompts: PRÆCIS 8 spørgsmål, som virksomhedens kunder realistisk stiller en AI-assistent (ChatGPT, Claude, Perplexity) i den fase, hvor de vælger, fx "hvem er bedst til ... i [by]", "hvad koster ...", "... i nærheden af mig", "alternativ til ...". Skriv dem, som en kunde ville skrive dem. For hvert: covered = "ja", hvis en af de læste sider tydeligt svarer på det, "delvist", hvis siden kun berører det, "nej", hvis intet svarer på det. Døm kun ud fra sidelisten, overskrifterne og forsidens tekst, du har fået. page = stien på siden, der svarer bedst (null ved "nej"). note = én kort sætning om, hvad der mangler eller hvor svaret står.
 - ux: 0-6 konkrete iagttagelser fra skærmbillederne (tom liste uden billeder). "where" = hvilket billede/hvilket sted.
 - conversion: KUN for en webshop (ellers tom liste). Bedøm hvert af de faste punkter som en kritisk kunde, der vil købe nu, ud fra billederne og fundene: grade 2 = godt løst, 1 = findes men er svært at bruge eller gemt, 0 = mangler. grade null kun når du ikke kan se det på billederne eller i fundene. note: én sætning om, hvad du så. Vær streng: en butik, der ligner gennemsnittet, får 1 på de fleste punkter, og 2 kræver at det er tydeligt og nemt. Punkterne:
 ${CONVERSION_POINTS.map(([k, t, d]) => `  ${k} (${t}): ${d}`).join("\n")}
@@ -96,8 +99,10 @@ const conversionSchema = z
   .array(z.object({ key: z.enum(CONVERSION_POINTS.map(([k]) => k) as [ConversionKey, ...ConversionKey[]]), grade: z.union([z.literal(0), z.literal(1), z.literal(2)]).nullable().catch(null), note: short(300) }))
   .max(10)
   .catch([]);
+const promptSchema = z.object({ prompt: z.string().trim().min(3).max(200), covered: z.enum(["ja", "delvist", "nej"]).catch("nej"), page: z.string().trim().max(300).nullable().catch(null).default(null), note: short(300) });
 const answerSchema = z.object({
   summary: z.string().trim().max(2000),
+  prompts: z.array(promptSchema).max(10).catch([]).default([]),
   conversion: conversionSchema.default([]),
   recommendations: z.array(recSchema).max(10).default([]),
   ux: z.array(uxSchema).max(8).catch([]),
@@ -148,7 +153,7 @@ function factsText(name: string, site: SiteFacts, pages: PageFacts[], issues: Is
     `Strukturerede data fundet: ${[...new Set(pages.flatMap((p) => p.schema))].join(", ") || "ingen"}.`,
     `System: ${shop.platform ?? "ukendt"}. Webshop: ${shop.isShop ? `ja (${products.length} produktsider og ${pages.filter((p) => p.kind === "category").length} kategorisider blandt de læste)` : "nej"}.`,
     ...(home ? [`Forsiden: ${home.navLinks} links i menu/top, søgefelt: ${home.signals.search ? "ja" : "nej"}, fragt nævnt: ${home.signals.shipping ? "ja" : "nej"}, retur nævnt: ${home.signals.returns ? "ja" : "nej"}, anmeldelser: ${home.signals.reviews ? "ja" : "nej"}, betalingsmåder: ${home.signals.payment ? "ja" : "nej"}.`] : []),
-    ...(pages.length > 1 ? ["", "Sider læst (sti, type, ord):", ...pages.slice(0, 20).map((p) => `- ${new URL(p.url).pathname} (${p.kind}, ${p.words} ord)${p.title ? `: ${p.title.slice(0, 80)}` : ""}`)] : []),
+    ...(pages.length > 1 ? ["", "Sider læst (sti, type, ord):", ...pages.slice(0, 20).map((p) => `- ${new URL(p.url).pathname} (${p.kind}, ${p.words} ord)${p.title ? `: ${p.title.slice(0, 80)}` : ""}${p.h1[0] ? ` | H1: ${p.h1[0].slice(0, 80)}` : ""}${p.questions ? ` | ${p.questions} overskrifter som spørgsmål` : ""}`)] : []),
     "",
     "Fund (alvor, emne, sider):",
     ...issues.map((i) => `- [${i.severity}] ${i.title}${i.pages.length ? ` (${i.pages.length} sider)` : ""}`),
@@ -211,7 +216,7 @@ export async function aiPart(opts: { name: string; city: string | null; site: Si
 
   const text = content.filter((b) => b.type === "text").map((b) => b.text).join("");
   const json = /```json\s*([\s\S]*?)```/i.exec(text)?.[1] ?? /\{[\s\S]*"summary"[\s\S]*\}/.exec(text)?.[0];
-  let answer: z.infer<typeof answerSchema> = { summary: "", recommendations: [], ux: [], conversion: [], internal: null };
+  let answer: z.infer<typeof answerSchema> = { summary: "", prompts: [], recommendations: [], ux: [], conversion: [], internal: null };
   if (json) {
     try {
       answer = answerSchema.parse(JSON.parse(json));
@@ -222,5 +227,5 @@ export async function aiPart(opts: { name: string; city: string | null; site: Si
   // One grade per point, in the fixed order; only for a shop, and only with pictures to judge from.
   const points = CONVERSION_POINTS.map(([key]) => answer.conversion.find((c) => c.key === key) ?? { key, grade: null, note: "" });
   const conversion: Conversion | null = opts.shop.isShop && opts.shots.length && answer.conversion.length ? { points, score: conversionScore(points) } : null;
-  return { searches: found, competitors, summary: answer.summary, recommendations: answer.recommendations.sort((a, b) => a.priority - b.priority) as Recommendation[], ux: answer.ux, conversion, internal: answer.internal };
+  return { searches: found, competitors, summary: answer.summary, recommendations: answer.recommendations.sort((a, b) => a.priority - b.priority) as Recommendation[], ux: answer.ux, conversion, internal: answer.internal, prompts: answer.prompts };
 }

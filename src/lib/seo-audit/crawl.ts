@@ -2,7 +2,7 @@ import "server-only";
 import { BlockedAddress, readLimited, safeFetchTo } from "@/lib/safe-fetch";
 import { publicWebUrl } from "@/lib/public-host";
 import type { BrowserReader } from "@/lib/seo-audit/browser-read";
-import { isBotWall, platformOf, readPage, readRobots, readSitemap, shopOf, type PageFacts, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
+import { isBotWall, platformOf, readLastmods, readPage, readRobots, readSitemap, shopOf, type PageFacts, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
 
 /*
  * Reads a website the way a search engine does: robots.txt, the sitemap,
@@ -20,14 +20,15 @@ const UA = "Mozilla/5.0 (compatible; ArpoSEO/1.0; +https://nextview360.dk)";
 export const MAX_PAGES = 20;
 const PAGE_BYTES = 3_000_000;
 
-type Got = { status: number; url: string; text: string; ms: number; bytes: number; type: string };
+type BrowserGotLike = { url: string; text: string };
+type Got = { status: number; url: string; text: string; ms: number; bytes: number; type: string; xRobots?: string };
 
 async function get(url: string, max = PAGE_BYTES, timeoutMs = 15_000): Promise<Got | null> {
   const t0 = Date.now();
   try {
     const { res, url: final } = await safeFetchTo(url, { headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml,text/plain,application/xml;q=0.9,*/*;q=0.5", "Accept-Language": "da,en;q=0.8" }, signal: AbortSignal.timeout(timeoutMs) });
     const body = await readLimited(res, max).catch(() => Buffer.alloc(0));
-    return { status: res.status, url: final, text: body.toString("utf8"), ms: Date.now() - t0, bytes: body.length, type: res.headers.get("content-type") ?? "" };
+    return { status: res.status, url: final, text: body.toString("utf8"), ms: Date.now() - t0, bytes: body.length, type: res.headers.get("content-type") ?? "", xRobots: res.headers.get("x-robots-tag") ?? undefined };
   } catch (err) {
     if (err instanceof BlockedAddress) return null;
     return { status: 0, url, text: "", ms: Date.now() - t0, bytes: 0, type: "" };
@@ -120,6 +121,8 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES, browser: 
   // What a sitemap says a page is (WordPress/Yoast and others split them: product-sitemap.xml, product_cat-sitemap.xml …).
   const fromProducts = new Set<string>();
   const fromCategories = new Set<string>();
+  const sitemapFiles: { url: string; urls: number }[] = [];
+  const lastmods: string[] = [];
   for (const sm of (robots.sitemaps.length ? robots.sitemaps : [`${origin}/sitemap.xml`]).filter((s) => sameSite(s, host)).slice(0, 2)) {
     const r = await get(sm, 5_000_000, 15_000);
     if (!r || r.status !== 200 || !/<(urlset|sitemapindex)\b/i.test(r.text)) continue;
@@ -133,10 +136,16 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES, browser: 
         if (c?.status !== 200) continue;
         const urls = readSitemap(c.text);
         sitemapUrls.push(...urls);
+        sitemapFiles.push({ url: child.slice(0, 300), urls: urls.length });
+        lastmods.push(...readLastmods(c.text));
         if (/product_cat|product-cat|product_tag|product_brand|pa_|categor|kategori|collection|tag/i.test(child)) for (const u of urls) fromCategories.add(norm(u));
         else if (/product|produkt/i.test(child)) for (const u of urls) fromProducts.add(norm(u));
       }
-    } else sitemapUrls.push(...locs);
+    } else {
+      sitemapUrls.push(...locs);
+      sitemapFiles.push({ url: sm.slice(0, 300), urls: locs.length });
+      lastmods.push(...readLastmods(r.text));
+    }
   }
   sitemapUrls = [...new Set(sitemapUrls.filter((u) => sameSite(u, host) && looksLikePage(u)).map(norm))];
 
@@ -197,6 +206,20 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES, browser: 
     pages.push(r.status >= 200 && r.status < 300 ? readPage(r.url, r.text, { ...r, hint }) : { ...readPage(r.url, "", r), status: r.status });
   }
 
+  // Which read pages link to which (the link map, and how many links each page gets from the others).
+  const texts = new Map<string, Got | BrowserGotLike>([[home, first], ...rest.filter((r): r is Got => r != null).map((r) => [norm(r.url), r] as [string, Got])]);
+  const index = new Map(pages.map((p, i) => [norm(p.url), i]));
+  const links: [number, number][] = [];
+  pages.forEach((p, i) => {
+    const got = texts.get(norm(p.url));
+    if (!got || !p.status || p.status >= 300) return;
+    for (const to of new Set(linksOn(got.text, got.url, host))) {
+      const j = index.get(to);
+      if (j != null && j !== i) links.push([i, j]);
+    }
+  });
+  pages.forEach((p, i) => (p.inlinks = new Set(links.filter(([, to]) => to === i).map(([from]) => from)).size));
+
   const homeText = first.text
     .replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, " ")
     .replace(/<[^>]+>/g, " ")
@@ -216,6 +239,9 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES, browser: 
       robots: { found: robotsText != null, sitemaps: robots.sitemaps, blockedAll: robots.blockedAll },
       aiBots: robots.aiBots,
       sitemap: { found: sitemapFound, urls: sitemapUrls.length },
+      sitemapFiles,
+      lastmod: { with: Math.min(lastmods.length, sitemapUrls.length), of: sitemapUrls.length, newest: lastmods.length ? lastmods.sort()[lastmods.length - 1] : null },
+      links: links.slice(0, 600),
       walled,
       llms: { found: Boolean(llmsRes && llmsRes.status === 200 && !/html/i.test(llmsRes.type) && llmsRes.text.trim().length > 20), bytes: llmsRes?.bytes ?? 0 },
     },
