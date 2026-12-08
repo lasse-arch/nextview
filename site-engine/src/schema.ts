@@ -414,6 +414,39 @@ export const blockSchema = z.discriminatedUnion("type", [
     footnote: text(200).optional(),
   }),
   z.object({ ...blockBase, type: z.literal("text"), title: text(120).optional(), body: rich }),
+  /**
+   * Webshop (Shopify): the shop's products as cards, each with a button straight to the product or its checkout in the
+   * shop. No script from the shop and no cookies on the site - the visitor goes over to the shop to buy. Every link must
+   * go to the shop's own domain.
+   */
+  z
+    .object({
+      ...blockBase,
+      type: z.literal("shop"),
+      title: text(120).optional(),
+      intro: text(400).optional(),
+      /** The shop's domain, e.g. butik.dk or navn.myshopify.com. */
+      store: z.string().trim().toLowerCase().regex(/^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/),
+      buttonLabel: text(30).default("Køb"),
+      items: z
+        .array(z.object({ name: text(120), price: text(40).optional(), note: text(160).optional(), image: image.optional(), href: safeHref }))
+        .min(1)
+        .max(24),
+      /** "Se hele butikken". */
+      more: link.optional(),
+    })
+    .superRefine((b, c) => {
+      const ok = (h: string) => {
+        try {
+          const u = new URL(h);
+          return u.protocol === "https:" && (u.hostname === b.store || u.hostname === `www.${b.store}`);
+        } catch {
+          return false;
+        }
+      };
+      b.items.forEach((it, i) => !ok(it.href) && c.addIssue({ code: "custom", path: ["items", i, "href"], message: "Linket skal gå til butikken selv (https)" }));
+      if (b.more && !ok(b.more.href)) c.addIssue({ code: "custom", path: ["more", "href"], message: "Linket skal gå til butikken selv (https)" });
+    }),
   /** Kundens egen kode (src/kode-rules.ts): the component sites/<site>/kode/<name>.astro, with what it needs to say in data. */
   z.object({
     ...blockBase,
