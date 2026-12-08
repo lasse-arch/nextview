@@ -426,6 +426,7 @@
               "heading": "Sælg hele dagen, før gæsterne kører hjemmefra.",
               "text": "Gæsterne går rundt mellem aktiviteterne, ser hvad der venter og køber billetten undervejs. Touren taler deres sprog og viser det, der er ledigt.",
               "list": [
+                "**Fun Art Blokhus** viser hele parken fra luften, så familien ser mulighederne: minigolf, legeland, keramik og restaurant. Køb billet ligger hele tiden i toppen.",
                 "**Nymarksminde** viser ledige datoer og uger fra deres webshop direkte i touren, fx Bondegårdsferie.",
                 "**Flere sprog:** en tysk gæst ser touren på tysk og lander på den tyske side i webshoppen.",
                 "**Skattejagt:** gemte kister i touren skaber nysgerrighed og en liste over interesserede."
@@ -440,7 +441,19 @@
                   "href": "/brancher/oplevelsessteder"
                 }
               ],
-              "visual": "oplev"
+              "visual": "oplev",
+              "images": [
+                {
+                  "src": "/site/img/ft-funart.webp",
+                  "alt": "Fun Art Blokhus set fra luften med prikker på minigolf, fodboldgolf, trampolinpark og grill, Street Art og legeland",
+                  "caption": "Fun Art: hele parken fra luften"
+                },
+                {
+                  "src": "/site/img/ft-funart-menu.webp",
+                  "alt": "Fun Art Blokhus' menu med Vis mig rundt, Kommende events og Køb billet",
+                  "caption": "Fun Art: events og Køb billet"
+                }
+              ]
             },
             {
               "icon": "tent",
@@ -507,6 +520,11 @@
                   "src": "/site/img/ft-findvej.webp",
                   "alt": "Boxdepotets tour: Find vej med søgning på depotrumsnummer",
                   "caption": "Boxdepotet: Find vej"
+                },
+                {
+                  "src": "/site/img/ft-decoflame.webp",
+                  "alt": "Decoflames velkomst i showroomet med Vis mig rundt, Biopejse til indbygning, LogicWood, Se produktionen og Book et besøg",
+                  "caption": "Decoflame: showroomet"
                 },
                 {
                   "src": "/site/img/ft-stedkort.webp",
