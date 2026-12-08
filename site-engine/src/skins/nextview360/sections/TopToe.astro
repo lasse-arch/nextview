@@ -1,0 +1,33 @@
+---
+/**
+ * "Fra top til tå": the tour step by step, as the visitor meets it, each step with real pictures from a customer's tour.
+ * An item is one step: kicker (the step's name), title, text, label (whose tour the pictures are from) and its pictures
+ * (image + images). Phone pictures sit in a phone; an item tagged "wide" shows its pictures as wide screens instead.
+ */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import Btns from "../Btns.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b, "tt")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} centerText />
+<ol class="tt-steps">{b.items.map((i, n) => {
+  const pics = [...(i.image ? [i.image] : []), ...i.images];
+  const wide = (i.tags ?? "").split(/\s+/).includes("wide");
+  return (
+    <li class:list={["tt-step", { flip: n % 2 === 1, wide }]}>
+      <div class="tt-txt">
+        <p class="tt-num"><span>{String(n + 1).padStart(2, "0")}</span>{i.kicker}</p>
+        {i.title && <h3>{i.title}</h3>}
+        {i.text && <p>{i.text}</p>}
+        {i.list.length > 0 && <ul class="tt-list">{i.list.map((l) => <li>{l}</li>)}</ul>}
+        {i.label && <p class="tt-use">{i.label}</p>}
+      </div>
+      <div class:list={["tt-pics", `n${pics.length}`]}>{pics.map((p) => (
+        <figure><div class="tt-frame"><img src={p.src} alt={p.alt} loading="lazy" width={wide ? 1200 : 600} height={wide ? 900 : 1022} /></div>{p.caption && <figcaption>{p.caption}</figcaption>}</figure>
+      ))}</div>
+    </li>
+  );
+})}</ol>
+{b.note && <p class="tt-note">{b.note}</p>}
+<Btns actions={b.actions} first="btn-navy" class="tt-actions" />
+</div></section>

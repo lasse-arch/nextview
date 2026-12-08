@@ -446,51 +446,122 @@
         },
         {
           "type": "section",
-          "template": "features",
+          "template": "toptoe",
           "tone": "soft",
           "eyebrow": "Funktionerne",
-          "title": "Ikke til pynt. Bygget til at sælge.",
-          "lead": "Det her kan touren i dag, og det er det, vores kunder bruger hver dag.",
+          "title": "Touren fra top til tå",
+          "lead": "Sådan møder jeres besøgende touren, trin for trin. Billederne er fra rigtige tours, vi har lavet.",
           "items": [
             {
-              "visual": "guide",
-              "value": "01",
+              "kicker": "Første indtryk",
+              "title": "Velkomsten",
+              "text": "Touren åbner i jeres stil, med logo, et par ord og et klart valg: Vis mig rundt, eller gå selv på opdagelse.",
+              "label": "Hos Stidsholt Efterskole",
+              "tags": "wide",
+              "image": {
+                "src": "/site/img/stidsholt-tour-poster.webp",
+                "alt": "Stidsholt Efterskoles tour: velkomst og menu"
+              }
+            },
+            {
+              "kicker": "Overblik",
+              "title": "Kort fra luften",
+              "text": "Et dronebillede af hele stedet med prikker på det vigtige. Tryk på en prik, og du står inde i rummet.",
+              "label": "Hos Halvorsminde Efterskole",
+              "image": {
+                "src": "/site/img/ft-luften.webp",
+                "alt": "Halvorsminde Efterskole set fra luften med prikker på værelser, værksteder og spisesal"
+              }
+            },
+            {
+              "kicker": "Få det fortalt",
               "title": "Vis mig rundt",
-              "text": "En rundvisning med stemme, der går fra sted til sted i den rækkefølge, der sælger. Med jeres egne folk på kortet og billeder, hvor der ikke er 360°.",
-              "label": "Bruges af Tolne Efterskole til en rolig tour med speak."
+              "text": "En rundvisning, der går fra sted til sted i den rækkefølge, der sælger. Med speak, så den besøgende bare kan lytte med.",
+              "label": "Hos Tolne Efterskole",
+              "image": {
+                "src": "/site/img/ft-guide.webp",
+                "alt": "Tolne Efterskoles rundvisning: første stop, Velkommen, med knap til næste stop og lyd"
+              }
             },
             {
-              "visual": "find",
-              "value": "02",
+              "kicker": "Find det, man leder efter",
               "title": "Find vej",
-              "text": "Søg på et rum, et nummer eller et sted, og touren går derhen gennem bygningen, som man selv ville gå. Også til steder, der ikke står i menuen.",
-              "label": "Bruges af Boxdepotet til at vise vej til hvert depotrum."
+              "text": "Skriv et rum eller et nummer, og touren går derhen gennem bygningen, som man selv ville gå.",
+              "label": "Hos Boxdepotet",
+              "image": {
+                "src": "/site/img/ft-findvej.webp",
+                "alt": "Boxdepotets tour: Find vej med søgning på depotrumsnummer"
+              }
             },
             {
-              "visual": "live",
-              "value": "03",
-              "title": "Ledige pladser, live",
-              "text": "Ledige pladser, rum, datoer og rundvisninger hentes automatisk fra jeres booking, webshop eller tilmelding. Så touren altid viser det, der er til salg nu.",
-              "label": "Bruges af Boxdepotet, Nymarksminde og Skyum."
+              "kicker": "Få mere at vide",
+              "title": "Stedkort",
+              "text": "Hvert sted kan få sit eget kort med tekst, billeder og en knap. I holdsalen viser kortet dagens næste hold, så man kan booke lige dér.",
+              "label": "Hos Fitness United",
+              "image": {
+                "src": "/site/img/ft-stedkort.webp",
+                "alt": "Fitness Uniteds tour: stedkort i holdsalen med dagens næste hold og Book-knapper"
+              }
             },
             {
-              "visual": "stats",
-              "value": "04",
-              "title": "Kundeportal, der forbedrer touren",
-              "text": "Besøg, mest sete steder og hvor mange der trykker book, i jeres egen kundeportal. Vi bruger tallene til at forbedre touren løbende, så den altid konverterer.",
-              "label": "Alle kunder har deres egen portal med tal, rettelser og godkendelse."
+              "kicker": "Se, hvad der er ledigt",
+              "title": "Ledigt lige nu",
+              "text": "Ledige pladser, rum og datoer hentes fra jeres eget booking- eller tilmeldingssystem. Så viser touren altid det, der er til salg nu.",
+              "label": "Hos Nibe Camping, Skyum Idrætsefterskole og Boxdepotet",
+              "images": [
+                {
+                  "src": "/site/img/ft-nibe.webp",
+                  "alt": "Nibe Campings tour: pladskortet over campingpladsen",
+                  "caption": "Nibe Camping: pladskortet"
+                },
+                {
+                  "src": "/site/img/ft-skyum.webp",
+                  "alt": "Skyum Idrætsefterskoles tour: næste rundvisninger med datoer",
+                  "caption": "Skyum: næste rundvisninger"
+                },
+                {
+                  "src": "/site/img/ft-box.webp",
+                  "alt": "Boxdepotets tour: ledige depotrum i hver størrelse med pris",
+                  "caption": "Boxdepotet: ledige rum"
+                }
+              ]
+            },
+            {
+              "kicker": "Tag næste skridt",
+              "title": "Book lige dér",
+              "text": "Book, tilmeld, ring eller skriv. Knapperne sidder, hvor lysten opstår, og fører direkte ind i jeres eget system.",
+              "label": "Hos Halvorsminde Efterskole",
+              "image": {
+                "src": "/site/img/ft-book.webp",
+                "alt": "Halvorsminde Efterskoles velkomst med Book en rundvisning som næste skridt"
+              }
+            },
+            {
+              "kicker": "Efter touren",
+              "title": "Kundeportalen",
+              "text": "Touren bliver aldrig færdig. Den bliver bedre. I kundeportalen følger I med, og I siger til, når noget skal ændres.",
+              "tags": "wide",
+              "list": [
+                "Besøg, mest sete steder og hvor mange der trykker book",
+                "Månedsrapport i portalen og som PDF på mail",
+                "Rettelser skrevet direkte i touren, på det sted de gælder",
+                "I godkender ændringen, før den går live",
+                "Har I hjemmeside hos os, kan I også rette tekster, åbningstider og billeder selv"
+              ],
+              "label": "Vist med en testtour",
+              "image": {
+                "src": "/site/img/ft-portal-tal.webp",
+                "alt": "Kundeportalen: besøg, klik på book og de mest valgte steder i en testtour"
+              },
+              "images": [
+                {
+                  "src": "/site/img/ft-portal-ret.webp",
+                  "alt": "Kundeportalen: rettelser og Godkend touren"
+                }
+              ]
             }
           ],
-          "list": [
-            "Kort fra luften",
-            "Flere sprog",
-            "Skattejagt med lodtrækning",
-            "Virtual staging",
-            "Book-knapper på hvert sted",
-            "Video og \"Se det i brug\"",
-            "Jeres logo, farver og skrifttype",
-            "Mobil, iPad og computer"
-          ],
+          "note": "Og mere: flere sprog, skattejagt med lodtrækning, virtual staging, video og jeres eget logo, farver og skrifttype.",
           "actions": [
             {
               "label": "Læs om Nextview360 Tour",
@@ -501,38 +572,6 @@
               "href": "/priser"
             }
           ]
-        },
-        {
-          "type": "section",
-          "template": "portal",
-          "eyebrow": "Kundeportalen",
-          "title": "Touren bliver aldrig færdig. Den bliver bedre.",
-          "lead": "Når touren er online, begynder arbejdet. I kundeportalen kan I følge med i, hvor mange der kigger, hvad de kigger på, og hvor mange der trykker book.",
-          "images": [
-            {
-              "src": "/site/img/portal-tal.webp",
-              "alt": "Kundeportalen: besøg og klik på book i touren"
-            },
-            {
-              "src": "/site/img/portal-steder.webp",
-              "alt": "Kundeportalen: de mest sete steder i touren"
-            }
-          ],
-          "items": [
-            {
-              "title": "Vi måler",
-              "text": "Besøg, mest sete steder og klik på book, tilmelding og kontakt."
-            },
-            {
-              "title": "Vi forbedrer",
-              "text": "Det, der virker, rykker frem. Det, folk springer over, bliver skarpere eller ryger ud."
-            },
-            {
-              "title": "I godkender",
-              "text": "I ser ændringen i portalen, skriver rettelser og godkender, før den går live."
-            }
-          ],
-          "note": "Sådan bliver touren ved med at konvertere, også et år efter, den gik live."
         },
         {
           "type": "section",
