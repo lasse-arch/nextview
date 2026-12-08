@@ -464,8 +464,8 @@
               "images": [
                 {
                   "src": "/site/img/ft-nibe.webp",
-                  "alt": "Nibe Campings tour: pladskortet over campingpladsen",
-                  "caption": "Nibe Camping: pladskortet"
+                  "alt": "Nibe Campings tour: pladskortet med de ledige pladser for de valgte datoer",
+                  "caption": "Nibe Camping: ledige pladser"
                 }
               ]
             },
