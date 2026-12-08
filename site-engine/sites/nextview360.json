@@ -446,12 +446,12 @@
               "icon": "tent",
               "title": "Camping og overnatning",
               "label": "Campingpladser, hytter og hoteller",
-              "kicker": "Hals Strand Camping",
+              "kicker": "Hals Strand Camping og Nibe Camping",
               "heading": "Fra luften og ned på den plads, gæsten vil booke.",
               "text": "Touren starter over pladsen i drone-360°. Derfra trykker gæsten sig ned til poolen, stranden, hytterne og pladstyperne, og booker på samme sted.",
               "list": [
-                "**Pladskortet** viser pladser og hytter, og kan hente de ledige for gæstens datoer direkte fra bookingsystemet.",
-                "**Flere sprog:** dansk, tysk og engelsk, så gæsterne fra syd for grænsen også booker.",
+                "**Nibe Camping** viser pladserne på et kort over pladsen og henter de ledige for gæstens datoer direkte fra bookingsystemet.",
+                "**Flere sprog:** Nibe Campings tour findes på dansk, engelsk, tysk og hollandsk, så gæsterne fra syd for grænsen også booker.",
                 "**Book-knap på hver pladstype** med billede, så ingen enkeltplads skal filmes."
               ],
               "actions": [
@@ -466,6 +466,11 @@
                   "src": "/site/img/ft-nibe.webp",
                   "alt": "Nibe Campings tour: pladskortet med de ledige pladser for de valgte datoer",
                   "caption": "Nibe Camping: ledige pladser"
+                },
+                {
+                  "src": "/site/img/ft-sprog.webp",
+                  "alt": "Nibe Campings tour på tysk: menuen med sprogvalg mellem dansk, engelsk, tysk og hollandsk",
+                  "caption": "Nibe Camping: på tysk"
                 }
               ]
             },
