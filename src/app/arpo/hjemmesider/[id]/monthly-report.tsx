@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
-import { approveSiteReport, saveSiteReport, writeSiteReport } from "@/lib/actions/site-report";
+import { useMemo, useState, useTransition } from "react";
+import { approveSiteReport, saveSiteReport, setReportMails, writeSiteReport } from "@/lib/actions/site-report";
+import { reportNoticeText } from "@/lib/sites/report-notice-text";
 import { firstFigure, isLaunch, lastWholeMonth, MAX_PART, monthBefore, monthName, REPORT_PARTS, type LaunchNumbers, type ReportNumbers, type ReportText } from "@/lib/sites/report-shared";
 import { Area, blueBtn, Group, smallBtn } from "./ui";
 
@@ -28,7 +29,7 @@ export type SiteReportRow = {
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("da-DK", { day: "numeric", month: "short", year: "numeric" });
 
-export function MonthlyReports({ siteId, live, reports }: { siteId: string; live: boolean; reports: SiteReportRow[] }) {
+export function MonthlyReports({ siteId, live, reports, reportMails, domain }: { siteId: string; live: boolean; reports: SiteReportRow[]; reportMails?: { on: boolean } | null; domain: string }) {
   // The last six whole months, and any older month that has a report.
   const months = useMemo(() => {
     const list = [lastWholeMonth()];
@@ -61,6 +62,7 @@ export function MonthlyReports({ siteId, live, reports }: { siteId: string; live
           })}
         </div>
       </Group>
+      {reportMails && <ReportMailsToggle siteId={siteId} on={reportMails.on} domain={domain} />}
       <ReportWork key={month} siteId={siteId} report={report} empty={`Der er ingen rapport for ${monthName(month)} endnu.`} write={() => writeSiteReport(siteId, month)} figures={report && !isLaunch(report.numbers) ? <ReportFigures n={report.numbers} /> : null} />
     </>
   );
@@ -228,5 +230,51 @@ export function ReportFigures({ n }: { n: ReportNumbers }) {
         </Group>
       )}
     </>
+  );
+}
+
+/** "Mail når rapporten er klar": a switch for the team, with the mail as the customer gets it (lib/sites/report-notice.ts). */
+function ReportMailsToggle({ siteId, on: initialOn, domain }: { siteId: string; on: boolean; domain: string }) {
+  const [on, setOn] = useState(initialOn);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const mail = reportNoticeText({ domain, link: "https://nextview360.dk/kunde?side=tal", launch: false, month: lastWholeMonth(), visits: 1240, visitsCounted: true, actions: 86, leads: 9 });
+  return (
+    <Group title="Mail til kunden">
+      <label className="flex cursor-pointer items-start gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-medium">Mail når rapporten er godkendt</div>
+          <div className="text-[13px] leading-snug text-[#6e6e73]">Kundens ejere og medarbejdere får en kort mail med månedens tre tal og et link til Statistik. Én gang pr. rapport.</div>
+        </div>
+        <input
+          type="checkbox"
+          role="switch"
+          className="peer sr-only"
+          checked={on}
+          disabled={pending}
+          aria-label="Mail når rapporten er godkendt"
+          onChange={(e) => {
+            const v = e.target.checked;
+            start(async () => {
+              setError(null);
+              const r = await setReportMails(siteId, v);
+              if (r.ok) setOn(v);
+              else setError(r.error);
+            });
+          }}
+        />
+        <span aria-hidden className={`mt-0.5 flex h-[26px] w-[44px] flex-none items-center rounded-full p-[2px] transition ${on ? "bg-[#34c759]" : "bg-[#e9e9eb]"}`}>
+          <span className={`h-[22px] w-[22px] rounded-full bg-white shadow transition ${on ? "translate-x-[18px]" : ""}`} />
+        </span>
+      </label>
+      {error && <p className="mt-2 text-[13px] text-[#d70015]">{error}</p>}
+      <details className="mt-3 text-[13px]">
+        <summary className="cursor-pointer text-[#0071e3]">Se mailen (med eksempeltal)</summary>
+        <div className="mt-2 rounded-xl bg-[#f5f5f7] p-3">
+          <div className="font-medium">{mail.subject}</div>
+          <p className="mt-2 whitespace-pre-line leading-relaxed text-[#1d1d1f]">{mail.body}</p>
+        </div>
+      </details>
+    </Group>
   );
 }

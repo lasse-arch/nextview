@@ -1,5 +1,6 @@
 "use server";
 
+import { noticeCustomerOfReport } from "@/lib/sites/report-notice";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
 import { writeMonthlyReport } from "@/lib/sites/monthly-report";
@@ -39,6 +40,8 @@ export async function approveSiteReport(siteId: string, id: string, approve: boo
   if (!row) return { ok: false, error: "Rapporten findes ikke." };
   if (approve && REPORT_PARTS.some(([k]) => !textOf(row.text)[k].trim())) return { ok: false, error: "Alle fire dele skal have tekst." };
   await prisma.siteReport.update({ where: { id: String(id) }, data: approve ? { status: "godkendt", approvedByName: user.name, approvedAt: new Date() } : { status: "kladde", approvedByName: null, approvedAt: null } });
+  // The customer's people hear that it is ready (when the team has switched it on). Never fails the approval.
+  if (approve) await noticeCustomerOfReport(String(id));
   return { ok: true };
 }
 
@@ -59,4 +62,11 @@ export async function measureSiteRanks(siteId: string): Promise<{ ok: true; sear
   const r = await rankSite(String(siteId));
   if (!r.searched && r.failed) return { ok: false, error: "DataForSEO svarede ikke. Prøv igen om lidt." };
   return { ok: true, searched: r.searched };
+}
+
+/** "Mail når rapporten er klar" on or off (lib/sites/report-notice.ts). Admins only. */
+export async function setReportMails(siteId: string, on: boolean): Promise<Result> {
+  if (!(await guardSiteAdmin())) return { ok: false, error: "Kun admin." };
+  const done = await prisma.site.update({ where: { id: String(siteId) }, data: { reportMails: Boolean(on) } }).catch(() => null);
+  return done ? { ok: true } : { ok: false, error: "Ukendt hjemmeside." };
 }

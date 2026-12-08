@@ -43,7 +43,7 @@ import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 
 type Version = { number: number; note: string | null; by: string | null; at: string; publishedAt: string | null };
 type Props = {
-  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; leadMails: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null; policyUrl: string | null } };
+  site: { id: string; name: string; liveVersion: number | null; liveAt: string | null; liveUrl: string | null; own: boolean; features: string[]; hasDeal: boolean; leadMails: boolean; reportMails: boolean; mail: { on: boolean; from: string | null; status: string | null; texts: Partial<Record<FamilyMailKey, MailText>>; settings: VisitSettings; sender: { name: string; address: string; own: boolean } | null; policyUrl: string | null } };
   profiles: ProfileOption[];
   missing: Missing[];
   /** Designudkast: the rounds sent to the customer, their notes and the secret link. */
@@ -544,7 +544,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               )}
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
-              {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} />}
+              {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} reportMails={!site.own && site.hasDeal ? { on: site.reportMails } : null} domain={content.domain || "jeres hjemmeside"} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}
               {tab === "tilvalg" && (
                 <FeaturesView
