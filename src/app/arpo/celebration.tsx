@@ -5,7 +5,7 @@ import type { Celebration } from "@/lib/celebrations";
 
 /*
  * The celebration on top of Arpo (lib/celebrations.ts says what): a banner over the page, fireworks the first time it's
- * seen in a session (and again on "Fyr en raket af"), beer flooding the page on "Drik en øl på Arpo", snow at Christmas. Nothing can be clicked through the effects,
+ * seen in a session (and again on "Fyr en raket af"), beer flooding the page on "Drik en øl på Arpo" (champagne on "Skål i champagne" New Year's Eve), snow at Christmas. Nothing can be clicked through the effects,
  * they stop when the tab is hidden, and with "reduce motion" only the banner is shown. Closed, a banner stays away for
  * the rest of the day on this computer.
  */
@@ -42,6 +42,7 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
   const [calm, setCalm] = useState(true);
   const [fire, setFire] = useState(0);
   const [beer, setBeer] = useState(0);
+  const [bubbly, setBubbly] = useState(0);
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -66,6 +67,7 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
     <>
       {fire > 0 && <Fireworks key={fire} />}
       {beer > 0 && <Beer key={`b${beer}`} />}
+      {bubbly > 0 && <Beer key={`c${bubbly}`} champagne />}
       {christmas && ready && !calm && <Snow />}
       {shown.map((c) => (
         <div key={c.key} className="relative mx-4 mt-2 overflow-hidden rounded-xl px-3 py-2 text-white shadow-md sm:mx-6 sm:mt-3 sm:rounded-2xl sm:px-5 sm:py-4 sm:shadow-lg md:mx-10" style={{ background: STYLE[c.kind].bg }} role="status">
@@ -86,6 +88,11 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
               {(c.kind === "salg" || c.kind === "team") && (
                 <button type="button" onClick={() => !calm && setBeer((n) => n + 1)} title="Drik en øl på Arpo" aria-label="Drik en øl på Arpo" className={party}>
                   <span className="hidden sm:inline">Drik en øl på Arpo </span>🍺
+                </button>
+              )}
+              {c.kind === "nytaar" && (
+                <button type="button" onClick={() => !calm && setBubbly((n) => n + 1)} title="Skål i champagne" aria-label="Skål i champagne" className={party}>
+                  <span className="hidden sm:inline">Skål i champagne </span>🍾
                 </button>
               )}
               <button
@@ -214,8 +221,11 @@ function Snow() {
   return <canvas ref={ref} className={canvasClass} aria-hidden />;
 }
 
-/** "Drik en øl på Arpo": beer rises up the page with foam and bubbles, stays a moment and runs out again (about 7 seconds). */
-function Beer() {
+/**
+ * "Drik en øl på Arpo": beer rises up the page with foam and bubbles, stays a moment and runs out again (about 7
+ * seconds). `champagne` (New Year's Eve): pale gold, many fine bubbles, a thin mousse instead of the beer's foam.
+ */
+function Beer({ champagne = false }: { champagne?: boolean }) {
   const bubbles = useRef<{ x: number; y: number; r: number; v: number }[]>([]);
   const ref = useCanvas((ctx, w, h, t) => {
     const up = 2600;
@@ -228,8 +238,8 @@ function Beer() {
     // The beer, with a wavy top.
     const wave = (x: number) => top + Math.sin(x / 55 + t / 260) * 7 + Math.sin(x / 23 - t / 180) * 3;
     const g = ctx.createLinearGradient(0, top, 0, h);
-    g.addColorStop(0, "rgba(246,178,38,0.93)");
-    g.addColorStop(1, "rgba(196,110,8,0.95)");
+    g.addColorStop(0, champagne ? "rgba(250,236,170,0.9)" : "rgba(246,178,38,0.93)");
+    g.addColorStop(1, champagne ? "rgba(222,190,100,0.92)" : "rgba(196,110,8,0.95)");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(0, h);
@@ -238,8 +248,9 @@ function Beer() {
     ctx.closePath();
     ctx.fill();
     // Bubbles rising in it.
-    if (bubbles.current.length < 140 && share > 0.05) for (let i = 0; i < 4; i++) bubbles.current.push({ x: Math.random() * w, y: h + 5, r: 1 + Math.random() * 3, v: 1 + Math.random() * 2.5 });
-    ctx.fillStyle = "rgba(255,244,214,0.7)";
+    if (bubbles.current.length < (champagne ? 320 : 140) && share > 0.05)
+      for (let i = 0; i < (champagne ? 9 : 4); i++) bubbles.current.push({ x: Math.random() * w, y: h + 5, r: champagne ? 0.8 + Math.random() * 1.6 : 1 + Math.random() * 3, v: champagne ? 2 + Math.random() * 3 : 1 + Math.random() * 2.5 });
+    ctx.fillStyle = champagne ? "rgba(255,255,245,0.85)" : "rgba(255,244,214,0.7)";
     for (const b of bubbles.current) {
       b.y -= b.v;
       b.x += Math.sin((b.y + b.r * 40) / 30) * 0.3;
@@ -250,6 +261,15 @@ function Beer() {
     }
     // The foam on top.
     ctx.fillStyle = "rgba(255,252,240,0.97)";
+    if (champagne) {
+      // A thin mousse along the top.
+      for (let x = -5; x <= w + 10; x += 7) {
+        ctx.beginPath();
+        ctx.arc(x, wave(x) - 1, 3 + Math.sin(x * 2.3) * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return true;
+    }
     for (let x = -10; x <= w + 20; x += 18) {
       const y = wave(x);
       ctx.beginPath();
