@@ -273,7 +273,7 @@ export function referenceBandHtml(all: SiteCustomer[]): string {
   const pill = (c: SiteCustomer) =>
     `<li class="rf${c.soon ? " rf-soon" : ""}">${c.logo ? `<span class="rf-logo"><img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" class="t-${c.tone}"></span>` : ""}<span class="rf-name">${esc(c.name)}</span>${c.soon ? `<span class="rf-tag">Kommer snart</span>` : ""}</li>`;
   const one = list.map(pill).join("");
-  return `<ul class="rf-track" style="--rf-dur:${Math.max(60, list.length * 9)}s">${one}${one.replace(/<li class="/g, '<li aria-hidden="true" class="')}</ul>`;
+  return `<ul class="rf-track" style="--rf-dur:${Math.max(60, list.length * 10)}s">${one}${one.replace(/<li class="/g, '<li aria-hidden="true" class="')}</ul>`;
 }
 
 /**

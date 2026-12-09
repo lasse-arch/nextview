@@ -1106,20 +1106,22 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .rf-sec { padding: clamp(28px, 4vw, 44px) 0; text-align: center; overflow: hidden; }
 .rf-sec > p { font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 22px; padding-inline: var(--gutter); }
 .rf-view { position: relative; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+@media (min-width: 640px) { .rf-view { -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); } }
 .rf-view:empty { display: none; }
-.rf-track { display: flex; width: max-content; margin: 0; padding: 4px 0; list-style: none; animation: cbRun var(--rf-dur, 40s) linear infinite; }
-.rf-view:hover .rf-track { animation-play-state: paused; }
-.rf { flex: none; display: flex; align-items: center; gap: 12px; height: 64px; margin-right: 12px; padding: 0 20px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; white-space: nowrap; }
-.rf-logo { display: grid; place-items: center; height: 46px; min-width: 46px; max-width: 120px; padding: 6px 4px; border-radius: 999px; background: transparent; }
-.rf-logo img { max-height: 32px; max-width: 100px; width: auto; height: auto; object-fit: contain; }
+/* Calm like wilmo.ai: about 38 px a second (skin.js sets --rf-dur from the band's real width). */
+.rf-track { display: flex; width: max-content; margin: 0; padding: 4px 0; list-style: none; animation: cbRun var(--rf-dur, 90s) linear infinite; }
+.rf-view:focus-within .rf-track { animation-play-state: paused; }
+@media (hover: hover) { .rf-view:hover .rf-track { animation-play-state: paused; } }
+.rf { flex: none; display: flex; align-items: center; gap: 10px; height: 60px; margin-right: 44px; padding: 4px 0; white-space: nowrap; opacity: .7; filter: grayscale(1); transition: opacity .2s, filter .2s; }
+.rf:hover { opacity: 1; filter: none; }
+.rf-logo { display: grid; place-items: center; height: 40px; min-width: 32px; max-width: 120px; }
+.rf-logo img { max-height: 32px; max-width: 110px; width: auto; height: auto; object-fit: contain; }
 .rf-logo img.t-light { filter: brightness(0); opacity: .85; }
 .rf-logo img.t-box { mix-blend-mode: multiply; }
-.rf-name { font-size: 15px; font-weight: 700; color: var(--ink); }
-.rf:not(:has(.rf-logo)) { padding-left: 20px; }
-.rf-soon { border-style: dashed; }
-.rf-tag { font-size: 12px; font-weight: 700; color: var(--blue); background: var(--sky); border-radius: 999px; padding: 4px 10px; }
-@media (prefers-reduced-motion: reduce) { .rf-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; row-gap: 10px; } .rf-track [aria-hidden] { display: none; } }
-@media (max-width: 560px) { .rf { height: 54px; } .rf-logo { height: 38px; } .rf-logo img { max-height: 26px; } .rf-name { font-size: 14px; } }
+.rf-name { font-size: 16px; font-weight: 600; color: var(--ink); }
+.rf-tag { font-size: 12px; font-weight: 500; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .rf-view { -webkit-mask-image: none; mask-image: none; } .rf-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; row-gap: 10px; } .rf-track [aria-hidden] { display: none; } }
+@media (max-width: 560px) { .rf { height: 50px; margin-right: 32px; } .rf-logo { height: 34px; } .rf-logo img { max-height: 26px; } .rf-name { font-size: 14px; } }
 
 @media (prefers-reduced-motion: reduce) {
   .cb-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; }

@@ -147,3 +147,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pn.hidden)
 document.addEventListener('click',function(e){if(!pn.hidden&&!kd.contains(e.target))set(false);});
 if('IntersectionObserver' in window){var seen=new Set();var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)seen.add(e.target);else seen.delete(e.target);});busy=seen.size;upd();});document.querySelectorAll('main form, footer.foot').forEach(function(el){io.observe(el);});}
 window.addEventListener('scroll',upd,{passive:true});upd();})();
+
+/* The reference band: the same calm speed (about 38 px a second) however many customers it holds, as on wilmo.ai. */
+(function(){function fit(){document.querySelectorAll('.rf-track').forEach(function(t){var w=t.scrollWidth/2;if(w>0)t.style.setProperty('--rf-dur',Math.round(w/38)+'s');});}
+if(document.readyState==='complete')fit();else window.addEventListener('load',fit);window.addEventListener('resize',fit,{passive:true});})();
