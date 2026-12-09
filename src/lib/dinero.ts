@@ -191,6 +191,12 @@ async function updateContact(accessToken: string, contactGuid: string, input: Di
     const keys = ["Name", "VatNumber", "Email", "Phone", "Street", "ZipCode", "City", "EanNumber", "AttPerson"] as const;
     // A receiver type set by hand in Dinero is kept - only an EAN contact without one gets "GLN".
     const typeOk = !body.InvoiceMailOutOptionKey || Boolean(cur?.InvoiceMailOutOptionKey);
+    // No address on the deal: the one typed in Dinero is kept, never wiped by the PUT.
+    if (cur && !body.Street && cur.Street) {
+      body.Street = String(cur.Street);
+      body.ZipCode = cur.ZipCode ? String(cur.ZipCode) : undefined;
+      body.City = cur.City ? String(cur.City) : undefined;
+    }
     if (cur && typeOk && keys.every((k) => same(cur[k], body[k]))) return;
     if (cur?.InvoiceMailOutOptionKey && body.InvoiceMailOutOptionKey) body.InvoiceMailOutOptionKey = String(cur.InvoiceMailOutOptionKey);
   }
