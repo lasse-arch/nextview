@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useRouter } from "next/navigation";
 import { checkSiteContent, discardSiteDraft, importOwnSiteFile, restoreSiteVersion, saveSiteDraft, saveSiteVersion } from "@/lib/actions/sites";
 import { pageLabel, type SiteContent } from "@/lib/sites/content";
-import { flowOf, STAGES, type FlowStage } from "@/lib/sites/flow";
+import { flowOf, STAGE_LABEL, STAGES, stageTodo, type FlowStage } from "@/lib/sites/flow";
 import type { Strategy } from "@/lib/sites/strategy";
 import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
 import { MediaContext, type SiteFile } from "./media";
@@ -262,7 +262,9 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   const newFeedback = review.feedback.filter((f) => f.status === "ny").length;
   /** The customer's corrections from /kunde nobody has answered yet. */
   const newEdits = edits.filter((e) => e.status === "ny").length;
-  const flow = useMemo(() => flowOf(content, strategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own, designApproved: approved, siteApproved: Boolean(review.approvedAny) }), [content, strategy, site.liveVersion, latest.number, hasDraft, site.own, approved, review.approvedAny]);
+  const liveInfo = useMemo(() => ({ liveVersion: site.liveVersion, latest: latest.number, hasDraft, own: site.own, designApproved: approved, siteApproved: Boolean(review.approvedAny) }), [site.liveVersion, latest.number, hasDraft, site.own, approved, review.approvedAny]);
+  const flow = useMemo(() => flowOf(content, strategy, liveInfo), [content, strategy, liveInfo]);
+  const [allSteps, setAllSteps] = useState(false);
 
   /** Per block on a page: how many of its visitors saw it (%), from the live site - only while the page's blocks are as they are live. */
   const seenOf = useCallback(
@@ -330,7 +332,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "ai" ? "nextviewAI" : tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : tab === "annoncer" ? "Annoncer" : STAGES.find(([s]) => s === tab)?.[1];
+  const open = (t: Tab) => (setTab(t), setPane("stage"));
+  const stageName = tab === "ai" ? "nextviewAI" : tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : tab === "annoncer" ? "Annoncer" : STAGE_LABEL[tab];
 
   return (
     <MediaContext.Provider value={media}>
@@ -404,7 +407,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
 
         <div className="flex min-h-0 flex-1">
           {/* The flow */}
-          <nav className={`${pane === "nav" ? "flex" : "hidden md:flex"} min-h-0 w-full flex-none flex-col gap-0.5 overflow-y-auto p-3 md:w-[210px]`}>
+          <nav className={`${pane === "nav" ? "flex" : "hidden md:flex"} min-h-0 w-full flex-none flex-col gap-0.5 overflow-y-auto p-3 md:w-[236px]`}>
             <StudioSearch
               c={content}
               own={site.own}
@@ -421,73 +424,49 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               </span>
               <span className="flex-1">nextviewAI</span>
             </button>
-            <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Byg hjemmesiden</div>
-            {STAGES.map(([s, name], i) => {
-              const done = flow.done[s];
-              const current = flow.current === s;
-              const badge = s === "saerpraeg" ? (flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null) : s === "seo" && flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : s === "gennemsyn" && newFeedback ? { n: newFeedback, c: "#0071e3" } : s === "indhold" && newEdits ? { n: newEdits, c: "#0071e3" } : null;
-              return (
-                <button key={s} type="button" onClick={() => (setTab(s), setPane("stage"))} className={`group flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] transition ${tab === s ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-                  <span className={`flex h-[24px] w-[24px] flex-none items-center justify-center rounded-full text-[12px] font-semibold ${done ? "bg-[#34c759] text-white" : current ? "bg-[#0071e3] text-white" : "bg-white text-[#8e8e93] ring-1 ring-black/[.08]"}`}>
-                    {done ? <Icon d={ICONS.check} className="h-3.5 w-3.5" /> : i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
-                  {badge && <span className="rounded-full px-1.5 text-[11px] font-semibold text-white" style={{ background: badge.c }}>{badge.n}</span>}
-                </button>
-              );
-            })}
-            <button type="button" onClick={() => (setTab("sprog"), setPane("stage"))} className={`mt-1 flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "sprog" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                <Icon d={ICONS.sprog} className="h-[14px] w-[14px]" />
-              </span>
-              <span className="flex-1">Sprog</span>
-              {(content.languages?.length ?? 0) > 0 && <span className="text-[12px] uppercase tabular-nums text-[#8e8e93]">{content.languages!.join(" ")}</span>}
-            </button>
-            <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Efter lancering</div>
-            <button type="button" onClick={() => (setTab("resultater"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "resultater" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                <Icon d={ICONS.resultater} className="h-[14px] w-[14px]" />
-              </span>
-              <span className="flex-1">Resultater</span>
-              {results && results.insights.some((x) => x.level === "warn") && <span className="rounded-full bg-[#ff9500] px-1.5 text-[11px] font-semibold text-white">{results.insights.filter((x) => x.level === "warn").length}</span>}
-            </button>
-            <button type="button" onClick={() => (setTab("henvendelser"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "henvendelser" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                <Icon d={ICONS.henvendelser} className="h-[14px] w-[14px]" />
-              </span>
-              <span className="flex-1">Henvendelser</span>
-              {leads.some((l) => l.status === "NEW") && <span className="rounded-full bg-[#0071e3] px-1.5 text-[11px] font-semibold text-white">{leads.filter((l) => l.status === "NEW").length}</span>}
-            </button>
-            <button type="button" onClick={() => (setTab("overvaagning"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "overvaagning" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                <Icon d={ICONS.overvaagning} className="h-[14px] w-[14px]" />
-              </span>
-              <span className="flex-1">SEO-overvågning</span>
-              {newCards > 0 && <span className="rounded-full bg-[#0071e3] px-1.5 text-[11px] font-semibold text-white">{newCards}</span>}
-            </button>
-            <button type="button" onClick={() => (setTab("rapport"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "rapport" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                <Icon d={ICONS.rapport} className="h-[14px] w-[14px]" />
-              </span>
-              <span className="flex-1">Månedsrapport</span>
-              {reports.some((r) => r.status === "kladde") && <span className="rounded-full bg-[#ff9500] px-1.5 text-[11px] font-semibold text-white">{reports.filter((r) => r.status === "kladde").length}</span>}
-            </button>
-            <button type="button" onClick={() => (setTab("annoncer"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "annoncer" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                <Icon d={ICONS.annoncer} className="h-[14px] w-[14px]" />
-              </span>
-              <span className="flex-1">Annoncer</span>
-              {strategy.campaigns.length > 0 && <span className="text-[12px] text-[#8e8e93]">{strategy.campaigns.length}</span>}
-            </button>
-            {!site.own && (
-              <button type="button" onClick={() => (setTab("tilvalg"), setPane("stage"))} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "tilvalg" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
-                <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
-                  <Icon d={ICONS.tilvalg} className="h-[14px] w-[14px]" />
-                </span>
-                <span className="flex-1">Tilvalg</span>
-                {site.features.length > 0 && <span className="text-[12px] tabular-nums text-[#8e8e93]">{site.features.length}</span>}
-              </button>
-            )}
+            <Progress flow={flow} live={site.liveVersion !== null} open={allSteps} setOpen={setAllSteps} tab={tab} go={(s) => (setTab(s), setPane("stage"))} />
+            {(site.liveVersion !== null ? (["kunden", "fundet", "ret", "live", "opsaetning"] as const) : (["opsaetning", "ret", "fundet", "live", "kunden"] as const)).map((g) => (
+              <div key={g} className="contents">
+                <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">{GROUP_NAME[g]}</div>
+                {g === "ret" && (
+                  <>
+                    <NavItem icon="indhold" name={STAGE_LABEL.indhold} on={tab === "indhold"} done={flow.done.indhold} badge={newEdits ? { n: newEdits, c: "#0071e3" } : null} onClick={() => open("indhold")} />
+                    <NavItem icon="design" name={STAGE_LABEL.design} on={tab === "design"} done={flow.done.design} onClick={() => open("design")} />
+                    <NavItem icon="struktur" name={STAGE_LABEL.struktur} on={tab === "struktur"} done={flow.done.struktur} onClick={() => open("struktur")} />
+                    <NavItem icon="sprog" name="Sprog" on={tab === "sprog"} aside={(content.languages?.length ?? 0) > 0 ? content.languages!.join(" ").toUpperCase() : undefined} onClick={() => open("sprog")} />
+                  </>
+                )}
+                {g === "fundet" && (
+                  <>
+                    <NavItem icon="seo" name={STAGE_LABEL.seo} on={tab === "seo"} done={flow.done.seo} badge={flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : null} onClick={() => open("seo")} />
+                    <NavItem icon="overvaagning" name="SEO-overvågning" on={tab === "overvaagning"} badge={newCards > 0 ? { n: newCards, c: "#0071e3" } : null} onClick={() => open("overvaagning")} />
+                    <NavItem icon="annoncer" name="Annoncer" on={tab === "annoncer"} aside={strategy.campaigns.length > 0 ? String(strategy.campaigns.length) : undefined} onClick={() => open("annoncer")} />
+                  </>
+                )}
+                {g === "kunden" && (
+                  <>
+                    <NavItem icon="henvendelser" name="Henvendelser" on={tab === "henvendelser"} badge={leads.some((l) => l.status === "NEW") ? { n: leads.filter((l) => l.status === "NEW").length, c: "#0071e3" } : null} onClick={() => open("henvendelser")} />
+                    <NavItem icon="resultater" name="Resultater" on={tab === "resultater"} badge={results && results.insights.some((x) => x.level === "warn") ? { n: results.insights.filter((x) => x.level === "warn").length, c: "#ff9500" } : null} onClick={() => open("resultater")} />
+                    <NavItem icon="rapport" name="Månedsrapport" on={tab === "rapport"} badge={reports.some((r) => r.status === "kladde") ? { n: reports.filter((r) => r.status === "kladde").length, c: "#ff9500" } : null} onClick={() => open("rapport")} />
+                    {!site.own && <NavItem icon="gennemsyn" name={STAGE_LABEL.gennemsyn} on={tab === "gennemsyn"} done={flow.done.gennemsyn} badge={newFeedback ? { n: newFeedback, c: "#0071e3" } : null} onClick={() => open("gennemsyn")} />}
+                  </>
+                )}
+                {g === "live" && (
+                  <>
+                    <NavItem icon="saerpraeg" name={STAGE_LABEL.saerpraeg} on={tab === "saerpraeg"} done={flow.done.saerpraeg} badge={flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null} onClick={() => open("saerpraeg")} />
+                    <NavItem icon="udgiv" name={STAGE_LABEL.udgiv} on={tab === "udgiv"} done={flow.done.udgiv} onClick={() => open("udgiv")} />
+                    <NavItem icon="lancering" name={STAGE_LABEL.lancering} on={tab === "lancering"} done={flow.done.lancering} onClick={() => open("lancering")} />
+                  </>
+                )}
+                {g === "opsaetning" && (
+                  <>
+                    {!site.own && <NavItem icon="opstart" name={STAGE_LABEL.opstart} on={tab === "opstart"} done={flow.done.opstart} onClick={() => open("opstart")} />}
+                    <NavItem icon="strategi" name={STAGE_LABEL.strategi} on={tab === "strategi"} done={flow.done.strategi} onClick={() => open("strategi")} />
+                    {!site.own && <NavItem icon="tilvalg" name="Tilvalg" on={tab === "tilvalg"} aside={site.features.length > 0 ? String(site.features.length) : undefined} onClick={() => open("tilvalg")} />}
+                  </>
+                )}
+              </div>
+            ))}
             <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Hjælp</div>
             <Link href="/arpo/hjemmesider/drejebog" target="_blank" className="flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-[14px] text-[#1d1d1f]/80 hover:bg-black/[.04]">
               <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
@@ -501,6 +480,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
           <div className={`${pane === "stage" ? "flex" : "hidden md:flex"} min-h-0 w-full flex-none flex-col md:w-[420px]`}>
             <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-24 pt-3">
               <h2 className="px-1 text-[22px] font-semibold tracking-tight">{stageName}</h2>
+              {isStage(tab) && flow.current !== "live" && <NextStep stage={tab} todo={stageTodo(tab, content, strategy, liveInfo, flow)} flow={flow} go={(s) => (setTab(s), setPane("stage"))} />}
               {newFile && (
                 <div className="mb-4 rounded-2xl bg-[#0071e3]/10 p-4 text-[14px] text-[#1d1d1f]">
                   <div className="font-semibold">Der er en ny udgave af siden fra udviklingen ({newFile.pages} sider)</div>
@@ -826,5 +806,97 @@ function PublishStage(props: {
         </Group>
       )}
     </>
+  );
+}
+
+const GROUP_NAME = { ret: "Ret siden", fundet: "Bliv fundet", kunden: "Kunden", live: "Gå live", opsaetning: "Opsætning" } as const;
+const isStage = (t: string): t is FlowStage => STAGES.some(([s]) => s === t);
+
+/** One line in the menu: an icon, the name, and a badge (something to look at), a quiet count or a check. */
+function NavItem({ icon, name, on, done, badge, aside, onClick }: { icon: keyof typeof ICONS; name: string; on: boolean; done?: boolean; badge?: { n: number; c: string } | null; aside?: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className={`flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${on ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+      <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-white text-[#6e6e73] ring-1 ring-black/[.06]">
+        <Icon d={ICONS[icon]} className="h-[14px] w-[14px]" />
+      </span>
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {badge ? (
+        <span className="rounded-full px-1.5 text-[11px] font-semibold text-white" style={{ background: badge.c }}>{badge.n}</span>
+      ) : aside ? (
+        <span className="text-[12px] tabular-nums text-[#8e8e93]">{aside}</span>
+      ) : done ? (
+        <span className="text-[#34c759]" title="Færdigt"><Icon d={ICONS.check} className="h-3.5 w-3.5" /></span>
+      ) : null}
+    </button>
+  );
+}
+
+/** Where the site is in the ten steps, with the way on - and all the steps with their checks when opened. */
+function Progress({ flow, live, open, setOpen, tab, go }: { flow: ReturnType<typeof flowOf>; live: boolean; open: boolean; setOpen: (v: boolean) => void; tab: Tab; go: (s: FlowStage) => void }) {
+  const done = STAGES.filter(([s]) => flow.done[s]).length;
+  const at = STAGES.findIndex(([s]) => s === flow.current);
+  return (
+    <div className="mb-1 rounded-xl bg-white p-2.5 shadow-[0_1px_3px_rgba(0,0,0,.06)]">
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between text-left text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">
+        Fremdrift
+        <Icon d={open ? ICONS.up : ICONS.down} className="h-3.5 w-3.5" />
+      </button>
+      {flow.current === "live" ? (
+        <div className="mt-1 text-[14px] font-medium text-[#1d1d1f]">Siden er live, og alle trin er klaret</div>
+      ) : (
+        <>
+          <div className="mt-1 text-[14px] text-[#1d1d1f]">
+            {live ? <>Siden er live. {done} af {STAGES.length} trin er klaret, næste: </> : <>Trin {at + 1} af {STAGES.length}: </>}
+            <span className="font-medium">{STAGE_LABEL[flow.current]}</span>
+          </div>
+          {tab !== flow.current && (
+            <button type="button" onClick={() => go(flow.current as FlowStage)} className="mt-1.5 rounded-full bg-[#0071e3] px-3 py-1 text-[12px] font-semibold text-white">
+              Fortsæt
+            </button>
+          )}
+        </>
+      )}
+      <div className="mt-2 flex gap-[3px]" aria-label={`${done} af ${STAGES.length} trin er klaret`}>
+        {STAGES.map(([s]) => (
+          <span key={s} className={`h-1 flex-1 rounded-full ${flow.done[s] ? "bg-[#34c759]" : s === flow.current ? "bg-[#0071e3]" : "bg-black/[.08]"}`} />
+        ))}
+      </div>
+      {open && (
+        <div className="mt-2 space-y-0.5">
+          {STAGES.map(([s], i) => (
+            <button key={s} type="button" onClick={() => go(s)} className={`flex w-full items-center gap-2 rounded-lg px-1 py-[3px] text-left text-[13px] ${tab === s ? "bg-black/[.05] font-medium" : "hover:bg-black/[.04]"}`}>
+              <span className={`flex h-[20px] w-[20px] flex-none items-center justify-center rounded-full text-[11px] font-semibold ${flow.done[s] ? "bg-[#34c759] text-white" : flow.current === s ? "bg-[#0071e3] text-white" : "bg-white text-[#8e8e93] ring-1 ring-black/[.08]"}`}>
+                {flow.done[s] ? <Icon d={ICONS.check} className="h-3 w-3" /> : i + 1}
+              </span>
+              <span className="min-w-0 flex-1 truncate">{STAGE_LABEL[s]}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** On top of a step: what is left before it is done, or the way to the next step when it is. */
+function NextStep({ stage, todo, flow, go }: { stage: FlowStage; todo: string[]; flow: ReturnType<typeof flowOf>; go: (s: FlowStage) => void }) {
+  const i = STAGES.findIndex(([s]) => s === stage);
+  if (todo.length === 0)
+    return flow.current === "live" || flow.current === stage ? null : (
+      <div className="flex items-center gap-3 rounded-2xl bg-[#34c759]/10 px-4 py-3 text-[14px]">
+        <span className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-full bg-[#34c759] text-white"><Icon d={ICONS.check} className="h-3.5 w-3.5" /></span>
+        <span className="flex-1">Trinnet er klaret.</span>
+        <button type="button" onClick={() => go(flow.current as FlowStage)} className="rounded-full bg-[#0071e3] px-3 py-1 text-[12px] font-semibold text-white">
+          Videre til {STAGE_LABEL[flow.current as FlowStage]}
+        </button>
+      </div>
+    );
+  return (
+    <div className="rounded-2xl bg-[#0071e3]/[.07] px-4 py-3 text-[14px]">
+      <div className="text-[12px] font-semibold uppercase tracking-wider text-[#0071e3]">Trin {i + 1} af {STAGES.length}{flow.current === stage ? ", her er I nu" : ""}</div>
+      <div className="mt-1 font-medium">Det mangler, før trinnet er klaret:</div>
+      <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[13px] text-[#3a3a3c]">
+        {todo.map((t) => <li key={t}>{t}</li>)}
+      </ul>
+    </div>
   );
 }
