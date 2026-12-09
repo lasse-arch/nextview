@@ -1,6 +1,7 @@
 "use server";
 
 import Anthropic from "@anthropic-ai/sdk";
+import { aiError } from "@/lib/ai-error";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -252,13 +253,13 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
 
   let r;
   try {
-    r = await new Anthropic({ apiKey: key }).messages.parse(
-      { model: "claude-opus-5-5", max_tokens: 24000, thinking: { type: "adaptive" }, system: SYSTEM, messages: [{ role: "user", content: message }], output_config: { effort: "high", format: zodOutputFormat(Out) } },
+    r = await new Anthropic({ apiKey: key }).messages.stream(
+      { model: "claude-opus-5-5", max_tokens: 24000, thinking: { type: "adaptive" }, system: SYSTEM, messages: [{ role: "user", content: message }], output_config: { effort: "medium", format: zodOutputFormat(Out) } },
       { signal: AbortSignal.timeout(280_000) },
-    );
+    ).finalMessage();
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "nextviewAI-nøglen virker ikke længere." };
-    return { ok: false, error: "Kunne ikke få fat i nextviewAI. Prøv igen om lidt." };
+    return { ok: false, error: aiError(err) };
   }
   const u = r.usage;
   await prisma.tourAiUsage
@@ -451,13 +452,13 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
 
   let r;
   try {
-    r = await new Anthropic({ apiKey: key }).messages.parse(
+    r = await new Anthropic({ apiKey: key }).messages.stream(
       { model: "claude-opus-5-5", max_tokens: 24000, thinking: { type: "adaptive" }, system: LANDING_SYSTEM, messages: [{ role: "user", content: message }], output_config: { effort: "high", format: zodOutputFormat(LandingOut) } },
       { signal: AbortSignal.timeout(280_000) },
-    );
+    ).finalMessage();
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "nextviewAI-nøglen virker ikke længere." };
-    return { ok: false, error: "Kunne ikke få fat i nextviewAI. Prøv igen om lidt." };
+    return { ok: false, error: aiError(err) };
   }
   const u = r.usage;
   await prisma.tourAiUsage
