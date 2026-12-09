@@ -96,10 +96,10 @@ export const ICONS = ["camera", "screen", "chart", "map", "star", "heart", "buil
 export const SECTION_TEMPLATES = [
   "customers", "why", "solution", "orbit", "branchTabs", "features", "portal", "teamIntro", "split", "caseCards", "links", "solutions",
   "feat", "sell", "shots", "portalPhones", "loop", "marquee", "branchGrid", "values", "numbers", "cards", "facts", "showcase", "process", "closing",
-  "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe",
+  "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe", "scenes",
 ] as const;
 /** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
-export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit"] as const;
+export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit", "walk", "book", "data"] as const;
 const sectionItem = z.object({
   label: text(120).optional(),
   title: text(200).optional(),
