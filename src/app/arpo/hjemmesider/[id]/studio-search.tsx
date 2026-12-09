@@ -12,10 +12,11 @@ import { blockLabel } from "@/lib/sites/distinct";
 
 export type SearchTab =
   | "opstart" | "strategi" | "struktur" | "design" | "indhold" | "seo" | "saerpraeg" | "gennemsyn" | "udgiv" | "lancering"
-  | "sprog" | "resultater" | "henvendelser" | "overvaagning" | "rapport" | "annoncer" | "tilvalg";
+  | "sprog" | "resultater" | "henvendelser" | "overvaagning" | "rapport" | "annoncer" | "tilvalg" | "ai";
 
 /** What each step holds, in the words used inside it - so a search finds the setting, not only the step's name. */
 const SETTINGS: { tab: SearchTab; name: string; words: string[] }[] = [
+  { tab: "ai", name: "nextviewAI", words: ["ai", "chat", "claude", "skriv", "ændr", "lav design", "assistent"] },
   { tab: "opstart", name: "Opstart", words: ["opstartsmøde", "brancheprofil", "forløbet", "kundens godkendelser", "tjekliste", "sidestruktur godkendt", "design godkendt"] },
   { tab: "strategi", name: "Strategi", words: ["formål", "mål", "hovedhandling", "det særlige", "målgruppe", "hvem er den til", "stemme", "tone", "hvordan taler de", "konkurrenter", "omverden", "søgeord", "søgeordsplan", "beskyt løft nyt", "nextviewAI husker", "hukommelse", "noter", "billeder", "egne billeder", "hvad siden skal kunne"] },
   { tab: "struktur", name: "Struktur", words: ["sider", "ny side", "menu", "navn i menuen", "toppen og bunden", "hovedknap", "linje i bunden", "sidestruktur"] },

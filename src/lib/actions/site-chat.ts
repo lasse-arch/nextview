@@ -1,0 +1,196 @@
+"use server";
+
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { claudeCostUsd } from "@/lib/claude-cost";
+import { guardSiteAdmin } from "@/lib/sites/access";
+import { strategyOf, MAIN_ACTIONS } from "@/lib/sites/strategy";
+import { RED_PHRASES, WEAK_PHRASES } from "@/lib/sites/distinct";
+import { checkPruned } from "@/lib/sites/preview";
+import { memoryFor } from "@/lib/sites/ai-memory";
+import type { SiteContent } from "@/lib/sites/content";
+
+/*
+ * nextviewAI as a chat in the Website-builder, like the tour editor's: the team
+ * writes what they want ("gør knapperne runde", "skriv forsiden kortere", "lav en
+ * side om priser"), nextviewAI answers with exact changes to the site's content
+ * (the engine's schema, site-engine/src/schema.ts) and a short reply. The changes
+ * must pass the engine's contract and carry no red phrase, or nextviewAI gets
+ * one more go. Nothing is saved or published here: the editor puts the result in
+ * the draft, where it can be undone.
+ */
+
+export type SiteChatTurn = { role: "user" | "assistant"; text: string };
+export type SiteChatResult =
+  | { ok: true; reply: string; content: string; changed: number; askRemember: { shared: boolean; text: string }[] }
+  | { ok: false; error: string };
+
+const Out = z.object({
+  reply: z.string().describe("Kort svar på dansk: hvad du har ændret, eller ét opklarende spørgsmål."),
+  changes: z
+    .array(
+      z.object({
+        op: z.enum(["set", "delete"]),
+        path: z.string().describe('Sti i indholdet med / imellem, fx "business/about", "pages/0/blocks/2/title" eller "pages/0/blocks/-" (- = tilføj sidst i en liste).'),
+        value_json: z.string().describe('Den nye værdi som JSON (fx "\\"Ring til os\\"" eller "{...}"). Tom ved delete.'),
+      })
+    )
+    .describe("Ændringerne. Tom liste, hvis du kun svarer eller spørger."),
+  ask_remember: z
+    .array(z.object({ shared: z.boolean().describe("true = gælder alle Nextview360's sider, false = kun denne kunde"), text: z.string() }))
+    .describe("Noter, du foreslår at huske, når teamet retter dig eller siger, hvordan de vil have det. Teamet bliver spurgt først. Højst 2, ofte tom."),
+});
+
+/** What nextviewAI never changes here: the site's id and address, the skin, where forms are sent (endpoints) and the tracking ids (pixels are set by hand under SEO og måling). */
+const LOCKED = new Set(["id", "domain", "skin", "tags", "endpoints"]);
+
+/** Applies one change to the copy in progress. Paths are "/"-separated keys and list indexes. */
+function apply(root: Record<string, unknown>, op: "set" | "delete", pathText: string, value: unknown) {
+  const keys = pathText.split("/").filter(Boolean);
+  if (!keys.length) throw new Error("Tom sti");
+  if (LOCKED.has(keys[0])) throw new Error(`"${keys[0]}" ændres ikke her`);
+  if (keys.some((k) => k === "__proto__" || k === "constructor" || k === "prototype")) throw new Error("Ugyldig sti");
+  let node: unknown = root;
+  for (const k of keys.slice(0, -1)) {
+    const at = node as Record<string, unknown>;
+    if (at[k] == null) at[k] = {};
+    node = at[k];
+    if (typeof node !== "object") throw new Error(`"${pathText}" findes ikke`);
+  }
+  const last = keys[keys.length - 1];
+  if (Array.isArray(node)) {
+    const i = last === "-" ? node.length : Number(last);
+    if (!Number.isInteger(i) || i < 0 || i > node.length) throw new Error(`"${pathText}" findes ikke`);
+    if (op === "delete") node.splice(i, 1);
+    else node[i] = value;
+  } else if (op === "delete") delete (node as Record<string, unknown>)[last];
+  else (node as Record<string, unknown>)[last] = value;
+}
+
+let schemaText: Promise<string> | null = null;
+/** The engine's schema with its comments: what every field and block does. */
+const engineSchema = () => (schemaText ??= readFile(path.join(process.cwd(), "site-engine/src/schema.ts"), "utf8").catch(() => ""));
+
+async function system(): Promise<string> {
+  return `Du er nextviewAI i Nextview360's Website-builder i Arpo. Teamet skriver på dansk, hvad de vil have ændret på en kundes hjemmeside: tekster, sider, blokke, design (farver, skrift, former), menu, SEO-tekster. Du svarer med de præcise ændringer til sidens indhold (changes) og et kort, venligt svar (reply) - som en dygtig webdesigner, der lige har lavet ændringen. Ingen teknisk snak om JSON eller stier i svaret.
+
+Indholdet følger motorens skema herunder. Kommentarerne i skemaet siger, hvad hvert felt og hver blok gør - brug de blokke og felter, der findes, og opfind aldrig nye.
+
+Regler:
+- Ændr kun det, der bliver bedt om. Bevar alt andet.
+- Find ALDRIG på fakta: tal, navne, citater, anmeldelser, priser, årstal, kunder. Mangler noget, så spørg i reply eller skriv uden det.
+- Skriv som kunden selv taler (strategiens stemme), kort, konkret og varmt - ingen reklamesprog. Sig noget, kun denne kunde kan sige.
+- Undgå disse floskler helt: ${RED_PHRASES.join(", ")}. Og disse svage ord: ${WEAK_PHRASES.join(", ")}.
+- Overskrifter korte. *ord* i stjerner bliver fremhævet - højst én gang pr. overskrift.
+- Billeder: brug kun adresser, der allerede står i indholdet. Nye billeder uploader teamet selv under Indhold - sig det.
+- Film (.mp4) kan ikke uploades her - sig det, hvis nogen beder om en ny film.
+- id, domain, skin, endpoints og tags (måling og pixels) ændrer du ikke.
+- Har siden et skin (fx nextview360), kommer designet fra skinnets eget stylesheet: farver, skrift og former kan ikke ændres i indholdet. Sig det, hvis nogen beder om det - tekster, sider og blokke kan stadig ændres.
+- Alt skal virke på mobil.
+- Er ønsket uklart, så stil ét kort spørgsmål i reply og lad changes være tom.
+- Ændringerne lander i kladden. Intet bliver udgivet, før teamet trykker Udgiv - så sig aldrig, at noget er live.
+
+Hukommelse: følg det, der står i <hukommelse>. Retter teamet dig, eller siger de, hvordan kunden eller Nextview360 vil have det, så foreslå det som én kort sætning i ask_remember.
+
+<skema>
+${await engineSchema()}
+</skema>`;
+}
+
+const line = (title: string, v: string | string[] | undefined) => {
+  const t = Array.isArray(v) ? v.filter(Boolean).join("; ") : (v ?? "").trim();
+  return t ? `${title}: ${t}` : "";
+};
+
+export async function siteChat(siteId: string, input: { content: string; history: SiteChatTurn[]; request: string }): Promise<SiteChatResult> {
+  const user = await guardSiteAdmin();
+  if (!user) return { ok: false, error: "Kun admin." };
+  const key = process.env.ANTHROPIC_API_KEY || null;
+  if (!key) return { ok: false, error: "nextviewAI er ikke sat op (mangler nøgle)." };
+  const request = typeof input?.request === "string" ? input.request.trim().slice(0, 4000) : "";
+  if (!request) return { ok: false, error: "Skriv, hvad nextviewAI skal gøre." };
+  if (typeof input.content !== "string" || input.content.length > 2_000_000) return { ok: false, error: "Indholdet er for stort." };
+  let content: SiteContent;
+  try {
+    content = JSON.parse(input.content) as SiteContent;
+  } catch {
+    return { ok: false, error: "Indholdet kunne ikke læses." };
+  }
+  const site = await prisma.site.findUnique({ where: { id: String(siteId) }, select: { slug: true, strategy: true } });
+  if (!site) return { ok: false, error: "Siden findes ikke." };
+  const s = strategyOf(site.strategy);
+  const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1];
+  const memory = await memoryFor(String(siteId)).catch(() => "");
+  const history = (Array.isArray(input.history) ? input.history : [])
+    .filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.text === "string" && t.text.trim())
+    .slice(-12)
+    .map((t) => ({ role: t.role, content: t.text.slice(0, 4000) }));
+  // The conversation must start with the team and alternate.
+  while (history.length && history[0].role !== "user") history.shift();
+  const turns: { role: "user" | "assistant"; content: string }[] = [];
+  for (const t of history) {
+    if (turns.length && turns[turns.length - 1].role === t.role) turns[turns.length - 1].content += `\n\n${t.content}`;
+    else turns.push({ ...t });
+  }
+  if (turns.length && turns[turns.length - 1].role === "user") turns.pop();
+
+  const context = [
+    ...(memory ? [memory] : []),
+    `<strategi>\n${[line("Mål", s.goal), line("Målgruppe", s.audience), line("Hovedhandling", action ? `${action}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}` : ""), line("Det særlige", s.special), line("Bevis", s.proof), line("Stemme", s.voice), line("Undgå", s.avoid), line("Søgeord", s.keywords)].filter(Boolean).join("\n") || "(ikke udfyldt)"}\n</strategi>`,
+    `<indhold>\n${JSON.stringify(content)}\n</indhold>`,
+  ].join("\n\n");
+
+  const client = new Anthropic({ apiKey: key });
+  const sys = await system();
+  let feedback = "";
+  for (let round = 0; round < 2; round++) {
+    let r;
+    try {
+      r = await client.messages.parse({
+        model: "claude-opus-5-5",
+        max_tokens: 32000,
+        system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }],
+        messages: [...turns, { role: "user", content: `${context}\n\n<ønske>${request}</ønske>${feedback}` }],
+        thinking: { type: "adaptive" },
+        output_config: { effort: "medium", format: zodOutputFormat(Out) },
+      });
+    } catch (err) {
+      if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "nextviewAI-nøglen virker ikke længere." };
+      return { ok: false, error: `Kunne ikke få fat i nextviewAI (${err instanceof Error ? err.message : err}).` };
+    }
+    const u = r.usage;
+    await prisma.tourAiUsage
+      .create({ data: { tourSlug: `site:${site.slug}`, userName: user.name, kind: "hjemmeside-chat", inputTokens: u.input_tokens, outputTokens: u.output_tokens, cacheReadTokens: u.cache_read_input_tokens ?? 0, cacheWriteTokens: u.cache_creation_input_tokens ?? 0, costUsd: claudeCostUsd(u) } })
+      .catch(() => {});
+    if (r.stop_reason === "refusal") return { ok: false, error: "nextviewAI ville ikke lave den ændring." };
+    if (r.stop_reason === "max_tokens") return { ok: false, error: "Ændringen blev for stor. Del den op i mindre bidder." };
+    const out = r.parsed_output;
+    if (!out) return { ok: false, error: "nextviewAI svarede ikke som ventet. Prøv igen." };
+    const askRemember = out.ask_remember.filter((n) => n.text.trim()).slice(0, 2).map((n) => ({ shared: Boolean(n.shared), text: n.text.trim().slice(0, 300) }));
+    if (!out.changes.length) return { ok: true, reply: out.reply, content: input.content, changed: 0, askRemember };
+
+    const next = structuredClone(content) as unknown as Record<string, unknown>;
+    let problem = "";
+    try {
+      for (const c of out.changes) apply(next, c.op, c.path, c.op === "set" ? JSON.parse(c.value_json) : undefined);
+    } catch (err) {
+      problem = err instanceof Error ? err.message : String(err);
+    }
+    if (!problem) {
+      const before = JSON.stringify(content).toLowerCase();
+      const after = JSON.stringify(next).toLowerCase();
+      // Only a red phrase it brought in - one already on the site is Særpræg's to point out.
+      const red = RED_PHRASES.filter((ph) => after.includes(ph.toLowerCase()) && !before.includes(ph.toLowerCase()));
+      const checked = await checkPruned(next);
+      if (red.length) problem = `teksten indeholdt ${red.map((p) => `"${p}"`).join(", ")}`;
+      else if (!checked.ok) problem = checked.issues.slice(0, 6).map((i) => `${i.path}: ${i.message}`).join("; ");
+      else return { ok: true, reply: out.reply, content: JSON.stringify(next), changed: out.changes.length, askRemember };
+    }
+    feedback = `\n\n(Dit forrige forsøg kunne ikke bruges: ${problem}. Lav ændringen igen, så den holder skemaet og reglerne.)`;
+  }
+  return { ok: false, error: "nextviewAI's ændring holdt ikke motorens regler. Prøv at skrive det anderledes eller i mindre bidder." };
+}
