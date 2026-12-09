@@ -35,17 +35,36 @@ function hitsOf(body: Record<string, unknown>, page: KnownPage, shared: Set<stri
     }
     case "f": {
       const b = block(body.b);
-      return b && ["contact", "signup"].includes(page.blocks[Number(b)]) ? [{ kind: "form", key: b }] : null;
+      // The landing page's "Bliv ringet op" in the opening and in the tour layer are forms too.
+      return b && ["contact", "signup", "hero", "tours"].includes(page.blocks[Number(b)]) ? [{ kind: "form", key: b }] : null;
     }
     case "q": {
       // A quiz answered (a quiz landing page): counted per block, like a form.
       const b = block(body.b);
       return b && page.blocks[Number(b)] === "quiz" ? [{ kind: "quiz", key: b }] : null;
     }
+    case "t": {
+      // A tour from the laptops (block "tours"): opened (which one, by its place in the list), or closed after about
+      // how long - in rough steps only.
+      const b = block(body.b);
+      const i = body.i;
+      if (!b || page.blocks[Number(b)] !== "tours" || !Number.isInteger(i) || (i as number) < 0 || (i as number) > 9) return null;
+      if (body.a === "o") return [{ kind: "tour", key: `${b}:${i}` }];
+      if (body.a !== "x" || typeof body.s !== "number" || !Number.isFinite(body.s) || body.s < 0) return null;
+      const s = body.s;
+      return [{ kind: "tourtid", key: s < 10 ? "0-10" : s < 30 ? "10-30" : s < 60 ? "30-60" : s < 180 ? "60-180" : "180+" }];
+    }
+    case "c": {
+      // "Ring selv op" or "Bliv ringet op" opened (the landing page's card and the tour layer).
+      const where = block(body.b) ?? (body.b === "top" ? "top" : null);
+      return where && (body.k === "ring" || body.k === "ringop") ? [{ kind: "aabn", key: `${where}:${body.k}` }] : null;
+    }
     case "s": {
       const seen = Array.isArray(body.b) ? [...new Set(body.b.map(block).filter((x): x is string => x !== null))].slice(0, 30) : [];
       const depth = [25, 50, 75, 100].includes(body.d as number) ? [{ kind: "dybde", key: String(body.d) }] : [];
-      return [...seen.map((key) => ({ kind: "set", key })), ...depth];
+      // Where the visit was on the page when it left (the block in the middle of the screen), sent once.
+      const left = block(body.u);
+      return [...seen.map((key) => ({ kind: "set", key })), ...depth, ...(left ? [{ kind: "ud", key: left }] : [])];
     }
     default:
       return null;

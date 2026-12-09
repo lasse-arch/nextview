@@ -21,6 +21,7 @@ import { tourAdStats, toursOfSite } from "@/lib/sites/ad-tours";
 import { RED_PHRASES } from "@/lib/sites/distinct";
 import { aboutCustomer } from "@/lib/sites/ad-context";
 import { siteCustomers } from "@/lib/site-customers";
+import { showcaseTours } from "@/lib/showcase-tours";
 
 /*
  * nextviewAI in Annoncer: the ad plan for a site, the same way the SEO agent works for search. It reads the
@@ -326,6 +327,8 @@ const LandingOut = z.object({
   check: z.array(z.string()),
   /** The person to ring ("Eller ring selv til"), by name from the site's team; "" = the business's phone. */
   caller: z.string(),
+  /** Up to three short ticks under the opening's lead: what the call gives (never prices). */
+  ticks: z.array(z.string()),
   /** "Valgt af": real customers in the campaign's branch, by name from the list given (nextview360.dk only). */
   chosenBy: z.array(z.string()),
   /** The group of real tour pictures for the phone in the opening, by name from the list given. */
@@ -365,7 +368,8 @@ const LANDING_SYSTEM = `Du bygger en landingsside til én annoncekampagne på en
 
 Sådan bygges siden. Det er opbygningen fra de landingssider, der virker bedst: overskrift der matcher annoncen, formularen i toppen, tryghed lige under, så det, de spørger om, så beviser fra rigtigt arbejde, og formularen igen til sidst. Den besøgende skal kunne se, at andre som dem allerede har valgt kunden, og se det rigtige arbejde, ikke læse påstande.
 1. Åbningen (hero, variant "lead"): "title" er problemet eller løftet med annoncens egne ord (som annoncens bedste overskrift), "lead" siger kort og konkret, hvad man får. Ingen knapper (på en quiz-side dog én knap til "#quiz"): "Bliv ringet op" (navn og telefon) og "Valgt af" sætter Arpo selv ind under teksten, og billederne i telefonen ved siden af vælger du med "phone".
-2. Tryghed: kundernes logoer eller udtalelser fra <byggesten> sætter Arpo selv lige under åbningen.
+   "ticks": op til tre korte linjer (højst 8 ord hver) under "lead" om, hvad samtalen giver dem, fx "Vi viser en tour fra et sted som jeres", "I ser, hvad kunderne kigger på", "Uforpligtende snak på 10 minutter". Aldrig priser.
+2. Tryghed: kundernes logoer eller udtalelser fra <byggesten> sætter Arpo selv lige under åbningen. På vores egen side (nextview360.dk) sætter Arpo også selv "Se tours, vi allerede har lavet" ind: rigtige tours fra vores egen tour-motor på skærme, man kan trykke på og gå rundt i. Skriv ikke selv en tour-blok.
 3. Tre trin (steps med præcis tre trin): sådan foregår det, fra de skriver til de har resultatet, skrevet som handlinger (fx "Vi aftaler en dag", "Vi filmer på et par timer", "I får touren på siden"). Overskriften siger, hvad de får, med deres ord. Aldrig spørgsmål som overskrift på et trin, og aldrig priser, beløb, abonnement eller betingelser nogen steder på siden: prisen tager samtalen. Den eneste blok, du skriver selv midt på siden.
 4. Beviser: vælg 2-3 af sidens egne færdige afsnit i <byggesten> med "borrow" (id'erne, i den rækkefølge de skal stå). De kopieres, som de er, i sidens eget design. Tag:
    - en case fra kampagnens branche (cases med billeder, udtalelser, tekst med billede), hvis der er en, der passer
@@ -403,6 +407,24 @@ Regler:
 
 Landingssiden i drejebogen:
 ${AD_PLAYBOOK.slice(AD_PLAYBOOK.indexOf("Landingssiden"))}`;
+
+/** Links to the old tour host (MPSkins on explore.nextview360.dk): we only link to our own tour engine. */
+const OLD_TOURS = /^https?:\/\/explore\.nextview360\.dk/i;
+/**
+ * A byggesten copied onto a landing page without links to the old tour host: a button or link to it is taken out (the
+ * page shows our own tours in the layer instead), a card's link is dropped and the card stays.
+ */
+function noOldTours<T>(v: T): T {
+  if (Array.isArray(v)) return v.filter((x) => !(x && typeof x === "object" && typeof (x as { href?: unknown }).href === "string" && OLD_TOURS.test((x as { href: string }).href) && "label" in (x as object))).map(noOldTours) as T;
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    for (const k of Object.keys(o)) {
+      if ((k === "href" || k === "url") && typeof o[k] === "string" && OLD_TOURS.test(o[k] as string)) delete o[k];
+      else o[k] = noOldTours(o[k]);
+    }
+  }
+  return v;
+}
 
 /** A quiz that works: answers only point at results there are, every question has an answer that scores, at least two results. */
 function tidyQuiz(block: SiteBlock): SiteBlock | null {
@@ -616,6 +638,7 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
       variant: "lead",
       actions: kind === "quiz" ? ((top.actions as unknown[]) ?? []).slice(0, 1) : [],
       callback: { label: "Bliv ringet op. Det tager 10 sekunder.", button: "Ring mig op", thanks: "Tak! Vi ringer dig op hurtigst muligt.", ...(caller ? { caller } : {}) },
+      ticks: o.ticks.map((x) => x.trim().slice(0, 120)).filter((x) => x && !PRICE_WORDS.test(x)).slice(0, 3),
       ...(chosen.length ? { chosenBy: { label: "Valgt af", names: chosen } } : {}),
       ...(shots.length ? { tiles: shots.map((x) => ({ title: x.caption || "", image: { src: x.src, alt: x.alt } })) } : { tiles: [] }),
     };
@@ -649,6 +672,8 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
     ...(caller ? { caller } : {}),
   };
   for (const k of ["lines", "years", "askRole", "note", "privacy", "answerTime"]) delete (ring as Record<string, unknown>)[k];
+  // The approved layout ends dark: the heading to the left, the person's card ("Bliv ringet op" / "Ring selv op") right.
+  ring.tone = "dark";
   if (await blockFits(content, ring)) {
     if (closing) blocks[blocks.indexOf(closing)] = ring;
     else blocks.push(ring);
@@ -671,7 +696,7 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
   const opening = blocks.slice(0, 1);
   const baseline = await alone(opening);
   const fits = async (x: Stone) => {
-    const copy = structuredClone(x.block) as SiteBlock;
+    const copy = noOldTours(structuredClone(x.block) as SiteBlock);
     delete (copy as { anchor?: unknown }).anchor;
     return (await blockFits(content, copy)) && (await alone([...opening, copy])) <= baseline ? copy : null;
   };
@@ -686,6 +711,26 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
   }
   blocks.splice(end, 0, ...proof);
   proof.forEach((b) => borrowed.add(b));
+  // Our own site: tours we have made, on laptops - a tap opens one in a layer on the page with "Ring" and "Bliv ringet
+  // op" in its top bar. Only published tours from our own tour engine that may be shown (lib/showcase-tours.ts).
+  if (!site.dealId && kind === "side" && blocks[0]?.type === "hero") {
+    const tours = await showcaseTours(`${c.name} ${c.audience} ${c.headlines.join(" ")} ${branchOf(content, s)}`).catch(() => []);
+    if (tours.length >= 2) {
+      const show: SiteBlock = {
+        type: "tours",
+        title: "Se tours, vi allerede har lavet",
+        intro: "Tryk på en skærm, og gå selv rundt. Det er de samme tours, kunderne ser.",
+        items: tours.map((t) => ({ name: t.name, url: t.url, image: { src: t.image, alt: `Inde i ${t.name}` } })),
+        hint: "Tryk og gå rundt",
+        tone: "soft",
+        ...(caller ? { caller } : {}),
+      };
+      if (await blockFits(content, show)) {
+        blocks.splice(1, 0, show);
+        borrowed.add(show);
+      }
+    }
+  }
   if (trustStone && blocks[0]?.type === "hero") {
     const copy = await fits(trustStone);
     if (copy) {

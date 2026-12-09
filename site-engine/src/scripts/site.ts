@@ -245,6 +245,92 @@ document.querySelectorAll<HTMLElement>("[data-turns]").forEach((box) => {
   }, 3600);
 });
 
+// "Bliv ringet op" or "Ring selv op" (the landing page's card): which the visitor opened is counted, nothing else.
+document.querySelectorAll<HTMLInputElement>("[data-cbk-card] input[data-open]").forEach((tab) =>
+  tab.addEventListener("change", () => tab.checked && send({ e: "c", b: blockOf(tab) ?? "top", k: tab.dataset.open })),
+);
+
+// Tours on laptops (block "tours"): a tap opens the tour in a layer on the page - our own tour engine only. The back
+// button closes it (one step in the history while it is open), so a visitor on a phone stays on the landing page.
+// Counted without cookies: which tour was opened, about how long it was looked at, and "Bliv ringet op" opened.
+document.querySelectorAll<HTMLElement>("[data-tshow]").forEach((sec) => {
+  const dlg = sec.querySelector<HTMLDialogElement>("dialog");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  let list: { n: string; u: string }[] = [];
+  try {
+    list = JSON.parse(dlg.dataset.tours ?? "[]");
+  } catch {
+    return;
+  }
+  const stage = dlg.querySelector<HTMLElement>("[data-ts-stage]")!;
+  const name = dlg.querySelector<HTMLElement>("[data-ts-name]")!;
+  const cb = dlg.querySelector<HTMLButtonElement>("[data-ts-cb]");
+  const form = dlg.querySelector<HTMLFormElement>("form");
+  const b = blockOf(sec);
+  let at = -1;
+  let since = 0;
+  let stepped = false;
+  const timed = () => {
+    if (!since || at < 0) return;
+    send({ e: "t", b, i: at, a: "x", s: Math.round((Date.now() - since) / 1000) });
+    since = 0;
+  };
+  const open = (i: number) => {
+    const tour = list[i];
+    if (!tour || !/^https:\/\/tour\.nextview360\.dk\/[a-z0-9-]+/.test(tour.u)) return;
+    const frame = document.createElement("iframe");
+    frame.src = tour.u;
+    frame.title = tour.n;
+    frame.allow = "autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    stage.replaceChildren(frame);
+    name.textContent = tour.n;
+    if (form) form.hidden = true;
+    cb?.setAttribute("aria-expanded", "false");
+    at = i;
+    since = Date.now();
+    dlg.showModal();
+    try {
+      history.pushState({ ...(history.state ?? {}), tour: 1 }, "");
+      stepped = true;
+    } catch {
+      stepped = false;
+    }
+    send({ e: "t", b, i, a: "o" });
+  };
+  sec.querySelectorAll<HTMLButtonElement>("[data-ts]").forEach((x) => x.addEventListener("click", () => open(Number(x.dataset.ts))));
+  dlg.querySelector("[data-ts-x]")?.addEventListener("click", () => dlg.close());
+  // A click on the dark area around the layer closes it too.
+  dlg.addEventListener("click", (e) => e.target === dlg && dlg.close());
+  dlg.addEventListener("close", () => {
+    timed();
+    stage.replaceChildren();
+    at = -1;
+    if (stepped) {
+      stepped = false;
+      history.back();
+    }
+  });
+  addEventListener("popstate", () => {
+    if (!dlg.open) return;
+    stepped = false;
+    dlg.close();
+  });
+  // Leaving the page with a tour open: its time is counted then.
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && timed());
+  cb?.addEventListener("click", () => {
+    if (!form) return;
+    const show = form.hidden;
+    form.hidden = !show;
+    cb.setAttribute("aria-expanded", String(show));
+    if (show) {
+      form.querySelector<HTMLInputElement>("[name=navn]")?.focus();
+      send({ e: "c", b, k: "ringop" });
+    }
+  });
+});
+
 // Map, video and tour: the frame is made only when the visitor clicks (nothing is fetched from Google,
 // YouTube, Vimeo or Matterport before that). Its address was worked out and checked when the page was built.
 document.querySelectorAll<HTMLElement>("[data-embed]").forEach((box) => {
@@ -441,13 +527,23 @@ else if (counting) {
   measure();
   const sent = new Set<number>();
   let sentDepth = 0;
+  // Where the visitor was when they left (the first time the page is hidden): the block in the middle of the screen.
+  let left = false;
+  const where = () => {
+    for (const b of document.querySelectorAll<HTMLElement>("[data-b]")) {
+      const r = b.firstElementChild?.getBoundingClientRect();
+      if (r && r.top <= innerHeight / 2 && r.bottom >= innerHeight / 2) return Number(b.dataset.b);
+    }
+    return undefined;
+  };
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "hidden") return;
     const fresh = [...seen].filter((b) => !sent.has(b));
     const bucket = [100, 75, 50, 25].find((x) => depth >= x) ?? 0;
-    if (!fresh.length && bucket <= sentDepth) return;
+    if (!fresh.length && bucket <= sentDepth && left) return;
     fresh.forEach((b) => sent.add(b));
-    send({ e: "s", b: fresh, d: bucket > sentDepth ? bucket : undefined });
+    send({ e: "s", b: fresh, d: bucket > sentDepth ? bucket : undefined, u: left ? undefined : where() });
+    left = true;
     sentDepth = Math.max(sentDepth, bucket);
   });
 }

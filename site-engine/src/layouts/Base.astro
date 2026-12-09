@@ -65,13 +65,21 @@ const skinV = skin ? SKIN_VERSIONS[skin] ?? "" : "";
 const skinJsV = skin ? SKIN_JS_VERSIONS[skin] ?? "" : "";
 // An ad's landing page (page.bare): no menu, and on phones "Ring selv op" / "Bliv ringet op" in place of the call bar.
 const bare = page.bare;
-const barePhone = site.callButton ? business.phone : undefined;
+// The person the page says to ring (the opening's "Bliv ringet op", the end form or the tours): their own phone, in the
+// top bar and the phone bar, else the business's.
+type Caller = { name: string; photo?: { src: string; alt: string }; phone?: string };
+const bareCaller = bare
+  ? page.blocks
+      .map((b) => (b.type === "hero" ? b.callback?.caller : b.type === "contact" || b.type === "tours" ? (b.caller as Caller | undefined) : undefined))
+      .find((c): c is Caller => Boolean(c?.name))
+  : undefined;
+const barePhone = bareCaller?.phone || (site.callButton ? business.phone : undefined);
 const bareForm = page.blocks.some((b) => b.type === "contact" || b.type === "visit" || b.type === "booking");
 const hasCall = bare ? Boolean(barePhone || bareForm) : !skin && site.callButton && Boolean(business.phone || site.header.cta);
 const READ_WORDS = [t("Læs op"), t("Stop oplæsning")];
 // The same page in the site's other languages (hreflang), and the words the browser script shows (scripts/site.ts).
 const langs = versions(page);
-const words = JSON.stringify(Object.fromEntries(["Luk", "Menu", "Sender…", "Sendt"].map((w) => [w, t(w)])));
+const words = JSON.stringify(Object.fromEntries(["Luk", "Menu", "Sender…", "Sendt", "Bliv ringet op", "Luk formularen"].map((w) => [w, t(w)])));
 
 const org = {
   "@type": business.kind,
@@ -151,12 +159,12 @@ const locale = LOCALES[site.language];
 </head>
 <body class:list={{ "has-callbar": hasCall, nv: Boolean(skin) }} data-count={counter} data-ts={turnstile} data-words={words} data-missing={page.slug === "404" ? "1" : undefined}>
 <a class="skip" href="#indhold">{t("Spring til indhold")}</a>
-{bare ? <LeadTop /> : skin ? <SkinHeader current={page.slug} /> : <Header current={page.slug} langs={langs} />}
+{bare ? <LeadTop caller={bareCaller} phone={barePhone} /> : skin ? <SkinHeader current={page.slug} /> : <Header current={page.slug} langs={langs} />}
 <main id="indhold">{!bare && crumbs.length > 0 && <nav class="crumbs wrap" aria-label={t("Brødkrumme")}><a href={home}>{t("Forside")}</a>{crumbs.map((c) => <Fragment><span aria-hidden="true">/</span>{c.current ? <span aria-current="page">{c.name}</span> : <a href={c.href}>{c.name}</a>}</Fragment>)}</nav>}<slot /></main>
 {bare ? <LeadFoot /> : skin ? <SkinFooter /> : <Footer />}
 {skin && !bare && <ContactDock current={page.slug} />}
 {site.readAloud && <button class="readaloud" type="button" data-read data-stop={READ_WORDS[1]} aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>{READ_WORDS[0]}</span></button>}
-{bare ? <LeadBar phone={barePhone} form={bareForm} btn={skin ? "btn btn-blue" : "btn btn-main"} /> : hasCall && <CallBar />}
+{bare ? <LeadBar phone={barePhone} name={bareCaller?.name} form={bareForm} btn={skin ? "btn btn-blue" : "btn btn-main"} /> : hasCall && <CallBar />}
 {own && <Helper />}
 <Consent />
 <script>

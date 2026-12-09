@@ -27,12 +27,13 @@ import Hours from "./blocks/Hours.astro";
 import MapBlock from "./blocks/Map.astro";
 import Video from "./blocks/Video.astro";
 import Tour from "./blocks/Tour.astro";
+import Tours from "./blocks/Tours.astro";
 import Logos from "./blocks/Logos.astro";
 import Kode from "./blocks/Kode.astro";
 import Shop from "./blocks/Shop.astro";
 import SkinBlock from "../skins/nextview360/Block.astro";
 import { ctx } from "../site";
-const COMPONENTS = { hero: Hero, facts: Facts, services: Services, textImage: TextImage, team: Team, news: News, faq: Faq, contact: Contact, visit: Visit, jobs: Jobs, booking: Booking, quiz: Quiz, support: Support, files: Files, privacy: Privacy, signup: Signup, cta: Cta, steps: Steps, pricing: Pricing, text: Text, gallery: Gallery, reviews: Reviews, hours: Hours, map: MapBlock, video: Video, tour: Tour, logos: Logos, kode: Kode, shop: Shop } as const;
+const COMPONENTS = { hero: Hero, facts: Facts, services: Services, textImage: TextImage, team: Team, news: News, faq: Faq, contact: Contact, visit: Visit, jobs: Jobs, booking: Booking, quiz: Quiz, support: Support, files: Files, privacy: Privacy, signup: Signup, cta: Cta, steps: Steps, pricing: Pricing, text: Text, gallery: Gallery, reviews: Reviews, hours: Hours, map: MapBlock, video: Video, tour: Tour, tours: Tours, logos: Logos, kode: Kode, shop: Shop } as const;
 const { block, index } = Astro.props as { block: Block; index?: number };
 const { site, own } = ctx(Astro);
 // The elevstøtte calculator is Danish state support: only on the pages in the site's own language.

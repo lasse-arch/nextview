@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { getAppBaseUrl } from "@/lib/email-oauth";
 import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
+import { FEATURED_TOURS as FEATURED } from "@/lib/showcase-tours";
 
 /*
  * "Showroom-skærmen": the page for the Samsung OM55B standing in the showroom window (its URL Launcher app opens it) -
@@ -34,16 +35,6 @@ function tooMany(ip: string): boolean {
 
 type ShowTour = { title: string; images: string[]; logo: string | null; bg?: string };
 
-/** The tours the screen shows pictures from, in this order (the owner's pick). */
-const FEATURED = [
-  "jalsa-indisk-aalborg",
-  "fitness-united-risskov",
-  "vin-vin-aalborg",
-  "halvorsminde-efterskole-og-halvor-fri-fagskole",
-  "mik-mik-thai-food-aps",
-  "frederikshavn-friskole-s-i",
-  "skyum-idraetsefterskole",
-];
 
 /**
  * The walk on the MacBook: one step into each of these tours - a 360° panorama made from the tour's own scan

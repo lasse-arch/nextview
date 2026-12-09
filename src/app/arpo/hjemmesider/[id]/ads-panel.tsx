@@ -92,10 +92,11 @@ function CallerPick({ c, s, set, editContent, page }: { c: SiteContent; s: Strat
     if (!page || !who) return;
     editContent((d) => {
       const caller = { name: who.name, ...(who.photo?.src ? { photo: { src: who.photo.src, alt: who.photo.alt || who.name } } : {}), phone: who.phone };
-      // "Bliv ringet op" in the opening and the callback form at the end.
+      // "Bliv ringet op" in the opening, the tours' top bar and the callback form at the end.
       for (const b of (d.pages.find((p) => p.slug === page)?.blocks ?? []) as unknown as { type: string; variant?: string; caller?: unknown; callback?: { caller?: unknown } }[]) {
         if (b.type === "hero" && b.callback) b.callback.caller = caller;
         if (b.type === "contact" && (b.variant === "callback" || b.caller)) b.caller = caller;
+        if (b.type === "tours") b.caller = caller;
       }
     });
   };

@@ -1,12 +1,28 @@
 ---
-/** The bar at the top of an ad's landing page (page.bare): the logo and the phone, no menu and no way off the page. */
+/*
+ * The bar at the top of an ad's landing page (page.bare): the logo and the phone, no menu and no way off the page.
+ * With a person to ring (the page's caller): "Ring til <name>" with their picture, the number under it.
+ */
 import { ctx, telHref } from "../../site";
-const { site } = ctx(Astro);
+interface Props { caller?: { name: string; photo?: { src: string; alt: string } }; phone?: string }
+const { caller, phone } = Astro.props;
+const { site, t } = ctx(Astro);
 const { business } = site;
 ---
 <header class="topbar lead-top" id="top">
   <div class="wrap">
     <span class="logo">{business.logo ? <img src={business.logo.src} alt={business.logo.alt || business.name} width="178" height="36" /> : business.shortName || business.name}</span>
-    {site.callButton && business.phone && <div class="top-cta"><a class="tel" href={telHref(business.phone)}>{business.phone}</a></div>}
+    {phone && (
+      <div class="top-cta">
+        {caller ? (
+          <a class="lt-call" href={telHref(phone)}>
+            {caller.photo && <img src={caller.photo.src} alt="" width="34" height="34" />}
+            <span><b>{t("Ring til {name}", { name: caller.name })}</b><small>{phone.replace(/^\+45\s*/, "")}</small></span>
+          </a>
+        ) : (
+          <a class="tel" href={telHref(phone)}>{phone}</a>
+        )}
+      </div>
+    )}
   </div>
 </header>
