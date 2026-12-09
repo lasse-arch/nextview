@@ -689,6 +689,8 @@ model Deal {
   filmingBriefById       String?
   /// Filming again on a customer (Genoptagelse) - also the yearly one the contract includes.
   refilmings             Refilming[]
+  /// Every filming day booked on the deal (Book filming), also the ones moved or called off - shown like the meetings.
+  filmingBookings        FilmingBooking[]
   /// When the "Velkommen til Nextview360" e-mail went out (sent once,
   /// automatically, the first time the deal is set Live).
   welcomeMailSentAt      DateTime?
@@ -2490,6 +2492,27 @@ model HrAccessLog {
   at         DateTime @default(now())
 
   @@index([employeeId, at])
+}
+
+/// One filming day booked with "Book filming" on the deal. Kept when it's moved ("flyttet") or called off ("aflyst"),
+/// so the deal always shows what was booked; null outcome = the current booking (filmed once its time is over).
+model FilmingBooking {
+  id              String    @id @default(cuid())
+  deal            Deal      @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  dealId          String
+  /// Wall-clock time as UTC (like Deal.filmingAt).
+  at              DateTime
+  durationMinutes Int
+  /// User ids, comma-separated (like Deal.filmingCrewIds).
+  crewIds         String
+  bookedById      String?
+  createdAt       DateTime  @default(now())
+  /// "flyttet" (booked again for another time) or "aflyst"; null while it's the deal's booking.
+  outcome         String?
+  endedAt         DateTime?
+  endedById       String?
+
+  @@index([dealId, at])
 }
 
 /// A new filming on a customer who already has their tour (Genoptagelse) - booked on the deal, with its own brief.

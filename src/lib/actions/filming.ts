@@ -10,6 +10,7 @@ import { annualRefilming } from "@/lib/refilming";
 import { logActivity } from "@/lib/activity";
 import { dealName } from "@/lib/labels";
 import { cancelCalendarEvent } from "@/lib/google-calendar";
+import { danishWallNow } from "@/lib/filming-stage";
 
 export type BookFilmingResult = { ok: true; sentTo: string[] } | { ok: false; error: string };
 
@@ -44,6 +45,19 @@ export async function bookFilming(dealId: string, input: FilmingInput): Promise<
     },
   });
 
+  // The history (shown like the meetings): a booking still to come that gets a new time is kept as "flyttet"; one
+  // whose time is over stays as filmed, and the new day is a booking of its own.
+  const crewIds = r.crew.map((c) => c.id).join(",");
+  const now = danishWallNow().getTime();
+  const current = await prisma.filmingBooking.findFirst({ where: { dealId, outcome: null }, orderBy: { at: "desc" } });
+  const upcoming = current && current.at.getTime() + current.durationMinutes * 60_000 > now ? current : null;
+  if (upcoming && upcoming.at.getTime() === r.start.getTime()) {
+    await prisma.filmingBooking.update({ where: { id: upcoming.id }, data: { durationMinutes: r.durationMinutes, crewIds } });
+  } else {
+    if (upcoming) await prisma.filmingBooking.update({ where: { id: upcoming.id }, data: { outcome: "flyttet", endedAt: new Date(), endedById: user.id } });
+    await prisma.filmingBooking.create({ data: { dealId, at: r.start, durationMinutes: r.durationMinutes, crewIds, bookedById: user.id } });
+  }
+
   const { date, time } = formatFilmingDate(r.start);
   const fromOther = r.senderId !== user.id;
   await prisma.note.create({
@@ -69,7 +83,7 @@ export async function bookFilming(dealId: string, input: FilmingInput): Promise<
 /**
  * "Afmeld filming": the booked filming is called off - the invitation is
  * cancelled in the organizer's Google Calendar (Google tells the customer and
- * the crew), the day is cleared in Arpo, so it's gone from "Mine filmninger",
+ * the crew), the day is cleared in Arpo, so it's gone from "Mine filmninger" (but kept as "aflyst" in the deal's history),
  * and a deal on "Booket filmning dag" goes back to "Kontrakt underskrevet".
  * If Google can't be reached it's still called off here, and the note says to
  * cancel the invitation by hand.
@@ -99,6 +113,8 @@ export async function cancelFilming(dealId: string): Promise<{ ok: true; calenda
       ...(deal.stage === "FILMING_BOOKED" ? { stage: "CONTRACT_SIGNED" as const } : {}),
     },
   });
+  // Kept in the history as "aflyst" - the deal always shows what was booked.
+  await prisma.filmingBooking.updateMany({ where: { dealId: deal.id, outcome: null, at: deal.filmingAt }, data: { outcome: "aflyst", endedAt: new Date(), endedById: user.id } });
   const { date, time } = formatFilmingDate(deal.filmingAt);
   await prisma.note.create({
     data: {

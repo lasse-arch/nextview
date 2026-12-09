@@ -23,6 +23,7 @@ import { headers } from "next/headers";
 import { ipOf, rememberTeamNetwork } from "@/lib/team-network";
 import { syncContractsIfDue } from "@/lib/contract-sync";
 import { sendFilmingAsksIfDue } from "@/lib/filming-ask-mail";
+import { advanceFilmedDealsIfDue } from "@/lib/filming-stage";
 import { WeekNumberHint } from "@/components/week-number-hint";
 import { celebrations } from "@/lib/celebrations";
 import { CelebrationBar } from "./celebration";
@@ -44,6 +45,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (sales) after(syncContractsIfDue);
   // 24 hours after a signature: the mail asking for dates to film (lib/filming-ask-mail.ts) - checked while the team is here, and daily.
   if (sales) after(sendFilmingAsksIfDue);
+  // A filming that is over moves its deal on to "Filmet" (also daily, and at once on the deal's own page).
+  after(advanceFilmedDealsIfDue);
 
   // A seller's million, the team's millions, Christmas and New Year's Eve (lib/celebrations.ts). The sales milestones only
   // for those who see sales, and never while Arpo is shown to a customer.
