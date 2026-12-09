@@ -1,0 +1,60 @@
+---
+/**
+ * "Det kan jeres tour": the four things every tour does, as living scenes (approved udkast 2). Each item's visual picks
+ * its scene (walk, live, book, data); the item's pictures replace the scene's own (walk 2, live 2, book 1). The scenes
+ * play while they are on screen and stand still otherwise (skin.js, [data-scene]); reduced motion shows the end state.
+ */
+import type { Section, Item } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+const pic = (i: Item, n: number, src: string, alt: string) => i.images[n] ?? ((n === 0 && i.image) || { src, alt });
+const scenes = ["walk", "live", "book", "data"] as const;
+const sceneOf = (i: Item, n: number) => (i.visual && (scenes as readonly string[]).includes(i.visual) ? i.visual : scenes[n % 4]);
+const rows = [["Skolen fra luften", 57], ["Værelserne", 105], ["Værkstederne", 78], ["Hallen", 94], ["Spisesalen", 130], ["Udendørsarealet", 47]] as const;
+---
+<section class="sec scn" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
+{b.items.map((i, n) => {
+  const s = sceneOf(i, n);
+  const a = pic(i, 0, s === "walk" ? "/site/img/st-gang.webp" : s === "live" ? "/site/img/ft-stedkort.webp" : "/site/img/ft-book.webp", "");
+  const c = pic(i, 1, s === "walk" ? "/site/img/st-lounge.webp" : "/site/img/ft-skyum.webp", "");
+  return (
+  <article class:list={["scn-card", { "scn-flip": n % 2 === 1 }]} data-scene={s}>
+    <div class="scn-txt">
+      {i.title && <h3>{i.title}</h3>}
+      {i.text && <p>{i.text}</p>}
+      {i.list.length > 0 && <ul class="scn-checks">{i.list.map((l) => <li>{l}</li>)}</ul>}
+    </div>
+    {s === "walk" && (
+      <div class="scn-stage" aria-hidden="true"><div class="scn-tab"><img class="scn-w1" data-k="w1" src={a.src} alt="" loading="lazy" decoding="async" /><img class="scn-w2" data-k="w2" src={c.src} alt="" loading="lazy" decoding="async" />
+        <span class="scn-dot" data-k="dot"></span>
+        <div class="scn-guide" data-k="guide"><b>Vis mig rundt</b><span data-k="gstep">Stop 1 af 8</span><div class="scn-gdots">{[0,1,2,3,4,5,6,7].map((d) => <i class:list={{ on: d === 0 }}></i>)}</div></div>
+        <span class="scn-ring" data-k="ring"></span><span class="scn-finger" data-k="finger"></span></div>
+        <span class="scn-tag scn-tag-r" data-k="tag">Hjemme fra sofaen</span></div>
+    )}
+    {s === "live" && (
+      <div class="scn-stage scn-duo" aria-hidden="true"><div class="scn-phone scn-p1" data-k="p1"><div class="scn-scr"><img src={a.src} alt="" loading="lazy" decoding="async" />
+        <span class="scn-hl scn-hla" data-k="hla"></span><span class="scn-ring" data-k="ringa"></span><span class="scn-finger" data-k="fingera"></span></div></div>
+        <div class="scn-phone scn-p2" data-k="p2"><div class="scn-scr"><img src={c.src} alt="" loading="lazy" decoding="async" />
+        <span class="scn-hl scn-hl1" data-k="hl1"></span><span class="scn-ring" data-k="ring"></span><span class="scn-finger" data-k="finger"></span></div></div>
+        <span class="scn-tag scn-tag-tl" data-k="taga">Dagens hold, hentet fra holdplanen</span>
+        <span class="scn-tag scn-tag-br" data-k="tag">Næste rundvisning, hentet fra skyum.dk</span></div>
+    )}
+    {s === "book" && (
+      <div class="scn-stage" aria-hidden="true"><div class="scn-phone"><div class="scn-scr"><img src={a.src} alt="" loading="lazy" decoding="async" />
+        <span class="scn-hl scn-hlb" data-k="hl"></span>
+        <div class="scn-sheet" data-k="sheet"><b>Book en rundvisning</b>Vælg en dag<div class="scn-chips"><span class="scn-chip" data-k="c1">Lør 19. dec</span><span class="scn-chip">Søn 10. jan</span></div><div class="scn-field" data-k="f1"></div><div class="scn-field"></div><div class="scn-send" data-k="send">Send</div></div>
+        <span class="scn-ring" data-k="ring"></span><span class="scn-finger" data-k="finger"></span></div></div>
+        <div class="scn-toast" data-k="toast"><i>N</i><span><b>Ny henvendelse</b><small>Book en rundvisning, fra touren</small></span></div></div>
+    )}
+    {s === "data" && (
+      <div class="scn-stage" aria-hidden="true"><div class="scn-portal">
+        <div class="scn-pt">Overblik</div><div class="scn-ps">Testtouren, sidste 7 dage</div>
+        <div class="scn-kpis"><div class="scn-kpi"><b data-n="336">336</b><span>besøg</span></div><div class="scn-kpi"><b data-n="74" data-u=" %">74 %</b><span>gik på opdagelse</span></div><div class="scn-kpi" data-k="k19"><b data-n="19">19</b><span>gik videre til booking</span></div></div>
+        <div class="scn-bars">{[49, 46, 51, 45, 52, 54, 33].map((h) => <i data-h={h}></i>)}</div>
+        <div class="scn-menu" data-k="menu">{rows.map(([t, v], r) => <div class="scn-row" data-i={r} data-v={v}><em>{t}</em><s>{v}</s><span class="scn-bar"></span></div>)}</div></div>
+        <div class="scn-sug" data-k="sug"><small>FORSLAG FRA NEXTVIEW360</small>Flest kigger på Spisesalen. Vi rykker den op som nr. 2 i menuen.</div></div>
+    )}
+  </article>
+  );
+})}
+</div></section>

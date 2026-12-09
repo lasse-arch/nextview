@@ -238,58 +238,74 @@
         },
         {
           "type": "section",
-          "template": "why",
-          "title": "Folk vælger, før de ringer.",
-          "lead": "Den nye elev, gæsten og kunden har set jer online, længe før de står i døren. Spørgsmålet er, hvad de ser.",
+          "template": "scenes",
+          "title": "Det kan jeres tour. Uanset branche.",
+          "lead": "Fire ting, alle vores tours kan. Længere nede kan I se, hvordan de bruges i jeres egen branche.",
           "items": [
             {
-              "title": "Lad dem mærke stedet, før de kommer",
-              "text": "Et billede viser et hjørne. I en tour går man selv rundt, ser hvor tingene er, og hvordan det hele hænger sammen. Det skaber tryghed, før man har sat foden indenfor.",
-              "image": {
-                "src": "/site/img/t-halvorsminde.webp",
-                "alt": "Gården på Halvorsminde Efterskole, set i deres virtuelle tour"
-              },
-              "meta": [
-                {
-                  "label": "Værelserne",
-                  "value": "Tryk og gå ind"
-                },
-                {
-                  "label": "360°",
-                  "value": "Hele stedet i 4K"
-                },
-                {
-                  "label": "Find vej",
-                  "value": "Fra gården til hallen"
-                }
-              ],
+              "visual": "walk",
+              "title": "Gå rundt, som var I der",
+              "text": "Som Google Street View, bare indenfor. Man går selv rundt på stedet, i sit eget tempo, eller trykker \"Vis mig rundt\" og bliver ført fra sted til sted med speak. En kommende elev på Fyn kan se efterskolen i Nordjylland fra sin egen sofa.",
               "list": [
-                "Hele stedet i 360°, i jeres eget design",
-                "Menu, speak og Find vej",
-                "Drone over stedet, så man ser det hele"
+                "Gå frit rundt, som i Google Street View",
+                "\"Vis mig rundt\" fører dem fra sted til sted",
+                "Hvor som helst, når som helst, uden at køre"
+              ],
+              "images": [
+                {
+                  "src": "/site/img/st-gang.webp",
+                  "alt": "Stidsholts tour: gangen"
+                },
+                {
+                  "src": "/site/img/st-lounge.webp",
+                  "alt": "Stidsholts tour: Sportsakademiet"
+                }
               ]
             },
             {
-              "title": "En rundviser, der aldrig holder fri",
-              "text": "En tour er ikke pynt. Den fører folk hen, hvor beslutningen bliver taget, og videre til booking, tilmelding eller et besøg, lige dér. Også når I har lukket.",
-              "meta": [
-                {
-                  "label": "Ny booking af rundvisning",
-                  "value": "Lørdag kl. 10, fra touren"
-                },
-                {
-                  "label": "Ny henvendelse",
-                  "value": "Klikkede videre fra værelserne"
-                },
-                {
-                  "label": "Ny tilmelding",
-                  "value": "Startede i touren i går"
-                }
-              ],
+              "visual": "live",
+              "title": "Touren viser, hvad der er ledigt nu",
+              "text": "Mens man kigger rundt, ser man det, der er ledigt lige nu, hentet direkte fra jeres egne systemer. Hos Fitness United finder man dagens næste hold i holdsalen og booker en plads. Hos Skyum Efterskole finder man den næste rundvisningsaften og tilmelder sig.",
               "list": [
-                "Book, køb eller tilmeld, midt i touren",
-                "Viser ledige pladser og datoer fra jeres systemer",
-                "Åben for besøg døgnet rundt"
+                "Ledige hold, datoer og pladser fra jeres systemer",
+                "Opdateres af sig selv, aldrig en dato, der er gået",
+                "Book eller tilmeld med ét tryk"
+              ],
+              "images": [
+                {
+                  "src": "/site/img/ft-stedkort.webp",
+                  "alt": "Fitness Uniteds tour: dagens næste hold med Book-knapper"
+                },
+                {
+                  "src": "/site/img/ft-skyum.webp",
+                  "alt": "Skyums tour: næste rundvisninger"
+                }
+              ]
+            },
+            {
+              "visual": "book",
+              "title": "Touren fører folk videre",
+              "text": "Når de har set stedet, ligger næste skridt lige ved hånden. Her booker en familie en rundvisning hos Halvorsminde direkte fra touren, og I får besked med det samme.",
+              "list": [
+                "Book, tilmeld eller køb midt i touren",
+                "Henvendelsen lander hos jer med det samme",
+                "Åben døgnet rundt, også når I har lukket"
+              ],
+              "images": [
+                {
+                  "src": "/site/img/ft-book.webp",
+                  "alt": "Halvorsmindes tour: velkomst med Book en rundvisning"
+                }
+              ]
+            },
+            {
+              "visual": "data",
+              "title": "I kan se, hvad touren giver jer",
+              "text": "Ikke bare visninger. I ser, hvor mange der gik fra touren videre til booking, tilmelding eller kontakt, hvad de kiggede mest på, og hvor de faldt fra. Hver måned får I tallene på mail, og vi siger, hvad der skal ændres for at få flere.",
+              "list": [
+                "Hvor mange der gik videre til booking, fra touren",
+                "Hvad de kigger mest på, og hvor de falder fra",
+                "Et konkret forslag fra os, ud fra jeres egne tal"
               ]
             }
           ]
