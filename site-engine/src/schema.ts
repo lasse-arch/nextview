@@ -615,6 +615,8 @@ export const siteSchema = z.object({
       ga4: z.string().regex(/^G-[A-Z0-9]{4,12}$/).optional(),
       googleAds: z.string().regex(/^AW-\d{6,12}$/).optional(),
       metaPixel: z.string().regex(/^\d{8,20}$/).optional(),
+      /** Meta's automatic events (clicks on buttons and links, found by Meta itself) - off unless set; never on sites about health. */
+      metaAuto: z.boolean().optional(),
       linkedin: z.string().regex(/^\d{4,12}$/).optional(),
       /** Google Search Console's ownership check (the content of its google-site-verification meta tag) - a meta tag only, no script. */
       googleVerification: z.string().regex(/^[A-Za-z0-9_-]{20,80}$/).optional(),

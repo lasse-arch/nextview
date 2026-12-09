@@ -16,7 +16,7 @@ const policy = privacyPage(site);
 const any = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
 ---
 {any && (
-  <div class="consent" role="dialog" aria-labelledby="consent-t" hidden data-consent data-ga4={tags.ga4} data-ads={tags.googleAds} data-meta={tags.metaPixel} data-li={tags.linkedin} data-log={log}>
+  <div class="consent" role="dialog" aria-labelledby="consent-t" hidden data-consent data-ga4={tags.ga4} data-ads={tags.googleAds} data-meta={tags.metaPixel} data-meta-auto={tags.metaAuto ? "1" : undefined} data-li={tags.linkedin} data-log={log}>
     <b id="consent-t">{t("Må vi måle dit besøg?")}</b>
     <p>{t("{name} vil gerne bruge cookies til statistik og annoncer, så vi kan se, hvad der virker. Siden virker fint uden.", { name: business.shortName || business.name })}{policy && <Fragment> <a href={`${pathOf(policy)}#cookies`}>{t("Læs om cookies")}</a></Fragment>}</p>
     <div class="btn-row">

@@ -93,7 +93,11 @@ if (anyTag) {
   const cookies: string[] = [
     tags.ga4 && "Google Analytics: _ga og _ga_…. De skelner besøgende fra hinanden og gemmes i 2 år.",
     tags.googleAds && "Google Ads: _gcl_au. Den måler, om en annonce førte til et besøg, og gemmes i 3 måneder.",
-    tags.metaPixel && "Meta: _fbp. Den måler annoncer på Facebook og Instagram og gemmes i 3 måneder.",
+    tags.metaPixel &&
+      (tags.metaAuto
+        ? // Text approved by Lasse 9 Dec 2026 (with Meta's automatic events on).
+          "Meta: _fbp. Siger du ja til marketing, måler Meta, hvilke sider du ser, og hvilke knapper og links du klikker på, så vi kan se, hvad vores annoncer på Facebook og Instagram fører til, og vise annoncer til folk, der ligner dem, der er interesseret i os. Det, du skriver i formularer, sendes ikke. Cookien gemmes i 3 måneder."
+        : "Meta: _fbp. Den måler annoncer på Facebook og Instagram og gemmes i 3 måneder."),
     tags.linkedin && "LinkedIn: li_sugr, bcookie, lidc, UserMatchHistory og AnalyticsSyncHistory. De måler annoncer på LinkedIn og gemmes i mellem 1 dag og 1 år.",
   ].filter((x): x is string => Boolean(x));
   out.push({ h: "Hvilke cookies sættes?", p: ["Kun dem fra de tjenester, siden bruger, og kun efter dit ja:"], list: cookies });
