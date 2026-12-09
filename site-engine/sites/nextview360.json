@@ -512,29 +512,6 @@
         },
         {
           "type": "section",
-          "template": "solution",
-          "title": "Én tour, der gør arbejdet for jer.",
-          "lead": "Vi står for det hele: optagelse, opbygning og opfølgning. I taler hele vejen med os, der laver arbejdet.",
-          "items": [
-            {
-              "icon": "camera",
-              "title": "Vi fanger stedet",
-              "text": "Vi scanner jeres lokaler i 4K og flyver drone over stedet, så man kan se det hele, indefra og fra luften."
-            },
-            {
-              "icon": "screen",
-              "title": "Vi bygger touren",
-              "text": "Menu, speak, infopunkter, Find vej og knapper til booking, i jeres logo, farver og skrift. I ser den og giver rettelser, før den går live."
-            },
-            {
-              "icon": "chart",
-              "title": "Vi gør den bedre",
-              "text": "Vi følger tallene i jeres kundeportal og justerer touren løbende: det, der virker, rykker frem, så endnu flere booker."
-            }
-          ]
-        },
-        {
-          "type": "section",
           "template": "orbit",
           "title": "Touren hænger sammen med det, I allerede har.",
           "lead": "Den ligger på jeres hjemmeside og sociale medier. Den henter det, der er ledigt, fra jeres booking, webshop eller tilmelding, og sender folk videre derhen, hvor de booker.",
