@@ -273,6 +273,7 @@ export const BLOCK_NAMES: Record<string, string> = {
   map: "Kort",
   video: "Video",
   tour: "360° rundvisning",
+  tours: "Tours på skærme",
   logos: "Logoer",
   jobs: "Jobopslag",
   booking: "Booking",

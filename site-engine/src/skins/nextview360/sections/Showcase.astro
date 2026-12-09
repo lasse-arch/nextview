@@ -18,6 +18,6 @@ const film = (h: string | undefined) => (h && /^\/[^\s]+\.mp4$/i.test(h) ? h : n
 ) : tag(i.tags, "phone") ? (
 <div class="pframe">{i.image && <img src={i.image.src} alt={i.image.alt} width="726" height="1676" loading="lazy" />}</div>
 ) : (
-<div class="bframe"><div class="bbar"><i></i><i></i><i></i><span>{i.kicker || "explore.nextview360.dk"}</span></div>{i.image && <img src={i.image.src} alt={i.image.alt} width="1600" height={tag(i.tags, "tall") ? "1203" : "912"} loading="lazy" />}</div>
+<div class="bframe"><div class="bbar"><i></i><i></i><i></i><span>{i.kicker || "tour.nextview360.dk"}</span></div>{i.image && <img src={i.image.src} alt={i.image.alt} width="1600" height={tag(i.tags, "tall") ? "1203" : "912"} loading="lazy" />}</div>
 )}</div><div class="stxt"><p class="snum"><span>{String(n + 1).padStart(2, "0")}</span>{i.label}</p><h3>{i.title}</h3>{i.text && <Fragment set:html={rich(i.text)} />}{i.list.length > 0 && <ul class="checks">{i.list.map((l) => <li set:html={inline(l)} />)}</ul>}<Btns actions={i.actions} first="btn-navy" /></div></div>
 ))}</div></section>

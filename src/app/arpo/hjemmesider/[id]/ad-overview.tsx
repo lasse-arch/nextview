@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { adOverview, adRefresh } from "@/lib/actions/ad-overview";
 import { kr, overviewOf, statusText, MIN_DAYS, MIN_SPEND, type Grade, type OverviewData } from "@/lib/sites/ad-overview";
 import { Choice, Group, smallBtn } from "./ui";
+import { LandingFunnelView } from "./landing-funnel";
 
 /*
  * Annoncer → Overblik: every campaign Arpo made in Meta on one page, day by day - the numbers Meta gives each night
@@ -144,9 +145,12 @@ export function AdOverview({ siteId, onPlan }: { siteId: string; onPlan?: () => 
   if (!data) return <p className="px-1 text-[13px] text-[#8e8e93]">{error || "Henter overblikket…"}</p>;
   if (!data.campaigns.length)
     return (
-      <Group title="Overblik">
-        <p className="text-[14px] text-[#6e6e73]">Når en kampagne er oprettet i Meta fra Arpo, kommer tallene her dag for dag: hvad den har brugt, klik, henvendelser og hvilke annoncer der virker bedst. Google kommer med, når adgangen til Google Ads er på plads.</p>
-      </Group>
+      <div className="@container space-y-4">
+        <Group title="Overblik">
+          <p className="text-[14px] text-[#6e6e73]">Når en kampagne er oprettet i Meta fra Arpo, kommer tallene her dag for dag: hvad den har brugt, klik, henvendelser og hvilke annoncer der virker bedst. Google kommer med, når adgangen til Google Ads er på plads.</p>
+        </Group>
+        <LandingFunnelView siteId={siteId} days={30} campaign="" />
+      </div>
     );
 
   const n = Number(range);
@@ -285,6 +289,7 @@ export function AdOverview({ siteId, onPlan }: { siteId: string; onPlan?: () => 
               <p className="text-[14px] text-[#6e6e73]">Ingen tal fra Meta endnu. De hentes hver nat, eller tryk Hent tallene nu.</p>
             )}
           </Group>
+          <LandingFunnelView siteId={siteId} days={n} campaign={campaign} />
           {data.fetchedAt && <p className="px-1 text-[12px] text-[#8e8e93]">Hentet fra Meta {new Date(data.fetchedAt).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}. Google kommer med, når adgangen til Google Ads er på plads.</p>}
         </>
       )}

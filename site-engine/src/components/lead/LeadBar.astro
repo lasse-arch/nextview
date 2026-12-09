@@ -1,13 +1,13 @@
 ---
-/** An ad's landing page (page.bare), on phones: "Ring selv op" and "Bliv ringet op" (the form on the page), always at the bottom. */
+/** An ad's landing page (page.bare), on phones: "Ring til <name>" (or "Ring selv op") and "Bliv ringet op" (the form on the page), always at the bottom. */
 import { ctx, telHref } from "../../site";
-interface Props { phone?: string; form: boolean; btn?: string }
-const { phone, form, btn = "btn btn-main" } = Astro.props;
+interface Props { phone?: string; name?: string; form: boolean; btn?: string }
+const { phone, name, form, btn = "btn btn-main" } = Astro.props;
 const { t } = ctx(Astro);
 ---
 {(phone || form) && (
   <nav class="callbar lbar" aria-label={t("Kontakt")}>
-    {phone && <a class="btn btn-line" href={telHref(phone)}>{t("Ring selv op")}</a>}
+    {phone && <a class="btn btn-line" href={telHref(phone)}>{name ? t("Ring til {name}", { name }) : t("Ring selv op")}</a>}
     {form && <a class={btn} href="#kontakt">{t("Bliv ringet op")}</a>}
   </nav>
 )}

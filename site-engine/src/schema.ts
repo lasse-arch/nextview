@@ -71,6 +71,12 @@ export function tourOf(url: string): string | null {
   return null;
 }
 
+/** A tour from our own tour engine only (tour.nextview360.dk/<tour>), as the address the page frames - else null. */
+export function ownTourOf(url: string): string | null {
+  const t = tourOf(url);
+  return t?.startsWith("https://tour.nextview360.dk/") ? t : null;
+}
+
 /** Fonts the engine has as its own files (no calls to Google). */
 export const FONTS = ["Hanken Grotesk", "Newsreader", "Inter", "Fraunces", "DM Sans", "Manrope", "Source Serif 4", "Plus Jakarta Sans"] as const;
 
@@ -178,6 +184,8 @@ export const blockSchema = z.discriminatedUnion("type", [
     matches: z.array(z.object({ words: z.array(z.string().trim().toLowerCase().min(2).max(40)).min(1).max(8), title: text(160).min(1), lead: text(400).optional() })).max(6).default([]),
     /** "Bliv ringet op" in the opening (variant lead). */
     callback: callback.optional(),
+    /** Up to three short lines with a tick under the lead (variant lead): what the call gives, never prices. */
+    ticks: z.array(text(120)).max(3).default([]),
     /**
      * "Valgt af": real customers by name (only those who have said yes to being shown). On nextview360.dk Arpo puts
      * their logos in when the page is sent (lib/site-customers.ts); elsewhere the names are shown.
@@ -557,6 +565,24 @@ export const blockSchema = z.discriminatedUnion("type", [
     url: z.string().trim().max(300).refine((v) => tourOf(v) !== null, "Rundvisningen skal være et link til tour.nextview360.dk eller my.matterport.com"),
     poster: image.optional(),
     label: text(40).default("Se stedet i 360°"),
+  }),
+  z.object({
+    ...blockBase,
+    /**
+     * Tours we have made, on laptops gliding past (an ad's landing page): a tap opens the tour in a layer on the page -
+     * full screen on a phone, the back button closes it - with "Ring" and "Bliv ringet op" in its top bar, never over
+     * the tour. Only tours from our own tour engine (tour.nextview360.dk), never anything else in the frame.
+     */
+    type: z.literal("tours"),
+    title: text(120),
+    intro: text(400).optional(),
+    items: z
+      .array(z.object({ name: text(80), url: z.string().trim().max(300).refine((v) => ownTourOf(v) !== null, "Touren skal være et link til tour.nextview360.dk"), image }))
+      .min(2)
+      .max(10),
+    /** The person in the top bar and the buttons (left out = the business's phone, without a name). */
+    caller: caller.optional(),
+    hint: text(40).default("Tryk og gå rundt"),
   }),
   z.object({
     ...blockBase,

@@ -120,6 +120,19 @@ export const UI_WORDS = [
   "Eller ring selv:",
   "Ring selv op",
   "Bliv ringet op",
+  "Ringer dig op, eller tag den direkte",
+  "Ring direkte til {name}.",
+  "Ring direkte til os.",
+  "Ring til {name}",
+  "Ring til os",
+  "Få en tour vist af {name}",
+  "Få en tour vist",
+  "Ring {phone}",
+  "Luk touren",
+  "Gå selv rundt",
+  "Ring mig op",
+  "Bliv ringet op. Det tager 10 sekunder.",
+  "Tak! Vi ringer dig op hurtigst muligt.",
 ] as const;
 
 /** The engine's words in the languages we have written them in ourselves; the rest nextviewAI translates in Arpo. */

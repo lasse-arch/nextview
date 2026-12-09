@@ -1,0 +1,76 @@
+---
+/*
+ * Tours we have made, on laptops gliding past (an ad's landing page). A tap opens the tour in a layer on the page
+ * (a <dialog>: full screen on a phone, Esc, the cross or the browser's back button close it - the visitor stays on the
+ * landing page, never a new tab). The top bar holds the tour's name to the left and the person, "Ring" and
+ * "Bliv ringet op" to the right; "Bliv ringet op" opens a slim name-and-phone row under it, so nothing covers the tour.
+ * Only our own tour engine goes in the frame (ownTourOf, checked again in the browser). src/scripts/site.ts drives it
+ * and counts what is used, without cookies.
+ */
+import { ownTourOf, type Block } from "../../schema";
+import Head from "../Head.astro";
+import { ctx, telHref } from "../../site";
+type B = Extract<Block, { type: "tours" }>;
+const b = (Astro.props as { block: B }).block;
+const { site, formAction: action, t } = ctx(Astro);
+const items = b.items.map((x) => ({ ...x, src: ownTourOf(x.url) })).filter((x): x is typeof x & { src: string } => Boolean(x.src));
+const caller = b.caller;
+const phone = caller?.phone || site.business.phone;
+const shown = phone?.replace(/^\+45\s*/, "");
+const fallback = phone ? t("Beskeden kunne ikke sendes. Ring gerne på {phone}.", { phone }) : t("Beskeden kunne ikke sendes. Prøv igen om lidt.");
+const id = `ts${b.anchor ?? ""}`;
+const main = site.skin ? "btn btn-blue" : "btn btn-main";
+// The belt runs twice in a row, so it never ends; the second round is only for the eye.
+const belt = [...items, ...items];
+---
+{items.length > 0 && (
+  <section class:list={["sec", "ts", `t-${b.tone}`]} data-tshow>
+    <div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} intro={b.intro} /></div>
+    <div class="ts-track">
+      <div class:list={["ts-belt", `n${items.length}`]}>
+        {belt.map((x, n) => {
+          const copy = n >= items.length;
+          return (
+            <button type="button" class="ts-mb" data-ts={n % items.length} aria-hidden={copy ? "true" : undefined} tabindex={copy ? -1 : undefined} aria-label={copy ? undefined : `${x.name}: ${b.hint}`}>
+              <span class="ts-scr"><img src={x.image.src} alt="" width="880" height="550" loading="lazy" decoding="async" /><span class="ts-play">{b.hint}</span></span>
+              <span class="ts-base" aria-hidden="true"></span>
+              <span class="ts-cap">{x.name}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+    <div class="wrap ts-btns">
+      <a class={main} href="#kontakt">{caller ? t("Få en tour vist af {name}", { name: caller.name }) : t("Få en tour vist")}</a>
+      {phone && <a class="btn btn-line" href={telHref(phone)}>{t("Ring {phone}", { phone: shown! })}</a>}
+    </div>
+    <dialog class="ts-dlg" aria-labelledby={`${id}-navn-t`} data-tours={JSON.stringify(items.map((x) => ({ n: x.name, u: x.src })))}>
+      <div class="ts-box">
+        <div class="ts-head">
+          <p class="ts-name"><small>{t("Gå selv rundt")}</small><b id={`${id}-navn-t`} data-ts-name></b></p>
+          <div class="ts-cta">
+            {caller?.photo && <span class="ts-av" title={caller.name}><img src={caller.photo.src} alt="" width="40" height="40" loading="lazy" /></span>}
+            {phone && (
+              <a class="ts-ring" href={telHref(phone)} aria-label={caller ? t("Ring til {name}", { name: caller.name }) : t("Ring til os")}>
+                <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z"/></svg>
+                <span>{t("Ring")}</span>
+              </a>
+            )}
+            <button type="button" class="ts-cb" data-ts-cb aria-expanded="false" aria-controls={`${id}-form`}>{t("Bliv ringet op")}</button>
+            <button type="button" class="ts-x" data-ts-x aria-label={t("Luk touren")}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+          </div>
+        </div>
+        <form class="ts-form" id={`${id}-form`} data-form data-callback data-action={action} data-fallback={fallback} novalidate hidden>
+          <label class="hp" aria-hidden="true">{t("Lad dette felt være tomt")}<input name="website" tabindex="-1" autocomplete="off" /></label>
+          <input type="hidden" name="slags" value="ring" />
+          <label for={`${id}-navn`}><span class="sr">{t("Navn")}</span><input id={`${id}-navn`} name="navn" autocomplete="name" required maxlength="120" placeholder={t("Dit navn")} /></label>
+          <label for={`${id}-tlf`}><span class="sr">{t("Telefon")}</span><input id={`${id}-tlf`} type="tel" name="telefon" autocomplete="tel" inputmode="tel" required maxlength="40" placeholder={t("Telefon")} /></label>
+          <button type="submit" class="ts-send">{t("Ring mig op")}</button>
+          <p class="err" role="alert" hidden></p>
+          <p class="ok" role="status" hidden>{t("Tak! Vi ringer dig op hurtigst muligt.")}</p>
+        </form>
+        <div class="ts-stage" data-ts-stage></div>
+      </div>
+    </dialog>
+  </section>
+)}

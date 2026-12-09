@@ -30,6 +30,8 @@ const ITEM_SHAPES: Record<string, unknown> = {
   "reviews.items": { quote: "", name: "", role: "", source: "", rating: "", photo: image() },
   "hours.rows": { label: "", time: "" },
   "logos.items": { image: image(), href: "" },
+  "tours.items": { name: "", url: "", image: image() },
+  "hero.ticks": "",
   "hero.proof": { value: "", text: "" },
   "hero.matches": { words: [], title: "", lead: "" },
   "section.items": { title: "", text: "", label: "", href: "", linkLabel: "", image: image(), list: [], actions: [] },
