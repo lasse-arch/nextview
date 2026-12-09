@@ -290,9 +290,11 @@ function LeadRow({ l, lang, as, flow, years, lines, visits, site, open, toggle }
         <div className="space-y-4 px-1 pb-3 pt-1">
           <div className="text-[14px]">
             <p className="flex flex-wrap gap-x-3 gap-y-1">
-              <a href={`mailto:${l.email}`} className="font-medium text-[#0071e3]">
-                {l.email}
-              </a>
+              {l.email && (
+                <a href={`mailto:${l.email}`} className="font-medium text-[#0071e3]">
+                  {l.email}
+                </a>
+              )}
               {l.phone && (
                 <a href={`tel:${l.phone.replace(/\s+/g, "")}`} className="font-medium text-[#0071e3]">
                   {l.phone}

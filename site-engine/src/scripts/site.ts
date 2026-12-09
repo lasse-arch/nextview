@@ -166,9 +166,15 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = f.querySelector<HTMLInputElement>("[name=navn]")!;
-    const mail = f.querySelector<HTMLInputElement>("[name=email]")!;
     if (!name.value.trim()) return name.focus();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.value)) return mail.focus();
+    // "Bliv ringet op" (data-callback) needs a phone number; every other form an e-mail.
+    if ("callback" in f.dataset) {
+      const tel = f.querySelector<HTMLInputElement>("[name=telefon]")!;
+      if (tel.value.replace(/\D/g, "").length < 8) return tel.focus();
+    } else {
+      const mail = f.querySelector<HTMLInputElement>("[name=email]")!;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.value)) return mail.focus();
+    }
     const btn = f.querySelector<HTMLButtonElement>("button[type=submit]")!;
     const ok = f.querySelector<HTMLElement>(".ok")!;
     const err = f.querySelector<HTMLElement>(".err")!;
@@ -203,6 +209,22 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
       err.hidden = false;
     }
   });
+});
+
+// The phone on an ad's landing page (data-turns): its pictures take turns, each with its line - not when the visitor asks for less motion.
+document.querySelectorAll<HTMLElement>("[data-turns]").forEach((box) => {
+  const shots = [...box.querySelectorAll<HTMLElement>(".lph-frame img")];
+  const caps = [...box.querySelectorAll<HTMLElement>(".lph-cap")];
+  if (shots.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let at = 0;
+  setInterval(() => {
+    if (document.hidden) return;
+    shots[at].classList.remove("on");
+    caps[at]?.classList.remove("on");
+    at = (at + 1) % shots.length;
+    shots[at].classList.add("on");
+    caps[at]?.classList.add("on");
+  }, 3600);
 });
 
 // Map, video and tour: the frame is made only when the visitor clicks (nothing is fetched from Google,

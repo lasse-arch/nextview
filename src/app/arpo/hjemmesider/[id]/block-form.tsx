@@ -43,13 +43,13 @@ const ORDER = ["variant", "eyebrow", "title", "lead", "intro", "body", "text", "
 const rank = (k: string) => (k === "tone" ? 999 : ORDER.includes(k) ? ORDER.indexOf(k) : 100);
 
 const VARIANTS: Record<string, [string, string][]> = {
-  hero: [["split", "Delt"], ["image", "Stort billede"], ["tiles", "Fliser"], ["band", "Bånd"], ["minimal", "Kun tekst"], ["showcase", "Nextview360: forsiden"], ["page", "Nextview360: underside"], ["pageCenter", "Nextview360: centreret"], ["work", "Nextview360: cases"], ["branches", "Nextview360: brancher med søgning"], ["case", "Nextview360: case med film"], ["callers", "Nextview360: ringet op"]],
+  hero: [["split", "Delt"], ["image", "Stort billede"], ["tiles", "Fliser"], ["band", "Bånd"], ["minimal", "Kun tekst"], ["showcase", "Nextview360: forsiden"], ["page", "Nextview360: underside"], ["pageCenter", "Nextview360: centreret"], ["work", "Nextview360: cases"], ["branches", "Nextview360: brancher med søgning"], ["case", "Nextview360: case med film"], ["callers", "Nextview360: ringet op"], ["lead", "Landingsside: bliv ringet op"]],
   facts: [["row", "Række"], ["cards", "Kort"]],
   services: [["list", "Liste"], ["numbered", "Nummereret"], ["grid", "Kort (gitter)"]],
   textImage: [["imageLeft", "Billede til venstre"], ["imageRight", "Billede til højre"]],
   team: [["cards", "Kort"], ["compact", "Kompakt"]],
   news: [["list", "Liste"], ["cards", "Kort"]],
-  contact: [["form", "Formular"], ["info", "Kun oplysninger"], ["page", "Nextview360: kontaktsiden"]],
+  contact: [["form", "Formular"], ["info", "Kun oplysninger"], ["page", "Nextview360: kontaktsiden"], ["callback", "Bliv ringet op (navn og telefon)"]],
   cta: [["dark", "Mørk"], ["band", "Bånd"]],
   gallery: [["grid", "Gitter"], ["swipe", "Swipe (række)"]],
   reviews: [["cards", "Kort"], ["quote", "Ét stort citat"]],
@@ -73,6 +73,7 @@ const LABELS: Record<string, string> = {
   lines: "Linjer at vælge imellem (efterskole, én pr. linje)", years: "Skoleår at vælge imellem (fx 2027/28)", askRole: "Spørg hvem der skriver (forælder, den unge, UU-vejleder, kommune)", times: "Tidspunkter at krydse af (fx Formiddag)", questions: "Spørgsmål", answers: "Svar", to: "Giver point til (resultaternes navne, ét pr. linje)", results: "Resultater", resultLabel: "Overskrift over resultatet", file: "Filen (PDF)", retention: "Hvor længe I gemmer henvendelser (fx Vi sletter henvendelser to år efter sidste kontakt)", extra: "Egne afsnit (fx om ansøgninger eller kunder)", updated: "Senest ændret (ÅÅÅÅ-MM-DD)", person: "Kontaktperson for fagfolk", pricePerWeek: "Skolens pris pr. uge før støtte (kr., 0 = vis ikke)", weeks: "Antal uger i skoleåret (0 = vis ikke helårsprisen)", alsoLabel: "Overskrift over de næste forslag", again: "Tekst på \"prøv igen\"", missing: "Besked hvis et spørgsmål mangler svar", days: "Hvor mange dage de kan foreslå (1-3)",
   employment: "Ansættelse", place: "Arbejdssted", start: "Start (fx 1. marts eller Snarest)", posted: "Slået op (ÅÅÅÅ-MM-DD, til Google Jobs)", deadline: "Ansøgningsfrist (ÅÅÅÅ-MM-DD)", apply: "Knap til at søge (mailto: eller link)", empty: "Tekst, når der ingen stillinger er", duration: "Varighed (fx 45 min.)", call: "Vis \"Eller ring\" med telefonnummeret",
   matches: "Overskrift pr. søgeord (annoncer)", words: "Når søgeordet indeholder (ét pr. linje)",
+  callback: "Bliv ringet op (navn og telefon)", button: "Tekst på knappen", caller: "Eller ring selv til (en rigtig person)", chosenBy: "Valgt af (rigtige kunder)", names: "Kundernes navne (ét pr. linje)",
   proof: "Beviser under knapperne", video: "Film (.mp4)", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
 const LONG = new Set(["empty", "body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote", "extra", "retention"]);

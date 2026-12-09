@@ -221,6 +221,7 @@ function PageRow({ p, i, n, edit, move, onPage }: { p: SitePage; i: number; n: n
         <Area value={p.description} onChange={(v) => set((pg) => void (pg.description = v.slice(0, 170)))} rows={2} />
       </Field>
       <Toggle on={Boolean(p.noindex)} onChange={(on) => set((pg) => void (pg.noindex = on))} title="Skjul for Google" />
+      <Toggle on={Boolean(p.bare)} onChange={(on) => set((pg) => void (pg.bare = on))} title="Landingsside uden menu (kun logo og telefon)" />
       <button type="button" className={smallBtn} onClick={() => onPage(p.slug)}>
         Byg indholdet ({p.blocks.length} {p.blocks.length === 1 ? "blok" : "blokke"})
       </button>

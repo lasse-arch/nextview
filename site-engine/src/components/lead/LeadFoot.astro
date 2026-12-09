@@ -1,0 +1,9 @@
+---
+/** The bottom of an ad's landing page (page.bare): who is behind it and the privacy policy - no menu of links away. */
+import { ctx, pathOf } from "../../site";
+import { privacyPage } from "../../schema";
+const { site, t } = ctx(Astro);
+const { business } = site;
+const policy = privacyPage(site);
+---
+<footer class="lead-foot"><div class="wrap"><span>© {new Date().getFullYear()} {business.name}{business.cvr && `, CVR ${business.cvr}`}</span>{policy && <a href={pathOf(policy)}>{t("Privatlivspolitik")}</a>}</div></footer>

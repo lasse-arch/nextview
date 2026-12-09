@@ -59,8 +59,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (text(data.website, 200)) return NextResponse.json({ ok: true }, { headers });
 
   const name = text(data.navn, 120);
-  const email = text(data.email, 200);
-  if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Skriv dit navn og en gyldig e-mail." }, { status: 400, headers });
+  // "Bliv ringet op" (an ad's landing page) asks for name and phone only; every other form for an e-mail.
+  const callback = data.slags === "ring";
+  const email = callback ? "" : text(data.email, 200);
+  const phone = text(data.telefon, 40);
+  if (callback) {
+    const digits = phone.replace(/\D/g, "");
+    if (!name || !/^\+?[\d\s().-]{8,40}$/.test(phone) || digits.length < 8 || digits.length > 15) return NextResponse.json({ error: "Skriv dit navn og dit telefonnummer." }, { status: 400, headers });
+  } else if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Skriv dit navn og en gyldig e-mail." }, { status: 400, headers });
   const human = await checkHuman(data.cf, ipOf(request));
   if (human === "missing" || human === "failed") return NextResponse.json({ error: HUMAN_CHECK_ERROR }, { status: 400, headers });
   const since = new Date(Date.now() - 86_400_000);
@@ -74,7 +80,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       siteId: site.id,
       name,
       email,
-      phone: text(data.telefon, 40) || null,
+      phone: phone || null,
       company: text(data.firma, 160) || null,
       // A quiz on the page gives its result's name (site.ts), shown in the form before it's sent.
       interest: [text(data.interesse, 120), text(data.quiz, 100) && `Quiz: ${text(data.quiz, 100)}`].filter(Boolean).join(", ").slice(0, 240) || null,
@@ -86,7 +92,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       schoolYear: text(data.skoleaar, 20) || null,
       role: isLeadRole(data.rolle) ? data.rolle : null,
       // Ønsk et besøg: the days and times the family wishes (checked: real days from today up to a year ahead).
-      ...(data.slags === "besoeg" ? { kind: "besoeg", visitWishes: visitWishesOf(data.dag, data.tid) } : {}),
+      ...(data.slags === "besoeg" ? { kind: "besoeg", visitWishes: visitWishesOf(data.dag, data.tid) } : callback ? { kind: "ring" } : {}),
     },
     select: { id: true },
   });

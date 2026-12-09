@@ -1,0 +1,30 @@
+---
+/*
+ * An ad's landing page opening (hero, variant lead): the problem as the heading, a line under it, "Bliv ringet op"
+ * right there, "Valgt af" under the form, and the tour in a phone beside it. Without the skin and with it (btn).
+ */
+import type { Block } from "../../schema";
+import { inline } from "../../richtext";
+import HeroMatches from "../HeroMatches.astro";
+import Callback from "./Callback.astro";
+import ChosenBy from "./ChosenBy.astro";
+import LeadPhone from "./LeadPhone.astro";
+type Hero = Extract<Block, { type: "hero" }>;
+interface Props { block: Hero; btn?: string }
+const { block: b, btn } = Astro.props;
+const cb = b.callback;
+const shots = b.tiles.length ? b.tiles : b.image ? [{ title: b.image.caption ?? "", image: b.image }] : [];
+---
+<section class="lph-hero" id={b.anchor}>
+  <div class:list={["wrap", "lph-grid", { solo: !shots.length }]}>
+    <div class="lph-txt">
+      {b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}
+      <h1 set:html={inline(b.title)} />
+      {b.lead && <p class="lead">{b.lead}</p>}
+      <HeroMatches matches={b.matches} />
+      {cb && <Callback id="top" label={cb.label} button={cb.button} thanks={cb.thanks} caller={cb.caller} btn={btn} />}
+      {b.chosenBy && <ChosenBy label={b.chosenBy.label} names={b.chosenBy.names} />}
+    </div>
+    {shots.length > 0 && <LeadPhone shots={shots} />}
+  </div>
+</section>

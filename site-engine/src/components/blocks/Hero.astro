@@ -3,10 +3,12 @@ import type { Block } from "../../schema";
 import { inline } from "../../richtext";
 import Actions from "../Actions.astro";
 import HeroMatches from "../HeroMatches.astro";
+import LeadHero from "../lead/LeadHero.astro";
 type Hero = Extract<Block, { type: "hero" }>;
 interface Props { block: Hero }
 const b = Astro.props.block;
 ---
+{b.variant === "lead" && <LeadHero block={b} />}
 {b.variant === "band" && (
   <section class="hero-band">
     <div class:list={["band on-dark", { "has-pic": b.image }]}>

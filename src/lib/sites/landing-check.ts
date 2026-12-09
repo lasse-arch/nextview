@@ -4,7 +4,7 @@ import type { Campaign } from "./strategy";
 /*
  * Landingssidetjekket i Annoncer: the page a campaign sends to, held up against the ad playbook's landing page rules
  * (lib/sites/ad-playbook.ts) - the ad's promise repeated at the top, the action visible at once and again further
- * down, a short form, proof, questions answered, nothing heavy first. Plain rules on the content, no AI, so it runs
+ * down, a short form ("Bliv ringet op"), proof, no menu, nothing heavy first. Plain rules on the content, no AI, so it runs
  * as the team edits. "warn" is a thing to fix before money goes on the ads; "ok" is in place.
  */
 
@@ -41,22 +41,24 @@ export function checkLanding(content: SiteContent, c: Campaign): LandingFinding[
   }
 
   const firstActions = Array.isArray(first?.actions) ? (first.actions as { label?: string; href?: string }[]).filter((a) => a?.label && a?.href) : [];
-  out.push(first?.type === "hero" && firstActions.length ? { ok: true, text: "Handlingen kan ses med det samme." } : { ok: false, text: "Der er ingen knap i toppen af siden. Hovedhandlingen skal kunne ses uden at scrolle på mobil." });
+  // "Bliv ringet op" in the opening (variant lead) is the action itself.
+  const firstForm = Boolean(first?.callback);
+  out.push(first?.type === "hero" && (firstActions.length || firstForm) ? { ok: true, text: firstForm ? "\"Bliv ringet op\" kan ses med det samme." : "Handlingen kan ses med det samme." } : { ok: false, text: "Der er ingen knap i toppen af siden. Hovedhandlingen skal kunne ses uden at scrolle på mobil." });
 
   const later = blocks.slice(1).some((b) => ACTION_BLOCKS.has(b.type));
   out.push(later ? { ok: true, text: "Handlingen kommer igen længere nede." } : { ok: false, text: "Handlingen kommer ikke igen længere nede (formular, booking eller en opfordring)." });
 
   const form = blocks.find((b) => b.type === "contact");
   if (form) {
-    const n = 2 + (Array.isArray(form.fields) ? form.fields.length : 0) + (form.askRole ? 1 : 0) + (Array.isArray(form.interests) && form.interests.length ? 1 : 0);
+    const n = form.variant === "callback" ? 2 : 2 + (Array.isArray(form.fields) ? form.fields.length : 0) + (form.askRole ? 1 : 0) + (Array.isArray(form.interests) && form.interests.length ? 1 : 0);
     out.push(n <= 4 ? { ok: true, text: `Formularen er kort (${n} felter).` } : { ok: false, text: `Formularen beder om ${n} ting. Kun det nødvendige: navn, telefon eller e-mail og højst ét spørgsmål.` });
   }
 
   out.push(blocks.some((b) => PROOF_BLOCKS.has(b.type)) ? { ok: true, text: "Der er bevis på siden (tal, udtalelser eller kunder)." } : { ok: false, text: "Der er intet bevis på siden: tal, udtalelser eller kendte kunder (kun rigtige)." });
-  out.push(blocks.some((b) => b.type === "faq") ? { ok: true, text: "Spørgsmål, der holder folk tilbage, er besvaret." } : { ok: false, text: "Ingen spørgsmål og svar. Svar på det, der holder folk tilbage (pris, tid, hvad sker der bagefter)." });
 
   if (first?.type === "video") out.push({ ok: false, text: "Siden starter med en video. Det gør den tung på mobil. Start med løftet og knappen." });
   if (blocks.length > 10) out.push({ ok: false, text: `Siden har ${blocks.length} afsnit. En landingsside virker bedst kort og fokuseret.` });
+  if (c.page !== "/" && page.noindex && !page.bare) out.push({ ok: false, text: "Kampagnesiden har menuen øverst. Slå \"Landingsside uden menu\" til under Struktur, så de bliver på siden." });
   if (c.page !== "/" && page.noindex && page.nav) out.push({ ok: false, text: "Kampagnesiden står i menuen. Tag den ud, så den kan skrives præcist til annoncen." });
   return out;
 }

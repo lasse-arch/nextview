@@ -8,7 +8,7 @@
 export type SiteLink = { label: string; href: string };
 export type SiteImage = { src: string; alt: string; caption?: string };
 export type SiteBlock = { type: string; variant?: string; tone?: string; title?: string; [key: string]: unknown };
-export type SitePage = { slug: string; title: string; description: string; nav?: { label: string; order: number }; noindex?: boolean; blocks: SiteBlock[] };
+export type SitePage = { slug: string; title: string; description: string; nav?: { label: string; order: number }; noindex?: boolean; bare?: boolean; blocks: SiteBlock[] };
 export type SiteTheme = {
   name: string;
   note?: string;

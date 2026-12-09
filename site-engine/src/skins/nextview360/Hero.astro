@@ -8,13 +8,16 @@
 import type { Block } from "../../schema";
 import { inline } from "../../richtext";
 import Btns from "./Btns.astro";
+import LeadHero from "../../components/lead/LeadHero.astro";
 type B = Extract<Block, { type: "hero" }>;
 const b = (Astro.props as { block: B }).block;
 const t = b.tiles;
 /** "Ringet op": the person's address under their picture, from the mail button. */
 const mail = b.actions.find((a) => a.href.startsWith("mailto:"))?.href.slice(7);
 ---
-{b.variant === "showcase" ? (
+{b.variant === "lead" ? (
+<LeadHero block={b} btn="btn btn-blue" />
+) : b.variant === "showcase" ? (
 <section class="hx" id={b.anchor}><div class="hx-band"><div class="rings" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="fly" aria-hidden="true">
 <div class="fc fc-guide"><span class="fc-ppl"><i><img src="/site/img/victor.webp" alt="" width="40" height="40" /></i><i><img src="/site/img/lasse.webp" alt="" width="40" height="40" /></i></span><b>Vis mig rundt</b><small>Stop 2 af 6 · Hallen</small></div>

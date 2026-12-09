@@ -45,10 +45,13 @@ export async function leadFromWebsite(input: Inquiry): Promise<string | null> {
   try {
     const who = one(input.company ? `${input.name}, ${input.company}` : input.name);
     const what = [input.interest, input.message && one(input.message).slice(0, 140)].filter(Boolean).join(": ");
-    const body = [WEBSITE_NOTE, input.interest && `Interesseret i: ${input.interest}`, input.message && `\n${input.message}`, input.page && `\nSendt fra: ${input.page}`].filter(Boolean).join("\n");
+    const body = [WEBSITE_NOTE, !input.email && input.phone && `Vil ringes op på ${input.phone}`, input.interest && `Interesseret i: ${input.interest}`, input.message && `\n${input.message}`, input.page && `\nSendt fra: ${input.page}`].filter(Boolean).join("\n");
 
-    const existing = await prisma.deal.findFirst({
-      where: { contactEmail: { equals: input.email, mode: "insensitive" } },
+    // The same person again: by e-mail, or - "Bliv ringet op" has no e-mail - by phone number. Neither = always a new lead.
+    const phone = (input.phone ?? "").replace(/\s+/g, "");
+    const match = input.email ? { contactEmail: { equals: input.email, mode: "insensitive" as const } } : phone.length >= 8 ? { contactPhone: { in: [input.phone!, phone] } } : null;
+    const existing = !match ? null : await prisma.deal.findFirst({
+      where: match,
       orderBy: { updatedAt: "desc" },
       select: { id: true, companyName: true, displayName: true, ownerId: true, inLeadInbox: true, stage: true, owner: { select: { role: true } } },
     });
@@ -60,7 +63,7 @@ export async function leadFromWebsite(input: Inquiry): Promise<string | null> {
       if (existing.inLeadInbox && existing.stage === "LOST") await prisma.deal.update({ where: { id: dealId }, data: { stage: "LEAD" } });
       await logActivity({ type: "DEAL_UPDATED", message: `Ny besked fra hjemmesiden: ${who}`, dealId });
       // Its seller hears about it too, unless they're an admin and get the admins' note below.
-      if (existing.owner.role !== "ADMIN") await ringBell({ kind: "lead", title: `Ny besked fra hjemmesiden: ${existing.displayName || existing.companyName}`, text: what || input.email, href: `/arpo/deals/${dealId}`, audience: `user:${existing.ownerId}` });
+      if (existing.owner.role !== "ADMIN") await ringBell({ kind: "lead", title: `Ny besked fra hjemmesiden: ${existing.displayName || existing.companyName}`, text: what || input.email || `Vil ringes op: ${input.phone ?? ""}`, href: `/arpo/deals/${dealId}`, audience: `user:${existing.ownerId}` });
     } else {
       // Held by the first admin until an admin gives it to a seller.
       const holder = await prisma.user.findFirst({ where: { role: "ADMIN", disabledAt: null }, orderBy: { createdAt: "asc" }, select: { id: true } });
@@ -69,7 +72,7 @@ export async function leadFromWebsite(input: Inquiry): Promise<string | null> {
         data: {
           companyName: one(input.company || input.name).slice(0, 160),
           contactName: one(input.name),
-          contactEmail: input.email,
+          contactEmail: input.email || null,
           contactPhone: input.phone || null,
           ownerId: holder.id,
           importType: "MANUAL",
@@ -82,7 +85,7 @@ export async function leadFromWebsite(input: Inquiry): Promise<string | null> {
       await prisma.deal.update({ where: { id: dealId }, data: { dealEmailAddress: buildDealEmailAddress(dealId) } });
       await logActivity({ type: "DEAL_CREATED", message: `Ny henvendelse fra hjemmesiden: ${who}`, dealId });
     }
-    await ringBell({ kind: "lead", title: `Ny henvendelse fra hjemmesiden: ${who}`, text: what || input.email, href: existing ? `/arpo/deals/${dealId}` : "/arpo/leadindbakke?status=web" });
+    await ringBell({ kind: "lead", title: `Ny henvendelse fra hjemmesiden: ${who}`, text: what || input.email || `Vil ringes op: ${input.phone ?? ""}`, href: existing ? `/arpo/deals/${dealId}` : "/arpo/leadindbakke?status=web" });
     await notifyAdmins(dealId, input).catch(() => {});
     return dealId;
   } catch (err) {
@@ -96,9 +99,9 @@ async function notifyAdmins(dealId: string, input: Inquiry) {
   const admins = await prisma.user.findMany({ where: { role: "ADMIN", disabledAt: null } });
   const accounts = await prisma.emailAccount.findMany({ where: { userId: { in: admins.map((a) => a.id) }, provider: "GOOGLE" } });
   const lines = [
-    `${input.name}${input.company ? `, ${input.company}` : ""} har skrevet via nextview360.dk.`,
+    input.email ? `${input.name}${input.company ? `, ${input.company}` : ""} har skrevet via nextview360.dk.` : `${input.name} vil ringes op (nextview360.dk${input.page ? input.page : ""}).`,
     "",
-    `E-mail: ${input.email}`,
+    input.email ? `E-mail: ${input.email}` : undefined,
     input.phone && `Telefon: ${input.phone}`,
     input.interest && `Interesseret i: ${input.interest}`,
     input.message && `\n${input.message}`,
@@ -109,7 +112,7 @@ async function notifyAdmins(dealId: string, input: Inquiry) {
     try {
       await sendSystemMail(account, {
         to: admins.map((a) => a.email),
-        subject: one(`Ny henvendelse fra hjemmesiden: ${input.company || input.name}`),
+        subject: one(input.email ? `Ny henvendelse fra hjemmesiden: ${input.company || input.name}` : `Ring op: ${input.name}, ${input.phone ?? ""}`),
         bodyText: lines.join("\n"),
         fromName: "Nextview360",
         fromAddress: COMPANY_MAIL,

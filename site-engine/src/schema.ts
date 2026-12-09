@@ -35,6 +35,16 @@ export const safeSrc = z
 const color = z.string().trim().regex(/^#[0-9a-f]{3,8}$/i, "Farve skal være #rrggbb");
 const image = z.object({ src: safeSrc, alt: text(200), caption: text(200).optional() });
 const link = z.object({ label: text(60), href: safeHref });
+/** The person a visitor can call themselves ("Eller ring selv til Victor"): a real person at the business, never made up. */
+const caller = z.object({ name: text(60), photo: image.optional(), phone: z.string().regex(/^\+?[\d\s]{6,20}$/).optional() });
+/** "Bliv ringet op": a short form with only name and phone (an ad's landing page). */
+const callback = z.object({
+  label: text(80).default("Bliv ringet op. Det tager 10 sekunder."),
+  button: text(30).default("Ring mig op"),
+  /** Left out = the business's own phone, without a name. */
+  caller: caller.optional(),
+  thanks: text(200).default("Tak! Vi ringer dig op hurtigst muligt."),
+});
 /** A date as ÅÅÅÅ-MM-DD. */
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Dato skal være ÅÅÅÅ-MM-DD");
 /** Rich text: paragraphs, - lists, **fed**, *kursiv* and [links](https://…). */
@@ -140,8 +150,10 @@ export const blockSchema = z.discriminatedUnion("type", [
     /**
      * showcase, page, pageCenter, work, branches, case and callers are the nextview360 skin's openings: the front page,
      * the other pages, the centred one, Cases, Brancher (with the search), a case (film and facts) and "ringet op".
+     * lead = an ad's landing page: the problem as the heading, "Bliv ringet op" right under it, "Valgt af" and the
+     * tiles' pictures in a phone beside it (they take turns).
      */
-    variant: z.enum(["split", "image", "tiles", "minimal", "band", "showcase", "page", "pageCenter", "work", "branches", "case", "callers"]).default("split"),
+    variant: z.enum(["split", "image", "tiles", "minimal", "band", "showcase", "page", "pageCenter", "work", "branches", "case", "callers", "lead"]).default("split"),
     /** *ord* in the title is set apart (italic, the accent colour). */
     title: text(160),
     lead: text(400).optional(),
@@ -164,6 +176,13 @@ export const blockSchema = z.discriminatedUnion("type", [
      * page itself (and Google) always has the ordinary title.
      */
     matches: z.array(z.object({ words: z.array(z.string().trim().toLowerCase().min(2).max(40)).min(1).max(8), title: text(160).min(1), lead: text(400).optional() })).max(6).default([]),
+    /** "Bliv ringet op" in the opening (variant lead). */
+    callback: callback.optional(),
+    /**
+     * "Valgt af": real customers by name (only those who have said yes to being shown). On nextview360.dk Arpo puts
+     * their logos in when the page is sent (lib/site-customers.ts); elsewhere the names are shown.
+     */
+    chosenBy: z.object({ label: text(40).default("Valgt af"), names: z.array(text(80)).min(1).max(16) }).optional(),
   }),
   z.object({
     ...blockBase,
@@ -312,8 +331,10 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.object({
     ...blockBase,
     type: z.literal("contact"),
-    /** page = the skin's contact page opening (the heading, the details and the form side by side). */
-    variant: z.enum(["form", "info", "page"]).default("form"),
+    /** page = the skin's contact page opening (the heading, the details and the form side by side); callback = "Bliv ringet op", name and phone only. */
+    variant: z.enum(["form", "info", "page", "callback"]).default("form"),
+    /** callback: the person to call instead (left out = the business's phone). */
+    caller: caller.optional(),
     /** How fast you answer ("Samme dag på hverdage"), with the contact details. */
     answerTime: text(60).optional(),
     title: text(120),
@@ -565,6 +586,8 @@ export const pageSchema = z.object({
     })
     .optional(),
   noindex: z.boolean().default(false),
+  /** An ad's landing page: no menu, the logo and phone only at the top, and "Ring selv op" / "Bliv ringet op" at the bottom on phones. */
+  bare: z.boolean().default(false),
   /** The page's short name in the breadcrumb (left out = its menu label, else its title). */
   crumb: text(60).optional(),
   blocks: z.array(blockSchema).min(1).max(30),
