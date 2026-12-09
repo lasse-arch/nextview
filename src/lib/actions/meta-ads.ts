@@ -3,7 +3,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
-import { strategyOf, type MetaIds } from "@/lib/sites/strategy";
+import { adsForMeta, strategyOf, type MetaIds } from "@/lib/sites/strategy";
 import sharp from "sharp";
 import { createMetaLeads, createMetaPaused, metaAccount, metaCampaignState, metaConfigured, setMetaStatus, type MetaAccount } from "@/lib/meta-ads";
 import { siteMedia } from "@/lib/sites/renderer";
@@ -71,8 +71,9 @@ export async function metaCreate(siteId: string, campaignId: string, link: strin
     const pixel = (content as { tags?: { metaPixel?: unknown } }).tags?.metaPixel;
     if (typeof pixel !== "string" || !/^\d{8,20}$/.test(pixel)) return { ok: false, error: "Siden har ingen Meta-pixel (SEO og måling). Uden den kan Meta ikke se henvendelserne." };
     if (!/^\d{5,25}$/.test(s.metaPage)) return { ok: false, error: "Skriv Facebook-sidens id under Meta øverst - annoncerne vises fra den." };
-    const ads = c.ads.filter((a) => a.group && a.headline.trim() && a.text.trim());
-    if (!ads.length) return { ok: false, error: "Kampagnen skal have mindst én annonce med målgruppe, overskrift og tekst." };
+    // Only the ads the team ticked, each with its picture or film - the rest wait, and don't hold the others back.
+    const ads = adsForMeta(c);
+    if (!ads.length) return { ok: false, error: "Vælg mindst én annonce med billede eller film, overskrift og tekst." };
     const slug = (await prisma.site.findUnique({ where: { id: siteId }, select: { slug: true } }))?.slug ?? "";
     const r = await createMetaLeads(
       {
@@ -84,6 +85,7 @@ export async function metaCreate(siteId: string, campaignId: string, link: strin
         start: c.start,
         link: url.toString(),
         beneficiary: site.name,
+        instagram: s.metaInstagram,
         ads: ads.map((a) => ({ id: a.id, group: a.group, headline: a.headline.trim(), text: a.text.trim(), media: a.media })),
         picture: async (src) => {
           if (!src.startsWith("/site/")) return null;
@@ -103,7 +105,7 @@ export async function metaCreate(siteId: string, campaignId: string, link: strin
   }
 
   const r = await createMetaPaused(
-    { account: s.metaAccount, page: s.metaPage, name: c.name || "Kampagne", daily: c.metaDaily, start: c.start, link: url.toString(), headline, text, beneficiary: site.name },
+    { account: s.metaAccount, page: s.metaPage, name: c.name || "Kampagne", daily: c.metaDaily, start: c.start, link: url.toString(), headline, text, beneficiary: site.name, instagram: s.metaInstagram },
     { campaign: c.meta.campaign, adset: c.meta.adset, ad: c.meta.ad }
   );
   const meta: MetaIds = { ...c.meta, ...r.ids, kind: "trafik", status: c.meta.status || (r.ids.campaign ? "PAUSED" : ""), at: new Date().toISOString() };
@@ -128,8 +130,22 @@ export async function metaToggle(siteId: string, campaignId: string, on: boolean
   if (!site) return { ok: false, error: "Siden findes ikke." };
   const c = strategyOf(site.strategy).campaigns.find((x) => x.id === campaignId);
   if (!c?.meta.campaign) return { ok: false, error: "Kampagnen er ikke oprettet i Meta endnu." };
-  if (on && c.meta.kind === "leads" && c.ads.some((a) => a.group && a.headline.trim() && !c.meta.ads[a.id])) return { ok: false, error: "Ikke alle annoncer er oprettet i Meta endnu. Tryk Gør færdig i Meta først." };
-  const r = await setMetaStatus({ campaign: c.meta.campaign, adsets: [...Object.values(c.meta.adsets), c.meta.adset].filter(Boolean), ads: [...Object.values(c.meta.ads), c.meta.ad].filter(Boolean) }, on);
+  let ids: { campaign: string; adsets: string[]; ads: string[]; pause?: string[] } = { campaign: c.meta.campaign, adsets: [...Object.values(c.meta.adsets), c.meta.adset].filter(Boolean), ads: [...Object.values(c.meta.ads), c.meta.ad].filter(Boolean) };
+  if (c.meta.kind === "leads") {
+    // Only the ticked ads go on; ones created earlier and unticked since are paused.
+    const chosen = adsForMeta(c);
+    if (on && !chosen.length) return { ok: false, error: "Vælg mindst én annonce med billede eller film." };
+    if (on && chosen.some((a) => !c.meta.ads[a.id])) return { ok: false, error: "Ikke alle valgte annoncer er oprettet i Meta endnu. Tryk Gør færdig i Meta først." };
+    const keep = new Set(chosen.map((a) => a.id));
+    const groups = new Set(chosen.map((a) => a.group));
+    ids = {
+      campaign: c.meta.campaign,
+      ads: chosen.map((a) => c.meta.ads[a.id]),
+      adsets: Object.entries(c.meta.adsets).filter(([g]) => groups.has(g)).map(([, id]) => id),
+      pause: [...Object.entries(c.meta.ads).filter(([a]) => !keep.has(a)).map(([, id]) => id), ...Object.entries(c.meta.adsets).filter(([g]) => !groups.has(g)).map(([, id]) => id)],
+    };
+  }
+  const r = await setMetaStatus(ids, on);
   if (!r.ok) return r;
   const fresh = await prisma.site.findUnique({ where: { id: siteId }, select: { strategy: true } });
   const f = strategyOf(fresh?.strategy);

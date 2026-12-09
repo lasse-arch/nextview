@@ -5,13 +5,14 @@ import type { SiteContent } from "@/lib/sites/content";
 import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
-import { AD_LIMITS, AD_STAGES, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { AD_LIMITS, AD_STAGES, adsForMeta, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
 import { writeAdFromMedia, type MediaAd } from "@/lib/actions/ad-media-ai";
 import type { AdTourStat } from "@/lib/sites/ad-tours";
 import { AdAgent, AdMedia, Landing, LinesField, linkOf, MetaCreate, MetaSetup, slug, TourLanding } from "./ads-panel";
 import { ClipTool } from "./clip-tool";
 import { shownAt } from "./media";
+import { isObj, useWork } from "./ad-work";
 import { ResearchBox } from "./research-box";
 import type { Edit, EditStrategy } from "./stages";
 import { blueBtn, input, smallBtn } from "./ui";
@@ -31,6 +32,7 @@ const STEPS = [
   [5, "Tjek"],
   [6, "Opret og tænd"],
 ] as const;
+type Pos = { sel: string; step: number };
 type Step = (typeof STEPS)[number][0];
 
 const CHANNEL_SHORT: Record<Campaign["channel"], string> = { google: "Google", meta: "Meta", linkedin: "LinkedIn", andet: "Andet" };
@@ -46,10 +48,12 @@ function checksOf(c: SiteContent, s: Strategy, x: Campaign, tour: AdTour | undef
   if (x.channel === "meta") {
     const pixel = typeof (c as { tags?: { metaPixel?: unknown } }).tags?.metaPixel === "string" && Boolean(((c as { tags?: { metaPixel?: string } }).tags?.metaPixel ?? "").trim());
     const ads = x.ads.filter((a) => a.headline.trim());
-    const withMedia = ads.filter((a) => a.media).length;
+    const chosen = adsForMeta(x).length;
+    const waiting = ads.filter((a) => !a.media).length;
     out.push({ ok: Boolean(s.metaAccount && s.metaPage), label: "Annoncekonto og Facebook-side", sub: s.metaAccount && s.metaPage ? "Skrevet ind" : !s.metaAccount ? "Annoncekontoens id mangler" : "Facebook-sidens id mangler", step: 5 });
     out.push({ ok: pixel, label: "Pixel på siden", sub: pixel ? "Henvendelser tælles som Lead" : "Sæt Meta-pixlen under SEO og måling", step: 5 });
-    out.push({ ok: ads.length > 0 && withMedia === ads.length, label: "Film eller billede på alle annoncer", sub: ads.length ? `${withMedia} af ${ads.length}` : "Ingen annoncer endnu", step: 3 });
+    out.push({ ok: true, label: "Instagram-konto", sub: s.metaInstagram ? "Skrevet ind" : "Valgfri. Uden den vises annoncerne på Instagram med Facebook-sidens navn og billede", step: 5 });
+    out.push({ ok: chosen > 0, label: "Annoncer der sættes i gang", sub: !ads.length ? "Ingen annoncer endnu" : chosen ? `${chosen} valgt${waiting ? `, ${waiting} uden billede eller film venter` : ""}` : "Vælg mindst én annonce med billede eller film", step: 3 });
   } else if (x.channel === "google") {
     out.push({ ok: x.headlines.filter(Boolean).length >= 3 && x.texts.filter(Boolean).length >= 2, label: "Overskrifter og beskrivelser", sub: `${x.headlines.filter(Boolean).length} overskrifter, ${x.texts.filter(Boolean).length} beskrivelser (mindst 3 og 2)`, step: 3 });
     out.push({ ok: x.keywords.filter(Boolean).length > 0, label: "Søgeord", sub: x.keywords.length ? `${x.keywords.length} søgeord` : "Ingen søgeord endnu", step: 3 });
@@ -164,10 +168,11 @@ function PostAd({ x, brand, logo }: { x: Campaign; brand: string; logo: string }
  * nextviewAI writes the ad from the ad's own picture or film: it looks at it (and hears a film), and suggests the
  * headline, the text and the audience, with what Meta needs checked. The team takes the suggestion or not.
  */
-function MediaWriter({ siteId, x, a, take }: { siteId: string; x: Campaign; a: AdItem; take: (m: MediaAd) => void }) {
+function MediaWriter({ siteId, s, set, x, a, take }: { siteId: string; s: Strategy; set: EditStrategy; x: Campaign; a: AdItem; take: (m: MediaAd) => void }) {
   const [step, setStep] = useState("");
   const [err, setErr] = useState("");
-  const [out, setOut] = useState<MediaAd | null>(null);
+  // The suggestion waits, saved with the strategy, until the team takes it or throws it away.
+  const [out, setOut] = useWork<MediaAd | null>(s, set, `writer:${a.id}`, null, (v) => isObj(v) && typeof v.headline === "string" && typeof v.text === "string" && typeof v.group === "string" && Array.isArray(v.checks));
   const kind = a.kind === "film" || a.media.endsWith(".mp4") ? "film" : "billede";
   const run = async () => {
     setErr("");
@@ -247,8 +252,11 @@ function Card({ title, children, className = "" }: { title?: string; children: R
   );
 }
 
-export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, leads, onClose }: { siteId: string; helperOn: boolean; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[]; onClose: () => void }) {
-  const [sel, setSel] = useState<string>(() => s.campaigns.find((x) => x.channel === "meta")?.id ?? s.campaigns[0]?.id ?? "");
+export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, leads, onClose, reload, openPage }: { siteId: string; helperOn: boolean; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[]; onClose: () => void; reload?: number; openPage?: (slug: string) => void }) {
+  // Where the team was (the campaign and the step) is saved with the strategy and opened again next time.
+  const [pos, setPos] = useWork<Pos | null>(s, set, "studio", null, (v) => isObj(v) && typeof v.sel === "string" && typeof v.step === "number" && v.step >= 1 && v.step <= 6);
+  const sel = pos && (pos.sel === "" || s.campaigns.some((y) => y.id === pos.sel)) ? pos.sel : (s.campaigns.find((y) => y.channel === "meta")?.id ?? s.campaigns[0]?.id ?? "");
+  const setSel = (id: string) => setPos((p) => ({ sel: id, step: p?.step ?? 1 }));
   const x = s.campaigns.find((y) => y.id === sel) ?? null;
   const [tourInfo, setTourInfo] = useState<{ tours: AdTour[]; stats: Record<string, AdTourStat> }>({ tours: [], stats: {} });
   const [editing, setEditing] = useState<string | null>(null);
@@ -288,9 +296,9 @@ export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, lead
     6: created,
   };
   const first = (STEPS.find(([n]) => !done[n])?.[0] ?? 6) as Step;
-  const [step, setStep] = useState<Step>(first);
+  const step = (pos?.step ?? first) as Step;
   const go = (n: Step) => {
-    setStep(n);
+    setPos({ sel, step: n });
     top.current?.scrollIntoView({ block: "start" });
   };
 
@@ -331,7 +339,7 @@ export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, lead
   const next: { text: string; label: string; act: () => void } = (() => {
     if (!x) return s.campaigns.length ? { text: "Vælg kampagnen til venstre, som I vil arbejde med.", label: "Til planen", act: () => go(2) } : { text: "Skriv jeres idé, og lad nextviewAI lave annonceplanen. Den foreslår kampagner med målgrupper, vinkler og tekster.", label: "Skriv idéen", act: () => go(1) };
     if (x.channel === "meta" && !x.ads.length) return { text: "Kampagnen har ingen annoncer endnu. Lav planen med nextviewAI, eller tilføj en målgruppe og en vinkel selv.", label: "Til annoncerne", act: () => go(3) };
-    if (missingMedia > 0)
+    if (missingMedia > 0 && !adsForMeta(x).length)
       return {
         text: `${missingMedia === 1 ? "Én annonce mangler" : `${missingMedia} annoncer mangler`} billede eller film.${s.adFilm ? " nextviewAI har hørt jeres film og kan finde de bedste stykker." : " Upload et billede eller en film, eller lad nextviewAI høre jeres film og finde stykkerne."}`,
         label: s.adFilm ? "Find klippene" : "Til annoncerne",
@@ -623,7 +631,7 @@ export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, lead
                               </button>
                             </div>
                             {a.media && !sent && (
-                              <MediaWriter
+                              <MediaWriter s={s} set={set}
                                 key={a.media}
                                 siteId={siteId}
                                 x={x}
@@ -760,7 +768,7 @@ export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, lead
                   </label>
                 )}
               </Card>
-              {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} x={x} school={school} editContent={editContent} editCampaign={editX} />}
+              {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} s={s} set={set} x={x} school={school} editContent={editContent} editCampaign={editX} reload={reload} openPage={openPage} />}
             </>
           )}
 

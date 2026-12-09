@@ -94,7 +94,13 @@ export type Campaign = {
   ads: AdItem[];
 };
 /** One ad (an angle) for one audience: the text, what the picture or film shows, and the media once uploaded. */
-export type AdItem = { id: string; group: string; headline: string; text: string; visual: string; media: string; kind: "billede" | "film" | "" };
+export type AdItem = {
+  id: string; group: string; headline: string; text: string; visual: string; media: string; kind: "billede" | "film" | "";
+  /** Left out when the campaign goes to Meta (the team unticked it). Ads without a picture or film are always left out. */
+  skip?: boolean;
+};
+/** The ads of a campaign that go to Meta: ticked, written and with their picture or film. */
+export const adsForMeta = (c: { ads: AdItem[] }) => c.ads.filter((a) => !a.skip && a.media && a.group && a.headline.trim() && a.text.trim());
 /**
  * What Arpo has created in Meta. adsets: group -> ad set id; ads: AdItem id -> ad id; media: the media's address ->
  * Meta's image hash or "v:<video id>". status: what Arpo last set it to; log: who turned it on or off, and when.
@@ -137,6 +143,7 @@ const adItemsOf = (v: unknown): AdItem[] =>
       visual: str(a.visual, 400),
       media,
       kind: media ? (media.endsWith(".mp4") ? ("film" as const) : ("billede" as const)) : ("" as const),
+      ...(a.skip === true ? { skip: true } : {}),
     }];
   });
 export const AD_STAGES = [["kold", "Nye folk"], ["varm", "Har vist interesse"], ["retarget", "Har været på siden"]] as const;
@@ -231,6 +238,14 @@ export type Strategy = {
   metaAccount: string;
   /** Meta: the Facebook page the ads are shown from (its id) - without it Arpo creates the campaign and ad set only. */
   metaPage: string;
+  /** Meta: the Instagram account the ads are shown from (its id), "" = Meta uses the Facebook page's own Instagram look. */
+  metaInstagram: string;
+  /**
+   * Annoncer's work in progress, saved with the strategy so nothing is lost when the page closes: nextviewAI's plan
+   * not yet taken, the clips found and their settings, a suggestion for an ad, where the team was. Plain JSON per key,
+   * read defensively by the panel (lib: app/arpo/hjemmesider/[id]/ad-work.ts).
+   */
+  adWork: Record<string, unknown>;
   /** Annoncer's clip tool: the film the ads are cut from (e.g. the hero film), and what is said in it, word by word. */
   adFilm: AdFilm | null;
 };
@@ -288,6 +303,8 @@ export const EMPTY_STRATEGY: Strategy = {
   adPlan: EMPTY_AD_PLAN,
   metaAccount: "",
   metaPage: "",
+  metaInstagram: "",
+  adWork: {},
   adFilm: null,
 };
 
@@ -327,7 +344,29 @@ export function strategyOf(raw: unknown): Strategy {
     adPlan: adPlanOf(o.adPlan),
     metaAccount: typeof o.metaAccount === "string" ? o.metaAccount.replace(/^act_/, "").replace(/\D/g, "").slice(0, 25) : "",
     metaPage: typeof o.metaPage === "string" ? o.metaPage.replace(/\D/g, "").slice(0, 25) : "",
+    metaInstagram: typeof o.metaInstagram === "string" ? o.metaInstagram.replace(/\D/g, "").slice(0, 25) : "",
+    adWork: adWorkOf(o.adWork),
   };
+}
+
+/** Work in progress: at most 60 keys like "plan" or "clips:abc123", each at most 80 kB of JSON, 400 kB in all. */
+function adWorkOf(v: unknown): Record<string, unknown> {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+  const out: Record<string, unknown> = {};
+  let size = 0;
+  for (const [k, x] of Object.entries(v).slice(0, 60)) {
+    if (!/^[a-z]{1,20}(:[a-z0-9]{1,24})?$/.test(k) || x === undefined || x === null) continue;
+    let json: string;
+    try {
+      json = JSON.stringify(x);
+    } catch {
+      continue;
+    }
+    if (json.length > 80_000 || size + json.length > 400_000) continue;
+    size += json.length;
+    out[k] = JSON.parse(json);
+  }
+  return out;
 }
 
 function watchOf(raw: unknown): WatchSettings {
