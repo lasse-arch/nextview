@@ -105,14 +105,21 @@ export const adsForMeta = (c: { ads: AdItem[] }) => c.ads.filter((a) => !a.skip 
  * What Arpo has created in Meta. adsets: group -> ad set id; ads: AdItem id -> ad id; media: the media's address ->
  * Meta's image hash or "v:<video id>". status: what Arpo last set it to; log: who turned it on or off, and when.
  */
-export type MetaIds = { campaign: string; adset: string; ad: string; at: string; kind: "trafik" | "leads" | ""; adsets: Record<string, string>; ads: Record<string, string>; media: Record<string, string>; status: "PAUSED" | "ACTIVE" | ""; log: { at: string; who: string; what: string }[] };
-export const EMPTY_META_IDS: MetaIds = { campaign: "", adset: "", ad: "", at: "", kind: "", adsets: {}, ads: {}, media: {}, status: "", log: [] };
+export type MetaIds = { campaign: string; adset: string; ad: string; at: string; kind: "trafik" | "leads" | ""; adsets: Record<string, string>; ads: Record<string, string>; media: Record<string, string>; status: "PAUSED" | "ACTIVE" | ""; log: { at: string; who: string; what: string }[]; schedule: MetaSchedule | null };
+/** Planlæg: when Meta starts (Danish time) and stops (the end of that day, "" = runs until paused), and the most it may spend in all (0 = no cap). Written by metaSchedule only. */
+export type MetaSchedule = { start: string; end: string; max: number };
+export const EMPTY_META_IDS: MetaIds = { campaign: "", adset: "", ad: "", at: "", kind: "", adsets: {}, ads: {}, media: {}, status: "", log: [], schedule: null };
 const metaIdOf = (v: unknown) => (typeof v === "string" && /^\d{5,25}$/.test(v) ? v : "");
 const idMap = (v: unknown, key: RegExp, val: RegExp, n: number): Record<string, string> => {
   const out: Record<string, string> = {};
   if (!v || typeof v !== "object" || Array.isArray(v)) return out;
   for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, n)) if (key.test(k) && typeof x === "string" && val.test(x)) out[k] = x;
   return out;
+};
+const scheduleOf = (v: unknown): MetaSchedule | null => {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  if (!o || typeof o.start !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(o.start)) return null;
+  return { start: o.start, end: typeof o.end === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.end) ? o.end : "", max: typeof o.max === "number" && Number.isFinite(o.max) ? Math.min(Math.max(Math.round(o.max), 0), 10_000_000) : 0 };
 };
 const metaIdsOf = (v: unknown): MetaIds => {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
@@ -126,6 +133,7 @@ const metaIdsOf = (v: unknown): MetaIds => {
     ads: idMap(o.ads, /^[a-z0-9]{4,20}$/, /^\d{5,25}$/, 40),
     media: idMap(o.media, /^[\s\S]{1,400}$/, /^(v:\d{5,25}|[a-f0-9]{16,64})$/, 40),
     status: o.status === "ACTIVE" || o.status === "PAUSED" ? o.status : "",
+    schedule: scheduleOf(o.schedule),
     log: (Array.isArray(o.log) ? o.log : []).slice(-30).flatMap((x) => (x && typeof x === "object" ? [{ at: str((x as Record<string, unknown>).at, 30), who: str((x as Record<string, unknown>).who, 80), what: str((x as Record<string, unknown>).what, 120) }] : [])),
   };
 };
