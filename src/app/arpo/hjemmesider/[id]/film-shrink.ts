@@ -67,12 +67,16 @@ export async function filmSound(file: Blob, onProgress: (share: number) => void)
 
 export type ClipFormat = "9:16" | "1:1";
 
+/** The ending laid over a clip's last seconds: the customer's logo, the ad's headline, a button and the domain. */
+export type EndCard = { logo: ImageBitmap | null; title: string; button: string; domain: string };
+
 /**
- * A clip for an ad: the piece from start to end, cropped to 9:16 (Reels, Stories) or 1:1 (the feed) around `focus`
- * (0 = left edge, 1 = right edge of the film), in 1080 px, with what is said written in the picture when `words` is
- * given (most people watch without sound).
+ * One ad film out of the film: from start to end, 1080 wide, 9:16 or 1:1. "fit" keeps the whole picture (on a
+ * blurred copy of itself), so text that is already in the film - subtitles, names - is never cut off; without it the
+ * picture is cropped to fill, moved sideways by focus. words writes what is said in the picture; end_card lays the
+ * ending over the last 2.5 seconds (most people watch without sound).
  */
-export async function cutClip(file: Blob, o: { start: number; end: number; format: ClipFormat; focus: number; words?: [string, number, number][] }, onProgress: (share: number) => void): Promise<File> {
+export async function cutClip(file: Blob, o: { start: number; end: number; format: ClipFormat; focus: number; fit?: boolean; words?: [string, number, number][]; end_card?: EndCard | null }, onProgress: (share: number) => void): Promise<File> {
   const m = await import("mediabunny");
   const input = new m.Input({ formats: m.ALL_FORMATS, source: new m.BlobSource(file) });
   const track = await input.getPrimaryVideoTrack();
@@ -81,14 +85,24 @@ export async function cutClip(file: Blob, o: { start: number; end: number; forma
   const H = o.format === "9:16" ? 1920 : 1080;
   const sw = track.displayWidth;
   const sh = track.displayHeight;
-  // The largest piece of the film with the clip's shape, moved sideways (or up and down) to the focus.
+  // Cropped: the largest piece of the film with the clip's shape, moved sideways (or up and down) to the focus.
   const cropW = Math.min(sw, (sh * W) / H);
   const cropH = Math.min(sh, (sw * H) / W);
   const left = (sw - cropW) * Math.min(1, Math.max(0, o.focus));
   const top = (sh - cropH) / 2;
+  // Whole picture: the film as wide as the clip, a little above the middle, with room for the text under it.
+  const fitW = Math.min(W, (H * 0.62 * sw) / sh);
+  const fitH = (fitW * sh) / sw;
+  const fitX = (W - fitW) / 2;
+  const fitY = o.format === "9:16" ? H * 0.42 - fitH / 2 : (H - fitH) / 2 - (H - fitH) * 0.12;
   const canvas = new OffscreenCanvas(W, H);
   const ctx = canvas.getContext("2d")!;
+  // The blur behind the whole picture: the frame drawn tiny and stretched back up (cheap, and soft enough).
+  const tiny = new OffscreenCanvas(36, Math.round((36 * H) / W));
+  const tctx = tiny.getContext("2d")!;
   const lines = captionLines(o.words ?? [], o.start, o.end);
+  const capY = o.fit ? Math.min(H * 0.93, fitY + fitH + W * 0.11) : H * (H > W ? 0.7 : 0.82);
+  const endLen = o.end - o.start >= 8 ? 2.5 : 2;
   let offset: number | null = null;
   const codec = await m.getFirstEncodableVideoCodec(["avc"], { width: W, height: H, bitrate: 6_000_000 });
   if (!codec) throw new Error("Browseren kan ikke lave klippet. Prøv i Chrome.");
@@ -108,12 +122,23 @@ export async function cutClip(file: Blob, o: { start: number; end: number; forma
       process: (sample) => {
         ctx.fillStyle = "#000";
         ctx.fillRect(0, 0, W, H);
-        sample.draw(ctx, left, top, cropW, cropH, 0, 0, W, H);
+        if (o.fit) {
+          const cw = Math.min(sw, (sh * tiny.width) / tiny.height);
+          const ch = (cw * tiny.height) / tiny.width;
+          sample.draw(tctx, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, tiny.width, tiny.height);
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(tiny, 0, 0, W, H);
+          ctx.fillStyle = "rgba(0,0,0,.35)";
+          ctx.fillRect(0, 0, W, H);
+          sample.draw(ctx, 0, 0, sw, sh, fitX, fitY, fitW, fitH);
+        } else sample.draw(ctx, left, top, cropW, cropH, 0, 0, W, H);
         // The sample's time in the film: decided once, by the first frame, whether times count from the clip's start.
         if (offset === null) offset = sample.timestamp < o.start - 0.25 ? o.start : 0;
         const t = sample.timestamp + offset;
+        const into = t - (o.end - endLen);
         const line = lines.find((l) => t >= l.start && t < l.end);
-        if (line) caption(ctx, line.text, W, H);
+        if (line && !(o.end_card && into > 0.3)) caption(ctx, line.text, W, H, capY);
+        if (o.end_card && into > 0) ending(ctx, o.end_card, W, H, Math.min(1, into / 0.5));
         return canvas;
       },
     },
@@ -124,6 +149,69 @@ export async function cutClip(file: Blob, o: { start: number; end: number; forma
   await conversion.execute();
   if (!output.target.buffer) throw new Error("Klippet kunne ikke laves.");
   return new File([output.target.buffer], `klip-${o.format === "9:16" ? "9x16" : "1x1"}-${Math.round(o.start)}.mp4`, { type: "video/mp4" });
+}
+
+/** The ending: the picture goes dark navy, and the logo, headline, button and domain slide in (share 0 to 1). */
+function ending(ctx: OffscreenCanvasRenderingContext2D, e: EndCard, W: number, H: number, share: number) {
+  const k = 1 - Math.pow(1 - share, 3);
+  ctx.save();
+  ctx.fillStyle = `rgba(18,29,59,${0.88 * k})`;
+  ctx.fillRect(0, 0, W, H);
+  ctx.globalAlpha = k;
+  ctx.translate(0, (1 - k) * W * 0.04);
+  const size = Math.round(W * (H > W ? 0.075 : 0.068));
+  ctx.font = `800 ${size}px "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif`;
+  const title = wrap(ctx, e.title, W * 0.82).slice(0, 3);
+  const logoH = e.logo ? Math.min(W * 0.16, (W * 0.5 * e.logo.height) / e.logo.width) : 0;
+  const logoW = e.logo ? (logoH * e.logo.width) / e.logo.height : 0;
+  const block = (logoH ? logoH + size * 0.9 : 0) + title.length * size * 1.12 + size * 0.8 + size * 1.6 + size * 1.1;
+  let y = (H - block) / 2;
+  if (e.logo) {
+    ctx.drawImage(e.logo, (W - logoW) / 2, y, logoW, logoH);
+    y += logoH + size * 0.9;
+  }
+  ctx.fillStyle = "#fff";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  for (const l of title) {
+    ctx.fillText(l, W / 2, y);
+    y += size * 1.12;
+  }
+  y += size * 0.8;
+  if (e.button) {
+    const bs = Math.round(size * 0.6);
+    ctx.font = `800 ${bs}px "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif`;
+    const bw = ctx.measureText(e.button).width + bs * 2.4;
+    const bh = bs * 2.5;
+    ctx.beginPath();
+    ctx.roundRect((W - bw) / 2, y, bw, bh, bh / 2);
+    ctx.fill();
+    ctx.fillStyle = "#121D3B";
+    ctx.textBaseline = "middle";
+    ctx.fillText(e.button, W / 2, y + bh / 2);
+    y += bh + size * 0.6;
+  }
+  if (e.domain) {
+    ctx.fillStyle = "rgba(255,255,255,.85)";
+    ctx.font = `500 ${Math.round(size * 0.48)}px "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif`;
+    ctx.textBaseline = "top";
+    ctx.fillText(e.domain, W / 2, y);
+  }
+  ctx.restore();
+}
+
+function wrap(ctx: OffscreenCanvasRenderingContext2D, text: string, max: number): string[] {
+  const out: string[] = [];
+  let cur = "";
+  for (const w of text.split(/\s+/).filter(Boolean)) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (cur && ctx.measureText(next).width > max) {
+      out.push(cur);
+      cur = w;
+    } else cur = next;
+  }
+  if (cur) out.push(cur);
+  return out;
 }
 
 /** What is said, in short lines of a few words, each shown while it is said. */
@@ -145,12 +233,11 @@ function captionLines(words: [string, number, number][], start: number, end: num
   return out;
 }
 
-function caption(ctx: OffscreenCanvasRenderingContext2D, text: string, W: number, H: number) {
+function caption(ctx: OffscreenCanvasRenderingContext2D, text: string, W: number, H: number, y: number) {
   const size = Math.round(W * 0.062);
   ctx.font = `800 ${size}px "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  const y = H * (H > W ? 0.7 : 0.82);
   const w = Math.min(W * 0.9, ctx.measureText(text).width + size);
   ctx.fillStyle = "rgba(18,29,59,.82)";
   ctx.beginPath();

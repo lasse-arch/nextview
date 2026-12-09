@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import type { AdFilm, Campaign, Strategy } from "@/lib/sites/strategy";
 import { hearFilm, suggestClips } from "@/lib/actions/ad-clips";
-import type { ClipFormat } from "./film-shrink";
+import { CLIP_LENGTHS, toSentences, type ClipLength } from "@/lib/sites/film-words";
+import type { ClipFormat, EndCard } from "./film-shrink";
 import { putFilm, shownAt, uploadFilm } from "./media";
 import type { EditStrategy } from "./stages";
 import { blueBtn, input, smallBtn } from "./ui";
@@ -34,7 +35,7 @@ const said = (f: AdFilm, start: number, end: number) =>
     .map((w) => w[0])
     .join(" ");
 
-type Clip = { ad: string; start: number; end: number; why: string; format: ClipFormat; focus: number; captions: boolean };
+type Clip = { ad: string; start: number; end: number; why: string; format: ClipFormat; focus: number; captions: boolean; fit: boolean; ending: boolean };
 
 export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; x?: Campaign; edit?: (fn: (y: Campaign) => void) => void; startOpen?: boolean }) {
   const [open, setOpen] = useState(startOpen);
@@ -45,6 +46,7 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
   const [note, setNote] = useState("");
   const [clips, setClips] = useState<Clip[]>([]);
   const [cutting, setCutting] = useState<string | null>(null);
+  const [len, setLen] = useState<ClipLength>(15);
   const cache = useRef<{ src: string; blob: Blob } | null>(null);
   const film = s.adFilm && s.adFilm.src === src ? s.adFilm : null;
 
@@ -90,10 +92,10 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
     run(async () => {
       setStep("nextviewAI finder klippene");
       if (!x) return;
-      const r = await suggestClips(siteId, x.id);
+      const r = await suggestClips(siteId, x.id, len);
       if (!r.ok) throw new Error(r.error);
       setNote(r.note);
-      setClips(r.clips.map((q) => ({ ...q, format: "9:16", focus: 0.5, captions: true })));
+      setClips(r.clips.map((q) => ({ ...q, format: "9:16", focus: 0.5, captions: true, fit: true, ending: true })));
     });
 
   const upload = (f: File) =>
@@ -109,7 +111,11 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
     void run(async () => {
       const blob = await blobOf(src);
       const { cutClip } = await import("./film-shrink");
-      const file = await cutClip(blob, { start: q.start, end: q.end, format: q.format, focus: q.focus, words: q.captions ? film.words : undefined }, (p) => setStep(`Klipper… ${Math.round(p * 100)} %`));
+      // Always whole sentences, also when the times were moved by hand.
+      const t = toSentences(film.words, q.start, q.end, film.duration);
+      const a = x?.ads.find((z) => z.id === q.ad);
+      const end_card: EndCard | null = q.ending ? { logo: await logoOf(), title: a?.headline || c.business.name, button: x?.tour ? "Gå rundt nu" : "Læs mere", domain: c.domain } : null;
+      const file = await cutClip(blob, { start: t.start, end: t.end, format: q.format, focus: q.focus, fit: q.fit, words: q.captions ? film.words : undefined, end_card }, (p) => setStep(`Klipper… ${Math.round(p * 100)} %`));
       const url = await putFilm(siteId, file, `klip-${q.ad}-${q.format === "9:16" ? "9x16" : "1x1"}`, (share) => setStep(`Uploader… ${share} %`));
       edit((y) => {
         const a = y.ads.find((z) => z.id === q.ad);
@@ -118,6 +124,18 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
         a.kind = "film";
       });
     }).finally(() => setCutting(null));
+  };
+
+  /** The customer's logo for the ending, or none when it can't be read. */
+  const logoOf = async (): Promise<ImageBitmap | null> => {
+    const at = c.business.logo?.src;
+    if (!at) return null;
+    try {
+      const r = await fetch(shownAt(siteId, at));
+      return r.ok ? await createImageBitmap(await r.blob()) : null;
+    } catch {
+      return null;
+    }
   };
 
   const change = (ad: string, fn: (q: Clip) => void) => setClips((all) => all.map((q) => (q.ad === ad ? patch(q, fn) : q)));
@@ -135,7 +153,7 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
       <div className="flex items-start justify-between gap-2">
         <div>
           <h4 className="text-[13px] font-semibold">Klip annoncerne ud af jeres film</h4>
-          <p className="text-[12px] text-[#6e6e73]">nextviewAI hører, hvad der bliver sagt, og finder det stykke, der siger hver vinkel bedst. Klippene laves til telefonen (9:16 eller 1:1) med teksten i billedet, for de fleste ser uden lyd.</p>
+          <p className="text-[12px] text-[#6e6e73]">nextviewAI hører, hvad der bliver sagt, og finder det stykke, der siger hver vinkel bedst, i hele sætninger og i den længde, I vælger. Klippene laves til telefonen (9:16 eller 1:1) med teksten i billedet, for de fleste ser uden lyd, og slutter med jeres logo og en knap.</p>
         </div>
         <button type="button" className="text-[12px] text-[#8e8e93]" onClick={() => setOpen(false)}>
           Luk
@@ -173,6 +191,15 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
             </button>
           )}
           {film && x && (
+            <select className={`${input} w-auto`} value={len} disabled={busy} onChange={(e) => setLen(Number(e.target.value) as ClipLength)} aria-label="Længde" title={CLIP_LENGTHS.find(([l]) => l === len)?.[2]}>
+              {CLIP_LENGTHS.map(([l, name, why]) => (
+                <option key={l} value={l}>
+                  {name}: {why}
+                </option>
+              ))}
+            </select>
+          )}
+          {film && x && (
             <button type="button" className={blueBtn} disabled={busy || !x.ads.length} onClick={find}>
               {clips.length ? "Find klippene igen" : "Find klip til annoncerne"}
             </button>
@@ -197,7 +224,7 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
           const at = shownAt(siteId, src);
           return (
             <div key={q.ad} className="flex flex-col gap-3 rounded-xl bg-white p-2.5 ring-1 ring-black/[.06] sm:flex-row">
-              <ClipPreview src={at} start={q.start} end={q.end} format={q.format} focus={q.focus} />
+              <ClipPreview src={at} start={q.start} end={q.end} format={q.format} focus={q.focus} fit={q.fit} />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="text-[12px] font-semibold uppercase tracking-wider text-[#8e8e93]">{a.group}</div>
                 <div className="text-[14px] font-medium">{a.headline || "Uden overskrift"}</div>
@@ -206,11 +233,11 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
                 <div className="flex flex-wrap items-center gap-2 text-[13px]">
                   <label className="flex items-center gap-1">
                     Fra
-                    <input type="number" step={0.1} min={0} max={film.duration} className={`${input} w-20`} value={q.start} onChange={(e) => change(q.ad, (z) => void (z.start = Math.max(0, Number(e.target.value) || 0)))} />
+                    <input type="number" step={0.1} min={0} max={film.duration} className={`${input} w-20`} value={q.start} onChange={(e) => change(q.ad, (z) => void (z.start = Math.max(0, Number(e.target.value) || 0)))} onBlur={() => change(q.ad, (z) => void Object.assign(z, toSentences(film.words, z.start, z.end, film.duration)))} />
                   </label>
                   <label className="flex items-center gap-1">
                     til
-                    <input type="number" step={0.1} min={0} max={film.duration} className={`${input} w-20`} value={q.end} onChange={(e) => change(q.ad, (z) => void (z.end = Math.min(film.duration || 36000, Number(e.target.value) || 0)))} />
+                    <input type="number" step={0.1} min={0} max={film.duration} className={`${input} w-20`} value={q.end} onChange={(e) => change(q.ad, (z) => void (z.end = Math.min(film.duration || 36000, Number(e.target.value) || 0)))} onBlur={() => change(q.ad, (z) => void Object.assign(z, toSentences(film.words, z.start, z.end, film.duration)))} />
                   </label>
                   <span className="text-[12px] text-[#8e8e93]">{(q.end - q.start).toFixed(1)} sek.</span>
                   <select className={`${input} w-auto`} value={q.format} onChange={(e) => change(q.ad, (z) => void (z.format = e.target.value as ClipFormat))} aria-label="Format">
@@ -219,15 +246,26 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
                   </select>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 text-[13px]">
-                  <label className="flex items-center gap-2">
-                    Billedudsnit
-                    <input type="range" min={0} max={1} step={0.05} value={q.focus} onChange={(e) => change(q.ad, (z) => void (z.focus = Number(e.target.value)))} />
+                  <label className="flex items-center gap-1.5" title="Hele billedet kommer med, på en sløret kopi af sig selv. Så bliver tekst, der allerede er i filmen, ikke skåret væk.">
+                    <input type="checkbox" checked={q.fit} onChange={(e) => change(q.ad, (z) => void (z.fit = e.target.checked))} />
+                    Hele billedet
+                  </label>
+                  {!q.fit && (
+                    <label className="flex items-center gap-2">
+                      Billedudsnit
+                      <input type="range" min={0} max={1} step={0.05} value={q.focus} onChange={(e) => change(q.ad, (z) => void (z.focus = Number(e.target.value)))} />
+                    </label>
+                  )}
+                  <label className="flex items-center gap-1.5" title="De sidste 2,5 sekunder: logo, annoncens overskrift, en knap og domænet.">
+                    <input type="checkbox" checked={q.ending} onChange={(e) => change(q.ad, (z) => void (z.ending = e.target.checked))} />
+                    Slutning med logo
                   </label>
                   <label className="flex items-center gap-1.5">
                     <input type="checkbox" checked={q.captions} onChange={(e) => change(q.ad, (z) => void (z.captions = e.target.checked))} />
                     Tekst i billedet
                   </label>
                 </div>
+                {q.fit && q.captions && <p className="text-[11.5px] text-[#8e8e93]">Har filmen allerede tekst i billedet, så slå &quot;Tekst i billedet&quot; fra, så den ikke står der to gange.</p>}
                 <div className="flex flex-wrap items-center gap-2">
                   {sent ? (
                     <span className="text-[12px] text-[#6e6e73]">Annoncen er oprettet i Meta og kan ikke få en ny film.</span>
@@ -251,7 +289,7 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
  * The clip as it will be: only from start to end (the player is moved to the start, stops at the end and starts over
  * from the start), cropped like the clip. A film's own #t= isn't enough: not every browser keeps to its end.
  */
-function ClipPreview({ src, start, end, format, focus }: { src: string; start: number; end: number; format: ClipFormat; focus: number }) {
+function ClipPreview({ src, start, end, format, focus, fit }: { src: string; start: number; end: number; format: ClipFormat; focus: number; fit: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const toStart = () => {
     const v = ref.current;
@@ -278,7 +316,7 @@ function ClipPreview({ src, start, end, format, focus }: { src: string; start: n
             e.currentTarget.currentTime = start;
           }
         }}
-        className={`w-full rounded-lg bg-black object-cover ${format === "9:16" ? "aspect-[9/16]" : "aspect-square"}`}
+        className={`w-full rounded-lg bg-[#1d1d1f] ${fit ? "object-contain" : "object-cover"} ${format === "9:16" ? "aspect-[9/16]" : "aspect-square"}`}
         style={{ objectPosition: `${focus * 100}% 50%` }}
       />
       <span className="text-center text-[11px] text-[#8e8e93]">
