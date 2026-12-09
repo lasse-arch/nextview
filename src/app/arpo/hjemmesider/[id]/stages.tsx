@@ -197,7 +197,13 @@ function PageRow({ p, i, n, edit, move, onPage }: { p: SitePage; i: number; n: n
             danger
             disabled={!p.slug}
             onClick={() => {
-              if (confirm(`Slet siden "${pageLabel(p)}"?`)) edit((d) => void d.pages.splice(i, 1));
+              // Old links (ads, Google, bookmarks) go to the front page instead of a missing page.
+              if (confirm(`Slet siden "${pageLabel(p)}"? Links til /${p.slug} sendes videre til forsiden.`))
+                edit((d) => {
+                  d.pages.splice(i, 1);
+                  const list = (Array.isArray(d.redirects) ? d.redirects : []) as { from: string; to: string }[];
+                  if (!list.some((r) => (r.from.replace(/\/+$/, "") || "/") === `/${p.slug}`)) d.redirects = [...list, { from: `/${p.slug}`, to: "/" }];
+                });
             }}
           />
         </span>

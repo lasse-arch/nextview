@@ -86,6 +86,8 @@ export function Landing({ siteId, c, s, set, x, school, editContent, editCampaig
   // What nextviewAI said about the page (and what to get from the customer) stays, saved with the strategy.
   const [msg, setMsg] = useWork<{ ok: boolean; text: string; check?: string[] } | null>(s, set, `landing:${x.id}`, null, (v) => isObj(v) && typeof v.ok === "boolean" && typeof v.text === "string" && (v.check === undefined || (Array.isArray(v.check) && v.check.every((k) => typeof k === "string"))));
   const [rename, setRename] = useState<string | null>(null);
+  /** "Fjern siden": where the page's old links go instead (a page on the site), while the choice is open. */
+  const [removeTo, setRemoveTo] = useState<string | null>(null);
   const [device, setDevice] = useState<"mobil" | "computer">("mobil");
   const page = c.pages.find((p) => (p.slug ? `/${p.slug}` : "/") === x.page);
   const own = Boolean(page && page.slug && page.noindex);
@@ -166,6 +168,21 @@ export function Landing({ siteId, c, s, set, x, school, editContent, editCampaig
     setRename(null);
     setMsg({ ok: true, text: `Siden ligger nu på /${next}. Kører annoncer allerede med det gamle link, så opret dem igen med det nye.` });
   };
+  // The landing page is no longer used: it goes, and its address sends visitors on (301) - old ads and links never hit a missing page.
+  const remove = (to: string) => {
+    if (!page || !own) return;
+    const old = page.slug;
+    editContent((d) => {
+      d.pages = d.pages.filter((q) => q.slug !== old);
+      const list = (Array.isArray(d.redirects) ? d.redirects : []) as { from: string; to: string }[];
+      d.redirects = [...list.filter((r) => (r.from.replace(/\/+$/, "") || "/") !== `/${old}`), { from: `/${old}`, to }];
+    });
+    editCampaign((y) => void (y.page = to));
+    setRemoveTo(null);
+    setShown(false);
+    setMsg({ ok: true, text: `Landingssiden /${old} er fjernet fra kladden. Når I udgiver, sendes links til den videre til ${to === "/" ? "forsiden" : to}, så gamle annoncer og links ikke ender på en tom side. Byg en ny her, hvis kampagnen skal have sin egen side igen.` });
+  };
+  const targets = c.pages.filter((p) => p.slug !== page?.slug && !p.noindex);
   return (
     <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -227,6 +244,34 @@ export function Landing({ siteId, c, s, set, x, school, editContent, editCampaig
           <button type="button" className={smallBtn} onClick={() => setShown((v) => !v)} aria-expanded={shown}>
             {shown ? "Skjul siden" : "Se siden"}
           </button>
+          {own && removeTo === null && (
+            <button type="button" className="text-[13px] font-medium text-[#d70015] hover:underline" onClick={() => setRemoveTo("/")}>
+              Fjern siden
+            </button>
+          )}
+        </div>
+      )}
+      {page && own && removeTo !== null && (
+        <div className="space-y-2 rounded-lg bg-white p-3 ring-1 ring-black/[.06]">
+          <p className="text-[13px]">
+            Fjern <span className="font-mono">/{page.slug}</span>? Siden bliver slettet, og dem, der stadig klikker på et gammelt link eller en annonce, sendes videre til:
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <select className={`${input} w-auto flex-1 text-[13px]`} value={removeTo} onChange={(e) => setRemoveTo(e.target.value)} aria-label="Send gamle links til">
+              {targets.map((p) => (
+                <option key={p.slug} value={`/${p.slug}`}>
+                  {p.slug ? `/${p.slug} (${p.title})` : "Forsiden"}
+                </option>
+              ))}
+            </select>
+            <button type="button" className="rounded-full bg-[#d70015] px-3 py-1.5 text-[13px] font-medium text-white" onClick={() => remove(removeTo)}>
+              Fjern siden
+            </button>
+            <button type="button" className={smallBtn} onClick={() => setRemoveTo(null)}>
+              Fortryd
+            </button>
+          </div>
+          <p className="text-[12px] text-[#8e8e93]">Kører kampagnen stadig, så ret annoncernes link bagefter. Fjernelsen gælder først, når I udgiver.</p>
         </div>
       )}
       {busy === "ret" && <p className="text-[12px] text-[#8e8e93]">nextviewAI retter kun det, tjekket finder, og lader resten stå. Det tager op til et minut.</p>}

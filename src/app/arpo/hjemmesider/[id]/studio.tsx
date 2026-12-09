@@ -190,6 +190,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
       setContent((c) => {
         const next = structuredClone(c);
         fn(next);
+        // A page that is there again (a new page on an address that was removed) wins over the moving list.
+        const moved = (next as { redirects?: { from: string }[] }).redirects;
+        if (Array.isArray(moved) && moved.length) {
+          const live = new Set(next.pages.map((p) => `/${p.slug}`));
+          const kept = moved.filter((r) => !live.has(r.from.replace(/\/+$/, "") || "/"));
+          if (kept.length !== moved.length) (next as { redirects?: unknown }).redirects = kept;
+        }
         try {
           localStorage.setItem(localKey, JSON.stringify({ at: new Date().toISOString(), content: next }));
         } catch {}
