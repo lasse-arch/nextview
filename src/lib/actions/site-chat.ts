@@ -13,6 +13,10 @@ import { RED_PHRASES, WEAK_PHRASES } from "@/lib/sites/distinct";
 import { checkPruned } from "@/lib/sites/preview";
 import { memoryFor } from "@/lib/sites/ai-memory";
 import type { SiteContent } from "@/lib/sites/content";
+import { buildLanding } from "@/lib/actions/site-ads";
+
+/** A request for a new landing page ("lav en landingsside om ...", "byg en landing page til ..."). */
+const LANDING_ASK = /\b(lav|byg|opret|ny|nyt|lave|bygge|make|create)\b[^.?!]{0,60}\blandings?\s?-?(page|pages|side|siden|sider|sides)\b|\blandings?\s?-?(page|side)\b[^.?!]{0,40}\b(til|om|for)\b/i;
 
 /*
  * nextviewAI as a chat in the Website-builder, like the tour editor's: the team
@@ -147,6 +151,17 @@ export async function siteChat(siteId: string, input: { content: string; history
   }
   const site = await prisma.site.findUnique({ where: { id: String(siteId) }, select: { slug: true, strategy: true } });
   if (!site) return { ok: false, error: "Siden findes ikke." };
+  // "Lav en landingsside ...": built by the landing page builder (the one Annoncer uses), never as an ordinary page
+  // with menu and questions - one way to make a landing page, so they all get the approved layout and the proof.
+  if (LANDING_ASK.test(request) && !(input.history ?? []).length) {
+    const typed = request.match(/(?:^|\s)\/([a-z0-9æøå-]{3,60})(?=\s|$|[.,!?])/i)?.[1] ?? "";
+    const r = await buildLanding(String(siteId), { campaign: { name: request.replace(/\s+/g, " ").slice(0, 80), channel: "meta", audience: "", headlines: [], texts: [request.slice(0, 600)] }, slug: typed, kind: /quiz/i.test(request) ? "quiz" : /beregner|elevstøtte/i.test(request) ? "beregner" : "side" });
+    if (!r.ok) return { ok: false, error: r.error };
+    if (content.pages.some((p) => p.slug === r.page.slug)) return { ok: false, error: `Der findes allerede en side på /${r.page.slug} i kladden. Skriv en anden adresse, fx "/${r.page.slug}-2".` };
+    content.pages.push(r.page);
+    const todo = r.check.length ? `\n\nTjek inden den bruges:\n${r.check.map((x) => `- ${x}`).join("\n")}` : "";
+    return { ok: true, reply: `Landingssiden ligger i kladden på /${r.page.slug}: uden menu, med "Bliv ringet op" i toppen, tryghed og beviser fra jeres egne sider og formularen til sidst. Den er lukket for Google. Knyt den til en kampagne under Annoncer, så henvendelserne tælles.${todo}`, content: JSON.stringify(content), changed: 1, askRemember: [] };
+  }
   const s = strategyOf(site.strategy);
   const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1];
   const memory = await memoryFor(String(siteId)).catch(() => "");
