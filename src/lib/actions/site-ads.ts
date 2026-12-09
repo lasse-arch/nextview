@@ -10,7 +10,7 @@ import { guardSiteAdmin } from "@/lib/sites/access";
 import { memoryFor } from "@/lib/sites/ai-memory";
 import { leadsOfSites } from "@/lib/sites/leads-db";
 import { textsOf, type SiteBlock, type SiteContent, type SitePage } from "@/lib/sites/content";
-import { AD_LIMITS, EMPTY_META_IDS, MAIN_ACTIONS, strategyOf, type AdPlan, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { AD_LIMITS, EMPTY_META_IDS, strategyOf, type AdPlan, type Campaign } from "@/lib/sites/strategy";
 import { AD_PLAYBOOK } from "@/lib/sites/ad-playbook";
 import { cleanBlock, IMPORT_BLOCKS, templatesText } from "@/lib/sites/design-import";
 import { blockFits } from "@/lib/sites/block-fit";
@@ -18,6 +18,7 @@ import { checkLanding } from "@/lib/sites/landing-check";
 import { branchOf, researchFor } from "@/lib/sites/ai-research";
 import { tourAdStats, toursOfSite } from "@/lib/sites/ad-tours";
 import { RED_PHRASES } from "@/lib/sites/distinct";
+import { aboutCustomer } from "@/lib/sites/ad-context";
 
 /*
  * nextviewAI in Annoncer: the ad plan for a site, the same way the SEO agent works for search. It reads the
@@ -129,30 +130,6 @@ export type AdSuggestion = Campaign & { why: string; replaces: string };
 export type AdResult =
   | { ok: true; plan: AdPlan; campaigns: AdSuggestion[]; advice: { campaign: string; what: string; why: string }[]; dropped: number }
   | { ok: false; error: string };
-
-/** The customer and the strategy as lines for nextviewAI's message. */
-function aboutCustomer(content: SiteContent, name: string, s: Strategy): string[] {
-  const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1] ?? "";
-  return [
-    `Kunden: ${content.business?.name || name}${content.business?.kind ? ` (${content.business.kind})` : ""}`,
-    content.business?.about ? `Om dem: ${content.business.about.slice(0, 1200)}` : "",
-    content.business?.address?.city ? `By: ${content.business.address.city}` : "",
-    content.business?.facts?.length ? `Fakta: ${content.business.facts.slice(0, 12).join("; ")}` : "",
-    `Domæne: ${content.domain || "(ikke sat)"}`,
-    s.profile ? `Brancheprofil: ${s.profile}` : "",
-    "<strategi>",
-    `Mål: ${s.goal || "(ikke skrevet)"}`,
-    `Målgruppe: ${s.audience || "(ikke skrevet)"}`,
-    `Hovedhandling: ${action || "(ikke valgt)"}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}`,
-    `Det der adskiller dem:\n${s.special.map((x) => `- ${x}`).join("\n") || "(ikke skrevet)"}`,
-    `Beviser: ${s.proof || "(ingen)"}`,
-    `Stemme: ${s.voice || "(ikke skrevet)"}`,
-    `Undgå: ${s.avoid.join(", ") || "(intet)"}`,
-    `Konkurrenter: ${s.competitors || "(ikke skrevet)"}`,
-    `Søgeord: ${s.keywords.join(", ") || "(ingen)"}`,
-    "</strategi>",
-  ].filter(Boolean);
-}
 
 const pathOf = (slug: string) => (slug ? `/${slug}` : "/");
 /** A new page's address: lowercase words and hyphens, not one the site has. */

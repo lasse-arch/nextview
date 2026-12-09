@@ -35,7 +35,7 @@ const said = (f: AdFilm, start: number, end: number) =>
     .map((w) => w[0])
     .join(" ");
 
-type Clip = { ad: string; start: number; end: number; why: string; format: ClipFormat; focus: number; captions: boolean; fit: boolean; ending: boolean };
+type Clip = { ad: string; start: number; end: number; why: string; format: ClipFormat; focus: number; captions: boolean; fit: boolean; ending: boolean; endTitle: string; endButton: string };
 
 export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; x?: Campaign; edit?: (fn: (y: Campaign) => void) => void; startOpen?: boolean }) {
   const [open, setOpen] = useState(startOpen);
@@ -114,7 +114,7 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
       // Always whole sentences, also when the times were moved by hand.
       const t = toSentences(film.words, q.start, q.end, film.duration);
       const a = x?.ads.find((z) => z.id === q.ad);
-      const end_card: EndCard | null = q.ending ? { logo: await logoOf(), title: a?.headline || c.business.name, button: x?.tour ? "Gå rundt nu" : "Læs mere", domain: c.domain } : null;
+      const end_card: EndCard | null = q.ending ? { logo: await logoOf(), title: q.endTitle || a?.headline || c.business.name, button: q.endButton || (x?.tour ? "Gå rundt nu" : "Læs mere"), domain: c.domain } : null;
       const file = await cutClip(blob, { start: t.start, end: t.end, format: q.format, focus: q.focus, fit: q.fit, words: q.captions ? film.words : undefined, end_card }, (p) => setStep(`Klipper… ${Math.round(p * 100)} %`));
       const url = await putFilm(siteId, file, `klip-${q.ad}-${q.format === "9:16" ? "9x16" : "1x1"}`, (share) => setStep(`Uploader… ${share} %`));
       edit((y) => {
@@ -256,7 +256,7 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
                       <input type="range" min={0} max={1} step={0.05} value={q.focus} onChange={(e) => change(q.ad, (z) => void (z.focus = Number(e.target.value)))} />
                     </label>
                   )}
-                  <label className="flex items-center gap-1.5" title="De sidste 2,5 sekunder: logo, annoncens overskrift, en knap og domænet.">
+                  <label className="flex items-center gap-1.5" title="De sidste 2,5 sekunder: logo, en linje, en knap og domænet.">
                     <input type="checkbox" checked={q.ending} onChange={(e) => change(q.ad, (z) => void (z.ending = e.target.checked))} />
                     Slutning med logo
                   </label>
@@ -265,6 +265,13 @@ export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { si
                     Tekst i billedet
                   </label>
                 </div>
+                {q.ending && (
+                  <div className="grid gap-1.5 rounded-lg bg-[#f4f5f8] p-2 sm:grid-cols-[minmax(0,1fr)_170px]">
+                    <span className="text-[12px] font-medium text-[#6e6e73] sm:col-span-2">Slutningen, skrevet af nextviewAI ud fra det, der bliver sagt</span>
+                    <input className={`${input} text-[13px]`} value={q.endTitle} maxLength={60} placeholder={a.headline || "Linjen over knappen"} onChange={(e) => change(q.ad, (z) => void (z.endTitle = e.target.value))} aria-label="Slutningens linje" />
+                    <input className={`${input} text-[13px]`} value={q.endButton} maxLength={30} placeholder={x.tour ? "Gå rundt nu" : "Book et møde"} onChange={(e) => change(q.ad, (z) => void (z.endButton = e.target.value))} aria-label="Knappen" />
+                  </div>
+                )}
                 {q.fit && q.captions && <p className="text-[11.5px] text-[#8e8e93]">Har filmen allerede tekst i billedet, så slå &quot;Tekst i billedet&quot; fra, så den ikke står der to gange.</p>}
                 <div className="flex flex-wrap items-center gap-2">
                   {sent ? (

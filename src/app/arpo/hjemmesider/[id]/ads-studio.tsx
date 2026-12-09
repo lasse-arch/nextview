@@ -7,6 +7,7 @@ import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
 import { AD_LIMITS, AD_STAGES, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
+import { writeAdFromMedia, type MediaAd } from "@/lib/actions/ad-media-ai";
 import type { AdTourStat } from "@/lib/sites/ad-tours";
 import { AdAgent, AdMedia, Landing, LinesField, linkOf, MetaCreate, MetaSetup, slug, TourLanding } from "./ads-panel";
 import { ClipTool } from "./clip-tool";
@@ -155,6 +156,84 @@ function PostAd({ x, brand, logo }: { x: Campaign; brand: string; logo: string }
       <p className="px-3 pb-2 text-[13px]">{x.texts.find(Boolean) || <span className="text-[#8e8e93]">Introteksten kommer her</span>}</p>
       <div className="flex aspect-[1.91/1] items-center justify-center bg-[#f2f2f7] p-4 text-center text-[12px] text-[#6e6e73]">{x.visual || "Billedet"}</div>
       <div className="bg-[#f7f7f9] p-3 text-[13px] font-semibold">{x.headlines.find(Boolean) || <span className="font-normal text-[#8e8e93]">Overskriften</span>}</div>
+    </div>
+  );
+}
+
+/**
+ * nextviewAI writes the ad from the ad's own picture or film: it looks at it (and hears a film), and suggests the
+ * headline, the text and the audience, with what Meta needs checked. The team takes the suggestion or not.
+ */
+function MediaWriter({ siteId, x, a, take }: { siteId: string; x: Campaign; a: AdItem; take: (m: MediaAd) => void }) {
+  const [step, setStep] = useState("");
+  const [err, setErr] = useState("");
+  const [out, setOut] = useState<MediaAd | null>(null);
+  const kind = a.kind === "film" || a.media.endsWith(".mp4") ? "film" : "billede";
+  const run = async () => {
+    setErr("");
+    setOut(null);
+    try {
+      const { lookAt } = await import("./media-look");
+      const look = await lookAt(shownAt(siteId, a.media), kind, setStep);
+      setStep(kind === "film" ? "nextviewAI ser og hører filmen" : "nextviewAI ser på billedet");
+      const form = new FormData();
+      form.set("campaign", x.id);
+      form.set("ad", a.id);
+      form.set("kind", kind);
+      form.set("duration", String(look.duration));
+      form.set("width", String(look.width));
+      form.set("height", String(look.height));
+      look.frames.forEach((f, i) => form.append("frames", f, `billede-${i}.jpg`));
+      if (look.audio) form.set("audio", look.audio, "lyd.m4a");
+      const r = await writeAdFromMedia(siteId, form);
+      if (!r.ok) throw new Error(r.error);
+      setOut(r.ad);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Det gik galt. Prøv igen.");
+    }
+    setStep("");
+  };
+  return (
+    <div className="rounded-xl bg-white p-3 ring-1 ring-black/[.06]">
+      {!out && (
+        <button type="button" className={blueBtn} disabled={Boolean(step)} onClick={run}>
+          {step ? `${step}…` : kind === "film" ? "Lad nextviewAI skrive annoncen ud fra filmen" : "Lad nextviewAI skrive annoncen ud fra billedet"}
+        </button>
+      )}
+      {!out && !step && <p className="mt-1.5 text-[12px] text-[#6e6e73]">nextviewAI {kind === "film" ? "ser filmen og hører, hvad der bliver sagt" : "ser på billedet"}, og skriver overskrift og tekst i kampagnens røde tråd. Den tjekker også, om {kind === "film" ? "filmen" : "billedet"} passer til Meta.</p>}
+      {err && <p className="mt-1.5 text-[13px] text-[#d70015]">{err}</p>}
+      {out && (
+        <div className="space-y-2">
+          <div className="text-[12px] font-semibold uppercase tracking-wider text-[#8e8e93]">Forslag fra nextviewAI, til {out.group}</div>
+          <b className="block text-[15px]">{out.headline}</b>
+          <p className="whitespace-pre-line text-[13.5px]">{out.text}</p>
+          {out.note && <p className="text-[12px] text-[#6e6e73]">{out.note}</p>}
+          {out.checks.length > 0 && (
+            <ul className="space-y-1 border-t border-[#f2f2f7] pt-2">
+              {out.checks.map((k) => (
+                <li key={k.text} className="flex items-start gap-2 text-[12.5px]">
+                  <span className={`mt-0.5 grid h-4 w-4 flex-none place-items-center rounded-full text-[9px] font-bold ${k.ok ? "bg-[#34c759] text-white" : "bg-[#ff9f0a] text-white"}`}>{k.ok ? "✓" : "!"}</span>
+                  <span>
+                    {k.text}
+                    {!k.ok && k.fix && <span className="block text-[#6e6e73]">{k.fix}</span>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button type="button" className={blueBtn} onClick={() => (take(out), setOut(null))}>
+              Brug forslaget
+            </button>
+            <button type="button" className={smallBtn} onClick={run}>
+              Prøv igen
+            </button>
+            <button type="button" className="text-[12px] text-[#8e8e93]" onClick={() => setOut(null)}>
+              Kassér
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -516,7 +595,7 @@ export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, lead
                               sent={Boolean(x.meta.ads[a.id])}
                               editing={editing === a.id}
                               onEdit={() => setEditing(editing === a.id ? null : a.id)}
-                              onMedia={(m) => changeAd(a.id, (q) => void ((q.media = m), (q.kind = m ? (m.endsWith(".mp4") ? "film" : "billede") : "")))}
+                              onMedia={(m) => (changeAd(a.id, (q) => void ((q.media = m), (q.kind = m ? (m.endsWith(".mp4") ? "film" : "billede") : ""))), m && setEditing(a.id))}
                               onClip={
                                 s.adFilm
                                   ? () => {
@@ -543,6 +622,22 @@ export function AdsStudio({ siteId, helperOn, c, edit: editContent, s, set, lead
                                 Luk
                               </button>
                             </div>
+                            {a.media && !sent && (
+                              <MediaWriter
+                                key={a.media}
+                                siteId={siteId}
+                                x={x}
+                                a={a}
+                                take={(m) =>
+                                  changeAd(a.id, (q) => {
+                                    q.headline = m.headline;
+                                    q.text = m.text;
+                                    q.group = m.group || q.group;
+                                    if (!q.visual) q.visual = m.visual;
+                                  })
+                                }
+                              />
+                            )}
                             <input className={`${input} font-medium`} value={a.headline} disabled={sent} placeholder="Overskrift (højst 40 tegn)" onChange={(e) => changeAd(a.id, (q) => void (q.headline = e.target.value.slice(0, 90)))} aria-label="Overskrift" />
                             {[...a.headline].length > 40 && <p className="text-[12px] text-[#d70015]">{[...a.headline].length} tegn. Meta skærer over 40.</p>}
                             <textarea className={`${input} text-[14px]`} rows={4} value={a.text} disabled={sent} placeholder="Teksten over billedet" onChange={(e) => changeAd(a.id, (q) => void (q.text = e.target.value.slice(0, 600)))} aria-label="Tekst" />
