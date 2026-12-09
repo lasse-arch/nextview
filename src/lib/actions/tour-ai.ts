@@ -1,5 +1,6 @@
 "use server";
 
+import { syncRenamedCards } from "@/app/arpo/tour-lab/tours/rename";
 import { readFile } from "node:fs/promises";
 import { nameSlug } from "@/lib/slug";
 import path from "node:path";
@@ -170,6 +171,7 @@ Regler:
 - Har et stop en stemme (audio), så ret aldrig stoppets text - stemmen spiller kun, så længe text er den, den blev læst op fra. Skal skærmen sige noget andet (kortere, enklere, fx til en specialskole), så skriv det i stoppets short: kortet viser short, og stemmen spiller videre.
 - Farver er hex (#rrggbb). Skrifter er navne på Google Fonts.
 - Er ønsket uklart, så stil ét kort spørgsmål i reply og lad changes være tom.
+- Et sted hedder det samme overalt: omdøber du et sted (fx et stedkorts title), så ret også navnet i menuen, i places og i stop i "Vis mig rundt", der viser det samme sted. Navnet i menuen er også det navn, der står midt i touren.
 - En menu (menu) er en liste af enten {title, href} eller grupper {title, items: [[navn, link], ...]}.
 - Følg drejebogen nedenfor - den er Nextview360's erfaring med, hvad der virker.
 - Brug de funktioner, touren allerede har. Minder et ønske om noget, der findes, så brug den eksisterende funktion (sæt dens felter) - byg aldrig en ny funktion, der gør næsten det samme, og efterlign aldrig en funktion med CSS. Fx:
@@ -306,6 +308,8 @@ async function claudeEdits(key: string, who: { name: string; kind: string }, con
   let problem: string | null;
   try {
     for (const c of parsed.changes) apply(next, c.op, c.path, c.op === "set" ? JSON.parse(c.value_json) : undefined);
+    // A place card renamed: the same place gets the new name in the menu (the name in the middle of the tour) and the rest.
+    syncRenamedCards(config, next as unknown as TourConfig);
     problem = tourConfigProblem(next);
   } catch (err) {
     problem = err instanceof Error ? err.message : String(err);
