@@ -181,14 +181,15 @@ export async function siteChat(siteId: string, input: { content: string; history
   for (let round = 0; round < 2; round++) {
     let r;
     try {
-      r = await client.messages.parse({
+      // Streamed: a long answer (up to 32k tokens) must be, and finalMessage() still gives the parsed result.
+      r = await client.messages.stream({
         model: "claude-opus-5-5",
         max_tokens: 32000,
         system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }],
         messages: [...turns, { role: "user", content: [...pictures, { type: "text", text: `${context}${attachedText}\n\n<ønske>${request}</ønske>${feedback}` }] }],
         thinking: { type: "adaptive" },
         output_config: { effort: "medium", format: zodOutputFormat(Out) },
-      });
+      }, { signal: AbortSignal.timeout(280_000) }).finalMessage();
     } catch (err) {
       if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "nextviewAI-nøglen virker ikke længere." };
       return { ok: false, error: `Kunne ikke få fat i nextviewAI (${err instanceof Error ? err.message : err}).` };
