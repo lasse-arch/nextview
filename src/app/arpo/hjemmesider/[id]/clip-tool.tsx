@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import type { AdFilm, Campaign, Strategy } from "@/lib/sites/strategy";
 import { hearFilm, suggestClips } from "@/lib/actions/ad-clips";
@@ -195,7 +195,7 @@ export function ClipTool({ siteId, c, s, set, x, edit }: { siteId: string; c: Si
           const at = shownAt(siteId, src);
           return (
             <div key={q.ad} className="flex flex-col gap-3 rounded-xl bg-white p-2.5 ring-1 ring-black/[.06] sm:flex-row">
-              <video key={`${q.start}-${q.end}`} src={`${at}#t=${q.start},${q.end}`} controls playsInline preload="metadata" className={`w-full flex-none rounded-lg bg-black object-cover sm:w-36 ${q.format === "9:16" ? "aspect-[9/16]" : "aspect-square"}`} style={{ objectPosition: `${q.focus * 100}% 50%` }} />
+              <ClipPreview src={at} start={q.start} end={q.end} format={q.format} focus={q.focus} />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="text-[12px] font-semibold uppercase tracking-wider text-[#8e8e93]">{a.group}</div>
                 <div className="text-[14px] font-medium">{a.headline || "Uden overskrift"}</div>
@@ -241,6 +241,47 @@ export function ClipTool({ siteId, c, s, set, x, edit }: { siteId: string; c: Si
             </div>
           );
         })}
+    </div>
+  );
+}
+
+/**
+ * The clip as it will be: only from start to end (the player is moved to the start, stops at the end and starts over
+ * from the start), cropped like the clip. A film's own #t= isn't enough: not every browser keeps to its end.
+ */
+function ClipPreview({ src, start, end, format, focus }: { src: string; start: number; end: number; format: ClipFormat; focus: number }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const toStart = () => {
+    const v = ref.current;
+    if (v && (v.currentTime < start - 0.3 || v.currentTime >= end)) v.currentTime = start;
+  };
+  useEffect(() => {
+    const v = ref.current;
+    if (v && v.readyState >= 1) v.currentTime = start;
+  }, [start]);
+  return (
+    <div className="flex w-full flex-none flex-col gap-1 sm:w-40">
+      <video
+        ref={ref}
+        src={src}
+        controls
+        playsInline
+        preload="metadata"
+        onLoadedMetadata={toStart}
+        onPlay={toStart}
+        onSeeked={toStart}
+        onTimeUpdate={(e) => {
+          if (e.currentTarget.currentTime >= end) {
+            e.currentTarget.pause();
+            e.currentTarget.currentTime = start;
+          }
+        }}
+        className={`w-full rounded-lg bg-black object-cover ${format === "9:16" ? "aspect-[9/16]" : "aspect-square"}`}
+        style={{ objectPosition: `${focus * 100}% 50%` }}
+      />
+      <span className="text-center text-[11px] text-[#8e8e93]">
+        {clock(start)} til {clock(end)}
+      </span>
     </div>
   );
 }
