@@ -1,0 +1,11 @@
+---
+/** A phone with the tour in it: the pictures take turns (src/scripts/site.ts, data-turns), each with its line beside it. */
+interface Props { shots: { title: string; image: { src: string; alt: string } }[] }
+const { shots } = Astro.props;
+---
+{shots.length > 0 && (
+  <div class="lph" data-turns>
+    <div class="lph-frame">{shots.map((s, i) => <img class:list={{ on: i === 0 }} src={s.image.src} alt={s.image.alt} width="600" height="1022" loading={i === 0 ? "eager" : "lazy"} />)}</div>
+    {shots.map((s, i) => <p class:list={["lph-cap", { on: i === 0 }]}>{s.title}</p>)}
+  </div>
+)}

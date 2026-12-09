@@ -1,0 +1,12 @@
+---
+/*
+ * "Valgt af": real customers by name. On nextview360.dk Arpo swaps the list for the customers' own logos and names
+ * when the page is sent (lib/site-customers.ts, data-valgtaf), and drops anyone who may no longer be shown.
+ */
+import { ctx } from "../../site";
+interface Props { label: string; names: string[] }
+const { label, names } = Astro.props;
+// Only nextview360.dk's own site has its customers' logos in Arpo.
+const own = Boolean(ctx(Astro).site.skin);
+---
+<div class="vb"><p class="vb-l">{label}</p><ul class="vb-list" data-valgtaf={own ? names.join("|") : undefined}>{names.map((n) => <li><span>{n}</span></li>)}</ul></div>

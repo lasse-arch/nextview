@@ -6,6 +6,7 @@
  */
 import type { Block } from "../../schema";
 import { ctx, telHref } from "../../site";
+import CallbackSection from "../../components/lead/CallbackSection.astro";
 type B = Extract<Block, { type: "contact" }>;
 const b = (Astro.props as { block: B }).block;
 const { site, formAction: action } = ctx(Astro);
@@ -14,7 +15,9 @@ const a = business.address;
 const id = "k";
 const fallback = business.phone ? `Beskeden kunne ikke sendes. Ring gerne på ${business.phone}.` : "Beskeden kunne ikke sendes. Prøv igen om lidt.";
 ---
-{b.variant === "page" ? (
+{b.variant === "callback" ? (
+<CallbackSection block={b} btn="btn btn-blue" />
+) : b.variant === "page" ? (
 <section class="khero" id={b.anchor}><div class="wrap"><div class="khero-in">
 <div class="kh-l">{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h1>{b.title}</h1>{b.lead && <p class="lead">{b.lead}</p>}
 <ul class="kh-list">{business.phone && <li><span>Telefon</span><a href={telHref(business.phone)}>{business.phone}</a></li>}{business.email && <li><span>E-mail</span><a href={`mailto:${business.email}`}>{business.email}</a></li>}{a && <li><span>Adresse</span>{a.street}, {a.zip} {a.city}</li>}{business.cvr && <li><span>CVR</span>{business.cvr}</li>}{b.answerTime && <li><span>Svartid</span>{b.answerTime}</li>}</ul></div>

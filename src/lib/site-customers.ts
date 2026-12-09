@@ -281,8 +281,29 @@ export function referenceBandHtml(all: SiteCustomer[]): string {
  * (<!--kunder-->, src/skins/nextview360). origin: for a published page, our own logo files ("/…") get Arpo's address.
  */
 export async function fillCustomerBand(html: string, origin?: string): Promise<string> {
-  if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->")) return html;
+  if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->") && !html.includes("data-valgtaf=")) return html;
   const list = await siteCustomers().catch(() => [] as SiteCustomer[]);
   const out = origin ? list.map((c) => (c.logo?.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;
-  return html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceBandHtml(out));
+  return chosenByHtml(html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceBandHtml(out)), out);
+}
+
+const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const keyOf = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+
+/**
+ * "Valgt af" on an ad's landing page (site-engine components/lead/ChosenBy.astro): the names the page was given,
+ * swapped for those customers' logo and name - only customers who may be shown (the same list as the band), so one
+ * who has withdrawn disappears from every landing page at the next publish. None left = the line goes.
+ */
+function chosenByHtml(html: string, all: SiteCustomer[]): string {
+  const byName = new Map(all.map((c) => [keyOf(c.name), c]));
+  return html.replace(/<div class="vb"><p class="vb-l">([^<]*)<\/p><ul class="vb-list" data-valgtaf="([^"]*)">[\s\S]*?<\/ul><\/div>/g, (_m, label: string, names: string) => {
+    const found = unescape(names)
+      .split("|")
+      .map((n) => byName.get(keyOf(n)))
+      .filter((c): c is SiteCustomer => Boolean(c));
+    if (!found.length) return "";
+    const li = found.map((c) => `<li>${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" class="t-${c.tone}">` : ""}<span>${esc(c.name)}</span></li>`).join("");
+    return `<div class="vb"><p class="vb-l">${label}</p><ul class="vb-list">${li}</ul></div>`;
+  });
 }

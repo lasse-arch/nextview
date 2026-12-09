@@ -1,0 +1,16 @@
+---
+/** The closing "Bliv ringet op" (contact, variant callback): the heading and a line to the left, the short form to the right. */
+import type { Block } from "../../schema";
+import Callback from "./Callback.astro";
+import { ctx } from "../../site";
+type B = Extract<Block, { type: "contact" }>;
+interface Props { block: B; btn?: string }
+const { block: b, btn } = Astro.props;
+const { t } = ctx(Astro);
+---
+<section class:list={["sec", "cbk-sec", `t-${b.tone}`]} id={b.anchor ?? "kontakt"}>
+  <div class="wrap cbk-grid">
+    <div>{b.eyebrow && <p class="eyebrow">{b.eyebrow}</p>}<h2>{b.title}</h2>{b.lead && <p class="lead">{b.lead}</p>}</div>
+    <Callback id={b.anchor ?? "kontakt"} label={t("Bliv ringet op")} button={b.submitLabel === "Send" ? "Ring mig op" : b.submitLabel} thanks={b.thanks === "Tak! Vi har modtaget din besked og vender tilbage hurtigst muligt." ? "Tak! Vi ringer dig op hurtigst muligt." : b.thanks} caller={b.caller} btn={btn} />
+  </div>
+</section>

@@ -1,0 +1,39 @@
+---
+/*
+ * "Bliv ringet op" (an ad's landing page): name and phone only, sent like every form on the site (src/scripts/site.ts,
+ * data-form; data-callback = the phone is what's needed, not an e-mail), and "Eller ring selv til <person>" under it.
+ * Used by the opening (hero, variant lead) and the contact block (variant callback), with and without the skin.
+ */
+import { ctx, telHref } from "../../site";
+interface Props {
+  id: string;
+  label: string;
+  button: string;
+  thanks: string;
+  caller?: { name: string; photo?: { src: string; alt: string }; phone?: string };
+  btn?: string;
+}
+const { id, label, button, thanks, caller, btn = "btn btn-main" } = Astro.props;
+const { site, formAction: action, t } = ctx(Astro);
+const phone = caller?.phone || site.business.phone;
+const fallback = phone ? t("Beskeden kunne ikke sendes. Ring gerne på {phone}.", { phone }) : t("Beskeden kunne ikke sendes. Prøv igen om lidt.");
+---
+<form class="cbk" data-form data-callback data-action={action} data-fallback={fallback} novalidate>
+  <p class="cbk-l">{label}</p>
+  <label class="hp" aria-hidden="true">{t("Lad dette felt være tomt")}<input name="website" tabindex="-1" autocomplete="off" /></label>
+  <input type="hidden" name="slags" value="ring" />
+  <div class="cbk-row">
+    <label class="cbk-f" for={`${id}-navn`}><span class="sr">{t("Navn")}</span><input id={`${id}-navn`} name="navn" autocomplete="name" required maxlength="120" placeholder={t("Dit navn")} /></label>
+    <label class="cbk-f" for={`${id}-tlf`}><span class="sr">{t("Telefon")}</span><input id={`${id}-tlf`} type="tel" name="telefon" autocomplete="tel" inputmode="tel" required maxlength="40" placeholder={t("Telefon")} /></label>
+    <button class:list={[btn, "cbk-b"]} type="submit">{button}</button>
+  </div>
+  {phone && (
+    <p class="cbk-me">
+      {caller?.photo && <img src={caller.photo.src} alt="" width="40" height="40" loading="lazy" />}
+      <span>{caller?.name ? t("Eller ring selv til {name}:", { name: caller.name }) : t("Eller ring selv:")}</span>
+      <a href={telHref(phone)}>{phone.replace(/^\+45\s*/, "")}</a>
+    </p>
+  )}
+  <p class="err" role="alert" hidden></p>
+  <p class="ok" role="status" hidden>{thanks}</p>
+</form>

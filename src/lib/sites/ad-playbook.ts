@@ -71,8 +71,8 @@ Materialer (hvad der skal laves)
 Landingssiden (siden annoncen sender til)
 - Ét mål og én handling (kundens hovedhandling). Knappen synlig uden at scrolle på mobil, og igen nederst.
 - Overskriften gentager annoncens løfte med de samme ord (message match). Det giver også bedre Kvalitetsresultat hos Google.
-- Rækkefølge der virker: løfte + handling -> hvad du får / hvorfor dem (3 punkter) -> bevis -> se stedet (tour/billeder) -> spørgsmål der fjerner tvivl -> handling igen.
-- Kort formular: kun det der skal bruges for at komme videre (navn, telefon eller e-mail, evt. ét spørgsmål).
+- Rækkefølge der virker: problemet som overskrift + "Bliv ringet op" (navn og telefon) lige under + "Valgt af" med rigtige kunder fra branchen + stedet/touren i en telefon -> tre punkter skrevet til branchen -> en case med et rigtigt citat -> "Bliv ringet op" igen. Ingen menu, ingen spørgsmål og svar: siden har ét job.
+- Kort formular: "Bliv ringet op" med kun navn og telefon, og "Eller ring selv til <en rigtig person>" med billede under. På mobil står "Ring selv op" og "Bliv ringet op" altid nederst.
 - Hurtig på mobil: sider med LCP under ca. 2,5 sek. konverterer markant bedre end langsomme (web.dev-cases). Motoren er hurtig, så undgå tunge videoer øverst og store billeder uden grund.
 - En kampagneside står uden for menuen og er lukket for Google, så den kan skrives præcist til annoncen uden at konkurrere med SEO-siderne.
 - Andre landingssider end den almindelige (vælges i Annoncer):

@@ -115,6 +115,11 @@ export const UI_WORDS = [
   "Eller ring på",
   "Videoen hentes fra {service}, når du klikker.",
   "Åbn i fuld skærm",
+  "Dit navn",
+  "Eller ring selv til {name}:",
+  "Eller ring selv:",
+  "Ring selv op",
+  "Bliv ringet op",
 ] as const;
 
 /** The engine's words in the languages we have written them in ourselves; the rest nextviewAI translates in Arpo. */
@@ -194,6 +199,11 @@ const BUILT_IN: Partial<Record<Lang, Record<string, string>>> = {
     "Eller ring på": "Or call",
     "Videoen hentes fra {service}, når du klikker.": "The video loads from {service} when you click.",
     "Åbn i fuld skærm": "Open full screen",
+    "Dit navn": "Your name",
+    "Eller ring selv til {name}:": "Or call {name}:",
+    "Eller ring selv:": "Or call us:",
+    "Ring selv op": "Call us",
+    "Bliv ringet op": "Get a call",
   },
   de: {
     "Spring til indhold": "Zum Inhalt springen",
@@ -270,6 +280,11 @@ const BUILT_IN: Partial<Record<Lang, Record<string, string>>> = {
     "Eller ring på": "Oder rufen Sie an:",
     "Videoen hentes fra {service}, når du klikker.": "Das Video wird beim Klicken von {service} geladen.",
     "Åbn i fuld skærm": "Im Vollbild öffnen",
+    "Dit navn": "Ihr Name",
+    "Eller ring selv til {name}:": "Oder rufen Sie {name} an:",
+    "Eller ring selv:": "Oder rufen Sie uns an:",
+    "Ring selv op": "Anrufen",
+    "Bliv ringet op": "Rückruf",
   },
 };
 
