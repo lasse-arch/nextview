@@ -430,6 +430,22 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
         const shots = (it.images ?? []).filter((x) => x?.src && /^(\/(?!\/)|https:\/\/)/.test(x.src)).slice(0, 4);
         if (it.title && shots.length) phones.set(`${it.title}${it.label ? ` (${it.label})` : ""}`, shots);
       }
+  // Any site's own pictures (opening, galleries, cards, text with picture), for when it has no tour pictures:
+  // a landing page in any branch opens with the place itself, never with an empty side.
+  const own: Shot[] = [];
+  const seen = new Set<string>();
+  const take = (x: unknown) => {
+    const i = x as Shot | undefined;
+    if (!i?.src || seen.has(i.src) || !/^(\/(?!\/)|https:\/\/)/.test(i.src) || /logo|\.svg(\?|$)/i.test(i.src)) return;
+    seen.add(i.src);
+    own.push({ src: i.src, alt: i.alt || "", caption: i.caption });
+  };
+  for (const b of all) {
+    if (["logos", "team", "reviews", "footer"].includes(b.type)) continue;
+    take(b.image);
+    for (const k of ["images", "tiles", "items"] as const)
+      if (Array.isArray(b[k])) for (const it of b[k] as Record<string, unknown>[]) (it && typeof it === "object" && "src" in it ? take(it) : take(it?.image));
+  }
   // "Valgt af": only on our own site (no customer behind it) - our customers who may be shown as references.
   const customers = site.dealId ? [] : (await siteCustomers().catch(() => [])).map((x) => x.name);
   const pages = content.pages
@@ -523,7 +539,15 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
   const top = blocks[0]?.type === "hero" ? blocks[0] : null;
   if (top) {
     const chosen = [...new Set(o.chosenBy.map((n) => customers.find((c) => c.toLowerCase() === n.trim().toLowerCase())).filter((n): n is string => Boolean(n)))].slice(0, 8);
-    const shots = phones.get(o.phone.trim()) ?? [];
+    // The tour pictures nextviewAI chose (the name loosely: case, the label in brackets), else the group the
+    // campaign names, else the site's own pictures - a page in a branch without tour pictures still shows the place.
+    const want = o.phone.trim().toLowerCase();
+    const groups = [...phones];
+    const said = `${c.name} ${c.audience} ${c.headlines.join(" ")} ${branchOf(content, s)}`.toLowerCase();
+    const picked =
+      (want && groups.find(([k]) => k.toLowerCase() === want || k.toLowerCase().split(" (")[0] === want.split(" (")[0])) ||
+      groups.find(([k]) => said.includes(k.toLowerCase().split(" (")[0].replace(/r?e?$/, "")));
+    const shots = picked ? picked[1] : own.slice(0, 4);
     const lead: SiteBlock = {
       ...top,
       variant: "lead",
@@ -534,8 +558,26 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
     };
     delete (lead as { image?: unknown }).image;
     if (await blockFits(content, lead)) blocks[0] = lead;
+    if (!picked && shots.length) check.push("Telefonen i toppen viser sidens egne billeder. Skift dem gerne til billeder fra touren (Fliser i åbningen).");
     if (!shots.length) check.push("Sæt billeder fra touren i telefonen i toppen (Fliser i åbningen), så siden viser stedet med det samme.");
   }
+  // A text with picture where nextviewAI left the picture empty gets one of the site's own (not one from the top).
+  const shown = new Set(((top?.tiles as { image?: { src: string } }[] | undefined) ?? []).map((t) => t.image?.src));
+  for (const [i, b] of blocks.entries()) {
+    if (b.type !== "textImage" || (b.image as { src?: string } | undefined)?.src) continue;
+    const pic = own.find((x) => !shown.has(x.src));
+    const next: SiteBlock = { ...b };
+    delete (next as { image?: unknown }).image;
+    if (pic) {
+      shown.add(pic.src);
+      (next as { image?: unknown }).image = { src: pic.src, alt: pic.alt };
+    }
+    if (await blockFits(content, next)) blocks[i] = next;
+  }
+  // The blocks between the opening and the end take turns with a soft background, so the page reads in parts
+  // (only when nextviewAI left them all plain).
+  const middle = blocks.slice(1).filter((b) => !["contact", "tour", "video"].includes(b.type));
+  if (middle.every((b) => !b.tone || b.tone === "plain")) middle.forEach((b, i) => i % 2 === 0 && (b.tone = "soft"));
   // The closing "Bliv ringet op": the AI's contact block made the short one, or one added.
   const closing = [...blocks].reverse().find((b) => b.type === "contact");
   const ring: SiteBlock = {
