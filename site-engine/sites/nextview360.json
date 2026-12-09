@@ -239,7 +239,7 @@
         {
           "type": "section",
           "template": "scenes",
-          "title": "Det kan jeres tour. Uanset branche.",
+          "title": "Det kan jeres tour.",
           "lead": "Fire ting, alle vores tours kan. Længere nede kan I se, hvordan de bruges i jeres egen branche.",
           "items": [
             {
