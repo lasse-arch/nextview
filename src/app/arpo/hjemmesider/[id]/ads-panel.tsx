@@ -6,10 +6,11 @@ import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
 import { ResearchBox } from "./research-box";
-import { AD_LIMITS, AD_STAGES, CHANNELS_AD, EMPTY_META_IDS, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { AD_LIMITS, AD_STAGES, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { buildLanding, planAds, type AdResult, type LandingKind } from "@/lib/actions/site-ads";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
-import { metaCheck, metaCreate } from "@/lib/actions/meta-ads";
+import { metaCheck, metaCreate, metaState, metaToggle } from "@/lib/actions/meta-ads";
+import { shownAt, uploadFilm, useUpload } from "./media";
 import type { AdTourStat } from "@/lib/sites/ad-tours";
 import type { Edit, EditStrategy } from "./stages";
 import { Intro } from "./stages";
@@ -180,7 +181,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
   const take = (x: Campaign & { replaces: string }) => {
     set((d) => {
       const { replaces, ...rest } = x;
-      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing, tour: rest.tour, helper: rest.helper, metaDaily: rest.metaDaily, meta: rest.meta };
+      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing, tour: rest.tour, helper: rest.helper, metaDaily: rest.metaDaily, meta: rest.meta, ads: rest.ads };
       const i = replaces ? d.campaigns.findIndex((y) => y.id === replaces) : -1;
       if (i >= 0) d.campaigns[i] = c;
       else d.campaigns.push(c);
@@ -192,7 +193,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
     <Group title="nextviewAI" hint="nextviewAI bygger på strategien, siderne, jeres noter om kunden og tallene fra henvendelserne (aldrig navne eller adresser). Intet gemmes, før I trykker på det.">
       <div className="grid gap-2">
         <input className={input} placeholder="Samlet budget, fx 5.000 kr. om måneden" value={budget} onChange={(e) => setBudget(e.target.value.slice(0, 120))} aria-label="Samlet budget" />
-        <input className={input} placeholder="Ønsker, fx åbent hus 14. januar, mest Instagram" value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} aria-label="Ønsker til annoncerne" />
+        <textarea className={`${input} text-[14px]`} rows={3} placeholder="Jeres idé eller tanker, fx: Efterskoler i januar - vis forstanderne, hvordan touren giver flere besøg og elever. Brug klip fra vores film." value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} aria-label="Idé eller tanker til annoncerne" />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={blueBtn} disabled={busy !== null} onClick={() => run("plan")}>
@@ -250,6 +251,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
                 ))}
                 {x.headlines.length > 4 && <li className="text-[#6e6e73]">og {x.headlines.length - 4} overskrifter mere</li>}
               </ul>
+              {x.ads.length > 0 && <p className="mt-1 text-[13px] text-[#3a3a3c]">{x.ads.length} annoncer til {new Set(x.ads.map((a) => a.group)).size} målgrupper: {[...new Set(x.ads.map((a) => a.group))].join(", ")}</p>}
               {x.landing && <p className="mt-1 text-[13px] text-[#3a3a3c]">Anbefaler sin egen landingsside: /{x.landing}</p>}
               {(x.settings.length > 0 || x.materials.length > 0) && (
                 <p className="mt-1 text-[12px] text-[#6e6e73]">
@@ -308,11 +310,117 @@ function MetaSetup({ s, set }: { s: Strategy; set: EditStrategy }) {
   );
 }
 
-/** One Meta campaign: its daily budget and "Opret i Meta" (paused), then where to find it in Ads Manager. */
+/** One ad's picture or film: uploaded and made fit for phones first (a film in HD, which Meta wants for Reels and Stories). */
+function AdMedia({ siteId, a, set }: { siteId: string; a: AdItem; set: (media: string) => void }) {
+  const { upload } = useUpload();
+  const [step, setStep] = useState("");
+  const [err, setErr] = useState("");
+  const pick = async (f: File) => {
+    setErr("");
+    try {
+      if (f.type.startsWith("image/")) {
+        setStep("Gemmer billedet");
+        const up = await upload(f);
+        if (!up) throw new Error("Billedet kunne ikke gemmes.");
+        set(up.url);
+      } else {
+        set(await uploadFilm(siteId, f, "hd", (label, share) => setStep(`${label}… ${share} %`)));
+      }
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Kunne ikke uploades.");
+    }
+    setStep("");
+  };
+  const src = a.media ? shownAt(siteId, a.media) : "";
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {src && a.kind === "billede" && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="h-12 w-12 rounded-lg object-cover" />
+      )}
+      {src && a.kind === "film" && <video src={src} muted playsInline preload="metadata" className="h-12 w-12 rounded-lg bg-black object-cover" />}
+      <label className={`${smallBtn} cursor-pointer`}>
+        {step || (a.media ? "Skift billede eller film" : "Tilføj billede eller film")}
+        <input type="file" accept="image/*,video/*,.mov,.mp4" className="hidden" disabled={Boolean(step)} onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void pick(f);
+        }} />
+      </label>
+      {a.media && !step && (
+        <button type="button" className="text-[12px] text-[#8e8e93] hover:text-[#d70015]" onClick={() => set("")}>
+          Fjern
+        </button>
+      )}
+      {err && <span className="text-[12px] text-[#d70015]">{err}</span>}
+    </div>
+  );
+}
+
+/** A Meta campaign's ads: per audience its angles, each with a headline, a text and a picture or film. */
+function MetaAds({ siteId, x, edit }: { siteId: string; x: Campaign; edit: (fn: (y: Campaign) => void) => void }) {
+  const groups = [...new Set(x.ads.map((a) => a.group))];
+  const sent = (a: AdItem) => Boolean(x.meta.ads[a.id]);
+  const change = (id: string, fn: (a: AdItem) => void) => edit((y) => { const a = y.ads.find((q) => q.id === id); if (a) fn(a); });
+  const add = (group: string) => edit((y) => void y.ads.push({ id: Math.random().toString(36).slice(2, 10), group, headline: "", text: "", visual: "", media: "", kind: "" }));
+  return (
+    <div className="space-y-3 rounded-xl bg-[#f9f9fb] p-3">
+      <div>
+        <h4 className="text-[13px] font-semibold">Annoncerne ({x.ads.length})</h4>
+        <p className="text-[12px] text-[#6e6e73]">Én gruppe pr. målgruppe, og en annonce pr. vinkel. Meta finder selv folkene (Advantage+) og viser mere af de annoncer, der giver henvendelser. {x.ads.length === 0 ? "Lad nextviewAI lave dem ud fra jeres idé ovenfor, eller tilføj selv." : ""}</p>
+      </div>
+      {groups.map((g) => (
+        <div key={g} className="space-y-2">
+          <div className="text-[12px] font-semibold uppercase tracking-wider text-[#8e8e93]">{g || "Uden målgruppe"}</div>
+          {x.ads.filter((a) => a.group === g).map((a) => (
+            <div key={a.id} className="space-y-1.5 rounded-xl bg-white p-2.5 ring-1 ring-black/[.06]">
+              <div className="flex gap-2">
+                <input className={`${input} flex-1 font-medium`} value={a.headline} disabled={sent(a)} placeholder="Overskrift (højst 40 tegn)" onChange={(e) => change(a.id, (q) => void (q.headline = e.target.value.slice(0, 90)))} aria-label="Overskrift" />
+                {!sent(a) && <IconBtn d={ICONS.trash} title="Fjern annoncen" danger onClick={() => edit((y) => void (y.ads = y.ads.filter((q) => q.id !== a.id)))} />}
+              </div>
+              {[...a.headline].length > 40 && <p className="text-[12px] text-[#d70015]">{[...a.headline].length} tegn - Meta skærer over 40.</p>}
+              <textarea className={`${input} text-[14px]`} rows={3} value={a.text} disabled={sent(a)} placeholder="Teksten over billedet" onChange={(e) => change(a.id, (q) => void (q.text = e.target.value.slice(0, 600)))} aria-label="Tekst" />
+              {a.visual && <p className="text-[12px] text-[#6e6e73]">Billede eller film: {a.visual}</p>}
+              {sent(a) ? <p className="text-[12px] text-[#34c759]">Oprettet i Meta{a.media ? ` med ${a.kind === "film" ? "film" : "billede"}` : ""}</p> : <AdMedia siteId={siteId} a={a} set={(m) => change(a.id, (q) => void ((q.media = m), (q.kind = m ? (m.endsWith(".mp4") ? "film" : "billede") : "")))} />}
+            </div>
+          ))}
+          <button type="button" className="text-[12px] font-medium text-[#0071e3]" onClick={() => add(g)}>
+            + Vinkel til {g || "gruppen"}
+          </button>
+        </div>
+      ))}
+      <button
+        type="button"
+        className={smallBtn}
+        onClick={() => {
+          const g = window.prompt("Hvem er målgruppen? (fx Forstanderen)")?.trim().slice(0, 60);
+          if (g) add(g);
+        }}
+      >
+        + Ny målgruppe
+      </button>
+    </div>
+  );
+}
+
+const STATUS_NAME: Record<string, string> = { ACTIVE: "Kører", PAUSED: "Slukket", CAMPAIGN_PAUSED: "Slukket", IN_PROCESS: "Meta gennemgår den", PENDING_REVIEW: "Meta gennemgår den", WITH_ISSUES: "Har problemer i Meta", DISAPPROVED: "Afvist af Meta", ARCHIVED: "Arkiveret", DELETED: "Slettet i Meta" };
+
+/**
+ * One Meta campaign: the daily budget, "Opret i Meta" (always paused), and then Tænd / Sluk from here - with the
+ * budget in the question, and who did it in the log. The state is read from Meta, as it can be changed there too.
+ */
 function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: Strategy; x: Campaign; link: string; edit: (fn: (y: Campaign) => void) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const done = x.meta.campaign && x.meta.adset && (x.meta.ad || !s.metaPage);
+  const [live, setLive] = useState<{ status: string; spend: number; leads: number } | null>(null);
+  const leadsKind = x.ads.length > 0 && x.meta.kind !== "trafik";
+  const done = leadsKind ? Boolean(x.meta.campaign) && x.ads.filter((a) => a.group && a.headline.trim()).every((a) => x.meta.ads[a.id]) : x.meta.campaign && x.meta.adset && (x.meta.ad || !s.metaPage);
+  useEffect(() => {
+    if (!x.meta.campaign) return;
+    let gone = false;
+    metaState(siteId, x.id).then((r) => !gone && r.ok && setLive(r)).catch(() => {});
+    return () => void (gone = true);
+  }, [siteId, x.id, x.meta.campaign, x.meta.status]);
   const go = async () => {
     setBusy(true);
     setErr(null);
@@ -328,31 +436,67 @@ function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: Strategy;
     }
     setBusy(false);
   };
+  const toggle = async (on: boolean) => {
+    if (on && !window.confirm(`Tænd for kampagnen "${x.name}"? Meta begynder at bruge op til ${x.metaDaily} kr. om dagen, indtil I slukker den.`)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await metaToggle(siteId, x.id, on);
+      if (!r.ok) setErr(r.error);
+      else {
+        const m = r.meta;
+        edit((y) => void (y.meta = m));
+        setLive((l) => (l ? { ...l, status: r.status } : { status: r.status, spend: 0, leads: 0 }));
+      }
+    } catch {
+      setErr("Noget gik galt. Prøv igen.");
+    }
+    setBusy(false);
+  };
+  const running = live ? live.status === "ACTIVE" || live.status === "IN_PROCESS" || live.status === "PENDING_REVIEW" : x.meta.status === "ACTIVE";
   const manager = x.meta.campaign ? `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${s.metaAccount}&selected_campaign_ids=${x.meta.campaign}` : "";
+  const last = x.meta.log[x.meta.log.length - 1];
   return (
     <div className="space-y-2 rounded-xl bg-[#f4f6fb] p-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="block">
           <span className="text-[12px] font-medium text-[#6e6e73]">Dagligt budget i Meta (kr.)</span>
-          <input className={`${input} mt-1 w-36`} type="number" min={10} max={20000} step={5} value={x.metaDaily || ""} disabled={Boolean(x.meta.adset)} onChange={(e) => edit((y) => void (y.metaDaily = Math.min(Math.max(Math.round(Number(e.target.value) || 0), 0), 20000)))} />
+          <input className={`${input} mt-1 w-36`} type="number" min={10} max={20000} step={5} value={x.metaDaily || ""} disabled={Boolean(x.meta.campaign)} onChange={(e) => edit((y) => void (y.metaDaily = Math.min(Math.max(Math.round(Number(e.target.value) || 0), 0), 20000)))} />
         </label>
         {!done && (
           <button type="button" className={blueBtn} disabled={busy || !s.metaAccount || x.metaDaily < 10} onClick={go}>
             {busy ? "Opretter…" : x.meta.campaign ? "Gør færdig i Meta" : "Opret i Meta (på pause)"}
           </button>
         )}
+        {done && x.meta.campaign && (running ? (
+          <button type="button" className="rounded-full bg-[#1d1d1f] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50" disabled={busy} onClick={() => toggle(false)}>
+            {busy ? "Slukker…" : "Sluk"}
+          </button>
+        ) : (
+          <button type="button" className="rounded-full bg-[#34c759] px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50" disabled={busy} onClick={() => toggle(true)}>
+            {busy ? "Tænder…" : `Tænd for ${x.metaDaily} kr. om dagen`}
+          </button>
+        ))}
         {manager && (
           <a className={smallBtn} href={manager} target="_blank" rel="noopener noreferrer">
             Åbn i Ads Manager
           </a>
         )}
       </div>
+      {x.meta.campaign && (
+        <p className="text-[13px]">
+          <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${running ? "bg-[#34c759]" : "bg-[#8e8e93]"}`} />
+          <span className="font-medium">{live ? (STATUS_NAME[live.status] ?? live.status) : running ? "Kører" : "Slukket"}</span>
+          {live && live.spend > 0 && <span className="text-[#6e6e73]">, brugt {Math.round(live.spend).toLocaleString("da-DK")} kr., {live.leads} henvendelse{live.leads === 1 ? "" : "r"} målt af Meta</span>}
+          {last && <span className="block text-[12px] text-[#8e8e93]">{last.what} af {last.who || "ukendt"} {new Date(last.at).toLocaleString("da-DK", { dateStyle: "short", timeStyle: "short" })}</span>}
+        </p>
+      )}
       <p className="text-[12px] text-[#6e6e73]">
-        {done
-          ? `Oprettet på pause${x.meta.at ? ` ${new Date(x.meta.at).toLocaleDateString("da-DK")}` : ""}${x.meta.ad ? ", med annonce" : ". Lav annoncen med billede eller film i Ads Manager"}. Tjek den i Ads Manager, og slå den til der, når den skal køre.`
-          : !s.metaAccount
-            ? "Skriv annoncekontoens id under Meta øverst først."
-            : "Trafikkampagne til linket herunder, i Danmark, hvor Meta selv finder målgruppen. Den første overskrift og tekst bruges. Intet bruger penge, før den slås til i Ads Manager."}
+        {!s.metaAccount
+          ? "Skriv annoncekontoens id under Meta øverst først."
+          : leadsKind
+            ? "Leads-kampagne: budgettet ligger på kampagnen, ét annoncesæt pr. målgruppe i Danmark med Advantage+ (Meta finder folkene og vælger Facebook, Instagram, Reels og Stories), og Meta går efter henvendelser og bookede møder på siden, målt med pixlen. Billeder og film uploades til Meta. Alt oprettes slukket, og intet bruger penge, før I tænder."
+            : "Trafikkampagne til linket herunder, i Danmark, hvor Meta selv finder målgruppen. Den første overskrift og tekst bruges. Intet bruger penge, før den tændes. Tilføj annoncer ovenfor for en leads-kampagne i stedet."}
       </p>
       {err && <p className="text-[13px] text-[#c62828]">{err}</p>}
     </div>
@@ -419,7 +563,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
   const edit = (id: string, fn: (x: Campaign) => void) => set((d) => void d.campaigns.filter((x) => x.id === id).forEach(fn));
   const add = () =>
     set((d) => {
-      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "", tour: "", helper: false, metaDaily: 0, meta: { ...EMPTY_META_IDS } });
+      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "", tour: "", helper: false, metaDaily: 0, meta: { ...EMPTY_META_IDS }, ads: [] });
     });
   const tags = new Set(s.campaigns.map((x) => x.tag || slug(x.name)));
   const other = [...new Set(leads.map((l) => l.source?.utmCampaign).filter((t): t is string => Boolean(t) && !tags.has(t!)))];
@@ -576,6 +720,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
               </button>
             )}
             {!x.tour && page && !page.noindex && page.nav && <p className="text-[12px] text-[#8e8e93]">Tip: en kampagneside uden for menuen og lukket for Google (under Struktur) kan skrives præcist til annoncen.</p>}
+            {x.channel === "meta" && <MetaAds siteId={siteId} x={x} edit={(fn) => edit(x.id, fn)} />}
             {x.channel === "meta" && <MetaCreate siteId={siteId} s={s} x={x} link={link} edit={(fn) => edit(x.id, fn)} />}
             <div className="flex items-center gap-2 rounded-xl bg-[#f9f9fb] p-2">
               <code className="min-w-0 flex-1 truncate text-[12px]">{link}</code>
