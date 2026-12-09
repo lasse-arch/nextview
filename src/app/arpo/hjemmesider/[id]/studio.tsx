@@ -1,6 +1,7 @@
 "use client";
 
 import { LanguagesPanel } from "./languages";
+import { StudioSearch } from "./studio-search";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -403,6 +404,16 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
         <div className="flex min-h-0 flex-1">
           {/* The flow */}
           <nav className={`${pane === "nav" ? "flex" : "hidden md:flex"} min-h-0 w-full flex-none flex-col gap-0.5 overflow-y-auto p-3 md:w-[210px]`}>
+            <StudioSearch
+              c={content}
+              own={site.own}
+              onPick={(h) => {
+                if (h.page !== undefined) setPage(h.page);
+                if (h.tab === "indhold") setOpenBlock(h.block ?? null);
+                setTab(h.tab);
+                setPane("stage");
+              }}
+            />
             <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Byg hjemmesiden</div>
             {STAGES.map(([s, name], i) => {
               const done = flow.done[s];
