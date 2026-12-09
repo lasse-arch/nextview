@@ -14,10 +14,10 @@ import { needsFilming } from "@/lib/filming-needed";
  * the day it was switched on (FROM) - never to the ones that were late already. Not when the deal is lost or
  * churned, has no contact e-mail, or has nothing to film.
  *
- * ON stays false until Lasse has approved the text ("godkendt").
+ * Text approved by Lasse (2026-12-09).
  */
 
-export const TOUR_DELAY_MAIL_ON = false;
+export const TOUR_DELAY_MAIL_ON = true;
 const KIND = "tour_delay";
 const DAYS = 14;
 /** The rule starts 2026-12-09: filmings whose 14 days end on or after that day. */
