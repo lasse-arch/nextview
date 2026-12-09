@@ -239,7 +239,6 @@
         {
           "type": "section",
           "template": "why",
-          "eyebrow": "Hvorfor en tour",
           "title": "Folk vælger, før de ringer.",
           "lead": "Den nye elev, gæsten og kunden har set jer online, længe før de står i døren. Spørgsmålet er, hvad de ser.",
           "items": [
@@ -299,7 +298,6 @@
           "type": "section",
           "template": "branchTabs",
           "anchor": "brancher",
-          "eyebrow": "Brancher",
           "title": "Én tour. Bygget til jeres hverdag.",
           "lead": "Touren er den samme teknik, men den gør noget forskelligt hos en efterskole, et bosted og en campingplads. Se, hvordan vores kunder bruger den.",
           "note": "Vælg branche",
@@ -499,7 +497,6 @@
         {
           "type": "section",
           "template": "solution",
-          "eyebrow": "Vores løsning",
           "title": "Én tour, der gør arbejdet for jer.",
           "lead": "Vi står for det hele: optagelse, opbygning og opfølgning. I taler hele vejen med os, der laver arbejdet.",
           "items": [
@@ -523,7 +520,6 @@
         {
           "type": "section",
           "template": "orbit",
-          "eyebrow": "Sådan virker det",
           "title": "Touren hænger sammen med det, I allerede har.",
           "lead": "Den ligger på jeres hjemmeside og sociale medier. Den henter det, der er ledigt, fra jeres booking, webshop eller tilmelding, og sender folk videre derhen, hvor de booker.",
           "items": [
@@ -595,7 +591,6 @@
         {
           "type": "steps",
           "tone": "soft",
-          "eyebrow": "Sådan foregår det",
           "title": "Fra første snak til færdig løsning",
           "items": [
             {
@@ -618,7 +613,6 @@
         },
         {
           "type": "faq",
-          "eyebrow": "Spørgsmål og svar",
           "title": "Det bliver vi tit spurgt om",
           "items": [
             {
@@ -713,7 +707,6 @@
           "type": "contact",
           "anchor": "kontakt",
           "variant": "form",
-          "eyebrow": "Kontakt",
           "title": "Fortæl os om jeres virksomhed",
           "lead": "Du behøver ikke vide præcis, hvad du har brug for. Vi tager en snak og finder ud af det sammen.",
           "fields": [
@@ -742,7 +735,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Nextview360 Tour",
           "title": "Lad kunderne gå rundt hos jer, før de træder ind",
           "lead": "En virtuel rundvisning viser jeres lokaler præcis, som de er, døgnet rundt. På hjemmesiden og på sociale medier. Kunderne ved, hvad de får, og vælger jer hurtigere.",
           "actions": [
@@ -801,7 +793,6 @@
         {
           "type": "section",
           "template": "sell",
-          "eyebrow": "Hvorfor en rundvisning",
           "title": "Billeder viser et hjørne. En rundvisning viser hele stedet.",
           "lead": "Kunderne tjekker jer online, før de ringer, booker eller kører ud. Med en rundvisning får de svar på det hele med det samme, og det er jer, de husker.",
           "variant": "pt0",
@@ -832,7 +823,6 @@
           "type": "section",
           "template": "feat",
           "tone": "soft",
-          "eyebrow": "Alt er inkluderet",
           "title": "I får ikke bare en optagelse",
           "lead": "Vi optager, designer, lægger online og følger op. I skal bare åbne døren.",
           "items": [
@@ -888,7 +878,6 @@
           "type": "section",
           "template": "shots",
           "anchor": "saadan",
-          "eyebrow": "Sådan ser det ud",
           "title": "Sådan ser en Nextview360 Tour ud",
           "items": [
             {
@@ -921,7 +910,6 @@
           "type": "section",
           "template": "portalPhones",
           "anchor": "portal",
-          "eyebrow": "Kundeportalen",
           "title": "Se præcis, hvad touren gør for jer",
           "lead": "I får jeres egen kundeportal med tallene for jeres tour, opdateret løbende og samlet i en rapport hver måned. Ingen gætterier, ingen kurver I skal tolke selv.",
           "list": [
@@ -948,7 +936,6 @@
           "type": "section",
           "template": "loop",
           "tone": "dark",
-          "eyebrow": "Fra tal til en bedre tour",
           "title": "Touren bliver bedre, mens den kører",
           "lead": "Det er det, I betaler for hver måned: vi overvåger jeres tour og handler på tallene. Kan vi se, at mange kigger på noget bestemt, sørger vi for, at I får mere af det, der virker.",
           "items": [
@@ -978,7 +965,6 @@
           "type": "section",
           "template": "split",
           "variant": "inner",
-          "eyebrow": "Ved, hvad I får",
           "title": "Så I kan regne den hjem",
           "lead": "En rundvisning er en investering. Derfor skal I kunne se, hvad den giver.",
           "body": "Hver måned ser I, hvor mange der har gået rundt hos jer, og hvor mange der derfra gik videre til at booke, ringe eller skrive. Det kan I sætte op mod jeres egne bookinger og se, hvad touren er værd for jer. Og vi kan se, hvad vores produkt hjælper med, på tværs af alle vores kunder, så hver ny tour bliver bedre end den forrige.",
@@ -1305,7 +1291,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Drone",
           "title": "Droneoptagelser, der giver det store overblik",
           "lead": "Luftfoto og panoramaer fra drone viser hele området. Vi bygger dem ind i rundvisningen, så kunderne kan hoppe fra luften og ind ad døren.",
           "actions": [
@@ -1408,7 +1393,6 @@
       "blocks": [
         {
           "type": "hero",
-          "eyebrow": "Hjemmeside",
           "title": "En hjemmeside, der får folk til at *handle*",
           "lead": "Vi bygger jeres hjemmeside ud fra, hvad den skal opnå: flere opkald, bookinger eller henvendelser. Med jeres egne billeder og jeres egne ord, ikke en skabelon.",
           "actions": [
@@ -1426,7 +1410,6 @@
         {
           "type": "section",
           "template": "sell",
-          "eyebrow": "Sådan bygger vi den",
           "title": "Først hvad siden skal kunne. Så hvordan den ser ud.",
           "items": [
             {
@@ -1455,7 +1438,6 @@
           "type": "section",
           "template": "solution",
           "tone": "soft",
-          "eyebrow": "Det følger med",
           "title": "Mere end en flot side",
           "items": [
             {
@@ -1492,7 +1474,6 @@
         },
         {
           "type": "steps",
-          "eyebrow": "Sådan foregår det",
           "title": "Fra første snak til en side, der virker",
           "items": [
             {
@@ -1577,7 +1558,6 @@
       "blocks": [
         {
           "type": "hero",
-          "eyebrow": "SEO og AI-synlighed",
           "title": "Bliv fundet på Google og i *AI-svar*",
           "lead": "Flere og flere spørger ChatGPT, Gemini og Google, før de vælger. Vi finder ud af, hvor I står i dag, og hvad der skal til, for at det er jer, de finder.",
           "actions": [
@@ -1595,7 +1575,6 @@
         {
           "type": "section",
           "template": "sell",
-          "eyebrow": "Analysen",
           "title": "Det starter med at se jeres side, som Google og AI ser den",
           "items": [
             {
@@ -1624,7 +1603,6 @@
           "type": "section",
           "template": "solution",
           "tone": "soft",
-          "eyebrow": "I dybden",
           "title": "En plan, I kan gå i gang med",
           "items": [
             {
@@ -1651,7 +1629,6 @@
         },
         {
           "type": "steps",
-          "eyebrow": "Sådan foregår det",
           "title": "Fra analyse til plan",
           "items": [
             {
@@ -1727,7 +1704,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Priser",
           "title": "Klare priser, ingen overraskelser",
           "lead": "Her er vores udgangspriser. Du får altid en fast pris tilpasset jeres virksomhed, før vi går i gang.",
           "actions": [],
@@ -1832,7 +1808,6 @@
         {
           "type": "hero",
           "variant": "branches",
-          "eyebrow": "Brancher",
           "title": "Vi kender jeres hverdag, uanset branche",
           "lead": "Et hotel skal sælge værelser, en efterskole skal gøre forældre trygge, og en frisør skal fylde kalenderen. Rundvisningen skal løse netop jeres opgave. Find din branche og se, hvordan vi griber den an.",
           "note": "Står din branche ikke her, så kontakt os."
@@ -2031,7 +2006,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til bilforhandlere og værksteder",
           "lead": "Vis showroom og værksted til købere og kunder. En rundvisning af showroom og værksted viser, at I er en seriøs forhandler, og hjælper købere langvejs fra med at tage beslutningen.",
           "actions": [
@@ -2077,7 +2051,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -2246,7 +2219,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til butikker og showrooms",
           "lead": "Åbn butikken online, døgnet rundt. Med produkt-tags i rundvisningen kan kunderne klikke på varer i butikken og gå direkte til webshoppen.",
           "actions": [
@@ -2296,7 +2268,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -2464,7 +2435,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til caféer og bagerier",
           "lead": "Lad kunderne mærke hyggen, før de træder ind. En café sælger en stemning. En rundvisning viser lyset, hjørnerne og disken, så nye kunder ved, hvad de går ind til.",
           "actions": [
@@ -2509,7 +2479,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -2678,7 +2647,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til campingpladser og feriecentre",
           "lead": "Vis hytter, pladser og faciliteter til gæster langvejs fra. Campinggæster vil vide, hvor de skal bo, og hvad der er tæt på. En rundvisning af hytter og servicebygninger og et dronebillede af pladsen svarer på det.",
           "actions": [
@@ -2728,7 +2696,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -2897,7 +2864,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til efterskoler og højskoler",
           "lead": "Gør det trygt for elever og forældre at vælge jer. Elever og forældre kan gå skolen igennem, se værelser, hal og spisesal, længe før åbent hus. Det gør valget trygt, også for familier langt væk.",
           "actions": [
@@ -2943,7 +2909,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -3111,7 +3076,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til ejendomsmæglere og udlejere",
           "lead": "Spar fremvisninger og få mere seriøse købere. En rundvisning med mål lader købere og lejere gå boligen igennem i deres eget tempo. De, der kommer til fremvisning, er allerede interesserede.",
           "actions": [
@@ -3157,7 +3121,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -3326,7 +3289,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til erhvervslokaler og kontorer",
           "lead": "Vis lokaler til leje uden at køre ud til hver fremvisning. Kontorer og erhvervslokaler kan vises 24/7. Det sparer fremvisninger og giver mere seriøse henvendelser.",
           "actions": [
@@ -3372,7 +3334,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -3541,7 +3502,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til fitness og wellness",
           "lead": "Lad nye medlemmer se centret hjemmefra. Nye medlemmer vil se udstyret, omklædningen og holdsalene, før de melder sig ind. Med en rundvisning kan de gøre det fra sofaen.",
           "actions": [
@@ -3591,7 +3551,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -3759,7 +3718,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til frisører, saloner og klinikker",
           "lead": "Lad nye kunder se salonen, før de booker tid. En rundvisning viser salonen, stolene og stemningen, så nye kunder føler sig hjemme fra første besøg.",
           "actions": [
@@ -3805,7 +3763,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -3970,7 +3927,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til håndværkere og byggefirmaer",
           "lead": "Vis kvaliteten af jeres arbejde, også når I er ude. En rundvisning af et færdigt projekt eller jeres showroom viser kvaliteten af jeres arbejde bedre end billeder.",
           "actions": [
@@ -4016,7 +3972,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -4181,7 +4136,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til hoteller og kroer",
           "lead": "Vis værelserne, før gæsten trykker book. Gæster vil se værelset, morgenmadssalen og omgivelserne, før de booker. En rundvisning viser det hele og giver færre overraskelser ved ankomst.",
           "actions": [
@@ -4227,7 +4181,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -4395,7 +4348,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til hundepensioner og dyreklinikker",
           "lead": "Vis ejerne, hvor deres dyr skal bo. Ejere afleverer ikke deres hund et sted, de ikke har set. En rundvisning viser boksene, løbegården og rengøringen og skaber tryghed hjemmefra.",
           "actions": [
@@ -4441,7 +4393,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -4610,7 +4561,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til idrætscentre og træningslejre",
           "lead": "Vis haller, værelser og mødelokaler til dem, der booker. Træningslejre, stævner og konferencer bliver booket af nogen, der ikke har været der. En rundvisning viser alt fra hal til værelse og kan sendes rundt i foreningen.",
           "actions": [
@@ -4656,7 +4606,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -4824,7 +4773,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til tandlæger og sundhedsklinikker",
           "lead": "Gør nye patienter trygge, før de kommer. Mange er nervøse for at gå til tandlæge eller fysioterapeut. En rundvisning af venteværelse og behandlingsrum gør første besøg mindre fremmed.",
           "actions": [
@@ -4870,7 +4818,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -5039,7 +4986,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til opbevaring og depotrum",
           "lead": "Lad kunderne se rummene og vælge størrelse hjemmefra. Kunder, der skal leje et depotrum, vil se størrelsen, adgangen og sikkerheden. En rundvisning viser det hele, så de kan booke uden at køre ud først.",
           "actions": [
@@ -5085,7 +5031,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -5254,7 +5199,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til oplevelsessteder og parker",
           "lead": "Sælg hele dagen, før gæsterne kører hjemmefra. Familier planlægger dagen hjemmefra. En rundvisning kombineret med droneoptagelser viser hele området og gør det nemmere at vælge jer.",
           "actions": [
@@ -5304,7 +5248,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -5472,7 +5415,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til padel og tennis",
           "lead": "Vis banerne og loungen til spillere og firmaer. Padelcentre lever af nye spillere og firmaarrangementer. En rundvisning viser baner, lounge og omklædning og er nem at sende til en kollega, der skal booke.",
           "actions": [
@@ -5522,7 +5464,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -5691,7 +5632,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til restauranter",
           "lead": "Vis stemningen, før gæsten booker bordet. Gæster vælger restaurant med øjnene. En rundvisning viser borde, bar, terrasse og selskabslokale, så gæsten kan se stedet, før de booker bord.",
           "actions": [
@@ -5736,7 +5676,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -5904,7 +5843,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til selskabslokaler og festlokaler",
           "lead": "Sælg festen, før gæsterne har set lokalet. Den, der booker et selskabslokale, skal ofte overbevise resten af familien. Et link til en rundvisning gør det nemt at vise lokalet, køkkenet og udendørsarealerne.",
           "actions": [
@@ -5950,7 +5888,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -6119,7 +6056,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Branche",
           "title": "Virtuel rundvisning til skovbegravelse og mindesteder",
           "lead": "Lad pårørende se stedet i ro og mag. Valget af gravsted er følsomt. En rundvisning lader familier gå stierne og se stedet i deres eget tempo, før de besøger det.",
           "actions": [
@@ -6169,7 +6105,6 @@
         {
           "type": "section",
           "template": "caseCards",
-          "eyebrow": "Case",
           "title": "Sådan bruger vores kunder en rundvisning",
           "items": [
             {
@@ -6338,7 +6273,6 @@
         {
           "type": "hero",
           "variant": "work",
-          "eyebrow": "Cases og referencer",
           "title": "Virtuelle rundvisninger, vi har lavet",
           "lead": "Se eksempler på vores arbejde for efterskoler, fitnesscentre, restauranter, oplevelsessteder og butikker i Aalborg, Nordjylland og resten af Danmark. Gå selv rundt i touren, og læs hele historien, hvor vi har skrevet en case."
         },
@@ -6620,7 +6554,6 @@
         {
           "type": "hero",
           "variant": "case",
-          "eyebrow": "Virtuel rundvisning",
           "title": "Stidsholt Efterskole",
           "note": "Nordjyllands Idrætsefterskole",
           "lead": "En virtuel rundvisning, der følger eleven hele vejen. Fra første klik på hjemmesiden til første uge på skolen.",
@@ -6691,7 +6624,6 @@
           "type": "section",
           "template": "showcase",
           "tone": "soft",
-          "eyebrow": "Touren indefra",
           "title": "Mere end billeder",
           "lead": "Rundvisningen er bygget som en oplevelse, der guider eleven og forældrene gennem skolen. Den fortæller en historie, den er interaktiv, og den skaber tillid.",
           "items": [
@@ -6754,7 +6686,6 @@
         {
           "type": "section",
           "template": "journey",
-          "eyebrow": "Kunderejsen",
           "title": "Sådan bruges touren gennem hele elevrejsen",
           "lead": "Den samme rundvisning gør noget forskelligt, afhængigt af hvor eleven og forældrene er i beslutningen.",
           "note": "Trin i kunderejsen",
@@ -6827,7 +6758,6 @@
         {
           "type": "section",
           "template": "process",
-          "eyebrow": "Forløbet",
           "title": "Fra første snak til levering",
           "items": [
             {
@@ -6904,7 +6834,6 @@
         {
           "type": "hero",
           "variant": "pageCenter",
-          "eyebrow": "Aalborg",
           "title": "Ansigterne bag Nextview360",
           "lead": "Vi er et hands-on team, der bygger virtuelle rundvisninger, som får virksomheder til at blive set, husket og valgt.",
           "actions": [],
@@ -6951,7 +6880,6 @@
           "type": "section",
           "template": "split",
           "tone": "soft",
-          "eyebrow": "Om os",
           "title": "Vi hjælper dig med at fortælle din historie",
           "lead": "I hver virksomhed er der en historie. Man knokler og bygger noget op, fordi man brænder for det. Den historie vil vi hjælpe dig med at vise frem.",
           "body": "Idéen til Nextview360 fik vi for flere år siden. Vi brugte tiden på at udvikle og finpudse produktet, før vi begyndte at tilbyde det til andre. Derfor ved vi præcis, hvad der skal til, for at en rundvisning rent faktisk skaber kunder.\n\nVil du vise dine omgivelser frem gennem en Nextview360 Tour, så er du kommet det rette sted. Vi optager, designer og bygger selv, og vi følger dig hele vejen fra første snak til længe efter lancering.",
@@ -6965,7 +6893,6 @@
         {
           "type": "section",
           "template": "values",
-          "eyebrow": "Vores værdier",
           "title": "Det, vi står for",
           "lead": "Fire ting, du kan regne med, når vi bygger jeres rundvisning.",
           "items": [
@@ -7028,7 +6955,6 @@
         {
           "type": "contact",
           "variant": "page",
-          "eyebrow": "Kontakt",
           "title": "Lad os tage en snak",
           "lead": "Fortæl os kort om jeres virksomhed. Du behøver ikke vide præcis, hvad touren skal kunne. Det finder vi ud af sammen.",
           "answerTime": "Samme dag på hverdage",
@@ -7146,7 +7072,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Område",
           "title": "Virtuel rundvisning i Aalborg",
           "lead": "Nextview360 holder til på Danmarksgade i Aalborg. Vi laver virtuelle rundvisninger (Nextview360 Tour) med droneoptagelser for virksomheder i hele Aalborg Kommune.",
           "actions": [
@@ -7312,7 +7237,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Område",
           "title": "Virtuel rundvisning i Nordjylland",
           "lead": "Vi kører i hele Nordjylland og har kunder fra Skagen til Hobro. Rundvisninger med droneoptagelser til restauranter, oplevelsessteder, fitness og skoler.",
           "actions": [
@@ -7478,7 +7402,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Område",
           "title": "Virtuel rundvisning i Hjørring",
           "lead": "Vi laver virtuelle rundvisninger til virksomheder i Hjørring og omegn, fra butikker i gågaden til idrætscentre og hoteller.",
           "actions": [
@@ -7644,7 +7567,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Område",
           "title": "Virtuel rundvisning i Frederikshavn",
           "lead": "I Frederikshavn har vi blandt andet lavet rundvisninger for Padel99 og Sportshallen. Vi hjælper lokale virksomheder med at blive set online.",
           "actions": [
@@ -7810,7 +7732,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Område",
           "title": "Virtuel rundvisning i hele Danmark",
           "lead": "Vi startede i Nordjylland, men laver rundvisninger for virksomheder i hele landet. Fitness United har fx centre flere steder i Jylland.",
           "actions": [
@@ -8286,7 +8207,6 @@
         {
           "type": "hero",
           "variant": "page",
-          "eyebrow": "Sitemap",
           "title": "Alle sider på ét sted",
           "lead": "Her finder du alle sider på nextview360.dk.",
           "actions": [],
