@@ -5,6 +5,24 @@ import { supportPerWeek, type SupportRates } from "../elevstotte";
  * to it (Consent.astro).
  */
 
+// The address as the visitor arrived (the campaign tags are read from this), then the tags are taken out of the
+// address bar: the visitor sees the page's own address, not the ad's internal campaign name, and a shared link is clean.
+// Only utm_ tags go; ad click ids (gclid, fbclid ...) stay for Google's and Meta's tags after a yes.
+const ARRIVED = location.search;
+{
+  const q = new URLSearchParams(ARRIVED);
+  const tags = [...q.keys()].filter((k) => k.toLowerCase().startsWith("utm_"));
+  if (tags.length) {
+    for (const k of tags) q.delete(k);
+    const rest = q.toString();
+    try {
+      history.replaceState(history.state, "", location.pathname + (rest ? `?${rest}` : "") + location.hash);
+    } catch {
+      /* the address stays as it was */
+    }
+  }
+}
+
 // Cookieless counting (only on the published site - Arpo sets data-count there - and never as a bot that says so):
 // anonymous totals per page and day of what was seen and used. No cookie, nothing kept in the browser, no id.
 const count = document.body.dataset.count;
@@ -25,7 +43,7 @@ const arrival = (): Record<string, unknown> => {
   } catch {
     /* no page before: typed in, a bookmark or an app */
   }
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(ARRIVED);
   const tag = (k: string) => q.get(k)?.slice(0, 40) || undefined;
   return { n: 1, r: from.slice(0, 100), us: tag("utm_source"), um: tag("utm_medium"), ad: q.has("gclid") || q.has("fbclid") || q.has("msclkid") || q.has("gbraid") || q.has("wbraid") ? 1 : undefined };
 };
@@ -46,7 +64,7 @@ const visitHere = ((): Record<string, unknown> | null => {
   } catch {
     /* no page before: typed in, a bookmark or an app */
   }
-  const q = new URLSearchParams(location.search);
+  const q = new URLSearchParams(ARRIVED);
   const tag = (k: string) => q.get(k)?.slice(0, 80) || undefined;
   return { r: from.slice(0, 100), us: tag("utm_source"), um: tag("utm_medium"), uc: tag("utm_campaign"), ut: tag("utm_term"), ad: q.has("gclid") || q.has("fbclid") || q.has("msclkid") || q.has("gbraid") || q.has("wbraid") ? 1 : undefined, lp: location.pathname };
 })();
@@ -93,7 +111,7 @@ const danishPage = document.documentElement.lang === "da";
 // The hero's headline per search word (an ad landing page): the ad's keyword (utm_term) picks the matching title and
 // lead. Read from the address only - nothing stored, nothing sent.
 {
-  const term = (new URLSearchParams(location.search).get("utm_term") ?? "").toLowerCase().replace(/\+/g, " ").trim().slice(0, 100);
+  const term = (new URLSearchParams(ARRIVED).get("utm_term") ?? "").toLowerCase().replace(/\+/g, " ").trim().slice(0, 100);
   if (term) {
     for (const t of document.querySelectorAll<HTMLTemplateElement>("template[data-match]")) {
       let words: unknown = [];
@@ -278,7 +296,8 @@ if (box) {
     if (ga4 || ads) {
       load(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent((ga4 || ads)!)}`);
       w.gtag("js", new Date());
-      if (ga4) w.gtag("config", ga4);
+      // Analytics gets the address as the visitor arrived, campaign tags and all (they were taken out of the bar).
+      if (ga4) w.gtag("config", ga4, ARRIVED ? { page_location: location.origin + location.pathname + ARRIVED } : {});
       if (ads) w.gtag("config", ads);
     }
     if (meta) {

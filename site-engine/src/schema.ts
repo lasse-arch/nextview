@@ -733,6 +733,7 @@ export const siteSchema = z.object({
     title: `Privatlivspolitik - ${site.business.shortName || site.business.name}`.slice(0, 70),
     description: `Sådan behandler ${site.business.name} dine personoplysninger, og hvilke rettigheder du har.`.slice(0, 170),
     noindex: false,
+    bare: false,
     crumb: "Privatlivspolitik",
     blocks: [{ type: "privacy", tone: "plain", title: "Privatlivspolitik" }],
   };
