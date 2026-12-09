@@ -349,14 +349,36 @@
                   "caption": "Skyum: velkomst med klare valg"
                 },
                 {
-                  "src": "/site/img/ft-luften.webp",
-                  "alt": "Halvorsminde Efterskole set fra luften med prikker på værelser, værksteder og spisesal",
-                  "caption": "Halvorsminde: kort fra luften"
-                },
-                {
                   "src": "/site/img/ft-historier.webp",
                   "alt": "Skyum Idrætsefterskoles tour med Historier: et kort for hvert sted nederst på skærmen",
                   "caption": "Skyum: Historier"
+                },
+                {
+                  "src": "/site/img/ft-luften.webp",
+                  "alt": "Halvorsminde Efterskole set fra luften med prikker på værelser, værksteder og spisesal",
+                  "caption": "Halvorsminde: kort fra luften"
+                }
+              ],
+              "taps": [
+                {
+                  "x": 75,
+                  "y": 42,
+                  "screen": 0
+                },
+                {
+                  "x": 75,
+                  "y": 57,
+                  "screen": 0
+                },
+                {
+                  "x": 36,
+                  "y": 90,
+                  "screen": 1
+                },
+                {
+                  "x": 62,
+                  "y": 90,
+                  "screen": 1
                 }
               ]
             },
@@ -391,6 +413,28 @@
                   "alt": "Tolne Efterskoles Sådan ser en dag ud: dagens program time for time med Se stedet",
                   "caption": "Tolne: Sådan ser en dag ud"
                 }
+              ],
+              "taps": [
+                {
+                  "x": 19,
+                  "y": 95,
+                  "screen": 0
+                },
+                {
+                  "x": 19,
+                  "y": 95,
+                  "screen": 0
+                },
+                {
+                  "x": 84,
+                  "y": 35,
+                  "screen": 1
+                },
+                {
+                  "x": 84,
+                  "y": 49.5,
+                  "screen": 1
+                }
               ]
             },
             {
@@ -419,14 +463,36 @@
               "visual": "oplev",
               "images": [
                 {
-                  "src": "/site/img/ft-funart.webp",
-                  "alt": "Fun Art Blokhus set fra luften med prikker på minigolf, fodboldgolf, trampolinpark og grill, Street Art og legeland",
-                  "caption": "Fun Art: hele parken fra luften"
-                },
-                {
                   "src": "/site/img/ft-funart-menu.webp",
                   "alt": "Fun Art Blokhus' menu med Vis mig rundt, Kommende events og Køb billet",
                   "caption": "Fun Art: events og Køb billet"
+                },
+                {
+                  "src": "/site/img/ft-funart.webp",
+                  "alt": "Fun Art Blokhus set fra luften med prikker på minigolf, fodboldgolf, trampolinpark og grill, Street Art og legeland",
+                  "caption": "Fun Art: hele parken fra luften"
+                }
+              ],
+              "taps": [
+                {
+                  "x": 50,
+                  "y": 37.5,
+                  "screen": 0
+                },
+                {
+                  "x": 50,
+                  "y": 84,
+                  "screen": 0
+                },
+                {
+                  "x": 60,
+                  "y": 52,
+                  "screen": 1
+                },
+                {
+                  "x": 38,
+                  "y": 4,
+                  "screen": 1
                 }
               ]
             },
@@ -459,6 +525,28 @@
                   "src": "/site/img/ft-sprog.webp",
                   "alt": "Nibe Campings tour på tysk: menuen med sprogvalg mellem dansk, engelsk, tysk og hollandsk",
                   "caption": "Nibe Camping: på tysk"
+                }
+              ],
+              "taps": [
+                {
+                  "x": 74,
+                  "y": 82,
+                  "screen": 0
+                },
+                {
+                  "x": 30,
+                  "y": 30,
+                  "screen": 0
+                },
+                {
+                  "x": 61,
+                  "y": 19,
+                  "screen": 1
+                },
+                {
+                  "x": 50,
+                  "y": 38,
+                  "screen": 1
                 }
               ]
             },
@@ -506,60 +594,30 @@
                   "alt": "Fitness United Risskovs tour: stedkort i holdsalen med dagens næste hold og Book-knapper",
                   "caption": "Fitness United: dagens hold"
                 }
+              ],
+              "taps": [
+                {
+                  "x": 27,
+                  "y": 92,
+                  "screen": 0
+                },
+                {
+                  "x": 50,
+                  "y": 97,
+                  "screen": 0
+                },
+                {
+                  "x": 50,
+                  "y": 82,
+                  "screen": 1
+                },
+                {
+                  "x": 50,
+                  "y": 96.5,
+                  "screen": 1
+                }
               ]
             }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "orbit",
-          "title": "Touren hænger sammen med det, I allerede har.",
-          "lead": "Den ligger på jeres hjemmeside og sociale medier. Den henter det, der er ledigt, fra jeres booking, webshop eller tilmelding, og sender folk videre derhen, hvor de booker.",
-          "items": [
-            {
-              "title": "Henter",
-              "text": "Ledige pladser, rum, datoer og næste rundvisning, direkte fra jeres systemer.",
-              "image": {
-                "src": "/site/img/ft-skyum.webp",
-                "alt": "Skyum Idrætsefterskoles tour: næste rundvisninger med datoer fra tilmeldingen",
-                "caption": "Henter: Skyums næste rundvisninger"
-              }
-            },
-            {
-              "title": "Fører videre",
-              "text": "Book, køb billet, tilmeld dig eller ring, på det sted i touren, hvor lysten opstår.",
-              "image": {
-                "src": "/site/img/ft-book.webp",
-                "alt": "Halvorsminde Efterskoles velkomst med Book en rundvisning som næste skridt",
-                "caption": "Fører videre: Book hos Halvorsminde"
-              }
-            },
-            {
-              "title": "Måler",
-              "text": "Hvert besøg og hvert klik lander i jeres kundeportal og i en rapport på mail.",
-              "image": {
-                "src": "/site/img/ft-portal-mob.webp",
-                "alt": "Kundeportalen på mobilen: besøg, typisk besøg og hvor mange der gik videre til booking, vist med en testtour",
-                "caption": "Måler: kundeportalen (testtour)"
-              }
-            }
-          ],
-          "actions": [
-            {
-              "label": "Læs om Nextview360 Tour",
-              "href": "/virtuel-rundvisning"
-            }
-          ],
-          "note": "Jeres tour",
-          "list": [
-            "Hjemmeside",
-            "Instagram",
-            "Booking",
-            "Webshop",
-            "Tilmelding",
-            "Ledige pladser",
-            "Kundeportal",
-            "Rapport på mail"
           ]
         },
         {
@@ -578,29 +636,6 @@
             {
               "title": "SEO og AI-synlighed",
               "href": "/seo"
-            }
-          ]
-        },
-        {
-          "type": "steps",
-          "tone": "soft",
-          "title": "Fra første snak til færdig løsning",
-          "items": [
-            {
-              "title": "Uforpligtende snak",
-              "text": "Vi tager et møde, gerne hos jer, og finder ud af, hvad der giver mening."
-            },
-            {
-              "title": "Tilbud og plan",
-              "text": "Du får en fast pris og en tidsplan, før vi går i gang."
-            },
-            {
-              "title": "Vi bygger det",
-              "text": "Vi optager, bygger menu, rundvisning og knapper i jeres design. I ser touren, før den går live, og giver rettelser undervejs."
-            },
-            {
-              "title": "Live og opfølgning",
-              "text": "Touren kommer på jeres hjemmeside, og vi forbedrer den løbende ud fra tallene i kundeportalen."
             }
           ]
         },

@@ -1697,3 +1697,19 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .scn-bars i:nth-child(5) { height: 96.3%; } .scn-bars i:nth-child(6) { height: 100%; } .scn-bars i:nth-child(7) { height: 61.1%; }
 .scn-row:nth-child(1) { top: 0; } .scn-row:nth-child(2) { top: 28px; } .scn-row:nth-child(3) { top: 56px; } .scn-row:nth-child(4) { top: 84px; } .scn-row:nth-child(5) { top: 112px; } .scn-row:nth-child(6) { top: 140px; }
 @media (max-width: 860px) { .scn-tag.scn-tag-tl { left: 0; } }
+
+/* Branchefanerne: one phone where a finger presses the features (TapPhone.astro, skin.js [data-taps]). */
+.fgp { position: relative; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.fgp-phone { position: relative; width: 270px; max-width: 72vw; aspect-ratio: 600/1022; border-radius: 38px; background: #0f1730; padding: 10px; box-shadow: 0 30px 60px -20px rgba(18, 29, 59, .45); }
+.fgp-scr { position: relative; width: 100%; height: 100%; border-radius: 29px; overflow: hidden; background: #000; }
+.fgp-scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s, transform .6s; }
+.fgp-scr img + img { opacity: 0; transform: translateX(12%); }
+.fgp-scr.two img:first-child { opacity: 0; transform: translateX(-12%); }
+.fgp-scr.two img + img { opacity: 1; transform: none; }
+.fgp-finger { position: absolute; left: 60%; top: 95%; width: 34px; height: 34px; border-radius: 50%; background: rgba(255, 255, 255, .55); border: 2px solid rgba(255, 255, 255, .95); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); opacity: 0; transform: translate(-50%, -50%); transition: left .9s cubic-bezier(.5, 0, .2, 1), top .9s cubic-bezier(.5, 0, .2, 1), opacity .3s, transform .15s; z-index: 5; pointer-events: none; }
+.fgp-finger.on { opacity: 1; } .fgp-finger.tap { transform: translate(-50%, -50%) scale(.75); }
+.fgp-ring { position: absolute; width: 20px; height: 20px; border-radius: 50%; border: 2px solid #fff; transform: translate(-50%, -50%); opacity: 0; z-index: 4; }
+.fgp-ring.go { animation: scn-ring .6s ease-out; }
+.fgp-cap { min-height: 0; height: auto; margin: 0; background: var(--navy); color: #fff; border-radius: 999px; padding: 7px 14px; font-size: 13px; line-height: 1.4; font-weight: 700; transition: opacity .3s; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .fgp * { transition: none !important; animation: none !important; } }

@@ -1,0 +1,17 @@
+---
+/**
+ * One phone with real pictures from a customer's tour, where a finger presses the features the text names: first on
+ * the first picture, then it slides on to the second (taps with screen 1). The caption is the shown picture's.
+ * The finger is moved by skin.js ([data-taps]); without it, or with reduced motion, the first picture just stands.
+ */
+interface Props { pics: { src: string; alt: string; caption?: string }[]; taps: { x: number; y: number; screen: number }[] }
+const { pics, taps } = Astro.props;
+const two = pics.slice(0, 2);
+---
+<div class="fgp" data-taps={JSON.stringify(taps)} data-caps={JSON.stringify(two.map((p) => p.caption ?? ""))}>
+  <div class="fgp-phone"><div class="fgp-scr">
+    {two.map((p, n) => <img src={p.src} alt={n === 0 ? p.alt : ""} aria-hidden={n === 0 ? undefined : "true"} loading="lazy" decoding="async" width="600" height="1022" />)}
+    <span class="fgp-ring" aria-hidden="true"></span><span class="fgp-finger" aria-hidden="true"></span>
+  </div></div>
+  {two[0].caption && <p class="fgp-cap">{two[0].caption}</p>}
+</div>
