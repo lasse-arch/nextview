@@ -282,7 +282,7 @@ export const blockName = (type: string) => BLOCK_NAMES[type] ?? type;
 
 /** nextview360.dk's own sections (site-engine/src/skins/nextview360), by template. */
 export const SECTION_NAMES: Record<string, string> = {
-  customers: "Kundebånd (logoer)", why: "Hvorfor (to mørke kort)", solution: "Løsning (tre kolonner)", orbit: "Sådan virker det (cirklen)",
+  customers: "Kundebånd (logoer)", why: "Hvorfor (kort med billede og flueben)", solution: "Løsning (tre kolonner)", orbit: "Sådan virker det (cirklen)",
   branchTabs: "Brancher (faner)", features: "Funktioner (med tegninger)", portal: "Kundeportalen", teamIntro: "Holdet (tre ansigter)",
   split: "To kolonner", caseCards: "Case-kort", links: "Links (andre brancher/områder)", solutions: "Løsninger (med animation)",
   feat: "Alt er inkluderet", sell: "Nummererede grunde", shots: "Skærmbilleder", portalPhones: "Kundeportal (telefoner)",

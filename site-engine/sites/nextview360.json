@@ -244,94 +244,55 @@
           "lead": "Den nye elev, gæsten og kunden har set jer online, længe før de står i døren. Spørgsmålet er, hvad de ser.",
           "items": [
             {
-              "title": "Billeder viser ikke, hvordan stedet føles",
+              "title": "Lad dem mærke stedet, før de kommer",
               "text": "Et billede viser et hjørne. I en tour går man selv rundt, ser hvor tingene er, og hvordan det hele hænger sammen. Det skaber tryghed, før man har sat foden indenfor.",
-              "value": "360°",
-              "label": "hele stedet, i 4K, i jeres eget tempo"
-            },
-            {
-              "title": "Interessen skal føres hen til en handling",
-              "text": "En tour er ikke pynt. Den fører folk hen, hvor beslutningen bliver taget, og videre til booking, tilmelding eller et besøg, lige dér.",
-              "value": "24/7",
-              "label": "åben for besøg, også når I har lukket"
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "solution",
-          "eyebrow": "Vores løsning",
-          "title": "Én tour, der gør arbejdet for jer.",
-          "lead": "Vi står for det hele: optagelse, opbygning og opfølgning. I taler hele vejen med os, der laver arbejdet.",
-          "items": [
-            {
-              "icon": "camera",
-              "title": "Vi fanger stedet",
-              "text": "Vi scanner jeres lokaler i 4K og flyver drone over stedet, så man kan se det hele, indefra og fra luften."
-            },
-            {
-              "icon": "screen",
-              "title": "Vi bygger touren",
-              "text": "Menu, speak, infopunkter, Find vej og knapper til booking, i jeres logo, farver og skrift. I ser den og giver rettelser, før den går live."
-            },
-            {
-              "icon": "chart",
-              "title": "Vi gør den bedre",
-              "text": "Vi følger tallene i jeres kundeportal og justerer touren løbende: det, der virker, rykker frem, så endnu flere booker."
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "orbit",
-          "eyebrow": "Sådan virker det",
-          "title": "Touren hænger sammen med det, I allerede har.",
-          "lead": "Den ligger på jeres hjemmeside og sociale medier. Den henter det, der er ledigt, fra jeres booking, webshop eller tilmelding, og sender folk videre derhen, hvor de booker.",
-          "items": [
-            {
-              "title": "Henter",
-              "text": "Ledige pladser, rum, datoer og næste rundvisning, direkte fra jeres systemer.",
               "image": {
-                "src": "/site/img/ft-skyum.webp",
-                "alt": "Skyum Idrætsefterskoles tour: næste rundvisninger med datoer fra tilmeldingen",
-                "caption": "Henter: Skyums næste rundvisninger"
-              }
+                "src": "/site/img/t-halvorsminde.webp",
+                "alt": "Gården på Halvorsminde Efterskole, set i deres virtuelle tour"
+              },
+              "meta": [
+                {
+                  "label": "Værelserne",
+                  "value": "Tryk og gå ind"
+                },
+                {
+                  "label": "360°",
+                  "value": "Hele stedet i 4K"
+                },
+                {
+                  "label": "Find vej",
+                  "value": "Fra gården til hallen"
+                }
+              ],
+              "list": [
+                "Hele stedet i 360°, i jeres eget design",
+                "Menu, speak og Find vej",
+                "Drone over stedet, så man ser det hele"
+              ]
             },
             {
-              "title": "Fører videre",
-              "text": "Book, køb billet, tilmeld dig eller ring, på det sted i touren, hvor lysten opstår.",
-              "image": {
-                "src": "/site/img/ft-book.webp",
-                "alt": "Halvorsminde Efterskoles velkomst med Book en rundvisning som næste skridt",
-                "caption": "Fører videre: Book hos Halvorsminde"
-              }
-            },
-            {
-              "title": "Måler",
-              "text": "Hvert besøg og hvert klik lander i jeres kundeportal og i en rapport på mail.",
-              "image": {
-                "src": "/site/img/ft-portal-mob.webp",
-                "alt": "Kundeportalen på mobilen: besøg, typisk besøg og hvor mange der gik videre til booking, vist med en testtour",
-                "caption": "Måler: kundeportalen (testtour)"
-              }
+              "title": "En rundviser, der aldrig holder fri",
+              "text": "En tour er ikke pynt. Den fører folk hen, hvor beslutningen bliver taget, og videre til booking, tilmelding eller et besøg, lige dér. Også når I har lukket.",
+              "meta": [
+                {
+                  "label": "Ny booking af rundvisning",
+                  "value": "Lørdag kl. 10, fra touren"
+                },
+                {
+                  "label": "Ny henvendelse",
+                  "value": "Klikkede videre fra værelserne"
+                },
+                {
+                  "label": "Ny tilmelding",
+                  "value": "Startede i touren i går"
+                }
+              ],
+              "list": [
+                "Book, køb eller tilmeld, midt i touren",
+                "Viser ledige pladser og datoer fra jeres systemer",
+                "Åben for besøg døgnet rundt"
+              ]
             }
-          ],
-          "actions": [
-            {
-              "label": "Læs om Nextview360 Tour",
-              "href": "/virtuel-rundvisning"
-            }
-          ],
-          "note": "Jeres tour",
-          "list": [
-            "Hjemmeside",
-            "Instagram",
-            "Booking",
-            "Webshop",
-            "Tilmelding",
-            "Ledige pladser",
-            "Kundeportal",
-            "Rapport på mail"
           ]
         },
         {
@@ -537,34 +498,79 @@
         },
         {
           "type": "section",
-          "template": "teamIntro",
-          "images": [
+          "template": "solution",
+          "eyebrow": "Vores løsning",
+          "title": "Én tour, der gør arbejdet for jer.",
+          "lead": "Vi står for det hele: optagelse, opbygning og opfølgning. I taler hele vejen med os, der laver arbejdet.",
+          "items": [
             {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström"
+              "icon": "camera",
+              "title": "Vi fanger stedet",
+              "text": "Vi scanner jeres lokaler i 4K og flyver drone over stedet, så man kan se det hele, indefra og fra luften."
             },
             {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen"
+              "icon": "screen",
+              "title": "Vi bygger touren",
+              "text": "Menu, speak, infopunkter, Find vej og knapper til booking, i jeres logo, farver og skrift. I ser den og giver rettelser, før den går live."
             },
             {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen"
+              "icon": "chart",
+              "title": "Vi gør den bedre",
+              "text": "Vi følger tallene i jeres kundeportal og justerer touren løbende: det, der virker, rykker frem, så endnu flere booker."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "orbit",
+          "eyebrow": "Sådan virker det",
+          "title": "Touren hænger sammen med det, I allerede har.",
+          "lead": "Den ligger på jeres hjemmeside og sociale medier. Den henter det, der er ledigt, fra jeres booking, webshop eller tilmelding, og sender folk videre derhen, hvor de booker.",
+          "items": [
+            {
+              "title": "Henter",
+              "text": "Ledige pladser, rum, datoer og næste rundvisning, direkte fra jeres systemer.",
+              "image": {
+                "src": "/site/img/ft-skyum.webp",
+                "alt": "Skyum Idrætsefterskoles tour: næste rundvisninger med datoer fra tilmeldingen",
+                "caption": "Henter: Skyums næste rundvisninger"
+              }
+            },
+            {
+              "title": "Fører videre",
+              "text": "Book, køb billet, tilmeld dig eller ring, på det sted i touren, hvor lysten opstår.",
+              "image": {
+                "src": "/site/img/ft-book.webp",
+                "alt": "Halvorsminde Efterskoles velkomst med Book en rundvisning som næste skridt",
+                "caption": "Fører videre: Book hos Halvorsminde"
+              }
+            },
+            {
+              "title": "Måler",
+              "text": "Hvert besøg og hvert klik lander i jeres kundeportal og i en rapport på mail.",
+              "image": {
+                "src": "/site/img/ft-portal-mob.webp",
+                "alt": "Kundeportalen på mobilen: besøg, typisk besøg og hvor mange der gik videre til booking, vist med en testtour",
+                "caption": "Måler: kundeportalen (testtour)"
+              }
             }
           ],
-          "note": "Gustav, Victor og Lasse er klar til at hjælpe dig.",
-          "title": "Bliv valgt, før de står i døren",
-          "lead": "Folk har besluttet sig, før de ringer. De har googlet jer, klikket rundt og sammenlignet. Spørgsmålet er bare, om de vælger jer.",
-          "body": "Det er dér, touren gør forskellen. Den lader dem mærke stedet, før de har sat foden indenfor, og fører dem videre til booking, tilmelding eller et besøg. Vi optager selv, bygger selv og følger selv op, og vi stopper ikke, før I er stolte af resultatet.",
           "actions": [
             {
-              "label": "Book en uforpligtende snak",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Mød holdet",
-              "href": "/om-os"
+              "label": "Læs om Nextview360 Tour",
+              "href": "/virtuel-rundvisning"
             }
+          ],
+          "note": "Jeres tour",
+          "list": [
+            "Hjemmeside",
+            "Instagram",
+            "Booking",
+            "Webshop",
+            "Tilmelding",
+            "Ledige pladser",
+            "Kundeportal",
+            "Rapport på mail"
           ]
         },
         {
@@ -638,6 +644,38 @@
             {
               "q": "Hvad sker der efter 36 måneder?",
               "a": "Abonnementet fortsætter måned for måned, og touren bliver liggende online. Vi kan også opdatere den, hvis stedet ændrer sig."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "teamIntro",
+          "images": [
+            {
+              "src": "/site/img/gustav.webp",
+              "alt": "Gustav Enström"
+            },
+            {
+              "src": "/site/img/victor.webp",
+              "alt": "Victor Emil Rasmussen"
+            },
+            {
+              "src": "/site/img/lasse.webp",
+              "alt": "Lasse Sander Larsen"
+            }
+          ],
+          "note": "Gustav, Victor og Lasse er klar til at hjælpe dig.",
+          "title": "I taler med dem, der laver arbejdet",
+          "lead": "Det er os tre, der kommer ud og optager, bygger touren og følger op bagefter. Ingen mellemled og ingen ventekø.",
+          "body": "Vi kender jeres tour, fordi vi selv har lavet den. Ring eller skriv, så svarer en af os, og vi stopper ikke, før I er stolte af resultatet.",
+          "actions": [
+            {
+              "label": "Book en uforpligtende snak",
+              "href": "/kontakt"
+            },
+            {
+              "label": "Mød holdet",
+              "href": "/om-os"
             }
           ]
         },
