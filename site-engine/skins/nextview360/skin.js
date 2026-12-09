@@ -65,7 +65,7 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       hero.classList.add('fh-full');
       sb.hidden = true;
       // I fuld kvalitet på store skærme.
-      if (big && v.currentSrc.indexOf('hero-1080') < 0 && v.dataset.hd) v.src = v.dataset.hd;
+      if (big && v.dataset.hd && v.currentSrc !== new URL(v.dataset.hd, location.href).href) v.src = v.dataset.hd;
       v.loop = false; v.controls = true; v.muted = false; v.currentTime = 0;
       var q = v.play(); if (q && q.catch) q.catch(function () {});
     };

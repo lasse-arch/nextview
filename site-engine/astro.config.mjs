@@ -69,7 +69,7 @@ export default defineConfig({
   },
   security: {
     csp: {
-      directives: ["default-src 'self'", "img-src 'self' https: data:", "font-src 'self'", "connect-src 'self' https:", "frame-src https:", "base-uri 'self'", "form-action 'self'", "object-src 'none'"],
+      directives: ["default-src 'self'", "img-src 'self' https: data:", "font-src 'self'", "media-src 'self' https://*.public.blob.vercel-storage.com", "connect-src 'self' https:", "frame-src https:", "base-uri 'self'", "form-action 'self'", "object-src 'none'"],
       scriptDirective: { resources: ["'self'"] },
       // A skin's stylesheet is a file of the site's own (/skins/…); every other style is hashed.
       styleDirective: { resources: ["'self'"] },
