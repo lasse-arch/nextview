@@ -6,9 +6,10 @@ import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
 import { ResearchBox } from "./research-box";
-import { AD_LIMITS, AD_STAGES, CHANNELS_AD, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { AD_LIMITS, AD_STAGES, CHANNELS_AD, EMPTY_META_IDS, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { buildLanding, planAds, type AdResult, type LandingKind } from "@/lib/actions/site-ads";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
+import { metaCheck, metaCreate } from "@/lib/actions/meta-ads";
 import type { AdTourStat } from "@/lib/sites/ad-tours";
 import type { Edit, EditStrategy } from "./stages";
 import { Intro } from "./stages";
@@ -179,7 +180,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
   const take = (x: Campaign & { replaces: string }) => {
     set((d) => {
       const { replaces, ...rest } = x;
-      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing, tour: rest.tour, helper: rest.helper };
+      const c: Campaign = { id: rest.id, name: rest.name, channel: rest.channel, page: rest.page, tag: rest.tag, start: rest.start, budget: rest.budget, note: rest.note, stage: rest.stage, audience: rest.audience, headlines: rest.headlines, texts: rest.texts, visual: rest.visual, keywords: rest.keywords, negatives: rest.negatives, settings: rest.settings, materials: rest.materials, landing: rest.landing, tour: rest.tour, helper: rest.helper, metaDaily: rest.metaDaily, meta: rest.meta };
       const i = replaces ? d.campaigns.findIndex((y) => y.id === replaces) : -1;
       if (i >= 0) d.campaigns[i] = c;
       else d.campaigns.push(c);
@@ -268,6 +269,96 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
 }
 
 /** The tour as the campaign's landing page: whether it's ready for ads, and what the campaign brought into it. */
+/** Annoncer → Meta: the ad account and Facebook page the site's Meta campaigns are created in, and a check that Arpo can reach them. */
+function MetaSetup({ s, set }: { s: Strategy; set: EditStrategy }) {
+  const [res, setRes] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const check = async () => {
+    setBusy(true);
+    try {
+      const r = await metaCheck(s.metaAccount);
+      if (!r.ok) setRes(r.error);
+      else if (!r.configured) setRes("Meta er ikke forbundet: META_SYSTEM_USER_TOKEN mangler i Vercel.");
+      else if (!r.account) setRes("Forbindelsen virker. Skriv annoncekontoens id for at tjekke kontoen.");
+      else setRes(`Forbundet til ${r.account.name || "kontoen"} (${r.account.currency})${r.account.active ? "" : ", men kontoen er ikke aktiv i Meta"}.`);
+    } catch {
+      setRes("Noget gik galt. Prøv igen.");
+    }
+    setBusy(false);
+  };
+  return (
+    <Group title="Meta (Facebook og Instagram)" hint="Kampagner med kanalen Meta kan oprettes direkte i annoncekontoen herfra, altid på pause. Uden en Facebook-side oprettes kampagnen og annoncesættet, og annoncen laves i Ads Manager.">
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Annoncekontoens id</span>
+          <input className={`${input} mt-1 font-mono text-[13px]`} inputMode="numeric" placeholder="Tallene efter act_" value={s.metaAccount} onChange={(e) => set((d) => void (d.metaAccount = e.target.value.replace(/^act_/, "").replace(/\D/g, "").slice(0, 25)))} />
+        </label>
+        <label className="block">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Facebook-sidens id (valgfri)</span>
+          <input className={`${input} mt-1 font-mono text-[13px]`} inputMode="numeric" placeholder="Siden annoncerne vises fra" value={s.metaPage} onChange={(e) => set((d) => void (d.metaPage = e.target.value.replace(/\D/g, "").slice(0, 25)))} />
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={smallBtn} disabled={busy} onClick={check}>
+          {busy ? "Tjekker…" : "Tjek forbindelsen"}
+        </button>
+        {res && <span className="text-[13px] text-[#3a3a3c]">{res}</span>}
+      </div>
+    </Group>
+  );
+}
+
+/** One Meta campaign: its daily budget and "Opret i Meta" (paused), then where to find it in Ads Manager. */
+function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: Strategy; x: Campaign; link: string; edit: (fn: (y: Campaign) => void) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const done = x.meta.campaign && x.meta.adset && (x.meta.ad || !s.metaPage);
+  const go = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await metaCreate(siteId, x.id, link);
+      if (r.meta) {
+        const m = r.meta;
+        edit((y) => void (y.meta = m));
+      }
+      if (!r.ok) setErr(r.error);
+    } catch {
+      setErr("Noget gik galt. Prøv igen.");
+    }
+    setBusy(false);
+  };
+  const manager = x.meta.campaign ? `https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=${s.metaAccount}&selected_campaign_ids=${x.meta.campaign}` : "";
+  return (
+    <div className="space-y-2 rounded-xl bg-[#f4f6fb] p-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="block">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Dagligt budget i Meta (kr.)</span>
+          <input className={`${input} mt-1 w-36`} type="number" min={10} max={20000} step={5} value={x.metaDaily || ""} disabled={Boolean(x.meta.adset)} onChange={(e) => edit((y) => void (y.metaDaily = Math.min(Math.max(Math.round(Number(e.target.value) || 0), 0), 20000)))} />
+        </label>
+        {!done && (
+          <button type="button" className={blueBtn} disabled={busy || !s.metaAccount || x.metaDaily < 10} onClick={go}>
+            {busy ? "Opretter…" : x.meta.campaign ? "Gør færdig i Meta" : "Opret i Meta (på pause)"}
+          </button>
+        )}
+        {manager && (
+          <a className={smallBtn} href={manager} target="_blank" rel="noopener noreferrer">
+            Åbn i Ads Manager
+          </a>
+        )}
+      </div>
+      <p className="text-[12px] text-[#6e6e73]">
+        {done
+          ? `Oprettet på pause${x.meta.at ? ` ${new Date(x.meta.at).toLocaleDateString("da-DK")}` : ""}${x.meta.ad ? ", med annonce" : ". Lav annoncen med billede eller film i Ads Manager"}. Tjek den i Ads Manager, og slå den til der, når den skal køre.`
+          : !s.metaAccount
+            ? "Skriv annoncekontoens id under Meta øverst først."
+            : "Trafikkampagne til linket herunder, i Danmark, hvor Meta selv finder målgruppen. Den første overskrift og tekst bruges. Intet bruger penge, før den slås til i Ads Manager."}
+      </p>
+      {err && <p className="text-[13px] text-[#c62828]">{err}</p>}
+    </div>
+  );
+}
+
 function TourLanding({ tour, stat }: { tour: AdTour | undefined; stat: AdTourStat | undefined }) {
   const v = stat?.visits ?? 0;
   const checks = [
@@ -328,7 +419,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
   const edit = (id: string, fn: (x: Campaign) => void) => set((d) => void d.campaigns.filter((x) => x.id === id).forEach(fn));
   const add = () =>
     set((d) => {
-      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "", tour: "", helper: false });
+      d.campaigns.push({ id: Math.random().toString(36).slice(2, 10), name: "", channel: "google", page: "/", tag: "", start: new Date().toISOString().slice(0, 10), budget: "", note: "", stage: "", audience: "", headlines: [], texts: [], visual: "", keywords: [], negatives: [], settings: [], materials: [], landing: "", tour: "", helper: false, metaDaily: 0, meta: { ...EMPTY_META_IDS } });
     });
   const tags = new Set(s.campaigns.map((x) => x.tag || slug(x.name)));
   const other = [...new Set(leads.map((l) => l.source?.utmCampaign).filter((t): t is string => Boolean(t) && !tags.has(t!)))];
@@ -348,6 +439,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
       {s.mainAction === "koeb" && <Intro>Siden sælger i en webshop. Købene måles i webshoppen (fx Shopify), så tallene her viser kun henvendelser.</Intro>}
 
       <AdAgent siteId={siteId} s={s} set={set} />
+      {(s.metaAccount || s.campaigns.some((x) => x.channel === "meta")) && <MetaSetup s={s} set={set} />}
       <ResearchBox siteId={siteId} topic="annoncer" />
 
       {s.adPlan.thread && (
@@ -484,6 +576,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
               </button>
             )}
             {!x.tour && page && !page.noindex && page.nav && <p className="text-[12px] text-[#8e8e93]">Tip: en kampagneside uden for menuen og lukket for Google (under Struktur) kan skrives præcist til annoncen.</p>}
+            {x.channel === "meta" && <MetaCreate siteId={siteId} s={s} x={x} link={link} edit={(fn) => edit(x.id, fn)} />}
             <div className="flex items-center gap-2 rounded-xl bg-[#f9f9fb] p-2">
               <code className="min-w-0 flex-1 truncate text-[12px]">{link}</code>
               <button type="button" className={smallBtn} onClick={() => copy(link)}>
@@ -528,9 +621,9 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
         <ul className="list-disc space-y-1 pl-5 text-[13px] text-[#3a3a3c]">
           <li>Annoncernes tal (visninger, klik, pris) ved siden af henvendelserne her.</li>
           <li>Henvendelser sendt tilbage som konverteringer fra serveren, så annoncerne lærer, hvem der bliver kunder, uden cookies på siden.</li>
-          <li>Kampagnerne oprettet direkte i kontoen fra planen her, i stedet for at kopiere teksterne over.</li>
+          <li>Google-kampagnerne oprettet direkte i kontoen, som Meta-kampagnerne allerede kan.</li>
         </ul>
-        <p className="text-[12px] text-[#8e8e93]">Det kræver en Google Ads-managerkonto med udvikleradgang, en Meta Business-app og LinkedIn Marketing-adgang under Nextview360.</p>
+        <p className="text-[12px] text-[#8e8e93]">Det kræver en Google Ads-managerkonto med udvikleradgang og LinkedIn Marketing-adgang under Nextview360. Meta er forbundet.</p>
       </Group>
     </>
   );
