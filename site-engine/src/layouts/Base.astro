@@ -1,4 +1,5 @@
 ---
+import nextview360Css from "../../skins/nextview360/skin.css?raw";
 /*
  * Every page: the head (title, description, canonical, Open Graph, structured
  * data for Google and AI answers), the top bar, the blocks, the footer, the
@@ -45,8 +46,17 @@ const url = SITE_URL + pathOf(page);
 const abs = (src: string) => (src.startsWith("https://") ? src : SITE_URL + src);
 const firstImage = page.blocks.map((b) => ("image" in b && b.image ? b.image.src : null)).find(Boolean);
 const share = firstImage ? abs(firstImage) : business.shareImage ? abs(business.shareImage) : null;
+/** A short fingerprint of each skin's stylesheet (FNV-1a). */
+const fingerprint = (text: string) => {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+};
+const SKIN_VERSIONS: Record<string, string> = { nextview360: fingerprint(nextview360Css) };
 // nextview360.dk's own site has a design of its own (src/skins/nextview360): its own bar, footer, stylesheet and scripts.
 const skin = site.skin;
+// The stylesheet's address changes with its content, so a browser never keeps an old copy after a change.
+const skinV = skin ? SKIN_VERSIONS[skin] ?? "" : "";
 const hasCall = !skin && site.callButton && Boolean(business.phone || site.header.cta);
 const READ_WORDS = [t("Læs op"), t("Stop oplæsning")];
 // The same page in the site's other languages (hreflang), and the words the browser script shows (scripts/site.ts).
@@ -126,7 +136,7 @@ const locale = LOCALES[site.language];
 <style is:inline set:html={designCss}></style>
 {fonts.preload.map((href: string) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin />)}
 <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
-{skin && <link rel="stylesheet" href={`/skins/${skin}.css`} />}
+{skin && <link rel="stylesheet" href={`/skins/${skin}.css${skinV ? `?v=${skinV}` : ""}`} />}
 <script type="application/ld+json" set:html={ld} />
 </head>
 <body class:list={{ "has-callbar": hasCall, nv: Boolean(skin) }} data-count={counter} data-ts={turnstile} data-words={words} data-missing={page.slug === "404" ? "1" : undefined}>
