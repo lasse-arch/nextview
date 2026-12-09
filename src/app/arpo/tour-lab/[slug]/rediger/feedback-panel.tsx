@@ -704,6 +704,8 @@ function AiNotes({ notes, config, onApply, initialDone, onDone }: { notes: AiNot
   };
   const [picked, setPicked] = useState<Set<number>>(() => new Set());
   const [open, setOpen] = useState<number | null>(null);
+  // Our own way to fix a point, when we don't agree with nextviewAI's - sent instead of its suggestion.
+  const [own, setOwn] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ notes: number[]; r: AiEditResult } | null>(null);
   if (!notes.length)
@@ -726,8 +728,10 @@ function AiNotes({ notes, config, onApply, initialDone, onDone }: { notes: AiNot
     if (!chosen.length || busy) return;
     setBusy(true);
     setResult(null);
-    const list = chosen.map((i, n) => `${n + 1}. ${notes[i].where}: ${notes[i].title} - ${notes[i].fix}`).join("\n");
-    const r = await askClaudeForTour(config, [], `Ret disse punkter fra tjekket af touren (lav kun det, de beder om):\n${list}`).catch(
+    const list = chosen
+      .map((i, n) => (own[i]?.trim() ? `${n + 1}. ${notes[i].where}: ${notes[i].title} - VI VIL HAVE DET SÅDAN (følg det, ikke dit eget forslag "${notes[i].fix}"): ${own[i].trim()}` : `${n + 1}. ${notes[i].where}: ${notes[i].title} - ${notes[i].fix}`))
+      .join("\n");
+    const r = await askClaudeForTour(config, [], `Ret disse punkter fra tjekket af touren (lav kun det, de beder om). Hvor vi har skrevet, hvordan vi vil have det, er det vores ord, der gælder:\n${list}`).catch(
       (err: unknown): AiEditResult => ({ ok: false, error: `Kunne ikke nå nextviewAI (${err instanceof Error ? err.message : err}).` })
     );
     setResult({ notes: chosen, r });
@@ -757,7 +761,8 @@ function AiNotes({ notes, config, onApply, initialDone, onDone }: { notes: AiNot
                     {isDone && <span className="text-[10px] font-semibold text-[#1f7a35]">✓ Klaret</span>}
                   </span>
                   <span className={`mt-0.5 block text-[13px] font-semibold leading-snug text-[#1d1d1f] ${isDone ? "line-through" : ""}`}>{n.title}</span>
-                  {open === i && <span className="mt-1 block text-[12.5px] leading-snug text-[#3c3c43]">{n.fix}</span>}
+                  {open === i && <span className={`mt-1 block text-[12.5px] leading-snug text-[#3c3c43] ${own[i]?.trim() ? "line-through opacity-60" : ""}`}>{n.fix}</span>}
+                  {open !== i && own[i]?.trim() && <span className="mt-0.5 block text-[11px] font-medium text-[#b4532f]">Rettes på vores måde</span>}
                 </button>
                 {open === i && (
                   <button type="button" className="flex-none rounded-full bg-[#f2f2f7] px-2 py-0.5 text-[11px] font-medium" onClick={() => setDone((d) => toggle(d, i))}>
@@ -765,6 +770,24 @@ function AiNotes({ notes, config, onApply, initialDone, onDone }: { notes: AiNot
                   </button>
                 )}
               </div>
+              {open === i && (
+                <div className="px-2 pb-2 pl-8">
+                  <textarea
+                    className="w-full rounded-lg bg-[#f9f9fb] px-2.5 py-2 text-[13px] leading-snug ring-1 ring-black/[.06] focus:outline-none focus:ring-[#d97757]/60"
+                    rows={2}
+                    maxLength={1000}
+                    placeholder="Uenig? Skriv, hvordan vi vil have det rettet"
+                    value={own[i] ?? ""}
+                    onChange={(e) => {
+                      const v = e.target.value;
+                      setOwn((o) => ({ ...o, [i]: v }));
+                      if (v.trim()) setPicked((p) => new Set(p).add(i));
+                    }}
+                    aria-label="Sådan vil vi have det rettet"
+                  />
+                  {own[i]?.trim() && <p className="mt-0.5 text-[11px] text-[#8e8e93]">nextviewAI følger det her i stedet for sit eget forslag.</p>}
+                </div>
+              )}
             </li>
           );
         })}
