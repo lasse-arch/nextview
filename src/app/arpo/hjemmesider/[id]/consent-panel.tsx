@@ -14,7 +14,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 function Row({ r }: { r: ConsentRow }) {
   return (
     <li className="py-1.5">
-      <span className={r.choice === "ja" ? "text-[#248a3d]" : "text-[#6e6e73]"}>{r.choice === "ja" ? "Ja tak" : "Nej tak"}</span>
+      <span className={r.choice !== "nej" ? "text-[#248a3d]" : "text-[#6e6e73]"}>{r.choice === "ja" ? "Ja til alt" : r.choice === "statistik" ? "Kun statistik" : r.choice === "marketing" ? "Kun marketing" : "Nej tak"}</span>
       <span className="text-[#8e8e93]">
         {" "}
         {when(r.at)}, version {r.siteVersion}

@@ -27,9 +27,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch {
     return new Response(null, { status: 400 });
   }
-  if ((body?.c !== "ja" && body?.c !== "nej") || typeof body.id !== "string" || !UUID.test(body.id)) return new Response(null, { status: 400 });
+  if (!["ja", "nej", "statistik", "marketing"].includes(String(body?.c)) || typeof body.id !== "string" || !UUID.test(body.id)) return new Response(null, { status: 400 });
   // No banner on the live version (no services): nothing was asked, so nothing to log.
   if (!site.services.length) return new Response(null, { status: 204 });
-  await prisma.siteConsent.create({ data: { siteId: site.id, consentId: body.id, choice: body.c, services: site.services, siteVersion: site.version } });
+  await prisma.siteConsent.create({ data: { siteId: site.id, consentId: body.id, choice: String(body.c), services: site.services, siteVersion: site.version } });
   return new Response(null, { status: 204 });
 }
