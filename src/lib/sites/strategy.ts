@@ -240,6 +240,8 @@ export type Strategy = {
   metaPage: string;
   /** Meta: the Instagram account the ads are shown from (its id), "" = Meta uses the Facebook page's own Instagram look. */
   metaInstagram: string;
+  /** Landingssider: who "Bliv ringet op" names and rings (a name from the site's team blocks), "" = nextviewAI picks. */
+  landingCaller: string;
   /**
    * Annoncer's work in progress, saved with the strategy so nothing is lost when the page closes: nextviewAI's plan
    * not yet taken, the clips found and their settings, a suggestion for an ad, where the team was. Plain JSON per key,
@@ -304,6 +306,7 @@ export const EMPTY_STRATEGY: Strategy = {
   metaAccount: "",
   metaPage: "",
   metaInstagram: "",
+  landingCaller: "",
   adWork: {},
   adFilm: null,
 };
@@ -345,6 +348,7 @@ export function strategyOf(raw: unknown): Strategy {
     metaAccount: typeof o.metaAccount === "string" ? o.metaAccount.replace(/^act_/, "").replace(/\D/g, "").slice(0, 25) : "",
     metaPage: typeof o.metaPage === "string" ? o.metaPage.replace(/\D/g, "").slice(0, 25) : "",
     metaInstagram: typeof o.metaInstagram === "string" ? o.metaInstagram.replace(/\D/g, "").slice(0, 25) : "",
+    landingCaller: str(o.landingCaller, 80),
     adWork: adWorkOf(o.adWork),
   };
 }

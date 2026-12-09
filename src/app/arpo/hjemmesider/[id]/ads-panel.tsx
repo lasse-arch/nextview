@@ -76,6 +76,44 @@ export function LinesField({ label, value, onChange, limit, max, hint }: { label
   );
 }
 
+type TeamPerson = { name: string; role?: string; phone?: string; photo?: { src: string; alt?: string } };
+
+/**
+ * "Man ringer til": the person "Bliv ringet op" names on landing pages (from the site's team blocks, with a phone),
+ * remembered for the site. On a landing page that exists already, the opening is changed at once.
+ */
+function CallerPick({ c, s, set, editContent, page }: { c: SiteContent; s: Strategy; set: EditStrategy; editContent: Edit; page: string }) {
+  const people = new Map<string, TeamPerson>();
+  for (const p of c.pages) for (const b of p.blocks as unknown as { type: string; people?: TeamPerson[] }[]) if (b.type === "team" && Array.isArray(b.people)) for (const x of b.people) if (x?.name && x.phone && !people.has(x.name.toLowerCase())) people.set(x.name.toLowerCase(), x);
+  if (!people.size) return null;
+  const pick = (name: string) => {
+    set((d) => void (d.landingCaller = name));
+    const who = people.get(name.toLowerCase());
+    if (!page || !who) return;
+    editContent((d) => {
+      const caller = { name: who.name, ...(who.photo?.src ? { photo: { src: who.photo.src, alt: who.photo.alt || who.name } } : {}), phone: who.phone };
+      // "Bliv ringet op" in the opening and the callback form at the end.
+      for (const b of (d.pages.find((p) => p.slug === page)?.blocks ?? []) as unknown as { type: string; variant?: string; caller?: unknown; callback?: { caller?: unknown } }[]) {
+        if (b.type === "hero" && b.callback) b.callback.caller = caller;
+        if (b.type === "contact" && (b.variant === "callback" || b.caller)) b.caller = caller;
+      }
+    });
+  };
+  return (
+    <label className="flex flex-wrap items-center gap-2 text-[13px] text-[#6e6e73]">
+      Man ringer til
+      <select className="rounded-[10px] bg-white px-2.5 py-1 text-[13px] text-[#1d1d1f] ring-1 ring-black/[.08]" value={s.landingCaller} onChange={(e) => pick(e.target.value)}>
+        <option value="">nextviewAI vælger</option>
+        {[...people.values()].map((p) => (
+          <option key={p.name} value={p.name}>
+            {p.name} ({p.phone})
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** The campaign's landing page: the playbook's check on it, and "Byg landingssiden" (nextviewAI writes it into the draft). */
 export function Landing({ siteId, c, s, set, x, school, editContent, editCampaign, reload = 0, openPage }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; x: Campaign; school: boolean; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void; reload?: number; openPage?: (slug: string) => void }) {
   const [typed, setAddr] = useState("");
@@ -302,6 +340,7 @@ export function Landing({ siteId, c, s, set, x, school, editContent, editCampaig
         </div>
       )}
       {x.landing && <p className="text-[13px]">nextviewAI anbefaler en side skrevet til kampagnen.</p>}
+      <CallerPick c={c} s={s} set={set} editContent={editContent} page={own ? page?.slug ?? "" : ""} />
       <details className="group" open={!own}>
         <summary className="cursor-pointer text-[13px] font-medium text-[#0066cc]">{own ? "Byg en ny landingsside i stedet" : "Byg en landingsside til kampagnen"}</summary>
         <div className="mt-2 space-y-2">

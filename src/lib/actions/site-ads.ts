@@ -366,7 +366,7 @@ const LANDING_SYSTEM = `Du bygger en landingsside til én annoncekampagne på en
 Sådan bygges siden. Det er opbygningen fra de landingssider, der virker bedst: overskrift der matcher annoncen, formularen i toppen, tryghed lige under, så det, de spørger om, så beviser fra rigtigt arbejde, og formularen igen til sidst. Den besøgende skal kunne se, at andre som dem allerede har valgt kunden, og se det rigtige arbejde, ikke læse påstande.
 1. Åbningen (hero, variant "lead"): "title" er problemet eller løftet med annoncens egne ord (som annoncens bedste overskrift), "lead" siger kort og konkret, hvad man får. Ingen knapper (på en quiz-side dog én knap til "#quiz"): "Bliv ringet op" (navn og telefon) og "Valgt af" sætter Arpo selv ind under teksten, og billederne i telefonen ved siden af vælger du med "phone".
 2. Tryghed: kundernes logoer eller udtalelser fra <byggesten> sætter Arpo selv lige under åbningen.
-3. Tre punkter (steps med præcis tre trin): det, branchens kunder spørger om, før de vælger, og hvordan det løses. Overskriften siger det med deres ord. Den eneste blok, du skriver selv midt på siden.
+3. Tre trin (steps med præcis tre trin): sådan foregår det, fra de skriver til de har resultatet, skrevet som handlinger (fx "Vi aftaler en dag", "Vi filmer på et par timer", "I får touren på siden"). Overskriften siger, hvad de får, med deres ord. Aldrig spørgsmål som overskrift på et trin, og aldrig priser, beløb, abonnement eller betingelser nogen steder på siden: prisen tager samtalen. Den eneste blok, du skriver selv midt på siden.
 4. Beviser: vælg 2-3 af sidens egne færdige afsnit i <byggesten> med "borrow" (id'erne, i den rækkefølge de skal stå). De kopieres, som de er, i sidens eget design. Tag:
    - en case fra kampagnens branche (cases med billeder, udtalelser, tekst med billede), hvis der er en, der passer
    - noget, der viser produktet eller stedet (skærmbilleder, fremvisning, det får man, levende scener)
@@ -425,6 +425,9 @@ export type LandingResult = { ok: true; page: SitePage; check: string[]; dropped
  * and closed to Google, and every block is checked against the engine's contract - blocks that don't fit are
  * dropped and named. Nothing is saved here: the panel puts the page in the draft.
  */
+/** Prices and terms on a landing page the model wrote: "500 kr.", "pris", "koster", "abonnement", "moms", "rabat". */
+const PRICE_WORDS = /\d[\d.,]*\s*(kr\b|kroner)|\bkr\.|\bpris(en|er)?\b|\bkoster\b|abonnement|\bmoms\b|\brabat/i;
+
 export async function buildLanding(siteId: string, input: { campaign: unknown; slug: string; kind?: LandingKind }): Promise<LandingResult> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Kun admin." };
@@ -581,13 +584,19 @@ export async function buildLanding(siteId: string, input: { campaign: unknown; s
       const plain = cleanBlock(b.type, { ...(raw as object), variant: undefined }, LANDING_EXTRA);
       block = plain && (await blockFits(content, plain)) ? plain : null;
     }
+    // The steps say how it goes - no questions and no prices (the team talks price on the phone).
+    if (block?.type === "steps") {
+      const items = (block as unknown as { items: { title: string; text: string }[] }).items.filter((it) => !/\?\s*$/.test(it.title) && !PRICE_WORDS.test(`${it.title} ${it.text}`));
+      block = items.length >= 2 ? ({ ...block, items } as unknown as SiteBlock) : null;
+    }
     if (block) blocks.push(block);
     else dropped.push(b.type);
   }
   if (blocks.length < 2) return { ok: false, error: "nextviewAI's side passede ikke til motoren. Prøv igen." };
   const check = o.check.slice(0, 15).map((x) => x.slice(0, 300));
   // "Bliv ringet op": the person to ring instead (a real one from the site's team, else the business's phone).
-  const who = people.get(o.caller.trim().toLowerCase());
+  // The team's own choice (Annoncer: "Man ringer til") wins over nextviewAI's.
+  const who = people.get(s.landingCaller.trim().toLowerCase()) ?? people.get(o.caller.trim().toLowerCase());
   const caller = who ? { name: who.name, ...(who.photo?.src ? { photo: { src: who.photo.src, alt: who.photo.alt || who.name } } : {}), ...(who.phone ? { phone: who.phone } : {}) } : undefined;
   // The opening: the problem, "Bliv ringet op" under it, "Valgt af" and the tour in a phone.
   const top = blocks[0]?.type === "hero" ? blocks[0] : null;

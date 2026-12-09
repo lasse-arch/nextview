@@ -37,6 +37,7 @@ import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 import { AdsPanel } from "./ads-panel";
 import { AdsStudio } from "./ads-studio";
+import { AdOverview } from "./ad-overview";
 import type { UptimeView } from "@/lib/sites/uptime";
 import { UptimePanel } from "./uptime-panel";
 import { ConsentPanel } from "./consent-panel";
@@ -117,6 +118,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   });
   /** Annoncer opens in full screen: the 420 px panel is too small for the ads and the steps. */
   const [adsFull, setAdsFull] = useState(() => tab === "annoncer");
+  // Annoncer: the overview first once a campaign is out in Meta, else the campaigns.
+  const [adsView, setAdsView] = useState<"overblik" | "kampagner">(() => (initialStrategy.campaigns.some((x) => x.meta.campaign) ? "overblik" : "kampagner"));
   const [lastTab, setLastTab] = useState(tab);
   if (lastTab !== tab) {
     setLastTab(tab);
@@ -597,10 +600,19 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
               {tab === "annoncer" && (
                 <>
-                  <button type="button" className="mb-3 w-full rounded-xl bg-[#0071e3] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0077ed]" onClick={() => setAdsFull(true)}>
-                    Åbn annoncerne i fuld skærm
-                  </button>
-                  <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} reload={reload} openPage={openPage} />
+                  <div className="mb-3">
+                    <Choice value={adsView} options={[["overblik", "Overblik"], ["kampagner", "Kampagner"]] as const} onChange={setAdsView} />
+                  </div>
+                  {adsView === "overblik" ? (
+                    <AdOverview siteId={site.id} onPlan={() => setAdsView("kampagner")} />
+                  ) : (
+                    <>
+                      <button type="button" className="mb-3 w-full rounded-xl bg-[#0071e3] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0077ed]" onClick={() => setAdsFull(true)}>
+                        Åbn annoncerne i fuld skærm
+                      </button>
+                      <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} reload={reload} openPage={openPage} />
+                    </>
+                  )}
                   {adsFull && <AdsStudio siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} onClose={() => setAdsFull(false)} reload={reload} openPage={openPage} />}
                 </>
               )}
