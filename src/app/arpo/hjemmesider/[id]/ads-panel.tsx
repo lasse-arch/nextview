@@ -8,10 +8,10 @@ import { checkLanding } from "@/lib/sites/landing-check";
 import { ResearchBox } from "./research-box";
 import { isObj, useWork } from "./ad-work";
 import { ClipTool } from "./clip-tool";
-import { AD_LIMITS, AD_STAGES, adsForMeta, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { AD_LIMITS, AD_STAGES, adsForMeta, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type MetaIds, type MetaSchedule, type Strategy } from "@/lib/sites/strategy";
 import { buildLanding, fixLanding, planAds, type AdResult, type LandingKind } from "@/lib/actions/site-ads";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
-import { metaCheck, metaCreate, metaState, metaToggle } from "@/lib/actions/meta-ads";
+import { metaCheck, metaCreate, metaSchedule, metaState, metaToggle } from "@/lib/actions/meta-ads";
 import { shownAt, uploadFilm, useUpload } from "./media";
 import type { AdTourStat } from "@/lib/sites/ad-tours";
 import type { Edit, EditStrategy } from "./stages";
@@ -650,6 +650,107 @@ function MetaAds({ siteId, x, edit }: { siteId: string; x: Campaign; edit: (fn: 
 
 export const STATUS_NAME: Record<string, string> = { ACTIVE: "Kører", PAUSED: "Slukket", CAMPAIGN_PAUSED: "Slukket", IN_PROCESS: "Meta gennemgår den", PENDING_REVIEW: "Meta gennemgår den", WITH_ISSUES: "Har problemer i Meta", DISAPPROVED: "Afvist af Meta", ARCHIVED: "Arkiveret", DELETED: "Slettet i Meta" };
 
+const dkDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("da-DK", { weekday: "short", day: "numeric", month: "short" });
+const daysBetween = (from: string, to: string) => Math.round((new Date(`${to}T12:00:00Z`).getTime() - new Date(`${from}T12:00:00Z`).getTime()) / 86_400_000) + 1;
+
+/** How a planned campaign runs, in one line. */
+function ScheduleLine({ schedule, daily }: { schedule: MetaSchedule; daily: number }) {
+  const [day, time] = schedule.start.split("T");
+  return (
+    <p className="text-[13px] text-[#0b57b8]">
+      {schedule.start > new Date().toISOString().slice(0, 16) ? "Starter" : "Startede"} {dkDate(day)} kl. {time.replace(":", ".")}
+      {schedule.end ? ` og stopper ${dkDate(schedule.end)}` : ""}. {daily} kr. om dagen{schedule.max ? `, højst ${schedule.max.toLocaleString("da-DK")} kr. i alt` : ""}.
+    </p>
+  );
+}
+
+/**
+ * Planlæg frem i tiden: start, maybe an end, the daily budget and at most in all - the amount is shown before it is
+ * sent and must be agreed with the customer. Meta starts and stops the campaign by itself; it can be paused any time.
+ */
+function PlanDialog({ siteId, x, onClose, onDone }: { siteId: string; x: Campaign; onClose: () => void; onDone: (meta: MetaIds, daily: number, status: string) => void }) {
+  const [today] = useState(() => new Date().toISOString().slice(0, 10));
+  const [day, setDay] = useState(() => {
+    const planned = x.meta.schedule?.start.slice(0, 10) ?? "";
+    return planned > today ? planned : new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+  });
+  const [time, setTime] = useState(x.meta.schedule?.start.slice(11) || "07:00");
+  const [end, setEnd] = useState(x.meta.schedule?.end ?? "");
+  const [daily, setDaily] = useState(x.metaDaily || 100);
+  const [max, setMax] = useState(x.meta.schedule?.max ?? 0);
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const days = end && end >= day ? daysBetween(day, end) : 0;
+  const most = days ? Math.min(days * daily, max || Infinity) : max;
+  const save = async () => {
+    const sum = `Planlæg "${x.name}"? Den starter ${dkDate(day)} kl. ${time.replace(":", ".")}${end ? ` og stopper ${dkDate(end)}` : " og kører, til I sætter den på pause"}. Meta bruger op til ${daily} kr. om dagen${most ? `, i alt højst ${most.toLocaleString("da-DK")} kr.` : "."}`;
+    if (!window.confirm(sum)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await metaSchedule(siteId, x.id, { start: `${day}T${time}`, end, daily, max, agreed });
+      if (r.ok) onDone(r.meta, r.metaDaily, r.status);
+      else setErr(r.error);
+    } catch {
+      setErr("Noget gik galt. Prøv igen.");
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="space-y-3 rounded-xl bg-white p-3 ring-1 ring-black/[.06]">
+      <div className="text-[14px] font-semibold">Planlæg &quot;{x.name}&quot;</div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        <label className="block">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Starter</span>
+          <input className={`${input} mt-1`} type="date" min={today} value={day} onChange={(e) => setDay(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Kl.</span>
+          <input className={`${input} mt-1`} type="time" step={900} value={time} onChange={(e) => setTime(e.target.value.slice(0, 5))} />
+        </label>
+        <label className="block">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Slutter (valgfri)</span>
+          <input className={`${input} mt-1`} type="date" min={day} value={end} onChange={(e) => setEnd(e.target.value)} />
+        </label>
+        <label className="block">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Dagsbudget (kr.)</span>
+          <input className={`${input} mt-1`} type="number" min={10} max={20000} step={5} value={daily || ""} onChange={(e) => setDaily(Math.min(Math.max(Math.round(Number(e.target.value) || 0), 0), 20000))} />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Højst i alt (kr., valgfri)</span>
+          <input className={`${input} mt-1`} type="number" min={0} step={50} value={max || ""} placeholder="Intet loft" onChange={(e) => setMax(Math.max(Math.round(Number(e.target.value) || 0), 0))} />
+        </label>
+      </div>
+      <p className="text-[13px]">
+        Starter {dkDate(day)} kl. {time.replace(":", ".")}
+        {end ? ` og stopper ${dkDate(end)}` : " og kører, til I sætter den på pause"}. Den bruger højst <b>{daily} kr. om dagen</b>
+        {most ? (
+          <>
+            , i alt højst <b>{most.toLocaleString("da-DK")} kr.</b>
+          </>
+        ) : (
+          "."
+        )}
+      </p>
+      <label className="flex items-start gap-2 text-[13px]">
+        <input type="checkbox" className="mt-[3px]" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
+        Jeg har aftalt beløbet med kunden.
+      </label>
+      {err && <p className="text-[13px] font-medium text-[#d70015]">{err}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={smallBtn} onClick={onClose} disabled={busy}>
+          Fortryd
+        </button>
+        <button type="button" className={blueBtn} disabled={busy || !agreed || daily < 10 || !day || !time} onClick={save}>
+          {busy ? "Planlægger…" : "Planlæg"}
+        </button>
+      </div>
+      <p className="text-[12px] text-[#8e8e93]">Annoncen ligger klar hos Meta og starter af sig selv. Den kan altid sættes på pause. Kun teamet kan planlægge, og hver planlægning skrives i loggen med navn og beløb.</p>
+    </div>
+  );
+}
+
 /**
  * One Meta campaign: the daily budget, "Opret i Meta" (always paused), and then Tænd / Sluk from here - with the
  * budget in the question, and who did it in the log. The state is read from Meta, as it can be changed there too.
@@ -658,6 +759,7 @@ export function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: St
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [live, setLive] = useState<{ status: string; spend: number; leads: number } | null>(null);
+  const [planning, setPlanning] = useState(false);
   const leadsKind = x.ads.length > 0 && x.meta.kind !== "trafik";
   const chosen = adsForMeta(x);
   const done = leadsKind ? Boolean(x.meta.campaign) && chosen.length > 0 && chosen.every((a) => x.meta.ads[a.id]) : x.meta.campaign && x.meta.adset && (x.meta.ad || !s.metaPage);
@@ -723,12 +825,33 @@ export function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: St
             {busy ? "Tænder…" : `Tænd for ${x.metaDaily} kr. om dagen`}
           </button>
         ))}
+        {done && x.meta.campaign && (
+          <button type="button" className={smallBtn} disabled={busy} onClick={() => setPlanning((p) => !p)}>
+            {x.meta.schedule ? "Planlæg om" : "Planlæg"}
+          </button>
+        )}
         {manager && (
           <a className={smallBtn} href={manager} target="_blank" rel="noopener noreferrer">
             Åbn i Ads Manager
           </a>
         )}
       </div>
+      {x.meta.schedule && <ScheduleLine schedule={x.meta.schedule} daily={x.metaDaily} />}
+      {planning && (
+        <PlanDialog
+          siteId={siteId}
+          x={x}
+          onClose={() => setPlanning(false)}
+          onDone={(meta, daily, status) => {
+            edit((y) => {
+              y.meta = meta;
+              y.metaDaily = daily;
+            });
+            setLive((l) => (l ? { ...l, status } : { status, spend: 0, leads: 0 }));
+            setPlanning(false);
+          }}
+        />
+      )}
       {leadsKind && (
         <fieldset className="rounded-xl bg-white p-2.5 ring-1 ring-black/[.06]">
           <legend className="sr-only">Annoncer der sættes i gang</legend>

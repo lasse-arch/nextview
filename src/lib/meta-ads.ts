@@ -357,3 +357,29 @@ export async function metaAdsOf(campaign: string): Promise<{ ok: true; ads: { id
   if (!r.ok) return r;
   return { ok: true, ads: (r.data.data ?? []).filter((a) => a.id && ID.test(a.id)).map((a) => ({ id: a.id!, name: String(a.name ?? "").slice(0, 200), status: String(a.effective_status ?? "").slice(0, 40) })) };
 }
+
+/** Meta's way of saying "no spending limit" on a campaign (its docs: set spend_cap to this to remove it). */
+const NO_CAP = "922337203685478";
+
+/**
+ * Plan a campaign Arpo made: its ad sets start (and maybe stop) at the given times, the daily budget and a total cap,
+ * and then everything that should run is switched on - Meta itself starts spending at `start` and stops at `end`.
+ * `start`/`end` are ISO times with offset ("2026-09-01T07:00:00+0200"), `end` "" = runs until paused. Money in kroner;
+ * `max` 0 = no total cap. The caller has checked the team member, the amounts and the customer's agreement.
+ */
+export async function scheduleMeta(
+  ids: { campaign: string; adsets: string[]; ads: string[]; pause?: string[] },
+  x: { kind: "leads" | "trafik"; start: string; end: string; hadEnd: boolean; daily: number; max: number; hadMax: boolean },
+): Promise<{ ok: true; status: string } | { ok: false; error: string }> {
+  if (!ID.test(ids.campaign)) return { ok: false, error: "Kampagnen findes ikke i Meta endnu." };
+  const adsets = ids.adsets.filter((a) => ID.test(a));
+  if (!adsets.length) return { ok: false, error: "Kampagnen har ingen annoncesæt i Meta endnu." };
+  const daily = String(Math.round(x.daily * 100));
+  for (const id of adsets) {
+    const r = await graph("POST", `/${id}`, { start_time: x.start, ...(x.end ? { end_time: x.end } : x.hadEnd ? { end_time: "0" } : {}), ...(x.kind === "trafik" ? { daily_budget: daily } : {}) });
+    if (!r.ok) return r;
+  }
+  const c = await graph("POST", `/${ids.campaign}`, { ...(x.kind === "leads" ? { daily_budget: daily } : {}), ...(x.max > 0 ? { spend_cap: String(Math.round(x.max * 100)) } : x.hadMax ? { spend_cap: NO_CAP } : {}) });
+  if (!c.ok) return c;
+  return setMetaStatus({ ...ids, adsets }, true);
+}

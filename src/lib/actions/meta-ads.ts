@@ -3,9 +3,9 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { guardSiteAdmin } from "@/lib/sites/access";
-import { adsForMeta, strategyOf, type MetaIds } from "@/lib/sites/strategy";
+import { adsForMeta, strategyOf, type Campaign, type MetaIds } from "@/lib/sites/strategy";
 import sharp from "sharp";
-import { createMetaLeads, createMetaPaused, metaAccount, metaCampaignState, metaConfigured, setMetaStatus, type MetaAccount } from "@/lib/meta-ads";
+import { createMetaLeads, createMetaPaused, metaAccount, metaCampaignState, metaConfigured, scheduleMeta, setMetaStatus, type MetaAccount } from "@/lib/meta-ads";
 import { siteMedia } from "@/lib/sites/renderer";
 
 /** Annoncer → Meta: is the token there, and can it see the site's ad account. */
@@ -113,6 +113,28 @@ export async function metaCreate(siteId: string, campaignId: string, link: strin
   return r.ok ? { ok: true, meta } : { ok: false, error: r.error, meta };
 }
 
+type RunIds = { campaign: string; adsets: string[]; ads: string[]; pause?: string[] };
+
+/** What goes on (and what is paused) when a campaign runs: for leads only the ticked ads and their ad sets. */
+function runIds(c: Campaign, on: boolean): { ok: true; ids: RunIds } | { ok: false; error: string } {
+  let ids: RunIds = { campaign: c.meta.campaign, adsets: [...Object.values(c.meta.adsets), c.meta.adset].filter(Boolean), ads: [...Object.values(c.meta.ads), c.meta.ad].filter(Boolean) };
+  if (c.meta.kind === "leads") {
+    // Only the ticked ads go on; ones created earlier and unticked since are paused.
+    const chosen = adsForMeta(c);
+    if (on && !chosen.length) return { ok: false, error: "Vælg mindst én annonce med billede eller film." };
+    if (on && chosen.some((a) => !c.meta.ads[a.id])) return { ok: false, error: "Ikke alle valgte annoncer er oprettet i Meta endnu. Tryk Gør færdig i Meta først." };
+    const keep = new Set(chosen.map((a) => a.id));
+    const groups = new Set(chosen.map((a) => a.group));
+    ids = {
+      campaign: c.meta.campaign,
+      ads: chosen.map((a) => c.meta.ads[a.id]),
+      adsets: Object.entries(c.meta.adsets).filter(([g]) => groups.has(g)).map(([, id]) => id),
+      pause: [...Object.entries(c.meta.ads).filter(([a]) => !keep.has(a)).map(([, id]) => id), ...Object.entries(c.meta.adsets).filter(([g]) => !groups.has(g)).map(([, id]) => id)],
+    };
+  }
+  return { ok: true, ids };
+}
+
 const toggles = new Map<string, number>();
 
 /**
@@ -130,21 +152,9 @@ export async function metaToggle(siteId: string, campaignId: string, on: boolean
   if (!site) return { ok: false, error: "Siden findes ikke." };
   const c = strategyOf(site.strategy).campaigns.find((x) => x.id === campaignId);
   if (!c?.meta.campaign) return { ok: false, error: "Kampagnen er ikke oprettet i Meta endnu." };
-  let ids: { campaign: string; adsets: string[]; ads: string[]; pause?: string[] } = { campaign: c.meta.campaign, adsets: [...Object.values(c.meta.adsets), c.meta.adset].filter(Boolean), ads: [...Object.values(c.meta.ads), c.meta.ad].filter(Boolean) };
-  if (c.meta.kind === "leads") {
-    // Only the ticked ads go on; ones created earlier and unticked since are paused.
-    const chosen = adsForMeta(c);
-    if (on && !chosen.length) return { ok: false, error: "Vælg mindst én annonce med billede eller film." };
-    if (on && chosen.some((a) => !c.meta.ads[a.id])) return { ok: false, error: "Ikke alle valgte annoncer er oprettet i Meta endnu. Tryk Gør færdig i Meta først." };
-    const keep = new Set(chosen.map((a) => a.id));
-    const groups = new Set(chosen.map((a) => a.group));
-    ids = {
-      campaign: c.meta.campaign,
-      ads: chosen.map((a) => c.meta.ads[a.id]),
-      adsets: Object.entries(c.meta.adsets).filter(([g]) => groups.has(g)).map(([, id]) => id),
-      pause: [...Object.entries(c.meta.ads).filter(([a]) => !keep.has(a)).map(([, id]) => id), ...Object.entries(c.meta.adsets).filter(([g]) => !groups.has(g)).map(([, id]) => id)],
-    };
-  }
+  const run = runIds(c, on);
+  if (!run.ok) return run;
+  const ids = run.ids;
   const r = await setMetaStatus(ids, on);
   if (!r.ok) return r;
   const fresh = await prisma.site.findUnique({ where: { id: siteId }, select: { strategy: true } });
@@ -157,6 +167,70 @@ export async function metaToggle(siteId: string, campaignId: string, on: boolean
     }
   await prisma.site.update({ where: { id: siteId }, data: { strategy: f as unknown as Prisma.InputJsonValue } });
   return { ok: true, meta, status: r.status };
+}
+
+/** "2026-09-01T07:00" in Danish time as an ISO time with Copenhagen's offset that day ("...T07:00:00+02:00"). */
+function cphTime(local: string): string {
+  const off = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Copenhagen", timeZoneName: "longOffset" }).formatToParts(new Date(`${local}:00Z`)).find((p) => p.type === "timeZoneName")?.value ?? "GMT+01:00";
+  const m = /([+-]\d{2}):?(\d{2})/.exec(off);
+  return `${local}:00${m ? `${m[1]}:${m[2]}` : "+01:00"}`;
+}
+
+const plans = new Map<string, number>();
+
+/**
+ * Planlæg: the campaign starts by itself at a time in the future (and stops after `end`, the whole day included), with
+ * a daily budget and at most `max` kr. in all. It spends money, so: team only, the amounts are checked here (the page
+ * showed them in the confirm), the team member must tick that the amount is agreed with the customer, it is rate
+ * limited, and who planned what is written in the campaign's log.
+ */
+export async function metaSchedule(
+  siteId: string,
+  campaignId: string,
+  input: { start: string; end: string; daily: number; max: number; agreed: boolean },
+): Promise<{ ok: true; meta: MetaIds; metaDaily: number; status: string } | { ok: false; error: string }> {
+  const user = await guardSiteAdmin();
+  if (!user) return { ok: false, error: "Kun admin." };
+  if (typeof siteId !== "string" || typeof campaignId !== "string" || !input || typeof input !== "object") return { ok: false, error: "Forkerte oplysninger." };
+  if (input.agreed !== true) return { ok: false, error: "Sæt flueben i, at beløbet er aftalt med kunden." };
+  const start = String(input.start ?? "");
+  const end = String(input.end ?? "");
+  const daily = Number(input.daily);
+  const max = Number(input.max) || 0;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(start)) return { ok: false, error: "Vælg dag og klokkeslæt for starten." };
+  if (end && !/^\d{4}-\d{2}-\d{2}$/.test(end)) return { ok: false, error: "Slutdatoen er ikke gyldig." };
+  const startAt = new Date(cphTime(start));
+  if (!(startAt.getTime() > Date.now() + 5 * 60_000)) return { ok: false, error: "Starten skal ligge mindst 5 minutter ude i fremtiden." };
+  if (startAt.getTime() > Date.now() + 366 * 86_400_000) return { ok: false, error: "Starten kan højst ligge et år ude i fremtiden." };
+  if (end && end < start.slice(0, 10)) return { ok: false, error: "Slutdatoen ligger før starten." };
+  if (!Number.isInteger(daily) || daily < 10 || daily > 20000) return { ok: false, error: "Dagsbudgettet skal være mellem 10 og 20.000 kr." };
+  if (!Number.isInteger(max) || max < 0 || max > 10_000_000 || (max > 0 && max < daily)) return { ok: false, error: "Højst i alt skal være mindst ét dagsbudget, eller tomt." };
+  const key = `${siteId}:${campaignId}`;
+  if (Date.now() - (plans.get(key) ?? 0) < 10_000) return { ok: false, error: "Vent et øjeblik, og prøv igen." };
+  plans.set(key, Date.now());
+
+  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { strategy: true } });
+  if (!site) return { ok: false, error: "Siden findes ikke." };
+  const c = strategyOf(site.strategy).campaigns.find((x) => x.id === campaignId);
+  if (!c?.meta.campaign || !c.meta.kind) return { ok: false, error: "Kampagnen er ikke oprettet i Meta endnu." };
+  const run = runIds(c, true);
+  if (!run.ok) return run;
+  const r = await scheduleMeta(run.ids, { kind: c.meta.kind, start: cphTime(start), end: end ? cphTime(`${end}T23:59`) : "", hadEnd: Boolean(c.meta.schedule?.end), daily, max, hadMax: Boolean(c.meta.schedule?.max) });
+  if (!r.ok) return r;
+
+  const when = (d: Date) => d.toLocaleString("da-DK", { timeZone: "Europe/Copenhagen", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const what = `Planlagt fra ${when(startAt)}${end ? ` til ${new Date(`${end}T12:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "short" })}` : ""}, ${daily} kr./dag${max ? `, højst ${max} kr.` : ""} (aftalt med kunden)`;
+  const fresh = await prisma.site.findUnique({ where: { id: siteId }, select: { strategy: true } });
+  const f = strategyOf(fresh?.strategy);
+  let meta = c.meta;
+  for (const x of f.campaigns)
+    if (x.id === campaignId) {
+      x.metaDaily = daily;
+      x.meta = { ...x.meta, status: "ACTIVE", schedule: { start, end, max }, log: [...x.meta.log, { at: new Date().toISOString(), who: user.name ?? "", what: what.slice(0, 120) }].slice(-30) };
+      meta = x.meta;
+    }
+  await prisma.site.update({ where: { id: siteId }, data: { strategy: f as unknown as Prisma.InputJsonValue } });
+  return { ok: true, meta, metaDaily: daily, status: r.status };
 }
 
 /** The campaign as it stands in Meta (on, off, in review, rejected) and what it has spent and brought in. */
