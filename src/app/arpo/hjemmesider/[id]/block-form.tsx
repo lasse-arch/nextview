@@ -4,7 +4,7 @@ import { shopifyProducts } from "@/lib/actions/site-shop";
 import { useState } from "react";
 import type { SiteBlock, SiteImage } from "@/lib/sites/content";
 import { TEMPLATES } from "@/lib/sites/block-templates";
-import { FileField, ImageField } from "./media";
+import { FileField, ImageField, VideoField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
 
 /*
@@ -276,6 +276,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
       </div>
     );
   if (name === "file" && typeof value === "string") return <FileField title={title} value={value} onChange={onChange} />;
+  if (typeof value === "string" && (name === "video" || name === "videoHd" || (type === "video" && name === "url"))) return <VideoField title={title} value={value} onChange={onChange} placeholder={name === "url" ? "Eller et link til YouTube, Vimeo eller en .mp4-fil" : undefined} />;
   if (typeof value === "string")
     return (
       <div className="space-y-1.5">

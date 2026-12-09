@@ -183,3 +183,60 @@ export function FileField({ title, value, onChange }: { title: ReactNode; value:
     </div>
   );
 }
+
+/**
+ * A film (.mp4): uploaded straight to Vercel Blob (lib/actions/site-film.ts,
+ * /api/sites/film) or written as an address. Plays muted on the page, so keep
+ * it short and light - the full-quality one is its own field.
+ */
+export function VideoField({ title, value, onChange, placeholder = "Eller en adresse på en .mp4-fil" }: { title: ReactNode; value: string; onChange: (v: string) => void; placeholder?: string }) {
+  const { siteId } = useContext(MediaContext);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  const pick = useRef<HTMLInputElement>(null);
+  const upload = async (file: File) => {
+    setError("");
+    if (!/\.mp4$/i.test(file.name) || (file.type && file.type !== "video/mp4")) return setError("Filmen skal være en .mp4-fil. En film fra iPhone (.mov) kan gemmes som .mp4 først.");
+    if (file.size > 200 * 1024 * 1024) return setError("Filmen er over 200 MB. Gem den mindre (fx 1080p), og prøv igen.");
+    const { filmUploadReady } = await import("@/lib/actions/site-film");
+    if (!(await filmUploadReady())) return setError("Upload af film er ikke sat op (Vercel Blob mangler).");
+    setBusy(0);
+    try {
+      const { upload: put } = await import("@vercel/blob/client");
+      const name = file.name.replace(/\.mp4$/i, "").replace(/[^A-Za-z0-9-]+/g, "-").slice(0, 60) || "film";
+      const r = await put(`sites/${siteId}/${name}.mp4`, file, { access: "public", handleUploadUrl: "/api/sites/film", contentType: "video/mp4", onUploadProgress: (p) => setBusy(Math.round(p.percentage)) });
+      onChange(r.url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Filmen kunne ikke uploades.");
+    }
+    setBusy(null);
+  };
+  return (
+    <div className="space-y-1.5">
+      {title}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className={smallBtn} disabled={busy !== null} onClick={() => pick.current?.click()}>
+          {busy !== null ? `Uploader… ${busy} %` : value ? "Skift film" : "Upload film (.mp4)"}
+        </button>
+        {shownAt(siteId, value) && (
+          <a href={shownAt(siteId, value)} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#0071e3] hover:underline">
+            Se filmen
+          </a>
+        )}
+      </div>
+      <input className={input} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      {error && <p className="text-[12px] text-[#d70015]">{error}</p>}
+      <input
+        ref={pick}
+        type="file"
+        accept="video/mp4,.mp4"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void upload(f);
+        }}
+      />
+    </div>
+  );
+}

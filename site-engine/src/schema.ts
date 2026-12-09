@@ -19,6 +19,13 @@ export const safeHref = z
   .trim()
   .max(500)
   .refine((v) => /^(https:\/\/|\/(?!\/)|#|tel:\+?[\d\s-]+$|mailto:[^\s<>"]+$)/i.test(v), "Link skal være https, en sti på siden, tel: eller mailto:");
+/** A film: an .mp4 on the site, or one uploaded in Arpo (Vercel Blob - the pages' media-src allows only that host). */
+const filmSrc = z
+  .string()
+  .trim()
+  .max(400)
+  .regex(/^(\/(?!\/)[^\s"'<>]+|https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[^\s"'<>]+)\.mp4$/i, "Filmen skal være en .mp4-fil på siden eller uploadet i Arpo");
+
 /** A picture: https or a file on the site. */
 export const safeSrc = z
   .string()
@@ -140,9 +147,9 @@ export const blockSchema = z.discriminatedUnion("type", [
     image: image.optional(),
     tiles: z.array(z.object({ title: text(60), image, href: safeHref.optional() })).max(4).default([]),
     /** A film under the opening (.mp4 on the site), plays muted on its own; image = its still. */
-    video: z.string().trim().max(300).regex(/^\/(?!\/)[^\s"'<>]+\.mp4$/i, "Filmen skal være en .mp4-fil på siden").optional(),
+    video: filmSrc.optional(),
     /** The same film in full quality, played when the visitor turns the sound on (on big screens). */
-    videoHd: z.string().trim().max(300).regex(/^\/(?!\/)[^\s"'<>]+\.mp4$/i, "Filmen skal være en .mp4-fil på siden").optional(),
+    videoHd: filmSrc.optional(),
     /** The line under the film or picture. */
     note: text(200).optional(),
     /** Small proof points under the buttons ("50+" rundvisninger leveret). */
