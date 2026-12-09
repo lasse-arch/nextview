@@ -16,7 +16,7 @@ import { danishIssues } from "./issues";
 const hashOf = (css: string) => `sha256-${createHash("sha256").update(css).digest("base64")}`;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** A copy without empty text, empty lists and objects left empty by that. */
+/** A copy without empty text, empty lists, pictures without a file and objects left empty by that. */
 function stripEmpty(v: unknown): unknown {
   if (typeof v === "string") return v.trim() === "" ? undefined : v;
   if (Array.isArray(v)) {
@@ -24,6 +24,8 @@ function stripEmpty(v: unknown): unknown {
     return kept.length ? kept : undefined;
   }
   if (v && typeof v === "object") {
+    // A picture without a file (nextviewAI leaves them empty for the customer's own) is left out, not half kept.
+    if ("src" in v && typeof (v as { src: unknown }).src === "string" && !(v as { src: string }).src.trim()) return undefined;
     const out: Record<string, unknown> = {};
     for (const [k, x] of Object.entries(v)) {
       const y = stripEmpty(x);
