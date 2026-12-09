@@ -95,7 +95,7 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
     band.addEventListener('pointerleave', function () { band.style.setProperty('--mx', 0); band.style.setProperty('--my', 0); });
   }
 
-  // Branchefanerne: skifter selv hvert 9. sekund, indtil man selv vælger (eller holder musen over).
+  // Branchefanerne: skifter selv hvert 11,5. sekund (en hel fingertur, se TapPhone nederst), indtil man selv vælger (eller holder musen over).
   var bar = document.querySelector('.bt');
   if (bar) {
     var tabs = [].slice.call(bar.querySelectorAll('[role=tab]')), timer = null, stopped = reduce;
@@ -124,7 +124,7 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       new IntersectionObserver(function (es) {
         es.forEach(function (e) {
           clearInterval(timer);
-          if (e.isIntersecting && !stopped) { show(tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0]); timer = setInterval(next, 9000); }
+          if (e.isIntersecting && !stopped) { show(tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0]); timer = setInterval(next, 11500); }
         });
       }, { threshold: .35 }).observe(sec);
     }
@@ -221,4 +221,38 @@ roots.forEach(function(root){
  if(!('IntersectionObserver' in window))return;
  new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)loop();},{threshold:.3}).observe(root);
 });
+})();
+
+/* Branchefanerne (TapPhone.astro): in the tab that is shown, a finger presses the features on the customer's pictures,
+   then slides on to the second picture. Plays only while the tabs are on screen; reduced motion leaves the picture. */
+(function(){
+var sec=document.querySelector('.fgp')&&document.getElementById('brancher');if(!sec)return;
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+if(!('IntersectionObserver' in window))return;
+var wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+var visible=false,running=false;
+async function play(tp,alive){
+ var taps=[],caps=[];try{taps=JSON.parse(tp.dataset.taps||'[]');caps=JSON.parse(tp.dataset.caps||'[]');}catch(e){}
+ var scr=tp.querySelector('.fgp-scr'),f=tp.querySelector('.fgp-finger'),ring=tp.querySelector('.fgp-ring'),cap=tp.querySelector('.fgp-cap');
+ var setCap=async function(t){if(!cap||!t||cap.textContent===t)return;cap.style.opacity=0;await wait(250);cap.textContent=t;cap.style.opacity=1;};
+ scr.classList.remove('two');f.classList.remove('on');await setCap(caps[0]);await wait(600);
+ var screen=0;
+ for(var i=0;i<taps.length;i++){
+  if(!alive())return;var t=taps[i];
+  if(t.screen!==screen){screen=t.screen;f.classList.remove('on');scr.classList.toggle('two',screen===1);setCap(caps[screen]);await wait(1100);if(!alive())return;}
+  f.classList.add('on');f.style.left=t.x+'%';f.style.top=t.y+'%';await wait(1000);if(!alive())return;
+  f.classList.add('tap');ring.style.left=t.x+'%';ring.style.top=t.y+'%';ring.classList.remove('go');void ring.offsetWidth;ring.classList.add('go');await wait(180);f.classList.remove('tap');await wait(500);
+ }
+ f.classList.remove('on');await wait(1600);
+}
+async function loop(){
+ if(running)return;running=true;
+ try{while(visible){
+  var panel=[].slice.call(sec.querySelectorAll('[role=tabpanel]')).filter(function(p){return !p.hidden;})[0],tp=panel&&panel.querySelector('.fgp');
+  if(!tp){await wait(500);continue;}
+  await play(tp,function(){return visible&&!panel.hidden;});
+ }}catch(e){}
+ running=false;
+}
+new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)loop();},{threshold:.3}).observe(sec);
 })();
