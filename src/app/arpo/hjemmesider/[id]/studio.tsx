@@ -2,6 +2,7 @@
 
 import { LanguagesPanel } from "./languages";
 import { StudioSearch } from "./studio-search";
+import { SiteChat } from "./site-chat";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -92,7 +93,7 @@ type Props = {
   newFile?: { pages: number } | null;
   files: SiteFile[];
 };
-type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport" | "sprog" | "annoncer";
+type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport" | "sprog" | "annoncer" | "ai";
 
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
@@ -329,7 +330,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             : saved.at && saved.at !== draft?.at
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
-  const stageName = tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : tab === "annoncer" ? "Annoncer" : STAGES.find(([s]) => s === tab)?.[1];
+  const stageName = tab === "ai" ? "nextviewAI" : tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : tab === "annoncer" ? "Annoncer" : STAGES.find(([s]) => s === tab)?.[1];
 
   return (
     <MediaContext.Provider value={media}>
@@ -414,6 +415,12 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                 setPane("stage");
               }}
             />
+            <button type="button" onClick={() => (setTab("ai"), setPane("stage"))} className={`mb-2 flex items-center gap-2.5 rounded-[9px] px-2 py-[6px] text-left text-[14px] ${tab === "ai" ? "bg-white font-medium shadow-[0_1px_3px_rgba(0,0,0,.08)]" : "text-[#1d1d1f]/80 hover:bg-black/[.04]"}`}>
+              <span className="flex h-[24px] w-[24px] flex-none items-center justify-center rounded-[7px] bg-gradient-to-br from-[#d97757] to-[#b4532f] text-white">
+                <svg viewBox="0 0 24 24" className="h-[14px] w-[14px]" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.1 6.4 6.4 2.1-6.4 2.1L12 19.5l-2.1-6.4L3.5 11l6.4-2.1z" /></svg>
+              </span>
+              <span className="flex-1">nextviewAI</span>
+            </button>
             <div className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">Byg hjemmesiden</div>
             {STAGES.map(([s, name], i) => {
               const done = flow.done[s];
@@ -586,6 +593,18 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
               {tab === "annoncer" && <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} />}
+              {tab === "ai" && (
+                <SiteChat
+                  siteId={site.id}
+                  c={content}
+                  replace={(next) =>
+                    edit((d) => {
+                      for (const k of Object.keys(d)) delete (d as Record<string, unknown>)[k];
+                      Object.assign(d, next);
+                    })
+                  }
+                />
+              )}
               {tab === "sprog" && <LanguagesPanel siteId={site.id} c={content} edit={edit} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} reportMails={!site.own && site.hasDeal ? { on: site.reportMails } : null} domain={content.domain || "jeres hjemmeside"} />}
               {tab === "resultater" && <ResultsView r={results} leads={leads.length} live={Boolean(site.liveVersion)} goal={strategy.goal} go={go} openLeads={() => setTab("henvendelser")} />}
