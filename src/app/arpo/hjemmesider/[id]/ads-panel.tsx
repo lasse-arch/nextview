@@ -6,6 +6,7 @@ import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
 import { ResearchBox } from "./research-box";
+import { ClipTool } from "./clip-tool";
 import { AD_LIMITS, AD_STAGES, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { buildLanding, planAds, type AdResult, type LandingKind } from "@/lib/actions/site-ads";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
@@ -720,6 +721,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
               </button>
             )}
             {!x.tour && page && !page.noindex && page.nav && <p className="text-[12px] text-[#8e8e93]">Tip: en kampagneside uden for menuen og lukket for Google (under Struktur) kan skrives præcist til annoncen.</p>}
+            {x.channel === "meta" && x.ads.length > 0 && <ClipTool siteId={siteId} c={c} s={s} set={set} x={x} edit={(fn) => edit(x.id, fn)} />}
             {x.channel === "meta" && <MetaAds siteId={siteId} x={x} edit={(fn) => edit(x.id, fn)} />}
             {x.channel === "meta" && <MetaCreate siteId={siteId} s={s} x={x} link={link} edit={(fn) => edit(x.id, fn)} />}
             <div className="flex items-center gap-2 rounded-xl bg-[#f9f9fb] p-2">

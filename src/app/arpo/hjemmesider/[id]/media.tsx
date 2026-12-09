@@ -195,10 +195,16 @@ export async function uploadFilm(siteId: string, file: File, size: "web" | "hd",
   const { shrinkFilm } = await import("./film-shrink");
   const ready = await shrinkFilm(file, size, (p) => onStep(size === "hd" ? "Laver HD-udgaven" : "Gør filmen klar til telefoner", Math.round(p * 100)));
   if (ready.size > 200 * 1024 * 1024) throw new Error("Filmen er stadig over 200 MB efter at være gjort mindre. Klip den kortere, og prøv igen.");
-  onStep("Uploader", 0);
-  const { upload: put } = await import("@vercel/blob/client");
   const name = (ready.name.replace(/\.mp4$/i, "").replace(/[^A-Za-z0-9-]+/g, "-").slice(0, 50) || "film") + (size === "hd" ? "-hd" : "");
-  const r = await put(`sites/${siteId}/${name}.mp4`, ready, { access: "public", handleUploadUrl: "/api/sites/film", contentType: "video/mp4", multipart: ready.size > 50_000_000, onUploadProgress: (p) => onStep("Uploader", Math.round(p.percentage)) });
+  return putFilm(siteId, ready, name, (share) => onStep("Uploader", share));
+}
+
+/** A finished .mp4 (made in the browser) straight to Vercel Blob, as it is. */
+export async function putFilm(siteId: string, file: File, name: string, onShare: (share: number) => void): Promise<string> {
+  onShare(0);
+  const { upload: put } = await import("@vercel/blob/client");
+  const safe = name.replace(/[^A-Za-z0-9-]+/g, "-").slice(0, 60) || "film";
+  const r = await put(`sites/${siteId}/${safe}.mp4`, file, { access: "public", handleUploadUrl: "/api/sites/film", contentType: "video/mp4", multipart: file.size > 50_000_000, onUploadProgress: (p) => onShare(Math.round(p.percentage)) });
   return r.url;
 }
 
