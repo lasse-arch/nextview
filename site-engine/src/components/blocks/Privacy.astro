@@ -170,3 +170,14 @@ out.push({
     </div>
   </div>
 </section>
+<style is:global>
+/* Here, not in engine.css: nextview360's own skin doesn't load engine.css, and the policy must look right on every site. */
+.privacy h1 { font-size: clamp(34px, 4.4vw, 52px); line-height: 1.08; margin: 0 0 12px; }
+.privacy .lead { margin: 0 0 8px; }
+.privacy .prose { display: grid; gap: 14px; margin-top: 28px; }
+.privacy .prose h2 { font-size: clamp(20px, 2.1vw, 24px); line-height: 1.25; letter-spacing: -0.01em; margin: 22px 0 0; text-wrap: balance; }
+.privacy .prose > h2:first-child { margin-top: 0; }
+.privacy .prose p, .privacy .prose li { font-size: 16px; line-height: 1.65; margin: 0; }
+.privacy .prose ul { list-style: disc; padding-left: 1.2em; margin: 0; display: grid; gap: 6px; }
+.privacy .prose a { color: var(--accent, currentColor); font-weight: 600; }
+</style>

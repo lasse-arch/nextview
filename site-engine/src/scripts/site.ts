@@ -667,3 +667,23 @@ document.querySelectorAll<HTMLElement>("[data-helper]").forEach((box) => {
     log.scrollTop = log.scrollHeight;
   });
 });
+
+// A link to a part of a page ("Læs om cookies" -> /privatlivspolitik#cookies): pictures and fonts that load after the
+// browser's own jump move the part away, so it's found again once the page has loaded - unless the visitor has
+// scrolled themselves since.
+{
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (id && id !== "hjaelper") {
+    let moved = false;
+    const mark = () => (moved = true);
+    ["wheel", "touchstart", "keydown"].forEach((e) => addEventListener(e, mark, { once: true, passive: true }));
+    const go = () => {
+      if (moved) return;
+      document.getElementById(id)?.scrollIntoView({ block: "start", behavior: "instant" });
+    };
+    if (document.readyState === "complete") go();
+    else addEventListener("load", go, { once: true });
+    document.fonts?.ready.then(go).catch(() => {});
+    setTimeout(go, 1200);
+  }
+}
