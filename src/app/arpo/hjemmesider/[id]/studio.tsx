@@ -341,6 +341,14 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               ? `Gemt ${clock(saved.at)}, version ${latest.number} er den nyeste`
               : `Version ${latest.number} ${when(latest.at)}`;
   const open = (t: Tab) => (setTab(t), setPane("stage"));
+  // From Annoncer: a campaign's landing page opened in Indhold, to edit it there.
+  const openPage = (slug: string) => {
+    setAdsFull(false);
+    setPage(slug);
+    setOpenBlock(null);
+    setTab("indhold");
+    setPane("stage");
+  };
   const stageName = tab === "ai" ? "nextviewAI" : tab === "sprog" ? "Sprog" : tab === "resultater" ? "Resultater" : tab === "henvendelser" ? "Henvendelser" : tab === "tilvalg" ? "Tilvalg" : tab === "overvaagning" ? "SEO-overvågning" : tab === "rapport" ? "Månedsrapport" : tab === "annoncer" ? "Annoncer" : STAGE_LABEL[tab];
 
   return (
@@ -585,8 +593,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   <button type="button" className="mb-3 w-full rounded-xl bg-[#0071e3] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0077ed]" onClick={() => setAdsFull(true)}>
                     Åbn annoncerne i fuld skærm
                   </button>
-                  <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} />
-                  {adsFull && <AdsStudio siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} onClose={() => setAdsFull(false)} />}
+                  <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} reload={reload} openPage={openPage} />
+                  {adsFull && <AdsStudio siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} onClose={() => setAdsFull(false)} reload={reload} openPage={openPage} />}
                 </>
               )}
               {tab === "ai" && (

@@ -60,3 +60,21 @@ export function checkLanding(content: SiteContent, c: Campaign): LandingFinding[
   if (c.page !== "/" && page.noindex && page.nav) out.push({ ok: false, text: "Kampagnesiden står i menuen. Tag den ud, så den kan skrives præcist til annoncen." });
   return out;
 }
+
+/** Words that say where or how an ad runs, never what the page is about: they don't belong in the page's address. */
+const NOT_IN_ADDRESS = new Set(["meta", "facebook", "fb", "instagram", "ig", "google", "linkedin", "tiktok", "youtube", "ads", "annonce", "annoncer", "kampagne", "video", "herovideo", "film", "reel", "reels", "story", "karrusel", "billede", "nye", "folk", "varme", "retargeting", "genmoed", "kold", "kolde", "trin", "test"]);
+
+/**
+ * A short address for a campaign's landing page from its name, when nextviewAI hasn't given one: the words a visitor
+ * would recognise, without the channel, the stage or the format ("Efterskoler meta nye folk herovideo" -> "efterskoler").
+ */
+export function addressOf(name: string): string {
+  const parts = name
+    .toLowerCase()
+    .replace(/æ/g, "ae")
+    .replace(/ø/g, "oe")
+    .replace(/å/g, "aa")
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w && !NOT_IN_ADDRESS.has(w));
+  return parts.slice(0, 4).join("-").slice(0, 50);
+}

@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { SiteContent } from "@/lib/sites/content";
+import type { SiteBlock, SiteContent } from "@/lib/sites/content";
 import { pageLabel } from "@/lib/sites/content";
 import type { LeadView } from "@/lib/sites/leads";
 import { checkLanding } from "@/lib/sites/landing-check";
 import { ResearchBox } from "./research-box";
+import { isObj, useWork } from "./ad-work";
 import { ClipTool } from "./clip-tool";
-import { AD_LIMITS, AD_STAGES, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
-import { buildLanding, planAds, type AdResult, type LandingKind } from "@/lib/actions/site-ads";
+import { AD_LIMITS, AD_STAGES, adsForMeta, CHANNELS_AD, EMPTY_META_IDS, type AdItem, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { buildLanding, fixLanding, planAds, type AdResult, type LandingKind } from "@/lib/actions/site-ads";
 import { adTours, type AdTour } from "@/lib/actions/ad-tours";
 import { metaCheck, metaCreate, metaState, metaToggle } from "@/lib/actions/meta-ads";
 import { shownAt, uploadFilm, useUpload } from "./media";
@@ -76,16 +77,25 @@ export function LinesField({ label, value, onChange, limit, max, hint }: { label
 }
 
 /** The campaign's landing page: the playbook's check on it, and "Byg landingssiden" (nextviewAI writes it into the draft). */
-export function Landing({ siteId, c, x, school, editContent, editCampaign }: { siteId: string; c: SiteContent; x: Campaign; school: boolean; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void }) {
+export function Landing({ siteId, c, s, set, x, school, editContent, editCampaign, reload = 0, openPage }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; x: Campaign; school: boolean; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void; reload?: number; openPage?: (slug: string) => void }) {
   const [typed, setAddr] = useState("");
   const [kind, setKind] = useState<LandingKind>("side");
-  const addr = typed || x.landing || slug(x.name);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string; check?: string[] } | null>(null);
+  const suggested = x.landing || "";
+  const addr = typed || suggested;
+  const [busy, setBusy] = useState<"byg" | "ret" | null>(null);
+  // What nextviewAI said about the page (and what to get from the customer) stays, saved with the strategy.
+  const [msg, setMsg] = useWork<{ ok: boolean; text: string; check?: string[] } | null>(s, set, `landing:${x.id}`, null, (v) => isObj(v) && typeof v.ok === "boolean" && typeof v.text === "string" && (v.check === undefined || (Array.isArray(v.check) && v.check.every((k) => typeof k === "string"))));
+  const [rename, setRename] = useState<string | null>(null);
+  const [device, setDevice] = useState<"mobil" | "computer">("mobil");
+  const page = c.pages.find((p) => (p.slug ? `/${p.slug}` : "/") === x.page);
+  const own = Boolean(page && page.slug && page.noindex);
+  const [shown, setShown] = useState(own);
   const findings = checkLanding(c, x);
   const bad = findings.filter((f) => !f.ok).length;
+  // The preview reads the saved draft: it reloads when the studio has saved, a moment after an edit.
+  const src = page ? `/api/sites/${siteId}/kladde${page.slug ? `/${page.slug}` : ""}` : "";
   const build = async () => {
-    setBusy(true);
+    setBusy("byg");
     setMsg(null);
     try {
       const r = await buildLanding(siteId, { campaign: x, slug: addr, kind });
@@ -97,52 +107,184 @@ export function Landing({ siteId, c, x, school, editContent, editCampaign }: { s
           y.page = `/${r.page.slug}`;
           y.landing = "";
         });
-        setMsg({ ok: true, text: `Landingssiden /${r.page.slug} er lagt i kladden, uden for menuen og lukket for Google. Sæt kundens egne billeder på under Indhold, og tjek punkterne herunder, før annoncerne starter.${r.dropped.length ? ` ${r.dropped.length} afsnit passede ikke til motoren og er sprunget over.` : ""}`, check: r.check });
+        setAddr("");
+        setShown(true);
+        setMsg({ ok: true, text: `Landingssiden /${r.page.slug} er lagt i kladden, uden for menuen og lukket for Google. Se den herunder, sæt kundens egne billeder på, og ret det, tjekket finder, før annoncerne starter.${r.dropped.length ? ` ${r.dropped.length} afsnit passede ikke til motoren og er sprunget over.` : ""}`, check: r.check });
       }
     } catch {
       setMsg({ ok: false, text: "Noget gik galt. Prøv igen." });
     }
-    setBusy(false);
+    setBusy(null);
+  };
+  const fix = async () => {
+    if (!page) return;
+    setBusy("ret");
+    setMsg(null);
+    try {
+      const r = await fixLanding(siteId, { campaign: x, page });
+      if (!r.ok) setMsg({ ok: false, text: r.error });
+      else {
+        editContent((d) => {
+          const p = d.pages.find((q) => q.slug === page.slug);
+          if (p) p.blocks = r.blocks;
+        });
+        setShown(true);
+        setMsg({ ok: true, text: `nextviewAI har rettet siden: ${r.changed.join(" ") || "de punkter, der fejlede."} Se den herunder. Er I ikke enige, kan I rette den selv eller fortryde i Indhold.`, check: r.check });
+      }
+    } catch {
+      setMsg({ ok: false, text: "Noget gik galt. Prøv igen." });
+    }
+    setBusy(null);
+  };
+  const quickFix = (what: "form" | "menu") => {
+    if (!page) return;
+    editContent((d) => {
+      const p = d.pages.find((q) => q.slug === page.slug);
+      if (!p) return;
+      if (what === "menu") delete p.nav;
+      else
+        for (const b of p.blocks as (SiteBlock & { fields?: string[]; askRole?: boolean; interests?: string[] })[])
+          if (b.type === "contact") {
+            // Name and phone or e-mail stay; of the rest only the first question.
+            b.fields = (b.fields ?? []).slice(0, 1);
+            b.askRole = false;
+            b.interests = [];
+          }
+    });
+  };
+  const moveTo = (to: string) => {
+    if (!page) return;
+    const next = to.toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
+    if (next.length < 3) return setMsg({ ok: false, text: "Adressen er for kort." });
+    if (c.pages.some((p) => p.slug === next)) return setMsg({ ok: false, text: `Der findes allerede en side på /${next}.` });
+    const old = page.slug;
+    editContent((d) => {
+      const p = d.pages.find((q) => q.slug === old);
+      if (p) p.slug = next;
+    });
+    editCampaign((y) => void (y.page = `/${next}`));
+    setRename(null);
+    setMsg({ ok: true, text: `Siden ligger nu på /${next}. Kører annoncer allerede med det gamle link, så opret dem igen med det nye.` });
   };
   return (
     <div className="space-y-2 rounded-xl bg-[#f9f9fb] p-3">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[13px] font-semibold">Landingssiden {x.page}</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-[13px] font-semibold">
+          Landingssiden {x.page}
+          {own && rename === null && (
+            <button type="button" className="ml-2 text-[12px] font-medium text-[#0066cc] hover:underline" onClick={() => setRename(page?.slug ?? "")}>
+              Skift adressen
+            </button>
+          )}
+        </span>
         <span className={`text-[12px] font-medium ${bad ? "text-[#b25000]" : "text-[#248a3d]"}`}>{bad ? `${bad} ting at rette` : "Klar til annoncer"}</span>
       </div>
+      {rename !== null && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[13px] text-[#6e6e73]">/</span>
+          <input autoFocus className={`${input} w-auto flex-1 font-mono text-[13px]`} value={rename} onChange={(e) => setRename(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60))} onKeyDown={(e) => e.key === "Enter" && moveTo(rename)} aria-label="Ny adresse" />
+          <button type="button" className={smallBtn} onClick={() => moveTo(rename)}>
+            Flyt siden
+          </button>
+          <button type="button" className="text-[13px] text-[#6e6e73]" onClick={() => setRename(null)}>
+            Fortryd
+          </button>
+          <span className="w-full text-[12px] text-[#8e8e93]">Korte ord, folk genkender fra annoncen, fx rundvisning-til-efterskoler. Aldrig meta, video eller kampagnens interne navn.</span>
+        </div>
+      )}
       <ul className="space-y-1 text-[13px]">
         {findings.map((f) => (
-          <li key={f.text} className="flex gap-2">
+          <li key={f.text} className="flex flex-wrap items-baseline gap-x-2">
             <span aria-hidden className={f.ok ? "text-[#248a3d]" : "text-[#b25000]"}>
               {f.ok ? "✓" : "!"}
             </span>
-            <span className={f.ok ? "text-[#3a3a3c]" : ""}>{f.text}</span>
+            <span className={`min-w-0 flex-1 ${f.ok ? "text-[#3a3a3c]" : ""}`}>{f.text}</span>
+            {!f.ok && own && f.text.startsWith("Formularen beder") && (
+              <button type="button" className="text-[12px] font-medium text-[#0066cc] hover:underline" onClick={() => quickFix("form")}>
+                Gør den kort
+              </button>
+            )}
+            {!f.ok && own && f.text.startsWith("Kampagnesiden står i menuen") && (
+              <button type="button" className="text-[12px] font-medium text-[#0066cc] hover:underline" onClick={() => quickFix("menu")}>
+                Tag den ud
+              </button>
+            )}
           </li>
         ))}
       </ul>
-      {x.landing && <p className="text-[13px]">nextviewAI anbefaler en side skrevet til kampagnen.</p>}
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Slags landingsside">
-        {(
-          [
-            ["side", "Almindelig side", "Løftet, beviserne og formularen."],
-            ["quiz", "Med quiz", "Finder det, der passer til dem, og sender resultatet med henvendelsen."],
-            ...(school ? ([["beregner", "Med prisberegner", "Hvad et år koster med statens elevstøtte."]] as const) : []),
-          ] as const
-        ).map(([k, n, about]) => (
-          <button key={k} type="button" role="radio" aria-checked={kind === k} title={about} onClick={() => setKind(k)} className={`rounded-full px-3 py-1 text-[13px] font-medium ${kind === k ? "bg-[#1d1d1f] text-white" : "bg-white text-[#1d1d1f] ring-1 ring-black/[.08]"}`}>
-            {n}
+      {page && (
+        <div className="flex flex-wrap gap-2">
+          {bad > 0 && page.slug && (
+            <button type="button" className={blueBtn} disabled={busy !== null} onClick={fix}>
+              {busy === "ret" ? "nextviewAI retter siden..." : "Lad nextviewAI rette det"}
+            </button>
+          )}
+          {openPage && (
+            <button type="button" className={smallBtn} onClick={() => openPage(page.slug)}>
+              Ret siden selv
+            </button>
+          )}
+          <button type="button" className={smallBtn} onClick={() => setShown((v) => !v)} aria-expanded={shown}>
+            {shown ? "Skjul siden" : "Se siden"}
           </button>
-        ))}
-      </div>
-      {kind !== "side" && <p className="text-[12px] text-[#6e6e73]">{kind === "quiz" ? "Quizzen hjælper dem med at finde det, der passer til dem. Resultatet står i formularen og sendes med henvendelsen, aldrig svarene." : "Familien ser, hvad et år koster efter statens elevstøtte. Indkomsten bliver i browseren og sendes aldrig."}</p>}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[13px] text-[#6e6e73]">/</span>
-        <input className={`${input} w-auto flex-1 font-mono text-[13px]`} value={typed} placeholder={x.landing || slug(x.name) || "kampagnens-side"} onChange={(e) => setAddr(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60))} aria-label="Landingssidens adresse" />
-        <button type="button" className={smallBtn} disabled={busy || addr.length < 3} onClick={build}>
-          {busy ? "Bygger siden..." : "Byg landingssiden"}
-        </button>
-      </div>
-      {busy && <p className="text-[12px] text-[#8e8e93]">nextviewAI skriver siden ud fra kampagnen og strategien. Det tager op til et par minutter.</p>}
+        </div>
+      )}
+      {busy === "ret" && <p className="text-[12px] text-[#8e8e93]">nextviewAI retter kun det, tjekket finder, og lader resten stå. Det tager op til et minut.</p>}
+      {page && shown && (
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            {(["mobil", "computer"] as const).map((d) => (
+              <button key={d} type="button" onClick={() => setDevice(d)} aria-pressed={device === d} className={`rounded-full px-3 py-1 text-[12px] font-medium ${device === d ? "bg-[#1d1d1f] text-white" : "bg-white ring-1 ring-black/[.08]"}`}>
+                {d === "mobil" ? "Mobil" : "Computer"}
+              </button>
+            ))}
+            <a href={src} target="_blank" rel="noopener" className="ml-auto text-[12px] font-medium text-[#0066cc] hover:underline">
+              Åbn i nyt vindue
+            </a>
+          </div>
+          <div className="overflow-hidden rounded-xl bg-[#e9e9ee] ring-1 ring-black/[.06]">
+            {device === "mobil" ? (
+              <div className="flex justify-center py-2">
+                <iframe key={`${src}-${reload}`} src={src} title="Landingssiden på mobil" className="h-[560px] w-[375px] max-w-full rounded-lg bg-white" />
+              </div>
+            ) : (
+              <div className="relative h-[480px] overflow-hidden bg-white">
+                <iframe key={`${src}-${reload}`} src={src} title="Landingssiden på computer" className="absolute left-0 top-0 origin-top-left" style={{ width: 1280, height: 960, transform: "scale(0.5)" }} />
+              </div>
+            )}
+          </div>
+          <p className="text-[12px] text-[#8e8e93]">Sådan ser siden ud i kladden. Rettelser vises her et øjeblik efter, at de er gemt.</p>
+        </div>
+      )}
+      {x.landing && <p className="text-[13px]">nextviewAI anbefaler en side skrevet til kampagnen.</p>}
+      <details className="group" open={!own}>
+        <summary className="cursor-pointer text-[13px] font-medium text-[#0066cc]">{own ? "Byg en ny landingsside i stedet" : "Byg en landingsside til kampagnen"}</summary>
+        <div className="mt-2 space-y-2">
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Slags landingsside">
+            {(
+              [
+                ["side", "Almindelig side", "Løftet, beviserne og formularen."],
+                ["quiz", "Med quiz", "Finder det, der passer til dem, og sender resultatet med henvendelsen."],
+                ...(school ? ([["beregner", "Med prisberegner", "Hvad et år koster med statens elevstøtte."]] as const) : []),
+              ] as const
+            ).map(([k, n, about]) => (
+              <button key={k} type="button" role="radio" aria-checked={kind === k} title={about} onClick={() => setKind(k)} className={`rounded-full px-3 py-1 text-[13px] font-medium ${kind === k ? "bg-[#1d1d1f] text-white" : "bg-white text-[#1d1d1f] ring-1 ring-black/[.08]"}`}>
+                {n}
+              </button>
+            ))}
+          </div>
+          {kind !== "side" && <p className="text-[12px] text-[#6e6e73]">{kind === "quiz" ? "Quizzen hjælper dem med at finde det, der passer til dem. Resultatet står i formularen og sendes med henvendelsen, aldrig svarene." : "Familien ser, hvad et år koster efter statens elevstøtte. Indkomsten bliver i browseren og sendes aldrig."}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[13px] text-[#6e6e73]">/</span>
+            <input className={`${input} w-auto flex-1 font-mono text-[13px]`} value={typed} placeholder={suggested || "nextviewAI finder en kort adresse"} onChange={(e) => setAddr(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60))} aria-label="Landingssidens adresse" />
+            <button type="button" className={smallBtn} disabled={busy !== null || (addr.length > 0 && addr.length < 3)} onClick={build}>
+              {busy === "byg" ? "Bygger siden..." : "Byg landingssiden"}
+            </button>
+          </div>
+          <p className="text-[12px] text-[#8e8e93]">Lad feltet stå tomt, så vælger nextviewAI en kort adresse, folk genkender fra annoncen.</p>
+        </div>
+      </details>
+      {busy === "byg" && <p className="text-[12px] text-[#8e8e93]">nextviewAI skriver siden ud fra kampagnen og strategien. Det tager op til et par minutter.</p>}
       {msg && (
         <div className={`text-[13px] ${msg.ok ? "text-[#1d1d1f]" : "font-medium text-[#d70015]"}`}>
           <p>{msg.text}</p>
@@ -159,24 +301,36 @@ export function Landing({ siteId, c, x, school, editContent, editCampaign }: { s
   );
 }
 
+type PlanWork = { budget: string; wish: string; res: AdResult | null; used: string[] };
+const EMPTY_PLAN: PlanWork = { budget: "", wish: "", res: null, used: [] };
+const isPlanWork = (v: unknown) =>
+  isObj(v) &&
+  typeof v.budget === "string" &&
+  typeof v.wish === "string" &&
+  Array.isArray(v.used) &&
+  (v.res === null || (isObj(v.res) && (v.res.ok === true ? Array.isArray(v.res.campaigns) && Array.isArray(v.res.advice) && isObj(v.res.plan) : typeof v.res.error === "string")));
+
 const STAGE_NAME = Object.fromEntries(AD_STAGES) as Record<string, string>;
 const CHANNEL_NAME = Object.fromEntries(CHANNELS_AD) as Record<string, string>;
 
 export function AdAgent({ siteId, s, set, onTake }: { siteId: string; s: Strategy; set: EditStrategy; onTake?: (id: string) => void }) {
-  const [budget, setBudget] = useState("");
-  const [wish, setWish] = useState("");
+  // Saved with the strategy: the idea, the budget and nextviewAI's plan until every campaign in it is taken or a new one is made.
+  const [work, setWork] = useWork<PlanWork>(s, set, "plan", EMPTY_PLAN, isPlanWork);
+  const { budget, wish, res } = work;
+  const used = new Set(work.used);
+  const setBudget = (v: string) => setWork((w) => ({ ...w, budget: v }));
+  const setWish = (v: string) => setWork((w) => ({ ...w, wish: v }));
   const [busy, setBusy] = useState<"plan" | "forbedr" | null>(null);
-  const [res, setRes] = useState<AdResult | null>(null);
-  const [used, setUsed] = useState<Set<string>>(new Set());
   const run = async (mode: "plan" | "forbedr") => {
     setBusy(mode);
-    setRes(null);
-    setUsed(new Set());
+    setWork((w) => ({ ...w, res: null, used: [] }));
+    let r: AdResult;
     try {
-      setRes(await planAds(siteId, { mode, wish, budget }));
+      r = await planAds(siteId, { mode, wish, budget });
     } catch {
-      setRes({ ok: false, error: "Noget gik galt. Prøv igen." });
+      r = { ok: false, error: "Noget gik galt. Prøv igen." };
     }
+    setWork((w) => ({ ...w, res: r, used: [] }));
     setBusy(null);
   };
   const take = (x: Campaign & { replaces: string }) => {
@@ -187,7 +341,7 @@ export function AdAgent({ siteId, s, set, onTake }: { siteId: string; s: Strateg
       if (i >= 0) d.campaigns[i] = c;
       else d.campaigns.push(c);
     });
-    setUsed((u) => new Set(u).add(x.id));
+    setWork((w) => ({ ...w, used: [...new Set([...w.used, x.id])] }));
     onTake?.(x.replaces || x.id);
   };
   const ok = res?.ok ? res : null;
@@ -300,6 +454,11 @@ export function MetaSetup({ s, set }: { s: Strategy; set: EditStrategy }) {
         <label className="block">
           <span className="text-[12px] font-medium text-[#6e6e73]">Facebook-sidens id (valgfri)</span>
           <input className={`${input} mt-1 font-mono text-[13px]`} inputMode="numeric" placeholder="Siden annoncerne vises fra" value={s.metaPage} onChange={(e) => set((d) => void (d.metaPage = e.target.value.replace(/\D/g, "").slice(0, 25)))} />
+        </label>
+        <label className="block sm:col-span-2">
+          <span className="text-[12px] font-medium text-[#6e6e73]">Instagram-kontoens id (valgfri)</span>
+          <input className={`${input} mt-1 font-mono text-[13px]`} inputMode="numeric" placeholder="Kontoen annoncerne vises fra på Instagram" value={s.metaInstagram} onChange={(e) => set((d) => void (d.metaInstagram = e.target.value.replace(/\D/g, "").slice(0, 25)))} />
+          <span className="mt-1 block text-[12px] text-[#8e8e93]">Står i Meta Business Suite under Indstillinger, Instagram-konti. Uden den viser Instagram annoncerne med Facebook-sidens navn og billede.</span>
         </label>
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -416,7 +575,8 @@ export function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: St
   const [err, setErr] = useState<string | null>(null);
   const [live, setLive] = useState<{ status: string; spend: number; leads: number } | null>(null);
   const leadsKind = x.ads.length > 0 && x.meta.kind !== "trafik";
-  const done = leadsKind ? Boolean(x.meta.campaign) && x.ads.filter((a) => a.group && a.headline.trim()).every((a) => x.meta.ads[a.id]) : x.meta.campaign && x.meta.adset && (x.meta.ad || !s.metaPage);
+  const chosen = adsForMeta(x);
+  const done = leadsKind ? Boolean(x.meta.campaign) && chosen.length > 0 && chosen.every((a) => x.meta.ads[a.id]) : x.meta.campaign && x.meta.adset && (x.meta.ad || !s.metaPage);
   useEffect(() => {
     if (!x.meta.campaign) return;
     let gone = false;
@@ -466,7 +626,7 @@ export function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: St
           <input className={`${input} mt-1 w-36`} type="number" min={10} max={20000} step={5} value={x.metaDaily || ""} disabled={Boolean(x.meta.campaign)} onChange={(e) => edit((y) => void (y.metaDaily = Math.min(Math.max(Math.round(Number(e.target.value) || 0), 0), 20000)))} />
         </label>
         {!done && (
-          <button type="button" className={blueBtn} disabled={busy || !s.metaAccount || x.metaDaily < 10} onClick={go}>
+          <button type="button" className={blueBtn} disabled={busy || !s.metaAccount || x.metaDaily < 10 || (leadsKind && !chosen.length)} onClick={go}>
             {busy ? "Opretter…" : x.meta.campaign ? "Gør færdig i Meta" : "Opret i Meta (på pause)"}
           </button>
         )}
@@ -485,6 +645,39 @@ export function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: St
           </a>
         )}
       </div>
+      {leadsKind && (
+        <fieldset className="rounded-xl bg-white p-2.5 ring-1 ring-black/[.06]">
+          <legend className="sr-only">Annoncer der sættes i gang</legend>
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <span className="text-[13px] font-semibold">Annoncer der sættes i gang</span>
+            <span className="text-[12px] text-[#6e6e73]">{chosen.length} af {x.ads.length} valgt</span>
+          </div>
+          <ul className="space-y-1">
+            {x.ads.map((a) => {
+              const ready = Boolean(a.media && a.group && a.headline.trim() && a.text.trim());
+              const sent = Boolean(x.meta.ads[a.id]);
+              return (
+                <li key={a.id}>
+                  <label className={`flex items-start gap-2 rounded-lg px-1.5 py-1 text-[13px] ${ready ? "cursor-pointer hover:bg-black/[.03]" : "opacity-60"}`}>
+                    <input type="checkbox" className="mt-[3px]" checked={ready && !a.skip} disabled={!ready || busy} onChange={(e) => edit((y) => {
+                      const q = y.ads.find((z) => z.id === a.id);
+                      if (!q) return;
+                      if (e.target.checked) delete q.skip;
+                      else q.skip = true;
+                    })} />
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{a.headline || "Uden overskrift"}</span>
+                      <span className="text-[#6e6e73]"> til {a.group || "ingen målgruppe"}</span>
+                      <span className={`block text-[12px] ${ready ? "text-[#8e8e93]" : "text-[#a35a00]"}`}>{!a.media ? "Mangler billede eller film og venter" : !ready ? "Mangler overskrift, tekst eller målgruppe" : sent ? (a.skip ? "Oprettet i Meta, holdes på pause" : "Oprettet i Meta") : a.kind === "film" ? "Film" : "Billede"}</span>
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-1.5 text-[12px] text-[#6e6e73]">Kun de valgte kommer med. De andre kan sættes i gang senere, når de har billede eller film: vælg dem, og tryk Gør færdig i Meta.</p>
+        </fieldset>
+      )}
       {x.meta.campaign && (
         <p className="text-[13px]">
           <span className={`mr-1.5 inline-block h-2 w-2 rounded-full ${running ? "bg-[#34c759]" : "bg-[#8e8e93]"}`} />
@@ -548,7 +741,7 @@ export function TourLanding({ tour, stat }: { tour: AdTour | undefined; stat: Ad
   );
 }
 
-export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads }: { siteId: string; helperOn: boolean; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[] }) {
+export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads, reload, openPage }: { siteId: string; helperOn: boolean; c: SiteContent; edit: Edit; s: Strategy; set: EditStrategy; leads: LeadView[]; reload?: number; openPage?: (slug: string) => void }) {
   const [copied, setCopied] = useState<string | null>(null);
   const [tourInfo, setTourInfo] = useState<{ tours: AdTour[]; stats: Record<string, AdTourStat> }>({ tours: [], stats: {} });
   useEffect(() => {
@@ -708,7 +901,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
                 </span>
               </label>
             )}
-            {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} x={x} school={school} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} />}
+            {x.tour ? <TourLanding tour={tour} stat={tourInfo.stats[tag]} /> : <Landing siteId={siteId} c={c} s={s} set={set} x={x} school={school} editContent={editContent} editCampaign={(fn) => edit(x.id, fn)} reload={reload} openPage={openPage} />}
             {(x.headlines.some(Boolean) || x.texts.some(Boolean)) && (
               <button
                 type="button"

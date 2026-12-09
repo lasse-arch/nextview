@@ -66,6 +66,8 @@ export type MetaAdInput = {
   text: string;
   /** Who the ads are for and who pays (the EU's rules for ads, DSA). */
   beneficiary: string;
+  /** The Instagram account the ad is shown from on Instagram, "" = left to Meta. */
+  instagram?: string;
 };
 export type MetaCreated = { campaign: string; adset: string; ad: string };
 
@@ -119,6 +121,7 @@ export async function createMetaPaused(x: MetaAdInput, done: MetaCreated): Promi
       name: `${name} - annonce`,
       object_story_spec: JSON.stringify({
         page_id: x.page,
+        ...(x.instagram && ID.test(x.instagram) ? { instagram_user_id: x.instagram } : {}),
         link_data: { link: x.link, message: x.text.slice(0, 2000), name: x.headline.slice(0, 255), call_to_action: { type: "LEARN_MORE", value: { link: x.link } } },
       }),
     });
@@ -150,6 +153,8 @@ export type MetaLeadInput = {
   start: string;
   link: string;
   beneficiary: string;
+  /** The Instagram account the ads are shown from on Instagram, "" = left to Meta. */
+  instagram?: string;
   ads: MetaLeadAd[];
   /** The bytes of one of the site's own pictures (/site/...), as a JPEG. */
   picture: (src: string) => Promise<Buffer | null>;
@@ -253,6 +258,7 @@ export async function createMetaLeads(x: MetaLeadInput, done: MetaLeadIds): Prom
     }
     const m = a.media ? ids.media[a.media] : "";
     const cta = { type: "LEARN_MORE", value: { link: x.link } };
+    const ig = x.instagram && ID.test(x.instagram) ? { instagram_user_id: x.instagram } : {};
     let story: Record<string, unknown>;
     if (m.startsWith("v:")) {
       const ready = await videoReady(m.slice(2));
@@ -261,9 +267,9 @@ export async function createMetaLeads(x: MetaLeadInput, done: MetaLeadIds): Prom
         waiting++;
         continue;
       }
-      story = { page_id: x.page, video_data: { video_id: m.slice(2), image_url: ready.thumb, message: a.text.slice(0, 2000), title: a.headline.slice(0, 255), call_to_action: cta } };
+      story = { page_id: x.page, ...ig, video_data: { video_id: m.slice(2), image_url: ready.thumb, message: a.text.slice(0, 2000), title: a.headline.slice(0, 255), call_to_action: cta } };
     } else {
-      story = { page_id: x.page, link_data: { link: x.link, message: a.text.slice(0, 2000), name: a.headline.slice(0, 255), ...(m ? { image_hash: m } : {}), call_to_action: cta } };
+      story = { page_id: x.page, ...ig, link_data: { link: x.link, message: a.text.slice(0, 2000), name: a.headline.slice(0, 255), ...(m ? { image_hash: m } : {}), call_to_action: cta } };
     }
     const c = await graph<{ id?: string }>("POST", `/act_${x.account}/adcreatives`, { name: `${name} - ${a.group} - ${a.headline}`.slice(0, 200), object_story_spec: JSON.stringify(story) });
     if (!c.ok) return { ...c, ids };
@@ -280,9 +286,14 @@ export async function createMetaLeads(x: MetaLeadInput, done: MetaLeadIds): Prom
  * Turn a campaign Arpo made on or off. On: its ads and ad sets are switched on first, then the campaign - from then on
  * Meta spends the campaign's budget. Off: only the campaign is paused, which stops all spending at once.
  */
-export async function setMetaStatus(ids: { campaign: string; adsets: string[]; ads: string[] }, on: boolean): Promise<{ ok: true; status: string } | { ok: false; error: string }> {
+export async function setMetaStatus(ids: { campaign: string; adsets: string[]; ads: string[]; pause?: string[] }, on: boolean): Promise<{ ok: true; status: string } | { ok: false; error: string }> {
   if (!ID.test(ids.campaign)) return { ok: false, error: "Kampagnen findes ikke i Meta endnu." };
   if (on) {
+    // Ads (and their ad sets) the team left out this time: paused before the campaign goes on, so they never spend.
+    for (const id of (ids.pause ?? []).filter((x) => ID.test(x))) {
+      const r = await graph("POST", `/${id}`, { status: "PAUSED" });
+      if (!r.ok) return r;
+    }
     for (const id of [...ids.ads, ...ids.adsets].filter((x) => ID.test(x))) {
       const r = await graph("POST", `/${id}`, { status: "ACTIVE" });
       if (!r.ok) return r;

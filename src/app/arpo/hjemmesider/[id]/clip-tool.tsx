@@ -8,6 +8,7 @@ import { CLIP_LENGTHS, toSentences, type ClipLength } from "@/lib/sites/film-wor
 import type { ClipFormat, EndCard } from "./film-shrink";
 import { putFilm, shownAt, uploadFilm } from "./media";
 import type { EditStrategy } from "./stages";
+import { isObj, useWork } from "./ad-work";
 import { blueBtn, input, smallBtn } from "./ui";
 
 /*
@@ -37,16 +38,28 @@ const said = (f: AdFilm, start: number, end: number) =>
 
 type Clip = { ad: string; start: number; end: number; why: string; format: ClipFormat; focus: number; captions: boolean; fit: boolean; ending: boolean; endTitle: string; endButton: string };
 
+type ClipWork = { clips: Clip[]; note: string; len: ClipLength };
+const EMPTY_CLIPS: ClipWork = { clips: [], note: "", len: 15 };
+const isClipWork = (v: unknown) =>
+  isObj(v) &&
+  typeof v.note === "string" &&
+  CLIP_LENGTHS.some((l) => l[0] === v.len) &&
+  Array.isArray(v.clips) &&
+  v.clips.every((q) => isObj(q) && typeof q.ad === "string" && typeof q.start === "number" && typeof q.end === "number" && typeof q.format === "string" && typeof q.endTitle === "string" && typeof q.endButton === "string");
+
 export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; x?: Campaign; edit?: (fn: (y: Campaign) => void) => void; startOpen?: boolean }) {
-  const [open, setOpen] = useState(startOpen);
+  // The clips found, their settings and the length are saved with the strategy per campaign, so they are there next time.
+  const [work, setWork] = useWork<ClipWork>(s, set, x && /^[a-z0-9]{1,24}$/.test(x.id) ? `clips:${x.id}` : "clips", EMPTY_CLIPS, isClipWork);
+  const { clips, note, len } = work;
+  const setClips = (v: Clip[] | ((all: Clip[]) => Clip[])) => setWork((w) => ({ ...w, clips: typeof v === "function" ? v(w.clips) : v }));
+  const setNote = (v: string) => setWork((w) => ({ ...w, note: v }));
+  const setLen = (v: ClipLength) => setWork((w) => ({ ...w, len: v }));
+  const [open, setOpen] = useState(startOpen || clips.length > 0);
   const films = filmsOf(c, s.adFilm);
   const [src, setSrc] = useState(s.adFilm?.src ?? films[0] ?? "");
   const [step, setStep] = useState("");
   const [err, setErr] = useState("");
-  const [note, setNote] = useState("");
-  const [clips, setClips] = useState<Clip[]>([]);
   const [cutting, setCutting] = useState<string | null>(null);
-  const [len, setLen] = useState<ClipLength>(15);
   const cache = useRef<{ src: string; blob: Blob } | null>(null);
   const film = s.adFilm && s.adFilm.src === src ? s.adFilm : null;
 
