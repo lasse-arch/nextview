@@ -125,7 +125,7 @@ export function NewDealForm({ users, defaultOwnerId }: { users: User[]; defaultO
         />
       </div>
       <div>
-        <label className="block text-sm font-medium text-slate-700">Kaldenavn (valgfri)</label>
+        <label className="block text-sm font-medium text-slate-700">Markedsføringsnavn (valgfri)</label>
         <DisplayNameInput />
       </div>
       <div className="relative">

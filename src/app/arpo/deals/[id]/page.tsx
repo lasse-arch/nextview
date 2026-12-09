@@ -388,7 +388,7 @@ export default async function DealDetailPage({
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Kaldenavn (valgfri)</label>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Markedsføringsnavn (valgfri)</label>
                   <DisplayNameInput defaultValue={deal.displayName ?? ""} />
                 </div>
                 <CvrLookupField defaultValue={deal.cvrNumber ?? ""} />
