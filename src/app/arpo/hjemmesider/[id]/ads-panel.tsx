@@ -439,7 +439,7 @@ export function AdsPanel({ siteId, helperOn, c, edit: editContent, s, set, leads
       {s.mainAction === "koeb" && <Intro>Siden sælger i en webshop. Købene måles i webshoppen (fx Shopify), så tallene her viser kun henvendelser.</Intro>}
 
       <AdAgent siteId={siteId} s={s} set={set} />
-      {(s.metaAccount || s.campaigns.some((x) => x.channel === "meta")) && <MetaSetup s={s} set={set} />}
+      <MetaSetup s={s} set={set} />
       <ResearchBox siteId={siteId} topic="annoncer" />
 
       {s.adPlan.thread && (
