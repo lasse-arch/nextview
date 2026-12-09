@@ -177,6 +177,8 @@ export type PendingBsCollection = {
   /** Set when the collection is moved off the invoice's own due date because
    * the customer already has a collection that day (BS allows one per day). */
   shiftedFrom: Date | null;
+  /** The address the file uses: the payer's own, else the deal it's linked to (parent/branch on the same invoice). */
+  address: string | null;
 };
 
 /**
@@ -244,8 +246,13 @@ export async function listPendingBsCollections(now = new Date()): Promise<Pendin
     const deadline = deliveryDeadline(dueDate);
     const problems: string[] = [];
     if (!deal.bsCustomerNumber) problems.push("Kunden har intet Betalingsservice-kundenummer.");
-    const { street, postalCode } = splitDanishAddress(deal.address);
-    if (!street || !postalCode) problems.push("Adressen mangler gade og postnummer (fx \"Vej 1, 9440 Aabybro\").");
+    // A branch without its own address uses the deal it's linked to (and a parent paying for a branch the other way round).
+    const usable = (a: string | null | undefined) => { const x = splitDanishAddress(a ?? null); return Boolean(x.street && x.postalCode); };
+    const linked = [lead.deal, lead.deal.parent].filter((d) => d && d.id !== deal.id).map((d) => d!.address);
+    const address = usable(deal.address) ? deal.address : (linked.find(usable) ?? deal.address);
+    const { street, postalCode } = splitDanishAddress(address);
+    if (!address?.trim()) problems.push("Kunden har ingen adresse, hverken på dealen eller på den deal, den er koblet til. Skriv den på dealen (fx \"Vej 1, 9440 Aabybro\").");
+    else if (!street || !postalCode) problems.push(`Adressen "${address.trim()}" mangler gade eller postnummer (fx "Vej 1, 9440 Aabybro").`);
     if (!lead.dineroInvoiceNumber) problems.push("Fakturaen har intet Dinero-fakturanummer endnu.");
     if (deadline.getTime() < now.getTime()) {
       problems.push(
@@ -269,6 +276,7 @@ export async function listPendingBsCollections(now = new Date()): Promise<Pendin
       problems,
       notYet,
       shiftedFrom: null,
+      address,
     });
   }
   // BS allows one collection per customer per payment date - also across
@@ -406,7 +414,7 @@ export async function createBsDelivery(
         amountOre += await invoiceTotalOre(guid, exclVat, testMode);
       }
       const deal = dealById.get(p.dealId)!;
-      const { street, postalCode } = splitDanishAddress(deal.address);
+      const { street, postalCode } = splitDanishAddress(p.address ?? deal.address);
       const reference = p.invoiceNumbers[0].slice(-9);
       built.push({
         pending: p,
