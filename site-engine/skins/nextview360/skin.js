@@ -51,32 +51,37 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
 (function () {
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Hero-filmen kører uden lyd i baggrunden. "Slå lyd til" starter den forfra med lyd.
+  // Hero-filmen kører uden lyd i baggrunden. Et tryk på filmen (eller "Slå lyd til") starter den forfra med lyd
+  // som en almindelig videoafspiller (pause, spol, lyd, fuld skærm). Når den er færdig, kører den igen uden lyd.
   var hero = document.querySelector('.hf'), v = hero && hero.querySelector('video'), sb = hero && hero.querySelector('.fh-sound');
   if (v && sb) {
-    var lbl = sb.querySelector('.fh-lbl');
     var big = window.matchMedia('(min-width: 761px)').matches;
+    var playing = false;
     if (reduce) { v.removeAttribute('autoplay'); v.pause(); }
     else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-    var set = function (on) {
-      sb.setAttribute('aria-pressed', on ? 'true' : 'false');
-      lbl.textContent = on ? 'Slå lyd fra' : 'Slå lyd til';
-    };
-    sb.addEventListener('click', function () {
-      var on = sb.getAttribute('aria-pressed') !== 'true';
-      if (on) {
-        // Med lyd: forfra, i fuld kvalitet på store skærme, og uden at gentage sig.
-        if (big && v.currentSrc.indexOf('hero-1080') < 0) { if (v.dataset.hd) v.src = v.dataset.hd; }
-        v.loop = false; v.currentTime = 0; v.muted = false;
-      } else { v.muted = true; v.loop = true; }
+    var watch = function () {
+      if (playing) return;
+      playing = true;
+      hero.classList.add('fh-full');
+      sb.hidden = true;
+      // I fuld kvalitet på store skærme.
+      if (big && v.currentSrc.indexOf('hero-1080') < 0 && v.dataset.hd) v.src = v.dataset.hd;
+      v.loop = false; v.controls = true; v.muted = false; v.currentTime = 0;
       var q = v.play(); if (q && q.catch) q.catch(function () {});
-      set(on);
-    });
+    };
+    var back = function () {
+      playing = false;
+      hero.classList.remove('fh-full');
+      v.controls = false; v.muted = true; v.loop = true; v.currentTime = BG_FROM; sb.hidden = false;
+      var q = v.play(); if (q && q.catch) q.catch(function () {});
+    };
+    sb.addEventListener('click', watch);
+    v.addEventListener('click', function (e) { if (!playing) { e.preventDefault(); watch(); } });
     // Uden lyd kører et udsnit i ring (uden de første sekunders titelbokse og slutlogoet).
     var BG_FROM = 4, BG_TO = 64;
-    v.addEventListener('loadedmetadata', function () { if (v.muted && v.currentTime < BG_FROM) v.currentTime = BG_FROM; });
-    v.addEventListener('timeupdate', function () { if (v.muted && (v.currentTime < BG_FROM || v.currentTime > BG_TO)) v.currentTime = BG_FROM; });
-    v.addEventListener('ended', function () { v.muted = true; v.loop = true; v.currentTime = BG_FROM; v.play(); set(false); });
+    v.addEventListener('loadedmetadata', function () { if (!playing && v.currentTime < BG_FROM) v.currentTime = BG_FROM; });
+    v.addEventListener('timeupdate', function () { if (!playing && (v.currentTime < BG_FROM || v.currentTime > BG_TO)) v.currentTime = BG_FROM; });
+    v.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); back(); });
   }
 
   // De flyvende kort i hero følger musen en smule.

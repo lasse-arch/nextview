@@ -1,5 +1,6 @@
 ---
 import nextview360Css from "../../skins/nextview360/skin.css?raw";
+import nextview360Js from "../../skins/nextview360/skin.js?raw";
 /*
  * Every page: the head (title, description, canonical, Open Graph, structured
  * data for Google and AI answers), the top bar, the blocks, the footer, the
@@ -53,10 +54,12 @@ const fingerprint = (text: string) => {
   return (h >>> 0).toString(36);
 };
 const SKIN_VERSIONS: Record<string, string> = { nextview360: fingerprint(nextview360Css) };
+const SKIN_JS_VERSIONS: Record<string, string> = { nextview360: fingerprint(nextview360Js) };
 // nextview360.dk's own site has a design of its own (src/skins/nextview360): its own bar, footer, stylesheet and scripts.
 const skin = site.skin;
 // The stylesheet's address changes with its content, so a browser never keeps an old copy after a change.
 const skinV = skin ? SKIN_VERSIONS[skin] ?? "" : "";
+const skinJsV = skin ? SKIN_JS_VERSIONS[skin] ?? "" : "";
 const hasCall = !skin && site.callButton && Boolean(business.phone || site.header.cta);
 const READ_WORDS = [t("Læs op"), t("Stop oplæsning")];
 // The same page in the site's other languages (hreflang), and the words the browser script shows (scripts/site.ts).
@@ -152,6 +155,6 @@ const locale = LOCALES[site.language];
 <script>
   import "../scripts/site.ts";
 </script>
-{skin && <script is:inline src={`/skins/${skin}.js`} defer></script>}
+{skin && <script is:inline src={`/skins/${skin}.js${skinJsV ? `?v=${skinJsV}` : ""}`} defer></script>}
 </body>
 </html>
