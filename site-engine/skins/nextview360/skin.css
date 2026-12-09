@@ -1110,7 +1110,7 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .rf-track { display: flex; width: max-content; margin: 0; padding: 4px 0; list-style: none; animation: cbRun var(--rf-dur, 40s) linear infinite; }
 .rf-view:hover .rf-track { animation-play-state: paused; }
 .rf { flex: none; display: flex; align-items: center; gap: 12px; height: 64px; margin-right: 12px; padding: 0 20px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; white-space: nowrap; }
-.rf-logo { display: grid; place-items: center; height: 46px; min-width: 46px; max-width: 120px; padding: 6px 10px; border-radius: 999px; background: var(--soft); }
+.rf-logo { display: grid; place-items: center; height: 46px; min-width: 46px; max-width: 120px; padding: 6px 4px; border-radius: 999px; background: transparent; }
 .rf-logo img { max-height: 32px; max-width: 100px; width: auto; height: auto; object-fit: contain; }
 .rf-logo img.t-light { filter: brightness(0); opacity: .85; }
 .rf-logo img.t-box { mix-blend-mode: multiply; }
@@ -1560,12 +1560,15 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 
 /* Real pictures from customers' tours in phones (Phones.astro): in the branch tabs and on the navy "Sådan virker det" band. */
 .ph { display: flex; justify-content: center; align-items: flex-start; gap: clamp(10px, 1.6vw, 18px); }
-.ph figure { margin: 0; flex: 0 1 250px; min-width: 0; }
-.ph.n3 figure, .ph.n4 figure { flex-basis: 190px; }
+.ph figure { margin: 0; flex: 0 1 210px; min-width: 0; }
+.ph.n3 figure, .ph.n4 figure { flex-basis: 165px; }
 .ph.n3 figure:nth-child(2) { margin-top: 32px; }
 .ph.n2 figure:nth-child(2) { margin-top: 40px; }
-.ph-frame { border-radius: 28px; padding: 6px; background: var(--navy); box-shadow: 0 30px 60px -30px rgba(18,29,59,.55); }
-.ph-frame img { display: block; border-radius: 23px; width: 100%; height: auto; }
+.ph-frame { position: relative; border-radius: 30px; padding: 24px 5px 20px; background: var(--navy); box-shadow: 0 30px 60px -30px rgba(18,29,59,.55); }
+.ph-frame img { display: block; border-radius: 6px; width: 100%; height: auto; }
+/* A phone's own top (the island) and bottom (the home bar) around the screenshot: an iPhone's shape without cutting the picture. */
+.ph-frame::before { content: ""; position: absolute; top: 8px; left: 50%; width: 30%; height: 9px; border-radius: 9px; background: #000; transform: translateX(-50%); }
+.ph-frame::after { content: ""; position: absolute; bottom: 8px; left: 50%; width: 34%; height: 4px; border-radius: 4px; background: rgba(255,255,255,.35); transform: translateX(-50%); }
 .ph figcaption { margin-top: 10px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--ink); }
 .ph.dark .ph-frame { background: #0B1430; box-shadow: 0 0 0 1px rgba(174,198,255,.22), 0 30px 60px -24px rgba(0,0,0,.6); }
 .ph.dark figcaption { color: #fff; }

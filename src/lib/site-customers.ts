@@ -88,18 +88,18 @@ export async function siteCustomers(): Promise<SiteCustomer[]> {
     const logo = safeLogo(cfg.logo);
     if (!logo) continue;
     const name = t.deal ? dealName(t.deal) : typeof cfg.brand === "string" && cfg.brand.trim() ? cfg.brand : t.name;
-    add({ name: name.slice(0, 80), logo, tone: cfg.logoOnLight === true ? "dark" : "light", key: logo });
+    add({ name: brandName(name).slice(0, 80), logo, tone: cfg.logoOnLight === true ? "dark" : "light", key: logo });
   }
   for (const d of deals) {
     if (withTour.has(d.id) || !mayRefer(d.contractProducts)) continue;
     const l = d.siteLogo;
     if (!l?.url || !l.tone) continue;
-    add({ name: dealName(d).slice(0, 80), logo: l.url, tone: l.tone as LogoTone, key: l.hash ?? l.url });
+    add({ name: brandName(dealName(d)).slice(0, 80), logo: l.url, tone: l.tone as LogoTone, key: l.hash ?? l.url });
   }
   // Signed, on the way: the logo in their tour in Arpo (even before it's published), else the one read from their website.
   const names = new Set(out.map((c) => c.name.trim().toLowerCase()));
   for (const d of coming) {
-    const name = dealName(d).slice(0, 80);
+    const name = brandName(dealName(d)).slice(0, 80);
     if (!mayRefer(d.contractProducts) || names.has(name.trim().toLowerCase())) continue;
     names.add(name.trim().toLowerCase());
     const cfg = d.tours.map((t) => (t.config ?? {}) as { logo?: unknown; logoOnLight?: unknown }).find((c) => safeLogo(c.logo));
@@ -241,6 +241,15 @@ async function logoKind(bytes: Buffer): Promise<{ tone: LogoTone; hash: string }
   return { tone: ink && inkLum / ink > 0.72 ? "light" : "dark", hash };
 }
 
+/**
+ * The name people know them by on the band: the deal's kaldenavn when set, else the company name without the legal
+ * form at the end (ApS, A/S, S/I ...) - "Sabrinas Blomster ApS" is shown as "Sabrinas Blomster".
+ */
+export function brandName(name: string): string {
+  const short = name.replace(/[\s,.-]+(ApS|A\/S|I\/S|K\/S|P\/S|S\/I|F\.m\.b\.a\.?|IVS|SMBA|AMBA|Aps|aps|A\.m\.b\.a\.?)\.?\s*$/i, "").trim();
+  return short || name.trim();
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** The band's inside, as HTML: the list twice over, so it can run without a seam. */
@@ -264,7 +273,7 @@ export function referenceBandHtml(all: SiteCustomer[]): string {
   const pill = (c: SiteCustomer) =>
     `<li class="rf${c.soon ? " rf-soon" : ""}">${c.logo ? `<span class="rf-logo"><img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" class="t-${c.tone}"></span>` : ""}<span class="rf-name">${esc(c.name)}</span>${c.soon ? `<span class="rf-tag">Kommer snart</span>` : ""}</li>`;
   const one = list.map(pill).join("");
-  return `<ul class="rf-track" style="--rf-dur:${Math.max(30, list.length * 5)}s">${one}${one.replace(/<li class="/g, '<li aria-hidden="true" class="')}</ul>`;
+  return `<ul class="rf-track" style="--rf-dur:${Math.max(60, list.length * 9)}s">${one}${one.replace(/<li class="/g, '<li aria-hidden="true" class="')}</ul>`;
 }
 
 /**
