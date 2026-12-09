@@ -1,8 +1,32 @@
 ---
-/** The two dark cards with a big number each ("Hvorfor en tour"). */
+/**
+ * "Hvorfor en tour": light rounded cards, picture and text side by side, swapping sides card by card.
+ * An item with a picture shows it with its meta as small labels on it; an item without one shows its meta as
+ * notifications on the dark colour. The item's list is the check list. Old items (value + label) keep the big number.
+ */
 import type { Section } from "./types";
 import Head from "../Head.astro";
 const b = (Astro.props as { block: Section }).block;
+const spots = ["yc-s1", "yc-s2", "yc-s3"];
 ---
-<section class="sec why2" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
-<div class="w2-grid">{b.items.map((i) => <article class="w2">{i.title && <h3>{i.title}</h3>}{i.text && <p>{i.text}</p>}{i.value && <p class="w2-big">{i.value}</p>}{i.label && <p class="w2-sub">{i.label}</p>}</article>)}</div></div></section>
+<section class="sec why3" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
+<div class="yc-list">{b.items.map((i) => (
+  <article class="yc">
+    {i.image ? (
+      <figure class="yc-vis yc-pic"><img src={i.image.src} alt={i.image.alt ?? ""} loading="lazy" decoding="async" />
+        {i.meta.slice(0, 3).map((m, n) => <span class={`yc-chip ${spots[n]}`}><b>{m.label}</b><small>{m.value}</small></span>)}
+      </figure>
+    ) : (
+      <div class="yc-vis yc-dark" aria-hidden={i.meta.length ? undefined : "true"}>
+        {i.meta.length > 0 && <ul class="yc-notes">{i.meta.slice(0, 4).map((m) => <li><span class="yc-ic">N</span><span><b>{m.label}</b><small>{m.value}</small></span></li>)}</ul>}
+        {!i.meta.length && i.value && <p class="yc-big">{i.value}</p>}
+      </div>
+    )}
+    <div class="yc-txt">
+      {i.title && <h3>{i.title}</h3>}
+      {i.text && <p>{i.text}</p>}
+      {i.list.length > 0 && <ul class="checks yc-checks">{i.list.map((l) => <li>{l}</li>)}</ul>}
+      {!i.list.length && i.label && <p class="yc-sub">{i.label}</p>}
+    </div>
+  </article>
+))}</div></div></section>
