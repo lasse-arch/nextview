@@ -22,7 +22,7 @@ const STRIPPABLE_FIELD_LABELS: Record<StrippableField, string> = {
   address: "Adresse",
   contactEmail: "E-mail",
   contactName: "Kontaktperson",
-  displayName: "Kaldenavn",
+  displayName: "Markedsføringsnavn",
 };
 
 export type ListDeal = {

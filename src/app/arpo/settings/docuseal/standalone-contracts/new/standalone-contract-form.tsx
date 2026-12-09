@@ -151,7 +151,7 @@ export function StandaloneContractForm() {
     <div className="space-y-6">
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-lg border border-slate-200 bg-white p-4">
         <TextField label="Firmanavn (CVR)" value={customer.companyName} onChange={(v) => setCustomer((c) => ({ ...c, companyName: v }))} />
-        <TextField label="Kaldenavn (valgfri)" value={customer.displayName} onChange={(v) => setCustomer((c) => ({ ...c, displayName: v }))} />
+        <TextField label="Markedsføringsnavn (valgfri)" value={customer.displayName} onChange={(v) => setCustomer((c) => ({ ...c, displayName: v }))} />
         <TextField label="CVR-nummer" value={customer.cvrNumber} onChange={(v) => setCustomer((c) => ({ ...c, cvrNumber: v }))} />
         <TextField label="Adresse" value={customer.address} onChange={(v) => setCustomer((c) => ({ ...c, address: v }))} />
         <TextField label="Kontaktperson" value={customer.contactName} onChange={(v) => setCustomer((c) => ({ ...c, contactName: v }))} />

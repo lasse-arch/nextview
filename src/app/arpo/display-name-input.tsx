@@ -11,7 +11,7 @@ export function DisplayNameInput({ defaultValue = "" }: { defaultValue?: string 
       name="displayName"
       value={value}
       onChange={(e) => setValue(titleCase(e.target.value))}
-      placeholder="Udfyld hvis kunden kaldes noget andet end CVR-navnet"
+      placeholder="Navnet kunden bruger udadtil, hvis det ikke er CVR-navnet. Vises fx på nextview360.dk"
       className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
     />
   );
