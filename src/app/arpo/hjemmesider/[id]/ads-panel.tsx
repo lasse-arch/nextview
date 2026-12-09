@@ -37,7 +37,7 @@ const SOURCE: Record<Campaign["channel"], { source: string; medium: string }> = 
   andet: { source: "annonce", medium: "paid" },
 };
 
-const slug = (s: string) =>
+export const slug = (s: string) =>
   s
     .toLowerCase()
     .replace(/æ/g, "ae")
@@ -61,7 +61,7 @@ export function linkOf(domain: string, c: Campaign, tourAt?: string): string {
 const lines = (v: string, max: number) => v.split("\n").slice(0, max).map((x) => x.slice(0, 600));
 
 /** One line per entry, with how many are over the channel's limit. */
-function LinesField({ label, value, onChange, limit, max, hint }: { label: string; value: string[]; onChange: (v: string[]) => void; limit?: number; max: number; hint?: string }) {
+export function LinesField({ label, value, onChange, limit, max, hint }: { label: string; value: string[]; onChange: (v: string[]) => void; limit?: number; max: number; hint?: string }) {
   const over = limit ? value.filter((x) => [...x.trim()].length > limit).length : 0;
   return (
     <label className="block">
@@ -76,7 +76,7 @@ function LinesField({ label, value, onChange, limit, max, hint }: { label: strin
 }
 
 /** The campaign's landing page: the playbook's check on it, and "Byg landingssiden" (nextviewAI writes it into the draft). */
-function Landing({ siteId, c, x, school, editContent, editCampaign }: { siteId: string; c: SiteContent; x: Campaign; school: boolean; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void }) {
+export function Landing({ siteId, c, x, school, editContent, editCampaign }: { siteId: string; c: SiteContent; x: Campaign; school: boolean; editContent: Edit; editCampaign: (fn: (y: Campaign) => void) => void }) {
   const [typed, setAddr] = useState("");
   const [kind, setKind] = useState<LandingKind>("side");
   const addr = typed || x.landing || slug(x.name);
@@ -162,7 +162,7 @@ function Landing({ siteId, c, x, school, editContent, editCampaign }: { siteId: 
 const STAGE_NAME = Object.fromEntries(AD_STAGES) as Record<string, string>;
 const CHANNEL_NAME = Object.fromEntries(CHANNELS_AD) as Record<string, string>;
 
-function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStrategy }) {
+export function AdAgent({ siteId, s, set, onTake }: { siteId: string; s: Strategy; set: EditStrategy; onTake?: (id: string) => void }) {
   const [budget, setBudget] = useState("");
   const [wish, setWish] = useState("");
   const [busy, setBusy] = useState<"plan" | "forbedr" | null>(null);
@@ -188,6 +188,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
       else d.campaigns.push(c);
     });
     setUsed((u) => new Set(u).add(x.id));
+    onTake?.(x.replaces || x.id);
   };
   const ok = res?.ok ? res : null;
   return (
@@ -273,7 +274,7 @@ function AdAgent({ siteId, s, set }: { siteId: string; s: Strategy; set: EditStr
 
 /** The tour as the campaign's landing page: whether it's ready for ads, and what the campaign brought into it. */
 /** Annoncer → Meta: the ad account and Facebook page the site's Meta campaigns are created in, and a check that Arpo can reach them. */
-function MetaSetup({ s, set }: { s: Strategy; set: EditStrategy }) {
+export function MetaSetup({ s, set }: { s: Strategy; set: EditStrategy }) {
   const [res, setRes] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const check = async () => {
@@ -312,7 +313,7 @@ function MetaSetup({ s, set }: { s: Strategy; set: EditStrategy }) {
 }
 
 /** One ad's picture or film: uploaded and made fit for phones first (a film in HD, which Meta wants for Reels and Stories). */
-function AdMedia({ siteId, a, set }: { siteId: string; a: AdItem; set: (media: string) => void }) {
+export function AdMedia({ siteId, a, set }: { siteId: string; a: AdItem; set: (media: string) => void }) {
   const { upload } = useUpload();
   const [step, setStep] = useState("");
   const [err, setErr] = useState("");
@@ -404,13 +405,13 @@ function MetaAds({ siteId, x, edit }: { siteId: string; x: Campaign; edit: (fn: 
   );
 }
 
-const STATUS_NAME: Record<string, string> = { ACTIVE: "Kører", PAUSED: "Slukket", CAMPAIGN_PAUSED: "Slukket", IN_PROCESS: "Meta gennemgår den", PENDING_REVIEW: "Meta gennemgår den", WITH_ISSUES: "Har problemer i Meta", DISAPPROVED: "Afvist af Meta", ARCHIVED: "Arkiveret", DELETED: "Slettet i Meta" };
+export const STATUS_NAME: Record<string, string> = { ACTIVE: "Kører", PAUSED: "Slukket", CAMPAIGN_PAUSED: "Slukket", IN_PROCESS: "Meta gennemgår den", PENDING_REVIEW: "Meta gennemgår den", WITH_ISSUES: "Har problemer i Meta", DISAPPROVED: "Afvist af Meta", ARCHIVED: "Arkiveret", DELETED: "Slettet i Meta" };
 
 /**
  * One Meta campaign: the daily budget, "Opret i Meta" (always paused), and then Tænd / Sluk from here - with the
  * budget in the question, and who did it in the log. The state is read from Meta, as it can be changed there too.
  */
-function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: Strategy; x: Campaign; link: string; edit: (fn: (y: Campaign) => void) => void }) {
+export function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: Strategy; x: Campaign; link: string; edit: (fn: (y: Campaign) => void) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [live, setLive] = useState<{ status: string; spend: number; leads: number } | null>(null);
@@ -504,7 +505,7 @@ function MetaCreate({ siteId, s, x, link, edit }: { siteId: string; s: Strategy;
   );
 }
 
-function TourLanding({ tour, stat }: { tour: AdTour | undefined; stat: AdTourStat | undefined }) {
+export function TourLanding({ tour, stat }: { tour: AdTour | undefined; stat: AdTourStat | undefined }) {
   const v = stat?.visits ?? 0;
   const checks = [
     tour ? { ok: tour.published, text: tour.published ? `Touren ${tour.name} er udgivet.` : `Touren ${tour.name} er ikke udgivet endnu. Annoncen må først starte, når den er.` } : { ok: false, text: "Touren findes ikke længere. Vælg en anden eller en side." },

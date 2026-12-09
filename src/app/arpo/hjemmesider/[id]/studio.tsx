@@ -36,6 +36,7 @@ import type { LeadView } from "@/lib/sites/leads";
 import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 import { AdsPanel } from "./ads-panel";
+import { AdsStudio } from "./ads-studio";
 import type { UptimeView } from "@/lib/sites/uptime";
 import { UptimePanel } from "./uptime-panel";
 import { ConsentPanel } from "./consent-panel";
@@ -114,6 +115,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     const at = flowOf(initial, initialStrategy, { liveVersion: site.liveVersion, latest: latest.number, hasDraft: Boolean(draft), own: site.own, designApproved: designApproved(design.rounds), siteApproved: Boolean(review.approvedAny) }).current;
     return at === "live" ? "udgiv" : at;
   });
+  /** Annoncer opens in full screen: the 420 px panel is too small for the ads and the steps. */
+  const [adsFull, setAdsFull] = useState(() => tab === "annoncer");
+  const [lastTab, setLastTab] = useState(tab);
+  if (lastTab !== tab) {
+    setLastTab(tab);
+    setAdsFull(tab === "annoncer");
+  }
   const [page, setPage] = useState("");
   /** The Design stage's two parts: the rounds with the customer, and the directions themselves. */
   const [designPart, setDesignPart] = useState<"kunden" | "stil" | "inspiration">(() => (design.rounds.length || openTab === "design" ? "kunden" : "stil"));
@@ -572,7 +580,15 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               )}
               {tab === "lancering" && <LaunchStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} missing={missing} liveAt={site.liveAt} watch={launchWatch} report={launchReport} rankReady={rankReady} approval={review.approvedAny} own={site.own} />}
               {tab === "overvaagning" && <SeoWatch siteId={site.id} live={Boolean(site.liveVersion)} c={content} edit={edit} s={strategy} set={editStrategy} initial={watch} go={go} onNew={setNewCards} />}
-              {tab === "annoncer" && <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} />}
+              {tab === "annoncer" && (
+                <>
+                  <button type="button" className="mb-3 w-full rounded-xl bg-[#0071e3] px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-[#0077ed]" onClick={() => setAdsFull(true)}>
+                    Åbn annoncerne i fuld skærm
+                  </button>
+                  <AdsPanel siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} />
+                  {adsFull && <AdsStudio siteId={site.id} helperOn={site.features.includes("hjaelper")} c={content} edit={edit} s={strategy} set={editStrategy} leads={leads} onClose={() => setAdsFull(false)} />}
+                </>
+              )}
               {tab === "ai" && (
                 <SiteChat
                   siteId={site.id}
