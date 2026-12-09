@@ -231,6 +231,17 @@ export type Strategy = {
   metaAccount: string;
   /** Meta: the Facebook page the ads are shown from (its id) - without it Arpo creates the campaign and ad set only. */
   metaPage: string;
+  /** Annoncer's clip tool: the film the ads are cut from (e.g. the hero film), and what is said in it, word by word. */
+  adFilm: AdFilm | null;
+};
+/** words: [word, start, end] in seconds. */
+export type AdFilm = { src: string; name: string; duration: number; words: [string, number, number][]; at: string };
+const adFilmOf = (v: unknown): AdFilm | null => {
+  if (!v || typeof v !== "object") return null;
+  const o = v as Record<string, unknown>;
+  if (typeof o.src !== "string" || !MEDIA.test(o.src)) return null;
+  const words = (Array.isArray(o.words) ? o.words : []).slice(0, 8000).flatMap((w) => (Array.isArray(w) && typeof w[0] === "string" && Number.isFinite(w[1]) && Number.isFinite(w[2]) ? [[String(w[0]).slice(0, 60), Number(w[1]), Number(w[2])] as [string, number, number]] : []));
+  return { src: o.src, name: str(o.name, 120), duration: Number.isFinite(o.duration) ? Math.max(0, Math.min(36000, Number(o.duration))) : 0, words, at: str(o.at, 30) };
 };
 
 export type WatchSettings = {
@@ -277,6 +288,7 @@ export const EMPTY_STRATEGY: Strategy = {
   adPlan: EMPTY_AD_PLAN,
   metaAccount: "",
   metaPage: "",
+  adFilm: null,
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -311,6 +323,7 @@ export function strategyOf(raw: unknown): Strategy {
     mix: mixOf(o.mix),
     watch: watchOf(o.watch),
     campaigns: campaignsOf(o.campaigns),
+    adFilm: adFilmOf(o.adFilm),
     adPlan: adPlanOf(o.adPlan),
     metaAccount: typeof o.metaAccount === "string" ? o.metaAccount.replace(/^act_/, "").replace(/\D/g, "").slice(0, 25) : "",
     metaPage: typeof o.metaPage === "string" ? o.metaPage.replace(/\D/g, "").slice(0, 25) : "",

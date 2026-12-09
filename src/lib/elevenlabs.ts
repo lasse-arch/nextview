@@ -68,3 +68,28 @@ export async function speak(voiceId: string, text: string): Promise<Buffer> {
   if (audio.length < 500) throw new Error("ElevenLabs sendte ingen lyd tilbage.");
   return audio;
 }
+
+export type SpokenWord = { text: string; start: number; end: number };
+
+/**
+ * What is said in a film, word by word with times (ElevenLabs Speech to Text, "Scribe"), for Annoncer's clip tool.
+ * Only the sound is sent - taken out of the film in the browser - never the picture. The key needs the
+ * "Speech to Text" permission in ElevenLabs as well.
+ */
+export async function transcribe(audio: Blob, language = "da"): Promise<SpokenWord[]> {
+  const form = new FormData();
+  form.append("model_id", "scribe_v1");
+  form.append("file", audio, "lyd.m4a");
+  form.append("language_code", language);
+  form.append("timestamps_granularity", "word");
+  form.append("tag_audio_events", "false");
+  const res = await fetch(`${API}/speech-to-text`, { method: "POST", headers: { "xi-api-key": key() }, body: form, signal: AbortSignal.timeout(240_000), cache: "no-store" });
+  if (res.status === 401 || res.status === 403) throw new Error("ElevenLabs-nøglen må ikke lave tale om til tekst. Giv den adgangen Speech to Text i ElevenLabs.");
+  if (!res.ok) throw await failure(res, "kunne ikke høre filmen");
+  const body = (await res.json()) as { words?: { text?: string; start?: number; end?: number; type?: string }[] };
+  return (body.words ?? [])
+    .filter((w) => w.type === "word" && typeof w.text === "string" && Number.isFinite(w.start) && Number.isFinite(w.end))
+    .map((w) => ({ text: w.text!.trim().slice(0, 60), start: Math.round(w.start! * 100) / 100, end: Math.round(w.end! * 100) / 100 }))
+    .filter((w) => w.text)
+    .slice(0, 8000);
+}
