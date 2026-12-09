@@ -4,6 +4,7 @@ import { runAutoFollowUp } from "@/lib/deal-pipeline-service";
 import { sendDueFilmingAsks } from "@/lib/filming-ask-mail";
 import { sendDueTourDelays } from "@/lib/tour-delay-mail";
 import { runHrHousekeeping } from "@/lib/hr-retention";
+import { advanceFilmedDeals } from "@/lib/filming-stage";
 
 /** Runs daily - a pure pipeline-hygiene job with no billing dependency, so
  * unlike the Dinero cron it isn't gated behind any integration toggle. */
@@ -20,5 +21,7 @@ export async function GET(request: NextRequest) {
   const tourDelays = await sendDueTourDelays().catch(() => 0);
   // HR: close the login after the last day of work, and clear HR data 5 years after (lib/hr-retention.ts).
   const hr = await runHrHousekeeping().catch((err) => (console.error("HR housekeeping failed", err), null));
-  return NextResponse.json({ ...summary, filmingAsks, tourDelays, hr });
+  // A filming that is over: "Booket filmning dag" moves on to "Filmet" (lib/filming-stage.ts).
+  const filmed = await advanceFilmedDeals().catch(() => 0);
+  return NextResponse.json({ ...summary, filmingAsks, tourDelays, hr, filmed });
 }

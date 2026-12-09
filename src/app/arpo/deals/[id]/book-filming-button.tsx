@@ -7,6 +7,21 @@ import { crewDay } from "@/lib/actions/availability";
 import { useToast } from "@/components/toast";
 
 const HOUR_OPTIONS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
+
+/** One filming day booked on the deal - also the moved and called-off ones (like "Møder med kunden"). */
+export type FilmingRow = { key: string; n: number; atIso: string; status: "kommende" | "filmet" | "flyttet" | "aflyst"; crew: string };
+/** "ons. 25. nov. 09.00" - the year only when it isn't this year (wall-clock as UTC). */
+const when = (iso: string) => {
+  const d = new Date(iso);
+  const thisYear = d.getUTCFullYear() === new Date().getUTCFullYear();
+  return new Intl.DateTimeFormat("da-DK", { weekday: "short", day: "numeric", month: "short", ...(thisYear ? {} : { year: "numeric" }), hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(d).replace(",", "");
+};
+const STATUS: Record<FilmingRow["status"], { label: string; cls: string }> = {
+  kommende: { label: "Kommende", cls: "bg-indigo-50 text-indigo-700" },
+  filmet: { label: "Filmet", cls: "bg-emerald-50 text-emerald-700" },
+  flyttet: { label: "Flyttet", cls: "bg-slate-100 text-slate-600" },
+  aflyst: { label: "Aflyst", cls: "bg-rose-50 text-rose-700" },
+};
 /** Today as YYYY-MM-DD (outside render's purity rule). */
 const today = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" });
 
@@ -24,6 +39,7 @@ export function BookFilmingButton({
   contactEmail,
   crewOptions,
   defaultCrewIds,
+  history = [],
 }: {
   dealId: string;
   currentFilmingAtIso: string | null;
@@ -32,6 +48,7 @@ export function BookFilmingButton({
   contactEmail: string | null;
   crewOptions: { id: string; name: string }[];
   defaultCrewIds: string[];
+  history?: FilmingRow[];
 }) {
   const [open, setOpen] = useState(false);
   // The filming's day is over: a new booking sends a new invitation and leaves the old one as it was.
@@ -82,11 +99,11 @@ export function BookFilmingButton({
   }
 
   function cancel() {
-    if (!confirm("Afmeld filmingen? Invitationen aflyses, så kunden og dem der skulle filme får besked fra Google Kalender.")) return;
+    if (!confirm("Aflys filmingen? Den bliver stående som aflyst her på dealen. Invitationen aflyses, så kunden og dem der skulle filme får besked fra Google Kalender.")) return;
     startTransition(async () => {
       const r = await cancelFilming(dealId);
       if (r.ok) {
-        showToast(r.calendar ? "Filmingen er afmeldt, og invitationen er aflyst." : "Filmingen er afmeldt i Arpo - aflys invitationen i Google Kalender.");
+        showToast(r.calendar ? "Filmingen er aflyst, og invitationen er aflyst i Google Kalender." : "Filmingen er aflyst i Arpo - aflys invitationen i Google Kalender.");
         setOpen(false);
         router.refresh();
       } else {
@@ -110,24 +127,32 @@ export function BookFilmingButton({
       </button>
       {open && (
         <div className="fixed inset-x-4 top-20 z-30 max-h-[80vh] overflow-y-auto overflow-x-hidden rounded-lg border border-rose-200 bg-white p-4 shadow-lg sm:absolute sm:inset-x-auto sm:left-0 sm:top-full sm:mt-2 sm:max-h-none sm:w-80 sm:overflow-visible">
-          {booked && (
+          {history.length > 0 ? (
+            <div className="mb-3 border-b border-slate-100 pb-3">
+              <p className={label}>Filmninger hos kunden</p>
+              <ul className="mt-1.5 space-y-1.5">
+                {history.map((m) => (
+                  <li key={m.key} className="flex items-center gap-2 text-sm text-slate-700" title={m.crew ? `Filmer: ${m.crew}` : undefined}>
+                    <span className="w-16 shrink-0 font-semibold">{m.n ? `${m.n}. filming` : "Filming"}</span>
+                    <span className={`min-w-0 flex-1 truncate ${m.status === "aflyst" || m.status === "flyttet" ? "text-slate-400 line-through" : ""}`}>{when(m.atIso)}</span>
+                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${STATUS[m.status].cls}`}>{STATUS[m.status].label}</span>
+                    {m.status === "kommende" && booked && (
+                      <button type="button" onClick={cancel} disabled={pending} className="shrink-0 text-xs font-medium text-rose-700 hover:underline disabled:opacity-50">
+                        Aflys
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : booked ? (
             <div className="mb-3 flex items-center gap-3 rounded-md bg-rose-50 px-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-700">Booket</p>
-                <p className="text-sm text-slate-800">
-                  {new Date(currentFilmingAtIso!).toLocaleString("da-DK", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={cancel}
-                disabled={pending}
-                className="shrink-0 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-              >
-                Afmeld filming
+              <p className="min-w-0 flex-1 text-sm text-slate-800">{when(currentFilmingAtIso!)}</p>
+              <button type="button" onClick={cancel} disabled={pending} className="shrink-0 rounded-md border border-rose-300 bg-white px-3 py-1.5 text-sm font-medium text-rose-700 hover:bg-rose-100 disabled:opacity-50">
+                Aflys filming
               </button>
             </div>
-          )}
+          ) : null}
           <label className={label}>Starttidspunkt</label>
           <input
             type="datetime-local"

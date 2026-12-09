@@ -44,7 +44,8 @@ import { PaymentMethodControl } from "./payment-method-control";
 import { BookMeetingButton, type MeetingRow } from "./book-meeting-button";
 import { StopCustomerButton } from "./stop-customer-button";
 import { syncDealMeetings } from "@/lib/calendar-page-data";
-import { BookFilmingButton } from "./book-filming-button";
+import { BookFilmingButton, type FilmingRow } from "./book-filming-button";
+import { advanceFilmedDeals } from "@/lib/filming-stage";
 import { todayDk } from "@/lib/hr";
 
 /** Now as Danish wall-clock digits stored as UTC - how meeting times are kept. */
@@ -142,6 +143,8 @@ export default async function DealDetailPage({
 }) {
   const { id } = await params;
   const { dup } = await searchParams;
+  // The filming is over: "Booket filmning dag" moves on to "Filmet" before the page is read (lib/filming-stage.ts).
+  await advanceFilmedDeals(id).catch(() => 0);
 
   const [deal, users, currentUser, docuSealEnabled, emailTemplates, bsSettings] = await Promise.all([
     prisma.deal.findUnique({
@@ -163,6 +166,7 @@ export default async function DealDetailPage({
         seoAudits: { orderBy: { createdAt: "desc" }, take: 5, select: { id: true, host: true, status: true, createdAt: true, scores: true, sharedAt: true, sentAt: true } },
         timeEntries: { include: { user: true }, orderBy: { date: "desc" } },
         refilmings: { where: { cancelledAt: null }, orderBy: { at: "desc" } },
+        filmingBookings: { orderBy: [{ at: "asc" }, { createdAt: "asc" }] },
         customerInviteLinks: { where: { revokedAt: null, expiresAt: { gt: new Date() } }, orderBy: { createdAt: "desc" }, select: { id: true, role: true, canApprove: true, uses: true, maxUses: true, expiresAt: true } },
         customerAccounts: { orderBy: { createdAt: "asc" }, include: { account: { select: { id: true, email: true, name: true, lastLoginAt: true, invitedByName: true } } } },
       },
@@ -194,6 +198,14 @@ export default async function DealDetailPage({
     // Numbered in order - a cancelled meeting gets no number.
     let n = 0;
     return all.map((m) => ({ ...m, n: m.status === "aflyst" ? 0 : ++n }));
+  })();
+  // Every filming day booked, also moved and called-off ones, numbered like the meetings (a cancelled or moved one gets no number).
+  const filmingHistory: FilmingRow[] = (() => {
+    let n = 0;
+    return (deal?.filmingBookings ?? []).map((b) => {
+      const status: FilmingRow["status"] = b.outcome === "aflyst" ? "aflyst" : b.outcome === "flyttet" ? "flyttet" : b.at.getTime() + b.durationMinutes * 60_000 <= wallNow.getTime() ? "filmet" : "kommende";
+      return { key: b.id, atIso: b.at.toISOString(), status, n: status === "aflyst" || status === "flyttet" ? 0 : ++n, crew: b.crewIds.split(",").map((cid) => users.find((u) => u.id === cid)?.name).filter(Boolean).join(" og ") };
+    });
   })();
   // A new meeting is a follow-up (the first one stays) when the first meeting's day is over and the customer's latest
   // meeting was within the last 2 months; longer ago, it starts over as a new first meeting.
@@ -281,6 +293,7 @@ export default async function DealDetailPage({
             contactEmail={deal.contactEmail}
             crewOptions={users.filter((u) => !u.disabledAt).map((u) => ({ id: u.id, name: u.name }))}
             defaultCrewIds={users.filter((u) => u.email === "lasse@nextview360.dk").map((u) => u.id)}
+            history={filmingHistory}
           />
           {["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"].includes(deal.stage) || deal.filmingAt ? (
             <FilmingTimeButton dealId={deal.id} minutes={filming.minutes} registered={filming.registered} plannedMinutes={deal.filmingDurationMinutes} />
