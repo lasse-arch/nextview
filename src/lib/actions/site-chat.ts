@@ -25,6 +25,31 @@ import type { SiteContent } from "@/lib/sites/content";
  */
 
 export type SiteChatTurn = { role: "user" | "assistant"; text: string };
+/**
+ * Something the team attached in the chat, already uploaded and made fit for phones in the browser: a picture
+ * (/site/..., made a WebP no wider than 2400 px on upload) with a small JPEG preview nextviewAI can see, or a film
+ * in two sizes (a light one that plays by itself and an HD one, on Vercel Blob).
+ */
+export type SiteChatAttachment = { kind: "billede"; src: string; name: string; width: number; height: number; preview?: string } | { kind: "film"; src: string; hd?: string; name: string };
+
+const PICTURE = /^\/site\/[A-Za-z0-9._\/-]{1,200}$/;
+const FILM = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[A-Za-z0-9._\/-]{1,300}\.mp4$/;
+const PREVIEW = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,600000}$/;
+
+/** Only what we made ourselves gets through: our own picture addresses, our own film storage, a small JPEG. */
+function cleanAttachments(list: unknown): SiteChatAttachment[] {
+  if (!Array.isArray(list)) return [];
+  const out: SiteChatAttachment[] = [];
+  for (const a of list.slice(0, 6)) {
+    if (!a || typeof a !== "object") continue;
+    const x = a as Record<string, unknown>;
+    const name = typeof x.name === "string" ? x.name.replace(/[<>\n\r]/g, "").slice(0, 120) : "";
+    if (x.kind === "billede" && typeof x.src === "string" && PICTURE.test(x.src))
+      out.push({ kind: "billede", src: x.src, name, width: Math.max(0, Math.min(10000, Number(x.width) || 0)), height: Math.max(0, Math.min(10000, Number(x.height) || 0)), preview: typeof x.preview === "string" && PREVIEW.test(x.preview) ? x.preview : undefined });
+    else if (x.kind === "film" && typeof x.src === "string" && FILM.test(x.src)) out.push({ kind: "film", src: x.src, hd: typeof x.hd === "string" && FILM.test(x.hd) ? x.hd : undefined, name });
+  }
+  return out;
+}
 export type SiteChatResult =
   | { ok: true; reply: string; content: string; changed: number; askRemember: { shared: boolean; text: string }[] }
   | { ok: false; error: string };
@@ -86,8 +111,8 @@ Regler:
 - Skriv som kunden selv taler (strategiens stemme), kort, konkret og varmt - ingen reklamesprog. Sig noget, kun denne kunde kan sige.
 - Undgå disse floskler helt: ${RED_PHRASES.join(", ")}. Og disse svage ord: ${WEAK_PHRASES.join(", ")}.
 - Overskrifter korte. *ord* i stjerner bliver fremhævet - højst én gang pr. overskrift.
-- Billeder: brug kun adresser, der allerede står i indholdet. Nye billeder uploader teamet selv under Indhold - sig det.
-- Film (.mp4) kan ikke uploades her - sig det, hvis nogen beder om en ny film.
+- Billeder: brug kun adresser, der allerede står i indholdet, eller dem i <vedhæftet>. Du kan se de vedhæftede billeder - skriv en alt-tekst, der siger, hvad billedet viser. Brug billedet der, hvor det giver mening, eller hvor teamet beder om det.
+- Film: brug kun dem i <vedhæftet>. En hero-film: video = den lette udgave, videoHd = HD-udgaven. En video-blok: url = HD-udgaven. Opfind aldrig adresser.
 - id, domain, skin, endpoints og tags (måling og pixels) ændrer du ikke.
 - Har siden et skin (fx nextview360), kommer designet fra skinnets eget stylesheet: farver, skrift og former kan ikke ændres i indholdet. Sig det, hvis nogen beder om det - tekster, sider og blokke kan stadig ændres.
 - Alt skal virke på mobil.
@@ -106,12 +131,12 @@ const line = (title: string, v: string | string[] | undefined) => {
   return t ? `${title}: ${t}` : "";
 };
 
-export async function siteChat(siteId: string, input: { content: string; history: SiteChatTurn[]; request: string }): Promise<SiteChatResult> {
+export async function siteChat(siteId: string, input: { content: string; history: SiteChatTurn[]; request: string; attachments?: SiteChatAttachment[] }): Promise<SiteChatResult> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Kun admin." };
   const key = process.env.ANTHROPIC_API_KEY || null;
   if (!key) return { ok: false, error: "nextviewAI er ikke sat op (mangler nøgle)." };
-  const request = typeof input?.request === "string" ? input.request.trim().slice(0, 4000) : "";
+  const request = (typeof input?.request === "string" ? input.request.trim().slice(0, 4000) : "") || (Array.isArray(input?.attachments) && input.attachments.length ? "Brug det vedhæftede, hvor det passer bedst." : "");
   if (!request) return { ok: false, error: "Skriv, hvad nextviewAI skal gøre." };
   if (typeof input.content !== "string" || input.content.length > 2_000_000) return { ok: false, error: "Indholdet er for stort." };
   let content: SiteContent;
@@ -144,6 +169,12 @@ export async function siteChat(siteId: string, input: { content: string; history
     `<indhold>\n${JSON.stringify(content)}\n</indhold>`,
   ].join("\n\n");
 
+  const attached = cleanAttachments(input.attachments);
+  const attachedText = attached.length
+    ? `\n\n<vedhæftet>\n${attached.map((a, i) => (a.kind === "billede" ? `Billede ${i + 1}: ${a.src} (${a.width}x${a.height}, "${a.name}")` : `Film ${i + 1}: let udgave ${a.src}${a.hd ? `, HD-udgave ${a.hd}` : ""} ("${a.name}")`)).join("\n")}\n</vedhæftet>`
+    : "";
+  const pictures = attached.flatMap((a, i) => (a.kind === "billede" && a.preview ? [{ type: "text" as const, text: `Billede ${i + 1}:` }, { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: a.preview.slice("data:image/jpeg;base64,".length) } }] : []));
+
   const client = new Anthropic({ apiKey: key });
   const sys = await system();
   let feedback = "";
@@ -154,7 +185,7 @@ export async function siteChat(siteId: string, input: { content: string; history
         model: "claude-opus-5-5",
         max_tokens: 32000,
         system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }],
-        messages: [...turns, { role: "user", content: `${context}\n\n<ønske>${request}</ønske>${feedback}` }],
+        messages: [...turns, { role: "user", content: [...pictures, { type: "text", text: `${context}${attachedText}\n\n<ønske>${request}</ønske>${feedback}` }] }],
         thinking: { type: "adaptive" },
         output_config: { effort: "medium", format: zodOutputFormat(Out) },
       });
