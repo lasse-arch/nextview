@@ -50,6 +50,7 @@ import { FamilyMailEditor } from "@/components/family-mail-editor";
 import { LeadBoard } from "@/components/lead-board";
 import { portalUsers } from "@/lib/portal-users";
 import { openLeadText } from "@/lib/sites/lead-crypt";
+import { BusyProgress } from "@/components/busy-progress";
 
 /*
  * The customer's own page, nextview360.dk/kunde - after logging in with the
@@ -398,6 +399,7 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
 
   return (
     <div lang={lang} className="min-h-screen bg-[#f3f3f5] text-[#1d1d1f]" style={{ fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif' }}>
+      <BusyProgress />
       {who.preview && (
         <div className="sticky top-0 z-30 flex items-center justify-center gap-3 bg-[#1d1d1f] px-4 py-2.5 text-[13px] text-white">
           <span>{example ? (lang === "en" ? "Example of the customer portal - the numbers are made up." : "Eksempel på kundeportalen - tallene er opdigtede.") : adminActs ? (lang === "en" ? "You're seeing the page as the customer - as admin you can do everything the owner can." : "Du ser siden som kunden - som admin kan du gøre alt, ejeren kan.") : t.preview}</span>

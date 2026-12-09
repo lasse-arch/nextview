@@ -25,6 +25,7 @@ import { syncContractsIfDue } from "@/lib/contract-sync";
 import { sendFilmingAsksIfDue } from "@/lib/filming-ask-mail";
 import { advanceFilmedDealsIfDue } from "@/lib/filming-stage";
 import { WeekNumberHint } from "@/components/week-number-hint";
+import { BusyProgress } from "@/components/busy-progress";
 import { celebrations } from "@/lib/celebrations";
 import { CelebrationBar } from "./celebration";
 
@@ -167,6 +168,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ToastProvider>
       <DropFiles />
       <WeekNumberHint />
+      <BusyProgress />
       <div className="flex min-h-screen" data-presentation={presenting ? "true" : "false"}>
         <aside className="arpo-sidebar sticky top-0 hidden h-screen w-60 shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-slate-50 p-3 md:flex">
           <Link href={homeOf(user)} className="flex items-center px-2.5 pb-3 pt-3">
