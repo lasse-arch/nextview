@@ -36,8 +36,8 @@ const said = (f: AdFilm, start: number, end: number) =>
 
 type Clip = { ad: string; start: number; end: number; why: string; format: ClipFormat; focus: number; captions: boolean };
 
-export function ClipTool({ siteId, c, s, set, x, edit }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; x: Campaign; edit: (fn: (y: Campaign) => void) => void }) {
-  const [open, setOpen] = useState(false);
+export function ClipTool({ siteId, c, s, set, x, edit, startOpen = false }: { siteId: string; c: SiteContent; s: Strategy; set: EditStrategy; x?: Campaign; edit?: (fn: (y: Campaign) => void) => void; startOpen?: boolean }) {
+  const [open, setOpen] = useState(startOpen);
   const films = filmsOf(c, s.adFilm);
   const [src, setSrc] = useState(s.adFilm?.src ?? films[0] ?? "");
   const [step, setStep] = useState("");
@@ -89,6 +89,7 @@ export function ClipTool({ siteId, c, s, set, x, edit }: { siteId: string; c: Si
   const find = () =>
     run(async () => {
       setStep("nextviewAI finder klippene");
+      if (!x) return;
       const r = await suggestClips(siteId, x.id);
       if (!r.ok) throw new Error(r.error);
       setNote(r.note);
@@ -103,7 +104,7 @@ export function ClipTool({ siteId, c, s, set, x, edit }: { siteId: string; c: Si
     });
 
   const cut = (q: Clip) => {
-    if (!film) return;
+    if (!film || !edit) return;
     setCutting(q.ad);
     void run(async () => {
       const blob = await blobOf(src);
@@ -171,7 +172,7 @@ export function ClipTool({ siteId, c, s, set, x, edit }: { siteId: string; c: Si
               Lad nextviewAI høre filmen
             </button>
           )}
-          {film && (
+          {film && x && (
             <button type="button" className={blueBtn} disabled={busy || !x.ads.length} onClick={find}>
               {clips.length ? "Find klippene igen" : "Find klip til annoncerne"}
             </button>
@@ -188,6 +189,7 @@ export function ClipTool({ siteId, c, s, set, x, edit }: { siteId: string; c: Si
       {note && <p className="text-[12px] text-[#6e6e73]">{note}</p>}
 
       {film &&
+        x &&
         clips.map((q) => {
           const a = x.ads.find((z) => z.id === q.ad);
           if (!a) return null;
