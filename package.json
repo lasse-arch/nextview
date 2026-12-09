@@ -29,6 +29,7 @@
     "blake3-wasm": "2.1.5",
     "date-fns": "^4.4.0",
     "jose": "^6.2.12",
+    "mediabunny": "1.66.4",
     "next": "16.4.6",
     "pannellum": "2.5.7",
     "papaparse": "^5.7.0",

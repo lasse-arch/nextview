@@ -276,7 +276,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
       </div>
     );
   if (name === "file" && typeof value === "string") return <FileField title={title} value={value} onChange={onChange} />;
-  if (typeof value === "string" && (name === "video" || name === "videoHd" || (type === "video" && name === "url"))) return <VideoField title={title} value={value} onChange={onChange} placeholder={name === "url" ? "Eller et link til YouTube, Vimeo eller en .mp4-fil" : undefined} />;
+  if (typeof value === "string" && (name === "video" || name === "videoHd" || (type === "video" && name === "url"))) return <VideoField title={title} value={value} onChange={onChange} placeholder={name === "url" ? "Eller et link til YouTube, Vimeo eller en .mp4-fil" : undefined} size={name === "video" ? "web" : "hd"} />;
   if (typeof value === "string")
     return (
       <div className="space-y-1.5">
