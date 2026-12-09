@@ -4072,7 +4072,8 @@ function TourExperience({
             />
           )}
           {/* The room's name - not while a place card with the same name is open (the same words twice). */}
-          {roomShown && !(showCard != null && T.placeCards?.[showCard]?.title?.trim().toLowerCase() === roomShown.trim().toLowerCase()) && <div className="hv-room">{roomShown}</div>}
+          {/* While a place card is open, the card names the place - never a second, different name in the middle. */}
+          {roomShown && showCard == null && <div className="hv-room">{roomShown}</div>}
         </>
       )}
 

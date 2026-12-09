@@ -10,7 +10,8 @@ import { writePlaceCards, type CardDraft } from "@/lib/actions/tour-cards";
 import { paragraphTexts } from "@/lib/actions/tour-paragraphs";
 import { designWelcomeTiles } from "@/lib/actions/tour-tiles-ai";
 import { darker as darkerHex } from "../../tours/contrast";
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { renamePlace } from "../../tours/rename";
 import { tourUrl } from "@/lib/public-urls";
 import { saveTourStoryImage } from "@/lib/actions/tour-lab";
 import type { CardPerson, DroneView, GuideTurn, GuideTurnMode, GuideTurnSpeed, PlaceCard, TourConfig, TourInfo, TourPlace, WelcomeGo } from "../../tours/types";
@@ -1542,6 +1543,8 @@ function CardPeople({ config, people, onChange, title = "Personer på kortet", h
 
 export function CardsEditor({ config, edit, preview, scanMap, mpskinsHidden }: Omit<Props, "slug"> & { scanMap: ScanMap | null; mpskinsHidden: string[] }) {
   const [busy, setBusy] = useState<number | "new" | "all" | null>(null);
+  /** A card's title when its field got focus - renamed everywhere when it loses it. */
+  const titleBefore = useRef<string | null>(null);
   /** "Vælg på kortet": the big scan point plan, picking the points a card shows at. */
   const [picking, setPicking] = useState<{ title: string; value: number[]; apply: (ss: number[]) => void } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -1665,7 +1668,18 @@ export function CardsEditor({ config, edit, preview, scanMap, mpskinsHidden }: O
                 {busy === cards.indexOf(c) ? "nextviewAI kigger på stedet…" : "Skriv kortet med nextviewAI"}
               </button>
               <Field title="Overskrift">
-                <input className={`${input} bg-white`} value={c.title} onChange={(e) => set({ ...c, title: e.target.value })} />
+                <input
+                  className={`${input} bg-white`}
+                  value={c.title}
+                  onFocus={() => (titleBefore.current = c.title)}
+                  onChange={(e) => set({ ...c, title: e.target.value })}
+                  // Done renaming: the same place gets the new name in the menu (the name in the middle of the tour) and the rest.
+                  onBlur={() => {
+                    const from = titleBefore.current;
+                    titleBefore.current = null;
+                    if (from && from.trim() !== c.title.trim()) edit((d) => void renamePlace(d, from, c.title, c.ss));
+                  }}
+                />
               </Field>
               <Field title="Tekst" hint="Kort - 1-3 sætninger.">
                 <textarea className={`${textarea} bg-white`} value={c.text} onChange={(e) => set({ ...c, text: e.target.value })} />
