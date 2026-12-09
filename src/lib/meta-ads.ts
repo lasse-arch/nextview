@@ -315,3 +315,45 @@ export async function metaCampaignState(campaign: string): Promise<{ ok: true; s
   const leads = Number(row?.actions?.find((a) => a.action_type === "offsite_conversion.fb_pixel_lead" || a.action_type === "lead")?.value ?? 0);
   return { ok: true, status: String(s.data.effective_status ?? ""), spend: Number(row?.spend ?? 0), leads };
 }
+
+export type MetaAdDay = { ad: string; name: string; day: string; spend: number; impressions: number; clicks: number; leads: number };
+
+const leadsOf = (actions?: { action_type?: string; value?: string }[]) =>
+  Number(actions?.find((a) => a.action_type === "offsite_conversion.fb_pixel_lead" || a.action_type === "lead")?.value ?? 0) || 0;
+
+/**
+ * The campaign's numbers per ad per day (Annoncer → Overblik), from `since` to `until` (YYYY-MM-DD, both included).
+ * Read only; at most 20 pages, so a broken cursor can't loop.
+ */
+export async function metaAdDays(campaign: string, since: string, until: string): Promise<{ ok: true; days: MetaAdDay[] } | { ok: false; error: string }> {
+  if (!ID.test(campaign) || !/^\d{4}-\d{2}-\d{2}$/.test(since) || !/^\d{4}-\d{2}-\d{2}$/.test(until)) return { ok: false, error: "Forkerte oplysninger." };
+  type Row = { ad_id?: string; ad_name?: string; date_start?: string; spend?: string; impressions?: string; inline_link_clicks?: string; actions?: { action_type?: string; value?: string }[] };
+  const days: MetaAdDay[] = [];
+  let after = "";
+  for (let page = 0; page < 20; page++) {
+    const r = await graph<{ data?: Row[]; paging?: { cursors?: { after?: string }; next?: string } }>("GET", `/${campaign}/insights`, {
+      level: "ad",
+      time_increment: "1",
+      time_range: JSON.stringify({ since, until }),
+      fields: "ad_id,ad_name,spend,impressions,inline_link_clicks,actions",
+      limit: "500",
+      ...(after ? { after } : {}),
+    });
+    if (!r.ok) return r;
+    for (const x of r.data.data ?? []) {
+      if (!x.ad_id || !ID.test(x.ad_id) || !/^\d{4}-\d{2}-\d{2}$/.test(x.date_start ?? "")) continue;
+      days.push({ ad: x.ad_id, name: String(x.ad_name ?? "").slice(0, 200), day: x.date_start!, spend: Number(x.spend ?? 0) || 0, impressions: Number(x.impressions ?? 0) || 0, clicks: Number(x.inline_link_clicks ?? 0) || 0, leads: leadsOf(x.actions) });
+    }
+    after = r.data.paging?.next ? String(r.data.paging.cursors?.after ?? "") : "";
+    if (!after) break;
+  }
+  return { ok: true, days };
+}
+
+/** The campaign's ads with their names and how each stands (on, paused, in review, rejected). */
+export async function metaAdsOf(campaign: string): Promise<{ ok: true; ads: { id: string; name: string; status: string }[] } | { ok: false; error: string }> {
+  if (!ID.test(campaign)) return { ok: false, error: "Ingen kampagne." };
+  const r = await graph<{ data?: { id?: string; name?: string; effective_status?: string }[] }>("GET", `/${campaign}/ads`, { fields: "id,name,effective_status", limit: "100" });
+  if (!r.ok) return r;
+  return { ok: true, ads: (r.data.data ?? []).filter((a) => a.id && ID.test(a.id)).map((a) => ({ id: a.id!, name: String(a.name ?? "").slice(0, 200), status: String(a.effective_status ?? "").slice(0, 40) })) };
+}

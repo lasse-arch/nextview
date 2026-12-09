@@ -84,6 +84,10 @@
     {
       "path": "/api/cron/ai-research",
       "schedule": "35 3 * * *"
+    },
+    {
+      "path": "/api/cron/ad-insights",
+      "schedule": "35 3 * * *"
     }
   ]
 }
