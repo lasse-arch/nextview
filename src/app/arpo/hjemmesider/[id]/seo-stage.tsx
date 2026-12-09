@@ -29,6 +29,8 @@ export function SeoStage({ c, edit, s, findings, liveUrl }: { c: SiteContent; ed
       d.tags = t;
     });
   const cover = keywordCoverage(c, s.keywords);
+  // Sites about health or well-being (special schools, care homes, clinics) never send Meta its own click events.
+  const health = /special|bosted|botilbud|klinik|psyk|behandl|terapi|sundhed/i.test(`${s.profile} ${c.business.kind ?? ""}`);
   const known = SCHEMA_KINDS.some(([k]) => k === (c.business.kind ?? "LocalBusiness"));
   const social = c.business.social ?? [];
 
@@ -151,6 +153,32 @@ export function SeoStage({ c, edit, s, findings, liveUrl }: { c: SiteContent; ed
             </Field>
           );
         })}
+        {tags.metaPixel && (
+          <label className="flex items-start gap-2 text-[13px]">
+            <input
+              type="checkbox"
+              className="mt-0.5"
+              disabled={health && !(c.tags as { metaAuto?: boolean } | undefined)?.metaAuto}
+              checked={Boolean((c.tags as { metaAuto?: boolean } | undefined)?.metaAuto)}
+              onChange={(e) =>
+                edit((d) => {
+                  const t: Record<string, unknown> = { ...(d.tags ?? {}) };
+                  if (e.target.checked) t.metaAuto = true;
+                  else delete t.metaAuto;
+                  d.tags = t as typeof d.tags;
+                })
+              }
+            />
+            <span>
+              Metas automatiske hændelser
+              <span className="block text-[12px] text-[#6e6e73]">
+                {health
+                  ? "Ikke på sider om helbred, trivsel eller diagnoser: knapperne kan sige noget om den besøgende."
+                  : "Meta måler selv klik på knapper og links (efter ja i banneret), og cookiepolitikken siger det. Slå det samme til under Automatiske hændelser i Metas Hændelsesadministrator, og slå Metas egen Lead fra der, så henvendelser ikke tælles to gange."}
+              </span>
+            </span>
+          </label>
+        )}
       </Group>
 
       <Group title="SEO-analysen" hint="Den samme analyse, Arpo laver af alle sider: hastighed, mobil, indhold og hvad AI-tjenester ser.">

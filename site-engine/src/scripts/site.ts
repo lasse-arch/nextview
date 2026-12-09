@@ -259,6 +259,8 @@ if (box) {
       fbq.queue = [];
       w.fbq = fbq;
       load("https://connect.facebook.net/en_US/fbevents.js");
+      // Meta's automatic events (it finds clicks itself) only where the site has said so - and the policy says it.
+      if (!box.dataset.metaAuto) fbq("set", "autoConfig", false, meta);
       fbq("init", meta);
       fbq("track", "PageView");
     }
