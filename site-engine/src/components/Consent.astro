@@ -28,8 +28,6 @@ const team = site.pages
   .flatMap((b) => (b.type === "section" && b.template === "teamIntro" ? b.images : []))
   .filter((i) => i.src && i.alt)
   .slice(0, 3);
-const first = team.map((i) => i.alt.split(/\s+/)[0]);
-const names = first.length > 1 ? `${first.slice(0, -1).join(", ")} ${t("og")} ${first[first.length - 1]}` : first[0] ?? "";
 const who = [(tags.ga4 || tags.googleAds) && "Google", tags.metaPixel && "Meta", tags.linkedin && "LinkedIn"].filter((x): x is string => Boolean(x));
 const whoText = who.length > 1 ? `${who.slice(0, -1).join(", ")} ${t("og")} ${who[who.length - 1]}` : who[0] ?? "";
 const services = [tags.googleAds && "Google Ads", tags.metaPixel && "Meta", tags.linkedin && "LinkedIn"].filter(Boolean).join(", ");
@@ -44,9 +42,9 @@ const services = [tags.googleAds && "Google Ads", tags.metaPixel && "Meta", tags
       )}
       <span class="cs-head">
         <b id="consent-t">{t("Må vi se, hvad der virker?")}</b>
-        <small class="cs-from">{names ? t("Hilsen {names}", { names }) : name}</small>
       </span>
     </div>
+    {/* Banner text approved by the owner 2026-12-09 ("godkendt", without the Hilsen line). */}
     <p id="consent-p">
       {t("Cookies fra {who} viser os, hvilke annoncer der hjælper. Vi sælger intet, og siden virker fint uden.", { who: whoText })}
       {policy && <Fragment> <a href={`${pathOf(policy)}#cookies`}>{t("Læs om cookies")}</a></Fragment>}
@@ -94,7 +92,6 @@ const services = [tags.googleAds && "Google Ads", tags.metaPixel && "Meta", tags
 .cs-faces img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2.5px solid var(--surface, #fff); background: var(--line, #E3E7F0); }
 .cs-faces img + img { margin-left: -11px; }
 .cs-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--cs-main); color: var(--cs-on); font-weight: 800; font-size: 17px; }
-.cs-from { font-size: 12px; font-weight: 600; color: var(--muted, #7A839C); }
 .cs-pick { display: grid; gap: 2px; background: var(--soft, #F4F5F8); border-radius: 14px; padding: 6px 14px; }
 .cs-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; cursor: pointer; }
 .cs-row + .cs-row { border-top: 1px solid var(--line, #E3E7F0); }
