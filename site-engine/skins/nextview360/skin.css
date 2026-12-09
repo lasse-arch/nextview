@@ -1844,8 +1844,9 @@ section.sec.t-soft .wrap.ti figure img { box-shadow: 0 1px 2px rgba(0,0,0,.04); 
 .cbk-card:has(.cbk-t2:checked) .cbk-in { display: none; }
 .cbk-card:has(.cbk-t2:checked) .cbk-ring { display: grid; gap: 6px; }
 .cbk-sec .cbk-card { margin-top: 0; justify-self: end; width: 100%; }
-.cbk-card .cbk-who b, .cbk-card .cbk-big, .cbk-card .ok { color: var(--ink); }
-.cbk-card .cbk-who span, .cbk-card .cbk-note { color: var(--muted); }
+/* Doubled class: a dark section colours its b and p white (skin.css), the white card keeps its own. */
+.cbk-card.cbk-card :is(.cbk-who b, .cbk-big, .ok) { color: var(--ink); }
+.cbk-card.cbk-card :is(.cbk-who span, .cbk-note) { color: var(--muted); }
 .lt-call { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); border-radius: 999px; padding: 6px 16px 6px 6px; box-shadow: inset 0 0 0 1.5px var(--line); line-height: 1.2; }
 .lt-call:not(:has(img)) { padding-left: 16px; }
 .lt-call img { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; object-position: top; }
