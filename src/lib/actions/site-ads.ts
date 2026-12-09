@@ -56,6 +56,8 @@ const CampaignOut = z.object({
   landing: z.string(),
   /** The customer's tour as the landing page: its slug from <tours>, "" = the page. */
   tour: z.string(),
+  /** Meta only: the ads - per audience (group) 3-5 angles. Empty for other channels. */
+  ads: z.array(z.object({ group: z.string(), headline: z.string(), text: z.string(), visual: z.string() })),
   why: z.string(),
 });
 
@@ -98,6 +100,12 @@ Teksterne (hold grænserne, ellers bliver de smidt væk):
 - "audience": sted, alder, interesser eller søgeord, eller hvilken retargeting-målgruppe, og hvor mange dage tilbage.
 - "budget": et beløb pr. måned eller en procentdel af det samlede budget.
 - "why": en sætning om, hvorfor kampagnen er med.
+
+Meta-kampagner (Facebook og Instagram) - sådan sætter Arpo dem op:
+- Målet er henvendelser og bookede møder, ikke klik. Arpo opretter en leads-kampagne, hvor Meta optimerer efter henvendelser på siden (pixlens Lead-hændelse, kun fra dem der har sagt ja til cookies), med budget på kampagnen og Advantage+: Meta finder selv folkene og vælger placeringer (Facebook, Instagram, Reels, Stories). Du vælger derfor ikke interesser - målgruppen rammes af annoncens indhold.
+- "ads": 2-3 målgrupper ("group": et kort navn på personen, fx "Forstanderen", "Marketingansvarlig", "Ejeren af campingpladsen") og 3-5 vinkler til hver. Hver vinkel er én annonce: "headline" (højst 40 tegn), "text" (primær tekst, første linje kan stå alene, højst 500 tegn) og "visual" (hvad billedet eller filmen viser - gerne et klip fra kundens egen film eller tour, med tidspunkt hvis du kender det). Vinklerne skal være forskellige: smerte, ønske, bevis, nysgerrighed, tilbud - ikke samme annonce omskrevet. Samme løfte som siden, de lander på.
+- "page": den branche- eller landingsside, der passer til målgruppen (fx /brancher/efterskoler), så annoncen og siden siger det samme. Findes den ikke, så foreslå en landingsside i "landing".
+- For andre kanaler er "ads" tom.
 
 Indstillinger og materialer (følg drejebogen herunder):
 - "settings": 4-10 konkrete linjer til annoncekontoen, som en person kan klikke sig igennem: kampagnetype og mål, budstrategi (og hvornår den skal skiftes), lokation og indstillingen for den, netværk/placeringer, søgeordenes matchtyper, budget pr. dag, tidsplan, hvilken konvertering der optimeres efter, og hvad der skal være på plads først (fx tagget). Kun indstillinger der findes i den kanal.
@@ -294,6 +302,14 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
       landing: landingSlug(c.landing, paths),
       tour: tourSlugs.has(c.tour) ? c.tour : "",
       helper: old?.helper ?? false, metaDaily: old?.metaDaily ?? 0, meta: old?.meta ?? { ...EMPTY_META_IDS },
+      ads:
+        c.channel === "meta"
+          ? c.ads
+              .map((a) => ({ group: a.group.trim().slice(0, 60), headline: a.headline.replace(/\s+/g, " ").trim(), text: a.text.trim(), visual: a.visual.trim().slice(0, 400) }))
+              .filter((a) => a.group && a.headline && a.text && [...a.headline].length <= 40 && [...a.text].length <= 500)
+              .slice(0, 15)
+              .map((a) => ({ id: Math.random().toString(36).slice(2, 10), ...a, media: old?.ads.find((y) => y.group === a.group && y.headline === a.headline)?.media ?? "", kind: old?.ads.find((y) => y.group === a.group && y.headline === a.headline)?.kind ?? "" }))
+          : [],
       why: c.why.slice(0, 400),
       replaces,
     };

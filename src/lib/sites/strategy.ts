@@ -87,14 +87,58 @@ export type Campaign = {
   metaDaily: number;
   /** Meta: what Arpo has created in the ad account (ids, "" = not yet). Always created paused. */
   meta: MetaIds;
+  /**
+   * Meta: the ads themselves - per audience (group) 3-5 angles, each with its picture or film. Arpo uploads the media
+   * and creates one ad set per group (Advantage+ audience and placements) and one ad per angle, all paused.
+   */
+  ads: AdItem[];
 };
-export type MetaIds = { campaign: string; adset: string; ad: string; at: string };
-export const EMPTY_META_IDS: MetaIds = { campaign: "", adset: "", ad: "", at: "" };
+/** One ad (an angle) for one audience: the text, what the picture or film shows, and the media once uploaded. */
+export type AdItem = { id: string; group: string; headline: string; text: string; visual: string; media: string; kind: "billede" | "film" | "" };
+/**
+ * What Arpo has created in Meta. adsets: group -> ad set id; ads: AdItem id -> ad id; media: the media's address ->
+ * Meta's image hash or "v:<video id>". status: what Arpo last set it to; log: who turned it on or off, and when.
+ */
+export type MetaIds = { campaign: string; adset: string; ad: string; at: string; kind: "trafik" | "leads" | ""; adsets: Record<string, string>; ads: Record<string, string>; media: Record<string, string>; status: "PAUSED" | "ACTIVE" | ""; log: { at: string; who: string; what: string }[] };
+export const EMPTY_META_IDS: MetaIds = { campaign: "", adset: "", ad: "", at: "", kind: "", adsets: {}, ads: {}, media: {}, status: "", log: [] };
 const metaIdOf = (v: unknown) => (typeof v === "string" && /^\d{5,25}$/.test(v) ? v : "");
+const idMap = (v: unknown, key: RegExp, val: RegExp, n: number): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>).slice(0, n)) if (key.test(k) && typeof x === "string" && val.test(x)) out[k] = x;
+  return out;
+};
 const metaIdsOf = (v: unknown): MetaIds => {
   const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
-  return { campaign: metaIdOf(o.campaign), adset: metaIdOf(o.adset), ad: metaIdOf(o.ad), at: typeof o.at === "string" ? o.at.slice(0, 30) : "" };
+  return {
+    campaign: metaIdOf(o.campaign),
+    adset: metaIdOf(o.adset),
+    ad: metaIdOf(o.ad),
+    at: typeof o.at === "string" ? o.at.slice(0, 30) : "",
+    kind: o.kind === "leads" || o.kind === "trafik" ? o.kind : "",
+    adsets: idMap(o.adsets, /^[\s\S]{1,60}$/, /^\d{5,25}$/, 10),
+    ads: idMap(o.ads, /^[a-z0-9]{4,20}$/, /^\d{5,25}$/, 40),
+    media: idMap(o.media, /^[\s\S]{1,400}$/, /^(v:\d{5,25}|[a-f0-9]{16,64})$/, 40),
+    status: o.status === "ACTIVE" || o.status === "PAUSED" ? o.status : "",
+    log: (Array.isArray(o.log) ? o.log : []).slice(-30).flatMap((x) => (x && typeof x === "object" ? [{ at: str((x as Record<string, unknown>).at, 30), who: str((x as Record<string, unknown>).who, 80), what: str((x as Record<string, unknown>).what, 120) }] : [])),
+  };
 };
+const MEDIA = /^(\/site\/[A-Za-z0-9._\/-]{1,200}|https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\/[A-Za-z0-9._\/-]{1,300}\.mp4)$/;
+const adItemsOf = (v: unknown): AdItem[] =>
+  (Array.isArray(v) ? v : []).slice(0, 15).flatMap((x) => {
+    if (!x || typeof x !== "object") return [];
+    const a = x as Record<string, unknown>;
+    const media = typeof a.media === "string" && MEDIA.test(a.media) ? a.media : "";
+    return [{
+      id: typeof a.id === "string" && /^[a-z0-9]{4,20}$/.test(a.id) ? a.id : Math.random().toString(36).slice(2, 10),
+      group: str(a.group, 60).trim(),
+      headline: str(a.headline, 90),
+      text: str(a.text, 600),
+      visual: str(a.visual, 400),
+      media,
+      kind: media ? (media.endsWith(".mp4") ? ("film" as const) : ("billede" as const)) : ("" as const),
+    }];
+  });
 export const AD_STAGES = [["kold", "Nye folk"], ["varm", "Har vist interesse"], ["retarget", "Har været på siden"]] as const;
 export type AdStage = (typeof AD_STAGES)[number][0];
 /** Character limits per channel: [headline, text]. */
@@ -132,6 +176,7 @@ const campaignsOf = (v: unknown): Campaign[] =>
       helper: c.helper === true,
       metaDaily: typeof c.metaDaily === "number" && Number.isFinite(c.metaDaily) ? Math.min(Math.max(Math.round(c.metaDaily), 0), 20000) : 0,
       meta: metaIdsOf(c.meta),
+      ads: adItemsOf(c.ads),
     }));
 
 const adPlanOf = (v: unknown): AdPlan => {
