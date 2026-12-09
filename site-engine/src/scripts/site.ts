@@ -242,12 +242,17 @@ if (box) {
   };
   w.gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied" });
   let loaded = false;
-  const yes = () => {
+  // "ja" = everything, "statistik" or "marketing" = only that, "nej" = nothing.
+  const yes = (choice: string) => {
     if (loaded) return;
     loaded = true;
     keepVisit();
-    const { ga4, ads, meta, li } = box.dataset;
-    w.gtag("consent", "update", { ad_storage: "granted", ad_user_data: "granted", ad_personalization: "granted", analytics_storage: "granted" });
+    const stat = choice === "ja" || choice === "statistik";
+    const mark = choice === "ja" || choice === "marketing";
+    const ga4 = stat ? box.dataset.ga4 : undefined;
+    const { ads, meta, li } = mark ? box.dataset : ({} as DOMStringMap);
+    const on = (b: boolean) => (b ? "granted" : "denied");
+    w.gtag("consent", "update", { ad_storage: on(mark), ad_user_data: on(mark), ad_personalization: on(mark), analytics_storage: on(stat) });
     if (ga4 || ads) {
       load(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent((ga4 || ads)!)}`);
       w.gtag("js", new Date());
@@ -279,8 +284,21 @@ if (box) {
   } catch {
     /* private window - ask every time */
   }
-  if (saved === "ja") yes();
-  else if (saved !== "nej") box.hidden = false;
+  const CHOICES = ["ja", "statistik", "marketing"];
+  if (saved && CHOICES.includes(saved)) yes(saved);
+  else if (saved !== "nej") {
+    // The banner waits until the visitor has looked a little: 5 seconds, or a scroll down the page.
+    let shown = false;
+    const show = () => {
+      if (shown) return;
+      shown = true;
+      box.hidden = false;
+      removeEventListener("scroll", onScroll);
+    };
+    const onScroll = () => scrollY > 240 && show();
+    addEventListener("scroll", onScroll, { passive: true });
+    setTimeout(show, 5000);
+  }
   const remember = (v: string) => {
     let id = "";
     try {
@@ -294,7 +312,31 @@ if (box) {
     if (box.dataset.log && !navigator.webdriver) navigator.sendBeacon(box.dataset.log, JSON.stringify({ c: v, id: id || crypto.randomUUID() }));
     box.hidden = true;
   };
-  box.querySelector("[data-consent-yes]")?.addEventListener("click", () => (remember("ja"), yes()));
+  const pick = box.querySelector<HTMLElement>("[data-consent-pick]");
+  const choose = box.querySelector<HTMLElement>("[data-consent-choose]");
+  const save = box.querySelector<HTMLElement>("[data-consent-save]");
+  box.querySelector("[data-consent-yes]")?.addEventListener("click", () => (remember("ja"), yes("ja")));
+  choose?.addEventListener("click", () => {
+    if (pick) pick.hidden = false;
+    choose.hidden = true;
+    if (save) save.hidden = false;
+    box.classList.add("cs-open");
+  });
+  save?.addEventListener("click", () => {
+    const kinds = [...box.querySelectorAll<HTMLInputElement>("[data-consent-kind]")].filter((x) => x.checked).map((x) => x.dataset.consentKind);
+    const has = (k: string) => kinds.includes(k) || !box.querySelector(`[data-consent-kind="${k}"]`);
+    const v = kinds.length === 0 ? "nej" : has("statistik") && has("marketing") ? "ja" : kinds[0]!;
+    remember(v);
+    if (v === "nej")
+      try {
+        sessionStorage.removeItem(VISIT_KEY);
+      } catch {
+        /* nothing kept */
+      }
+    // A choice that takes something away needs a fresh page; one that only adds loads it now.
+    if (loaded) location.reload();
+    else if (v !== "nej") yes(v);
+  });
   box.querySelector("[data-consent-no]")?.addEventListener("click", () => {
     remember("nej");
     try {
@@ -317,6 +359,13 @@ if (box) {
       line.querySelector("span")!.textContent = id;
       line.hidden = false;
     }
+    let was = "";
+    try {
+      was = localStorage.getItem(KEY) || "";
+    } catch {
+      /* nothing kept */
+    }
+    box.querySelectorAll<HTMLInputElement>("[data-consent-kind]").forEach((x) => (x.checked = was === "ja" || was === x.dataset.consentKind));
     box.hidden = false;
   });
 }

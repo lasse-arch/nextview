@@ -25,7 +25,7 @@ export async function consentView(siteId: string): Promise<ConsentView | null> {
   const id = String(siteId);
   const since = new Date(Date.now() - 30 * 86_400_000);
   const [yes30, no30, total, latest] = await Promise.all([
-    prisma.siteConsent.count({ where: { siteId: id, choice: "ja", at: { gte: since } } }),
+    prisma.siteConsent.count({ where: { siteId: id, choice: { in: ["ja", "statistik", "marketing"] }, at: { gte: since } } }),
     prisma.siteConsent.count({ where: { siteId: id, choice: "nej", at: { gte: since } } }),
     prisma.siteConsent.count({ where: { siteId: id } }),
     prisma.siteConsent.findMany({ where: { siteId: id }, orderBy: { at: "desc" }, take: 10 }),

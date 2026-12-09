@@ -2,9 +2,14 @@
 /*
  * Google, Meta and LinkedIn only after the visitor says yes (Consent Mode v2:
  * everything "denied" until then). Nothing is loaded and no banner is shown
- * when the site has none of them. The choice is kept in this browser only
- * (localStorage), and "Cookieindstillinger" in the footer reopens it. Each answer is logged in Arpo with a random id
- * kept in the browser with the choice (the proof of consent) - nothing else about the visitor.
+ * when the site has none of them. The visitor says yes to all, no, or picks
+ * statistics and marketing one by one; the three buttons are the same size and
+ * look. The banner waits until the visitor has looked at the page a little
+ * (scripts/site.ts). The choice is kept in this browser only (localStorage), and
+ * "Cookieindstillinger" in the footer reopens it. Each answer is logged in Arpo
+ * with a random id kept with the choice (the proof of consent) - nothing else
+ * about the visitor. The people's faces (the team section's pictures) make it
+ * personal where the site has them.
  */
 import { ctx, pathOf } from "../site";
 import { privacyPage } from "../schema";
@@ -13,16 +18,98 @@ const { tags, business } = site;
 // The consent log (Arpo's /api/sites/<id>/samtykke) sits next to the counter; no counter = nothing is logged.
 const log = counter ? counter.replace(/\/tael$/, "/samtykke") : undefined;
 const policy = privacyPage(site);
-const any = Boolean(tags.ga4 || tags.googleAds || tags.metaPixel || tags.linkedin);
+const stats = Boolean(tags.ga4);
+const marketing = Boolean(tags.googleAds || tags.metaPixel || tags.linkedin);
+const any = stats || marketing;
+const name = business.shortName || business.name;
+// The people behind the site: the team section's pictures (alt = their names), up to three.
+const team = site.pages
+  .flatMap((p) => p.blocks)
+  .flatMap((b) => (b.type === "section" && b.template === "teamIntro" ? b.images : []))
+  .filter((i) => i.src && i.alt)
+  .slice(0, 3);
+const first = team.map((i) => i.alt.split(/\s+/)[0]);
+const names = first.length > 1 ? `${first.slice(0, -1).join(", ")} ${t("og")} ${first[first.length - 1]}` : first[0] ?? "";
+const who = [(tags.ga4 || tags.googleAds) && "Google", tags.metaPixel && "Meta", tags.linkedin && "LinkedIn"].filter((x): x is string => Boolean(x));
+const whoText = who.length > 1 ? `${who.slice(0, -1).join(", ")} ${t("og")} ${who[who.length - 1]}` : who[0] ?? "";
+const services = [tags.googleAds && "Google Ads", tags.metaPixel && "Meta", tags.linkedin && "LinkedIn"].filter(Boolean).join(", ");
 ---
 {any && (
-  <div class="consent" role="dialog" aria-labelledby="consent-t" hidden data-consent data-ga4={tags.ga4} data-ads={tags.googleAds} data-meta={tags.metaPixel} data-meta-auto={tags.metaAuto ? "1" : undefined} data-li={tags.linkedin} data-log={log}>
-    <b id="consent-t">{t("Må vi måle dit besøg?")}</b>
-    <p>{t("{name} vil gerne bruge cookies til statistik og annoncer, så vi kan se, hvad der virker. Siden virker fint uden.", { name: business.shortName || business.name })}{policy && <Fragment> <a href={`${pathOf(policy)}#cookies`}>{t("Læs om cookies")}</a></Fragment>}</p>
-    <div class="btn-row">
-      <button class="btn btn-line" type="button" data-consent-no>{t("Nej tak")}</button>
-      <button class="btn btn-main" type="button" data-consent-yes>{t("Ja tak")}</button>
+  <div class="consent cs" role="dialog" aria-labelledby="consent-t" aria-describedby="consent-p" hidden data-consent data-ga4={tags.ga4} data-ads={tags.googleAds} data-meta={tags.metaPixel} data-meta-auto={tags.metaAuto ? "1" : undefined} data-li={tags.linkedin} data-log={log}>
+    <div class="cs-who">
+      {team.length > 0 ? (
+        <span class="cs-faces" aria-hidden="true">{team.map((i) => <img src={i.src} alt="" width="36" height="36" loading="lazy" />)}</span>
+      ) : (
+        <span class="cs-mark" aria-hidden="true">{name.slice(0, 1)}</span>
+      )}
+      <span class="cs-head">
+        <b id="consent-t">{t("Må vi se, hvad der virker?")}</b>
+        <small class="cs-from">{names ? t("Hilsen {names}", { names }) : name}</small>
+      </span>
+    </div>
+    <p id="consent-p">
+      {t("Cookies fra {who} viser os, hvilke annoncer der hjælper. Vi sælger intet, og siden virker fint uden.", { who: whoText })}
+      {policy && <Fragment> <a href={`${pathOf(policy)}#cookies`}>{t("Læs om cookies")}</a></Fragment>}
+    </p>
+    <div class="cs-pick" hidden data-consent-pick>
+      <label class="cs-row">
+        <span><b>{t("Nødvendige")}</b><small>{t("Husker dit valg. Altid slået til.")}</small></span>
+        <input type="checkbox" checked disabled />
+      </label>
+      {stats && (
+        <label class="cs-row">
+          <span><b>{t("Statistik")}</b><small>{t("Google Analytics: hvilke sider der bliver brugt.")}</small></span>
+          <input type="checkbox" data-consent-kind="statistik" />
+        </label>
+      )}
+      {marketing && (
+        <label class="cs-row">
+          <span><b>{t("Marketing")}</b><small>{t("{services}: om vores annoncer virker, og hvem der skal se dem.", { services })}</small></span>
+          <input type="checkbox" data-consent-kind="marketing" />
+        </label>
+      )}
+    </div>
+    <div class="cs-btns">
+      <button class="cs-btn" type="button" data-consent-no>{t("Nej tak")}</button>
+      <button class="cs-btn" type="button" data-consent-choose>{t("Vælg selv")}</button>
+      <button class="cs-btn" type="button" data-consent-save hidden>{t("Gem mit valg")}</button>
+      <button class="cs-btn" type="button" data-consent-yes>{t("Ja, gerne")}</button>
     </div>
     <small class="consent-id" hidden data-consent-id>{t("Dit samtykke-id:")} <span></span></small>
   </div>
 )}
+<style is:global>
+/* The consent banner: a small, personal card (the people's faces, three buttons of the same size and look). */
+.consent { --cs-main: var(--accent, var(--navy, #121D3B)); --cs-on: var(--accent-ink, #fff); position: fixed; left: 16px; bottom: 16px; z-index: 80; width: min(400px, calc(100vw - 32px)); background: var(--surface, #fff); color: var(--text, #4A5470); border: 1px solid var(--line, #E3E7F0); border-radius: 22px; box-shadow: 0 30px 70px -24px rgba(10, 16, 40, .5); padding: 18px; display: grid; gap: 12px; font-size: 14.5px; line-height: 1.55; animation: csIn .45s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes csIn { from { opacity: 0; transform: translateY(18px); } }
+@media (prefers-reduced-motion: reduce) { .consent { animation: none; } }
+.consent[hidden], .consent-id[hidden], .cs-pick[hidden], .cs-btn[hidden] { display: none; }
+.consent a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.consent p { margin: 0; }
+.consent-id { font-size: 12px; color: var(--muted, inherit); opacity: .8; word-break: break-all; }
+#consent-t { display: block; color: var(--ink, #121D3B); font-size: 16.5px; line-height: 1.25; letter-spacing: -.01em; }
+.cs-head { display: grid; gap: 1px; min-width: 0; }
+.cs-who { display: flex; align-items: center; gap: 10px; }
+.cs-faces { display: flex; }
+.cs-faces img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2.5px solid var(--surface, #fff); background: var(--line, #E3E7F0); }
+.cs-faces img + img { margin-left: -11px; }
+.cs-mark { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--cs-main); color: var(--cs-on); font-weight: 800; font-size: 17px; }
+.cs-from { font-size: 12px; font-weight: 600; color: var(--muted, #7A839C); }
+.cs-pick { display: grid; gap: 2px; background: var(--soft, #F4F5F8); border-radius: 14px; padding: 6px 14px; }
+.cs-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0; cursor: pointer; }
+.cs-row + .cs-row { border-top: 1px solid var(--line, #E3E7F0); }
+.cs-row b { display: block; color: var(--ink, #121D3B); font-size: 14.5px; }
+.cs-row small { display: block; font-size: 12.5px; color: var(--muted, #7A839C); line-height: 1.4; }
+.cs-row input { appearance: none; -webkit-appearance: none; flex: 0 0 auto; width: 44px; height: 26px; border-radius: 99px; background: #C9CFDC; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.cs-row input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .25); transition: transform .2s; }
+.cs-row input:checked { background: var(--cs-main); }
+.cs-row input:checked::after { transform: translateX(18px); }
+.cs-row input:disabled { opacity: .55; cursor: default; }
+.cs-row input:focus-visible { outline: 2px solid var(--cs-main); outline-offset: 2px; }
+.cs-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 2px; }
+.cs-btn { font: 700 14px/1.1 var(--font-b, inherit); min-height: 46px; padding: 12px 8px; border-radius: 12px; border: 0; background: var(--cs-main); color: var(--cs-on); cursor: pointer; transition: filter .15s, transform .15s; }
+.cs-btn:hover { filter: brightness(1.15); }
+.cs-btn:active { transform: scale(.98); }
+.cs-btn:focus-visible { outline: 2px solid var(--cs-main); outline-offset: 3px; }
+@media (max-width: 760px) { .consent { left: 12px; bottom: 84px; width: calc(100vw - 24px); padding: 16px; } }
+</style>
