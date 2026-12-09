@@ -185,6 +185,24 @@ export function FileField({ title, value, onChange }: { title: ReactNode; value:
 }
 
 /**
+ * A film made fit for phones (film-shrink.ts) and uploaded to Vercel Blob through /api/sites/film. Returns its address.
+ * onStep gets what is happening and how far it is (0-100).
+ */
+export async function uploadFilm(siteId: string, file: File, size: "web" | "hd", onStep: (label: string, share: number) => void): Promise<string> {
+  const { filmUploadReady } = await import("@/lib/actions/site-film");
+  if (!(await filmUploadReady())) throw new Error("Upload af film er ikke sat op (Vercel Blob mangler).");
+  onStep(size === "hd" ? "Laver HD-udgaven" : "Gør filmen klar til telefoner", 0);
+  const { shrinkFilm } = await import("./film-shrink");
+  const ready = await shrinkFilm(file, size, (p) => onStep(size === "hd" ? "Laver HD-udgaven" : "Gør filmen klar til telefoner", Math.round(p * 100)));
+  if (ready.size > 200 * 1024 * 1024) throw new Error("Filmen er stadig over 200 MB efter at være gjort mindre. Klip den kortere, og prøv igen.");
+  onStep("Uploader", 0);
+  const { upload: put } = await import("@vercel/blob/client");
+  const name = (ready.name.replace(/\.mp4$/i, "").replace(/[^A-Za-z0-9-]+/g, "-").slice(0, 50) || "film") + (size === "hd" ? "-hd" : "");
+  const r = await put(`sites/${siteId}/${name}.mp4`, ready, { access: "public", handleUploadUrl: "/api/sites/film", contentType: "video/mp4", multipart: ready.size > 50_000_000, onUploadProgress: (p) => onStep("Uploader", Math.round(p.percentage)) });
+  return r.url;
+}
+
+/**
  * A film: made fit for phones in the browser first (film-shrink.ts - any size,
  * .mov too), then uploaded straight to Vercel Blob (lib/actions/site-film.ts,
  * /api/sites/film), or written as an address. "web" is the light one that plays
@@ -199,21 +217,9 @@ export function VideoField({ title, value, onChange, placeholder = "Eller en adr
   const upload = async (file: File) => {
     setError("");
     if (!file.type.startsWith("video/") && !/\.(mp4|mov|m4v|webm)$/i.test(file.name)) return setError("Det er ikke en film. Vælg en .mp4 eller .mov.");
-    const { filmUploadReady } = await import("@/lib/actions/site-film");
-    if (!(await filmUploadReady())) return setError("Upload af film er ikke sat op (Vercel Blob mangler).");
     setBusy(0);
     try {
-      // Made fit for phones first: the right size and a light bitrate (film-shrink.ts), so a 500 MB film becomes a few MB.
-      setStep("Gør filmen klar til telefoner");
-      const { shrinkFilm } = await import("./film-shrink");
-      const ready = await shrinkFilm(file, size, (p) => setBusy(Math.round(p * 100)));
-      if (ready.size > 200 * 1024 * 1024) throw new Error("Filmen er stadig over 200 MB efter at være gjort mindre. Klip den kortere, og prøv igen.");
-      setStep("Uploader");
-      setBusy(0);
-      const { upload: put } = await import("@vercel/blob/client");
-      const name = ready.name.replace(/\.mp4$/i, "").replace(/[^A-Za-z0-9-]+/g, "-").slice(0, 60) || "film";
-      const r = await put(`sites/${siteId}/${name}.mp4`, ready, { access: "public", handleUploadUrl: "/api/sites/film", contentType: "video/mp4", multipart: ready.size > 50_000_000, onUploadProgress: (p) => setBusy(Math.round(p.percentage)) });
-      onChange(r.url);
+      onChange(await uploadFilm(siteId, file, size, (label, share) => (setStep(label), setBusy(share))));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Filmen kunne ikke uploades.");
     }
