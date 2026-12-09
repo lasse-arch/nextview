@@ -83,6 +83,17 @@ export type Campaign = {
   tour: string;
   /** The ad's link opens the site's helper (#hjaelper) on the page - for people who'd rather ask than fill a form. */
   helper: boolean;
+  /** Meta: the daily budget in whole kroner for the ad set Arpo creates (0 = not set). */
+  metaDaily: number;
+  /** Meta: what Arpo has created in the ad account (ids, "" = not yet). Always created paused. */
+  meta: MetaIds;
+};
+export type MetaIds = { campaign: string; adset: string; ad: string; at: string };
+export const EMPTY_META_IDS: MetaIds = { campaign: "", adset: "", ad: "", at: "" };
+const metaIdOf = (v: unknown) => (typeof v === "string" && /^\d{5,25}$/.test(v) ? v : "");
+const metaIdsOf = (v: unknown): MetaIds => {
+  const o = v && typeof v === "object" ? (v as Record<string, unknown>) : {};
+  return { campaign: metaIdOf(o.campaign), adset: metaIdOf(o.adset), ad: metaIdOf(o.ad), at: typeof o.at === "string" ? o.at.slice(0, 30) : "" };
 };
 export const AD_STAGES = [["kold", "Nye folk"], ["varm", "Har vist interesse"], ["retarget", "Har været på siden"]] as const;
 export type AdStage = (typeof AD_STAGES)[number][0];
@@ -119,6 +130,8 @@ const campaignsOf = (v: unknown): Campaign[] =>
       landing: typeof c.landing === "string" ? c.landing.toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 60) : "",
       tour: typeof c.tour === "string" && /^[a-z0-9][a-z0-9-]{0,79}$/.test(c.tour) ? c.tour : "",
       helper: c.helper === true,
+      metaDaily: typeof c.metaDaily === "number" && Number.isFinite(c.metaDaily) ? Math.min(Math.max(Math.round(c.metaDaily), 0), 20000) : 0,
+      meta: metaIdsOf(c.meta),
     }));
 
 const adPlanOf = (v: unknown): AdPlan => {
@@ -169,6 +182,10 @@ export type Strategy = {
   /** Annoncer: the site's ad campaigns, with the tag their links carry (utm_campaign) so the leads they bring are counted. */
   campaigns: Campaign[];
   adPlan: AdPlan;
+  /** Meta: the ad account the site's Meta campaigns are created in (the digits of act_…), "" = none. */
+  metaAccount: string;
+  /** Meta: the Facebook page the ads are shown from (its id) - without it Arpo creates the campaign and ad set only. */
+  metaPage: string;
 };
 
 export type WatchSettings = {
@@ -213,6 +230,8 @@ export const EMPTY_STRATEGY: Strategy = {
   watch: { questions: [], rivals: [] },
   campaigns: [],
   adPlan: EMPTY_AD_PLAN,
+  metaAccount: "",
+  metaPage: "",
 };
 
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
@@ -248,6 +267,8 @@ export function strategyOf(raw: unknown): Strategy {
     watch: watchOf(o.watch),
     campaigns: campaignsOf(o.campaigns),
     adPlan: adPlanOf(o.adPlan),
+    metaAccount: typeof o.metaAccount === "string" ? o.metaAccount.replace(/^act_/, "").replace(/\D/g, "").slice(0, 25) : "",
+    metaPage: typeof o.metaPage === "string" ? o.metaPage.replace(/\D/g, "").slice(0, 25) : "",
   };
 }
 

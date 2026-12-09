@@ -9,7 +9,7 @@ import { guardSiteAdmin } from "@/lib/sites/access";
 import { memoryFor } from "@/lib/sites/ai-memory";
 import { leadsOfSites } from "@/lib/sites/leads-db";
 import { textsOf, type SiteBlock, type SiteContent, type SitePage } from "@/lib/sites/content";
-import { AD_LIMITS, MAIN_ACTIONS, strategyOf, type AdPlan, type Campaign, type Strategy } from "@/lib/sites/strategy";
+import { AD_LIMITS, EMPTY_META_IDS, MAIN_ACTIONS, strategyOf, type AdPlan, type Campaign, type Strategy } from "@/lib/sites/strategy";
 import { AD_PLAYBOOK } from "@/lib/sites/ad-playbook";
 import { cleanBlock, IMPORT_BLOCKS, templatesText } from "@/lib/sites/design-import";
 import { blockFits } from "@/lib/sites/block-fit";
@@ -293,7 +293,7 @@ export async function planAds(siteId: string, input: { mode: "plan" | "forbedr";
       materials: c.materials.map((x) => x.trim().slice(0, 400)).filter(Boolean).slice(0, 10),
       landing: landingSlug(c.landing, paths),
       tour: tourSlugs.has(c.tour) ? c.tour : "",
-      helper: old?.helper ?? false,
+      helper: old?.helper ?? false, metaDaily: old?.metaDaily ?? 0, meta: old?.meta ?? { ...EMPTY_META_IDS },
       why: c.why.slice(0, 400),
       replaces,
     };
