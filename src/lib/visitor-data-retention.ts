@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 import { deleteOldContestEntries } from "@/lib/tour-contest";
+import { deleteExpiredSiteLeads } from "@/lib/sites/lead-retention";
 
 /*
  * What the data processing agreement (contract, Bilag 1 A) promises: personal
@@ -11,7 +12,7 @@ import { deleteOldContestEntries } from "@/lib/tour-contest";
  */
 export const KEEP_MONTHS = 12;
 
-export async function deleteOldVisitorData(): Promise<{ contest: number; contestOld: number; messages: number }> {
+export async function deleteOldVisitorData(): Promise<{ contest: number; contestOld: number; messages: number; siteLeads: number }> {
   const before = new Date();
   before.setMonth(before.getMonth() - KEEP_MONTHS);
   const contest = await deleteOldContestEntries();
@@ -20,5 +21,7 @@ export async function deleteOldVisitorData(): Promise<{ contest: number; contest
     // Messages from a tour's contact form (kept here before they only went by mail).
     prisma.tourMessage.deleteMany({ where: { createdAt: { lt: before } } }),
   ]);
-  return { contest, contestOld: contestOld.count, messages: messages.count };
+  // The sites' form messages: only where an admin chose a slettefrist (lib/sites/lead-retention.ts).
+  const siteLeads = await deleteExpiredSiteLeads();
+  return { contest, contestOld: contestOld.count, messages: messages.count, siteLeads };
 }

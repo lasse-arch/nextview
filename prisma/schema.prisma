@@ -2737,6 +2737,11 @@ model Site {
   /// switches it on. leadMailAt = the last one, so messages close together go in one mail.
   leadMails    Boolean           @default(false)
   leadMailAt   DateTime?
+  /// Slettefrist for the form messages (lib/sites/lead-retention.ts): months after the last change before a message
+  /// is deleted - null = kept until someone deletes it. Off until an admin chooses one; who and when are kept.
+  leadKeepMonths Int?
+  leadKeepBy     String?
+  leadKeepAt     DateTime?
   /// Mail to the customer's people when a monthly or launch report is approved (lib/sites/report-notice.ts): on only
   /// when the team switches it on.
   reportMails  Boolean           @default(false)
