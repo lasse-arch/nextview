@@ -5,6 +5,7 @@ import { deployPages, ensurePagesProject, type PagesFile } from "@/lib/cloudflar
 import { engineFile, mediaIn, privacyFacts, renderer, sharedFiles, siteMedia, type SiteContent } from "@/lib/sites/renderer";
 import { checkAndStore, redSummary, type MobileCheckResult } from "@/lib/sites/mobile-check";
 import { fillCustomerBand } from "@/lib/site-customers";
+import { addSrcsets, imageVariants } from "@/lib/sites/image-sizes";
 import { strategyOf } from "@/lib/sites/strategy";
 import { changedPaths, isIndexNowKey, newIndexNowKey, pingIndexNow } from "@/lib/sites/indexnow";
 
@@ -113,6 +114,12 @@ export async function buildSiteFiles(slug: string, siteId: string, content: unkn
       throw new Error(`Billedet /site/${rel} findes ikke hos siden.`);
     }
     files.push({ path: `/site/${rel}`, body: got.body, type: got.type });
+  }
+  // Pictures in several sizes, and each page's <img> told about them (lib/sites/image-sizes.ts).
+  const { extra, widths } = await imageVariants(files);
+  if (widths.size) {
+    for (const f of files) if (f.type.startsWith("text/html")) f.body = Buffer.from(addSrcsets(f.body.toString("utf8"), widths));
+    files.push(...extra);
   }
   return files;
 }
