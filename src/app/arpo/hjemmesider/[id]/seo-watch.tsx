@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { type SiteContent, type SiteBlock } from "@/lib/sites/content";
 import { CHANGE_KINDS, VERDICTS, customers, restReason, type LearningRow, type PageRest, type SiteChangeView, type Verdict } from "@/lib/sites/seo-changes";
 import type { Strategy } from "@/lib/sites/strategy";
-import { aiShare, CARD_AREAS, CARD_STATUS, type CardStatus, type GscReport, type PhoneRank, type SeoCard, type WatchData, type WebRank } from "@/lib/sites/seo-watch";
+import { aiShare, CARD_AREAS, ENGINE_NAMES, CARD_STATUS, type CardStatus, type GscReport, type PhoneRank, type SeoCard, type WatchData, type WebRank } from "@/lib/sites/seo-watch";
 import { setSeoCardStatus } from "@/lib/actions/site-seo-watch";
 import { TEMPLATES } from "./block-form";
 import { GoalsPanel } from "./goals-panel";
@@ -535,8 +535,9 @@ function RanksView({ ranks, history, keywords, go, google }: { ranks: WebRank[];
 function AiView({ latest, history }: { latest: WatchData["history"][number]["ai"]; history: WatchData["history"] }) {
   const share = aiShare(latest);
   const trend = history.map((h) => aiShare(h.ai)).filter((x): x is number => x != null);
+  const engines = [...new Set(latest.map((a) => a.engine ?? "claude"))];
   return (
-    <Group title="AI-svar" hint="Spørgsmålene stilles til en AI-assistent med websøgning (Claude), som kundens kunder ville stille dem. Svarene varierer fra gang til gang, så det er udviklingen over uger, der tæller.">
+    <Group title="AI-svar" hint="Spørgsmålene stilles til AI-assistenter med websøgning, som kundens kunder ville stille dem: Claude altid, og ChatGPT, Perplexity og Gemini, når deres nøgler ligger i Vercel. Svarene varierer fra gang til gang, så det er udviklingen over uger, der tæller.">
       {!latest.length ? (
         <p className="text-[13px] text-[#8e8e93]">Ingen svar denne gang.</p>
       ) : (
@@ -547,13 +548,23 @@ function AiView({ latest, history }: { latest: WatchData["history"][number]["ai"
               {share}% <span className="text-[13px] font-normal text-[#6e6e73]">({latest.filter((a) => a.mentioned || a.cited).length} af {latest.length} svar)</span>
             </div>
             {trend.length > 1 && <div className="text-[12px] text-[#8e8e93]">Over tid: {trend.slice(-6).map((x) => `${x}%`).join(", ")}</div>}
+            {engines.length > 1 && (
+              <div className="mt-1 flex flex-wrap gap-x-3 text-[12px] text-[#3a3a3c]">
+                {engines.map((e) => (
+                  <span key={e}>
+                    {ENGINE_NAMES[e]}: {aiShare(latest.filter((a) => (a.engine ?? "claude") === e))}%
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           {latest.map((a) => (
             <Fold
-              key={a.question}
+              key={`${a.engine ?? "claude"}:${a.question}`}
               title={
                 <span className="flex min-w-0 items-center gap-2">
                   <span className={`flex-none rounded-full px-1.5 text-[11px] font-semibold ${a.mentioned || a.cited ? "bg-[#e9f7ee] text-[#1e7a36]" : "bg-[#fdecea] text-[#c4271c]"}`}>{a.mentioned || a.cited ? "Nævnt" : "Ikke nævnt"}</span>
+                  {engines.length > 1 && <span className="flex-none text-[11px] font-medium text-[#6e6e73]">{ENGINE_NAMES[a.engine ?? "claude"]}</span>}
                   <span className="truncate">{a.question}</span>
                 </span>
               }
