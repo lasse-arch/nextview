@@ -10,7 +10,7 @@ import { CELEBRATE_DAYS, millions, milestones, season, type SaleEvent } from "@/
  * before Arpo first looked is only noted, never celebrated late. Counted at most every 10 minutes.
  */
 
-export type Celebration = { key: string; kind: "salg" | "team" | "jul" | "nytaar"; title: string; text: string };
+export type Celebration = { key: string; kind: "salg" | "team" | "jul" | "nytaar"; title: string; text: string; /** The seller (kind "salg"). */ who?: string };
 
 const DAY = 86_400_000;
 const SOLD = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"] as const;
@@ -53,7 +53,7 @@ async function saleMilestones(now: Date): Promise<Celebration[]> {
     .map((m) =>
       m.who === "team"
         ? { key: `team-${m.amount}`, kind: "team" as const, title: `Vi har solgt for ${millions(m.amount)}!`, text: "Hele holdet har gjort det. Tak for indsatsen, og tillykke til os alle." }
-        : { key: `salg-${m.who}-${m.amount}`, kind: "salg" as const, title: `${nameOf.get(m.who)} har solgt for ${millions(m.amount)}!`, text: `Kæmpe tillykke, ${nameOf.get(m.who)}. Det skal fejres.` },
+        : { key: `salg-${m.who}-${m.amount}`, kind: "salg" as const, who: m.who, title: `${nameOf.get(m.who)} har solgt for ${millions(m.amount)}!`, text: `Kæmpe tillykke, ${nameOf.get(m.who)}. Det skal fejres.` },
     );
 }
 

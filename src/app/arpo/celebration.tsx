@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Celebration } from "@/lib/celebrations";
+import { celebrationFaces, type Face } from "@/lib/actions/celebration-faces";
 
 /*
  * The celebration on top of Arpo (lib/celebrations.ts says what): a banner over the page, fireworks the first time it's
- * seen in a session (and again on "Fyr en raket af"), beer flooding the page on "Drik en øl på Arpo" (champagne on "Skål i champagne" New Year's Eve), snow at Christmas. Nothing can be clicked through the effects,
+ * seen in a session (and again on "Fyr en raket af"), the seller's picture (the whole team's for the team's millions)
+ * spinning round the screen on "Spin mig rundt", beer flooding the page on "Drik en øl på Arpo" (champagne on "Skål i champagne" New Year's Eve), snow at Christmas. Nothing can be clicked through the effects,
  * they stop when the tab is hidden, and with "reduce motion" only the banner is shown. Closed, a banner stays away for
  * the rest of the day on this computer.
  */
@@ -43,6 +45,12 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
   const [fire, setFire] = useState(0);
   const [beer, setBeer] = useState(0);
   const [bubbly, setBubbly] = useState(0);
+  const [spin, setSpin] = useState<{ n: number; faces: Face[] } | null>(null);
+  const spinIt = async (key: string) => {
+    if (calm) return;
+    const faces = await celebrationFaces(key).catch(() => [] as Face[]);
+    if (faces.length) setSpin((s) => ({ n: (s?.n ?? 0) + 1, faces }));
+  };
 
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -68,6 +76,7 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
       {fire > 0 && <Fireworks key={fire} />}
       {beer > 0 && <Beer key={`b${beer}`} />}
       {bubbly > 0 && <Beer key={`c${bubbly}`} champagne />}
+      {spin && <Spin key={`s${spin.n}`} faces={spin.faces} />}
       {christmas && ready && !calm && <Snow />}
       {shown.map((c) => (
         <div key={c.key} className="relative mx-4 mt-2 overflow-hidden rounded-xl px-3 py-2 text-white shadow-md sm:mx-6 sm:mt-3 sm:rounded-2xl sm:px-5 sm:py-4 sm:shadow-lg md:mx-10" style={{ background: STYLE[c.kind].bg }} role="status">
@@ -83,6 +92,11 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
               {c.kind !== "jul" && (
                 <button type="button" onClick={() => !calm && setFire((n) => n + 1)} title="Fyr en raket af" aria-label="Fyr en raket af" className={party}>
                   <span className="hidden sm:inline">Fyr en raket af </span>🚀
+                </button>
+              )}
+              {(c.kind === "salg" || c.kind === "team") && (
+                <button type="button" onClick={() => spinIt(c.key)} title={c.kind === "team" ? "Spin os rundt" : "Spin mig rundt"} aria-label={c.kind === "team" ? "Spin os rundt" : "Spin mig rundt"} className={party}>
+                  <span className="hidden sm:inline">{c.kind === "team" ? "Spin os rundt" : "Spin mig rundt"} </span>🌀
                 </button>
               )}
               {(c.kind === "salg" || c.kind === "team") && (
@@ -277,6 +291,98 @@ function Beer({ champagne = false }: { champagne?: boolean }) {
       ctx.fill();
     }
     ctx.fillRect(0, top - 6, w, 12);
+    return true;
+  });
+  return <canvas ref={ref} className={canvasClass} aria-hidden />;
+}
+
+/**
+ * "Spin mig rundt": the pictures fly round the whole screen, spinning and bouncing off the edges, for about 7 seconds.
+ * One seller: their picture big plus a swarm of smaller copies. The team: everyone, twice. No picture: the initial.
+ */
+function Spin({ faces }: { faces: Face[] }) {
+  type Sprite = { img: HTMLImageElement | null; name: string; x: number; y: number; vx: number; vy: number; a: number; va: number; r: number; hue: number };
+  const sprites = useRef<Sprite[] | null>(null);
+  const [images] = useState<(HTMLImageElement | null)[]>(() =>
+    faces.map((f) => {
+      if (!f.src) return null;
+      const img = new Image();
+      img.src = f.src;
+      return img;
+    }),
+  );
+  const ref = useCanvas((ctx, w, h, t) => {
+    const total = 7000;
+    if (t > total) return false;
+    if (!sprites.current) {
+      const base = Math.min(w, h);
+      const list: { i: number; r: number }[] =
+        faces.length === 1
+          ? [{ i: 0, r: base * 0.2 }, ...Array.from({ length: 9 }, () => ({ i: 0, r: base * (0.06 + Math.random() * 0.06) }))]
+          : faces.flatMap((_, i) => [{ i, r: base * (0.08 + Math.random() * 0.05) }, { i, r: base * (0.05 + Math.random() * 0.04) }]).slice(0, 40);
+      sprites.current = list.map(({ i, r }) => {
+        const speed = 4 + Math.random() * 6;
+        const dir = Math.random() * Math.PI * 2;
+        return {
+          img: images[i],
+          name: faces[i].name,
+          x: r + Math.random() * Math.max(1, w - 2 * r),
+          y: r + Math.random() * Math.max(1, h - 2 * r),
+          vx: Math.cos(dir) * speed,
+          vy: Math.sin(dir) * speed,
+          a: Math.random() * Math.PI * 2,
+          va: (Math.random() < 0.5 ? -1 : 1) * (0.08 + Math.random() * 0.14),
+          r,
+          hue: [...faces[i].name].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) % 360, 7),
+        };
+      });
+    }
+    // Grow in at the start, fade out at the end.
+    const grow = Math.min(1, t / 600);
+    ctx.globalAlpha = t > total - 900 ? Math.max(0, (total - t) / 900) : 1;
+    for (const s of sprites.current) {
+      s.x += s.vx;
+      s.y += s.vy;
+      s.a += s.va;
+      if (s.x < s.r || s.x > w - s.r) {
+        s.vx = -s.vx;
+        s.x = Math.min(Math.max(s.x, s.r), w - s.r);
+      }
+      if (s.y < s.r || s.y > h - s.r) {
+        s.vy = -s.vy;
+        s.y = Math.min(Math.max(s.y, s.r), h - s.r);
+      }
+      const r = s.r * (0.3 + 0.7 * grow);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.a);
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.shadowColor = "rgba(0,0,0,.3)";
+      ctx.shadowBlur = 12;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.clip();
+      if (s.img && s.img.complete && s.img.naturalWidth) {
+        const k = Math.max((2 * r) / s.img.naturalWidth, (2 * r) / s.img.naturalHeight);
+        const iw = s.img.naturalWidth * k;
+        const ih = s.img.naturalHeight * k;
+        ctx.drawImage(s.img, -iw / 2, -ih / 2, iw, ih);
+      } else {
+        ctx.fillStyle = `hsl(${s.hue} 70% 55%)`;
+        ctx.fillRect(-r, -r, 2 * r, 2 * r);
+        ctx.fillStyle = "#fff";
+        ctx.font = `700 ${Math.round(r)}px system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText((s.name[0] ?? "?").toUpperCase(), 0, r * 0.05);
+      }
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
     return true;
   });
   return <canvas ref={ref} className={canvasClass} aria-hidden />;
