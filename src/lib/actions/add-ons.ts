@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { isDocuSealConfigured, createAndSendSubmission, cancelDocuSealSubmission } from "@/lib/docuseal";
+import { sendContractSms } from "@/lib/contract-sms";
 import { syncContract } from "@/lib/contract-sync";
 import { renewalOf, renewalPriceOf, renewalPriceProblem, RENEWAL_TEXT_APPROVED,
   buildContractHtmlData,
@@ -35,7 +36,7 @@ const fail = (err: unknown, fallback: string): { ok: false; error: string } => (
 const isYmd = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(`${s}T00:00:00Z`));
 
 /** `replaces`: "Ret og send igen" - the unsigned tillægskontrakt this corrects (withdrawn like any waiting one, and said so in a note). */
-export async function buildAndSendAddOn(dealId: string, products: ContractProducts, replaces?: string): Promise<Result> {
+export async function buildAndSendAddOn(dealId: string, products: ContractProducts, replaces?: string): Promise<{ ok: true; warning?: string } | { ok: false; error: string }> {
   try {
     const sender = await requireUser();
     if (!(await isDocuSealConfigured())) throw new Error("DocuSeal er ikke konfigureret eller er slået fra under Indstillinger.");
@@ -127,8 +128,17 @@ export async function buildAndSendAddOn(dealId: string, products: ContractProduc
       actorId: sender.id,
       dealId: deal.id,
     });
+    // The same signing link on the contact person's phone (lib/contract-sms.ts).
+    const warning = await sendContractSms({
+      dealId: deal.id,
+      submissionId: String(submission.id),
+      contactName: deal.contactName,
+      phone: deal.contactPhone,
+      seller: sender,
+      en: products.language === "en",
+    });
     revalidatePath(`/arpo/deals/${deal.id}`);
-    return { ok: true };
+    return { ok: true, warning };
   } catch (err) {
     return fail(err, "Tillægskontrakten kunne ikke sendes.");
   }

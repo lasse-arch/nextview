@@ -4,6 +4,7 @@ import { hasSigned } from "@/lib/deal-archive";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { sendContractSms } from "@/lib/contract-sms";
 import { isDocuSealConfigured, createAndSendSubmission, cancelDocuSealSubmission, customerSigningLink, resendCustomerSigningMail } from "@/lib/docuseal";
 import { lookupCvrNumber } from "@/lib/cvr";
 import { syncContract } from "@/lib/contract-sync";
@@ -176,7 +177,15 @@ export async function buildAndSendContract(
     // Ends with the binding period (not renewed): its end date and the seller's reminder, once billing has started.
     await syncFixedTermEnd(dealId).catch(() => {});
 
-    let warning: string | undefined;
+    // The same signing link on the contact person's phone (lib/contract-sms.ts).
+    let warning = await sendContractSms({
+      dealId,
+      submissionId: String(submission.id),
+      contactName: deal.contactName,
+      phone: deal.contactPhone,
+      seller: deal.owner,
+      en: products.language === "en",
+    });
     // The reader: the contract as a PDF from the sender's own Gmail - to them alone (the mail says who signs it).
     if (reviewer) {
       const company = deal.displayName || deal.companyName;
@@ -188,7 +197,7 @@ export async function buildAndSendContract(
         : `Hej ${first}\n\n${deal.contactName} har fået aftalen mellem ${company} og Nextview360 tilsendt til underskrift. Du får den her til gennemsyn, så I begge kan læse den - du skal ikke selv skrive under.\n\nAftalen er vedhæftet som PDF. Har du spørgsmål, så svar bare på denne mail${sender.phone ? ` eller ring til mig på ${sender.phone}` : ""}.`;
       const pdf = new File([new Uint8Array(pdfBuffer)], `${documentName}.pdf`, { type: "application/pdf" });
       const sent = await sendDealEmail(sender, dealId, subject, body, [], [pdf], undefined, reviewer.email, [], undefined, { followUpTask: false, lang: en ? "en" : "da" }).catch((err: unknown) => ({ ok: false as const, error: err instanceof Error ? err.message : String(err) }));
-      if (!sent.ok) warning = `Kontrakten er sendt til underskrift, men mailen til ${reviewer.name} kom ikke af sted: ${sent.error}`;
+      if (!sent.ok) warning = [warning, `Kontrakten er sendt til underskrift, men mailen til ${reviewer.name} kom ikke af sted: ${sent.error}`].filter(Boolean).join("\n\n");
     }
     await logActivity({
       type: "CONTRACT_SENT",
