@@ -65,6 +65,9 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       features: true,
       familyMails: true,
       leadMails: true,
+      leadKeepMonths: true,
+      leadKeepBy: true,
+      leadKeepAt: true,
       reportMails: true,
       mailFrom: true,
       mailDomainStatus: true,
@@ -103,7 +106,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   return (
     <SiteStudio
       key={`${site.versions[0].number}-${site.draftAt ? "d" : "v"}`}
-      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, liveIndexable: site.liveIndexable, own: site.slug === OWN_SITE_SLUG, features: site.features, hasDeal: Boolean(site.dealId), leadMails: site.leadMails, reportMails: site.reportMails, mail: { on: site.familyMails, from: site.mailFrom, status: site.mailDomainStatus, texts: textsOf(site.mailTexts), settings: settingsOf(site.visitSettings), sender: sender ? { name: sender.fromName, address: sender.fromAddress, own: sender.own } : null, policyUrl } }}
+      site={{ id: site.id, name: site.name, liveVersion: site.liveVersion, liveAt: site.liveAt?.toISOString() ?? null, liveUrl: site.liveUrl, liveIndexable: site.liveIndexable, own: site.slug === OWN_SITE_SLUG, features: site.features, hasDeal: Boolean(site.dealId), leadMails: site.leadMails, leadKeep: { months: site.leadKeepMonths, by: site.leadKeepBy, at: site.leadKeepAt?.toISOString() ?? null }, reportMails: site.reportMails, mail: { on: site.familyMails, from: site.mailFrom, status: site.mailDomainStatus, texts: textsOf(site.mailTexts), settings: settingsOf(site.visitSettings), sender: sender ? { name: sender.fromName, address: sender.fromAddress, own: sender.own } : null, policyUrl } }}
       profiles={profiles}
       missing={missing}
       design={{ ...design, token: site.designToken, hasDeal: Boolean(site.dealId) }}

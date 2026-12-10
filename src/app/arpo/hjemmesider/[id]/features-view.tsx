@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { setLeadMails, setSiteFeature } from "@/lib/actions/site-features";
+import { setLeadKeep, setLeadMails, setSiteFeature } from "@/lib/actions/site-features";
 import { leadNoticeText } from "@/lib/sites/lead-notice-text";
 import { checkMailDomain, setFamilyMails, setMailFrom } from "@/lib/actions/site-family-mail";
 import type { DnsRecord } from "@/lib/sites/mail-domain";
@@ -192,6 +192,56 @@ export function LeadMailsToggle({ siteId, on: initialOn, domain }: { siteId: str
           <p className="mt-2 whitespace-pre-line leading-relaxed text-[#1d1d1f]">{mail.body}</p>
         </div>
       </details>
+    </Group>
+  );
+}
+
+const KEEP_CHOICES = [6, 12, 24, 36] as const;
+
+/**
+ * Slettefrist under Henvendelser (lib/sites/lead-retention.ts): off until an admin chooses a period - choosing one is
+ * the yes to delete, so it asks first and says who chose it and when.
+ */
+export function LeadKeepPanel({ siteId, initial }: { siteId: string; initial: { months: number | null; by: string | null; at: string | null } }) {
+  const [keep, setKeep] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const choose = (months: number | null) => {
+    if (months === keep.months) return;
+    if (months !== null && !window.confirm(`Henvendelser, der ikke er rørt i ${months} måneder, slettes automatisk hver nat, med noter. Det kan ikke fortrydes. Slå slettefristen til?`)) return;
+    start(async () => {
+      setError(null);
+      const r = await setLeadKeep(siteId, months);
+      if (r.ok) setKeep(months === null ? { months: null, by: null, at: null } : { months, by: r.by, at: r.at });
+      else setError(r.error);
+    });
+  };
+  return (
+    <Group title="Slettefrist">
+      <p className="text-[13px] leading-snug text-[#6e6e73]">
+        Henvendelser gemmes, til nogen sletter dem. Med en slettefrist slettes en henvendelse automatisk, når den ikke er rørt i den valgte tid: ingen ny status, ingen ny note og ingen opfølgning eller besøg i perioden. En lead i Arpo, den er blevet til, bliver ikke slettet.
+      </p>
+      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Slettefrist">
+        {[null, ...KEEP_CHOICES].map((m) => (
+          <button
+            key={m ?? "fra"}
+            type="button"
+            role="radio"
+            aria-checked={keep.months === m}
+            disabled={pending}
+            onClick={() => choose(m)}
+            className={`rounded-full px-3 py-1.5 text-[13px] font-medium ring-1 transition ${keep.months === m ? "bg-[#1d1d1f] text-white ring-[#1d1d1f]" : "bg-white text-[#1d1d1f] ring-black/[.08] hover:bg-[#f5f5f7]"}`}
+          >
+            {m === null ? "Ingen (gemmes)" : `${m} måneder`}
+          </button>
+        ))}
+      </div>
+      {keep.months !== null && keep.by && keep.at && (
+        <p className="text-[12px] text-[#6e6e73]">
+          Slået til af {keep.by} {new Date(keep.at).toLocaleDateString("da-DK", { day: "numeric", month: "long", year: "numeric" })}.
+        </p>
+      )}
+      {error && <p className="text-[13px] text-[#d70015]">{error}</p>}
     </Group>
   );
 }
