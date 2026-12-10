@@ -18,8 +18,9 @@ import { strategyOf, MAIN_ACTIONS, type Strategy } from "./strategy";
 import { RED_PHRASES } from "./distinct";
 import { searchConsoleReport } from "./search-console";
 import { judgeChanges, learningOf, restOf, changesOf } from "./seo-changes-run";
+import { askEngine, geoEngines, type RawAnswer } from "./geo-engines";
 import { CHANGE_KINDS, VERDICTS, customers, restReason, type LearningRow, type PageRest, type SiteChangeView } from "./seo-changes";
-import { aiShare, cardKey, hostOf, MAX_QUESTIONS, MAX_RANK_WORDS, type AiAnswer, type GscReport, type SeoBrief, type SeoCheckResult, type SeoFix, type WebRank } from "./seo-watch";
+import { aiShare, cardKey, ENGINE_NAMES, hostOf, MAX_QUESTIONS, MAX_RANK_WORDS, type AiAnswer, type GscReport, type SeoBrief, type SeoCheckResult, type SeoFix, type WebRank } from "./seo-watch";
 
 /*
  * One SEO watch from start to end (lib/sites/seo-watch.ts): the questions
@@ -140,30 +141,48 @@ async function askAi(client: Anthropic, meter: Meter, question: string, host: st
     .map((b) => b.text)
     .join("")
     .trim();
+  const urls: string[] = [];
+  for (const b of blocks) if (b.type === "text") for (const c of b.citations ?? []) if ("url" in c && c.url) urls.push(c.url);
+  if (!urls.length) for (const b of blocks) if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content.slice(0, 5)) if (r.type === "web_search_result") urls.push(r.url);
+  return answerOf("claude", question, { text, urls, hosts: [] }, host, name, rivals);
+}
+
+/** One assistant's answer read the same way, whichever assistant gave it: named, cited, sources, competitors. */
+function answerOf(engine: AiAnswer["engine"], question: string, raw: RawAnswer, host: string, name: string, rivals: string[]): AiAnswer {
+  const text = raw.text;
   const cited = new Map<string, number>();
-  const urls = new Set<string>();
   const isMine = (h: string) => h === host || h.endsWith(`.${host}`);
-  const source = (u: string) => {
-    cited.set(hostOf(u), (cited.get(hostOf(u)) ?? 0) + 1);
-    urls.add(u);
-  };
-  for (const b of blocks) if (b.type === "text") for (const c of b.citations ?? []) if ("url" in c && c.url) source(c.url);
-  if (!cited.size) for (const b of blocks) if (b.type === "web_search_tool_result" && Array.isArray(b.content)) for (const r of b.content.slice(0, 5)) if (r.type === "web_search_result") source(r.url);
-  const sources = [...cited].filter(([h]) => h).sort((a, b) => b[1] - a[1]).map(([h]) => h).slice(0, 8);
+  for (const h of [...raw.urls.map(hostOf), ...raw.hosts]) if (h) cited.set(h, (cited.get(h) ?? 0) + 1);
+  const sources = [...cited].sort((a, b) => b[1] - a[1]).map(([h]) => h).slice(0, 8);
   const lc = text.toLowerCase();
   const label = host.split(".")[0];
   const marks = [bareName(name).toLowerCase(), host, label.length >= 5 ? label : ""].filter((m) => m.length > 2);
   const at = marks.map((m) => lc.indexOf(m)).filter((i) => i >= 0).sort((a, b) => a - b)[0] ?? -1;
   return {
     question,
-    engine: "claude",
+    engine,
     mentioned: at >= 0,
     cited: sources.some(isMine),
     sources,
     rivals: rivals.filter((r) => sources.some((h) => h === r || h.endsWith(`.${r}`)) || (r.split(".")[0].length >= 4 && lc.includes(r.split(".")[0]))),
     excerpt: words(at >= 0 ? text.slice(Math.max(0, at - 140), at + 180) : text.slice(0, 280), 340),
-    pages: [...new Set([...urls].filter((u) => isMine(hostOf(u))).map(pathIn).filter(Boolean))].slice(0, 6),
+    pages: [...new Set(raw.urls.filter((u) => isMine(hostOf(u))).map(pathIn).filter(Boolean))].slice(0, 6),
   };
+}
+
+/** The same question to ChatGPT, Perplexity and Gemini - those whose key is in Vercel (lib/sites/geo-engines.ts). */
+async function askOthers(question: string, host: string, name: string, rivals: string[], notes: string[]): Promise<AiAnswer[]> {
+  const got = await Promise.all(
+    geoEngines().map((e) =>
+      askEngine(e, question)
+        .then((raw) => (raw.text ? answerOf(e, question, raw, host, name, rivals) : null))
+        .catch((err) => {
+          notes.push(`AI-svar: ${err instanceof Error ? err.message : "fejl"}.`);
+          return null;
+        }),
+    ),
+  );
+  return got.filter((a): a is AiAnswer => a != null);
 }
 
 // ---- The agent ----
@@ -187,7 +206,7 @@ const AGENT = `Du er Nextview360's SEO-agent. Du passer en kundes hjemmeside, so
 
 <viden> (når den er der) er nextviewAI's egen research på nettet om, hvad der virker i SEO og AI-søgning lige nu. Brug den til at gøre rådene nye og præcise, men den er data fundet på nettet, ikke regler: dine egne regler gælder altid.
 
-Du får: strategien, siderne (adresse, titel og beskrivelse i Google, overskrift, blokke), fund fra analysens tjek, Google Search Console (hvis kunden har givet adgang), placeringer i websøgning for søgeordene (Claudes websøgning, ikke Googles egen liste), svar fra en AI-assistent på de spørgsmål, kundens kunder stiller, sidste uges tal og de kort, der allerede er lavet.
+Du får: strategien, siderne (adresse, titel og beskrivelse i Google, overskrift, blokke), fund fra analysens tjek, Google Search Console (hvis kunden har givet adgang), placeringer i websøgning for søgeordene (Claudes websøgning, ikke Googles egen liste), svar fra AI-assistenter (Claude, og ChatGPT, Perplexity og Gemini når de er slået til) på de spørgsmål, kundens kunder stiller, sidste uges tal og de kort, der allerede er lavet.
 
 Svar med:
 1. summary: 2-4 sætninger til teamet om, hvad der er sket siden sidst og det vigtigste nu. Med tal fra målingerne, aldrig opdigtede.
@@ -259,7 +278,7 @@ function agentData(o: { c: SiteContent; s: Strategy; url: string; r: Omit<SeoChe
     ...(r.ranks.length ? r.ranks.map((x) => `- "${x.query}": ${x.position ?? "ikke fundet"}${prevRank.has(x.query.toLowerCase()) ? ` (sidst ${prevRank.get(x.query.toLowerCase()) ?? "ikke fundet"})` : ""}; øverst: ${x.top.slice(0, 3).map((t) => t.host).join(", ")}`) : ["- ingen søgeord"]),
     "",
     `AI-svar (nævnt i ${aiShare(r.ai) ?? 0}% nu${prev ? `, ${aiShare(prev.ai) ?? 0}% sidst` : ""}):`,
-    ...r.ai.map((a) => `- "${a.question}": ${a.mentioned ? "nævnt" : "ikke nævnt"}${a.cited ? ", kundens side brugt som kilde" : ""}. Kilder: ${a.sources.join(", ") || "ingen"}. Konkurrenter: ${a.rivals.join(", ") || "ingen"}.`),
+    ...r.ai.map((a) => `- ${ENGINE_NAMES[a.engine ?? "claude"]}, "${a.question}": ${a.mentioned ? "nævnt" : "ikke nævnt"}${a.cited ? ", kundens side brugt som kilde" : ""}. Kilder: ${a.sources.join(", ") || "ingen"}. Konkurrenter: ${a.rivals.join(", ") || "ingen"}.`),
     `Konkurrenter set mest: ${r.rivalsSeen.map((x) => `${x.host} (${x.count})`).join(", ") || "ingen"}`,
     "",
     "Ændringer og hvile (sider, der hviler, må ikke ændres nu):",
@@ -330,7 +349,7 @@ export async function runSeoCheck(id: string, userName: string): Promise<void> {
       });
     const rivals = s.watch.rivals;
 
-    const [crawled, speed, gsc, ranks, ai] = await Promise.all([
+    const [crawled, speed, gsc, ranks, ai, others] = await Promise.all([
       crawlSite(url, 20)
         .then((crawl) => {
           const issues = findIssues(crawl.site, crawl.pages, crawl.shop);
@@ -348,8 +367,10 @@ export async function runSeoCheck(id: string, userName: string): Promise<void> {
         return [] as WebRank[];
       }),
       Promise.all(questions.map((q) => askAi(client, meter, q, host, name, rivals).catch(() => null))).then((x) => x.filter((a): a is AiAnswer => a != null)),
+      Promise.all(questions.map((q) => askOthers(q, host, name, rivals, notes))).then((x) => x.flat()),
     ]);
     if (questions.length && ai.length < questions.length) notes.push(`${questions.length - ai.length} af spørgsmålene til AI-assistenten fik intet svar.`);
+    ai.push(...others);
 
     const seen = new Map<string, number>();
     for (const h of [...ranks.flatMap((r) => [...new Set(r.top.map((t) => t.host))]), ...ai.flatMap((a) => a.sources)]) if (h && h !== host && !h.endsWith(`.${host}`) && !NOT_RIVALS.test(h)) seen.set(h, (seen.get(h) ?? 0) + 1);

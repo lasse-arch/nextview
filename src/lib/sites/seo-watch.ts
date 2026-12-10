@@ -35,7 +35,8 @@ export type WebRank = { query: string; position: number | null; top: { title: st
 /** One question asked to an AI assistant with web search. */
 export type AiAnswer = {
   question: string;
-  engine: "claude";
+  /** Which assistant answered (lib/sites/geo-engines.ts for the others). */
+  engine: "claude" | "chatgpt" | "perplexity" | "gemini";
   /** The customer's name or address is in the answer. */
   mentioned: boolean;
   /** One of the customer's pages is among the answer's sources. */
@@ -158,6 +159,8 @@ export const hostOf = (u: string) => {
 };
 
 /** Share of answers that name the customer, 0-100 (null without answers). */
+export const ENGINE_NAMES: Record<AiAnswer["engine"], string> = { claude: "Claude", chatgpt: "ChatGPT", perplexity: "Perplexity", gemini: "Gemini" };
+
 export const aiShare = (ai: AiAnswer[]) => (ai.length ? Math.round((ai.filter((a) => a.mentioned || a.cited).length / ai.length) * 100) : null);
 
 export function checkState(c: { status: string; createdAt: Date }): "RUNNING" | "DONE" | "FAILED" {
