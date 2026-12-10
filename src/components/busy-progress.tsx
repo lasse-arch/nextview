@@ -12,14 +12,16 @@ import { useEffect } from "react";
  * then shows 100 %. The first time it doesn't know the time, so it only counts. Slower than usual: it says so, and that
  * it is still working.
  *
- * Drawn as a layer over the button (fixed, no pointer events), never inside React's own elements.
+ * Drawn as a layer inside the button (absolute, no pointer events, marked data-busy-layer and left out of the label), so
+ * it scrolls with the button - a fixed layer moved after each scroll lagged behind and jumped. If React rewrites the
+ * button's text, the layer is put back.
  */
 
 const KEY = "arpo-tider-v1";
 const WAIT_MS = 600; // a quick save never shows the counter
 const BUSY = /(…|\.\.\.)\s*$/;
 
-type Run = { start: number; key: string; label: string; box?: HTMLDivElement; fill?: HTMLDivElement; pct?: HTMLSpanElement; note?: HTMLDivElement; last?: DOMRect };
+type Run = { start: number; key: string; label: string; box?: HTMLDivElement; fill?: HTMLDivElement; pct?: HTMLSpanElement; note?: HTMLDivElement; position?: string };
 
 function readTimes(): Record<string, number> {
   try {
@@ -47,7 +49,14 @@ const pageKind = () =>
     .map((s) => (/\d/.test(s) && s.length > 6 ? ":id" : s))
     .join("/");
 
-const labelOf = (b: Element) => (b.textContent ?? "").replace(/\s+/g, " ").trim();
+/** The button's own words, without the counter's layer. */
+const labelOf = (b: Element) =>
+  [...b.childNodes]
+    .filter((n) => !(n instanceof HTMLElement && n.dataset.busyLayer !== undefined))
+    .map((n) => n.textContent ?? "")
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
 const isBusy = (b: HTMLButtonElement) => (b.disabled || b.getAttribute("aria-busy") === "true") && BUSY.test(labelOf(b));
 
 const fmt = (ms: number) => {
@@ -73,18 +82,15 @@ export function BusyProgress() {
       const t = now - r.start;
       if (t < WAIT_MS) return;
       const rect = b.getBoundingClientRect();
-      if (!rect.width || !rect.height) {
-        if (r.box) r.box.style.display = r.note!.style.display = "none";
-        return;
-      }
-      r.last = rect;
+      if (!rect.width || !rect.height) return;
       if (!r.box) {
         const cs = getComputedStyle(b);
         const box = document.createElement("div");
         const onDark = dark(cs.backgroundColor);
         Object.assign(box.style, {
-          position: "fixed",
-          zIndex: "2147483000",
+          position: "absolute",
+          inset: "0",
+          zIndex: "1",
           pointerEvents: "none",
           overflow: "hidden",
           borderRadius: cs.borderRadius,
@@ -116,8 +122,10 @@ export function BusyProgress() {
         box.append(fill, label, pct);
         const note = document.createElement("div");
         Object.assign(note.style, {
-          position: "fixed",
-          zIndex: "2147483000",
+          position: "absolute",
+          right: "0",
+          zIndex: "2",
+          textAlign: "left",
           pointerEvents: "none",
           font: "500 12px/1.3 -apple-system, BlinkMacSystemFont, Inter, system-ui, sans-serif",
           color: "#6e6e73",
@@ -128,7 +136,13 @@ export function BusyProgress() {
           whiteSpace: "nowrap",
           fontVariantNumeric: "tabular-nums",
         } satisfies Partial<CSSStyleDeclaration>);
-        document.body.append(box, note);
+        box.dataset.busyLayer = "";
+        note.dataset.busyLayer = "";
+        // The layers sit in the button: it must be their frame.
+        if (getComputedStyle(b).position === "static") {
+          r.position = b.style.position;
+          b.style.position = "relative";
+        }
         Object.assign(r, { box, fill, pct, note });
         // A narrow button: the percent alone rather than a cut-off word.
         requestAnimationFrame(() => {
@@ -142,7 +156,9 @@ export function BusyProgress() {
       const p = usual ? Math.min(95, (t / usual) * 95) : 95 * (1 - Math.exp(-t / 12000));
       const shown = Math.floor(p);
       const box = r.box!;
-      Object.assign(box.style, { display: "flex", left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+      // React may have rewritten the button's text (and with it removed the layers): put them back.
+      if (box.parentNode !== b) b.append(box);
+      if (r.note!.parentNode !== b) b.append(r.note!);
       const onDark = r.fill!.style.transformOrigin === "right";
       r.fill!.style.transform = `scaleX(${onDark ? 1 - shown / 100 : shown / 100})`;
       r.pct!.textContent = `${shown} %`;
@@ -156,10 +172,10 @@ export function BusyProgress() {
         return;
       }
       note.style.display = "block";
+      // Under the button, or over it near the bottom of the screen.
       const below = rect.bottom + 34 < innerHeight;
-      const w = note.offsetWidth;
-      note.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, rect.right - w))}px`;
-      note.style.top = `${below ? rect.bottom + 6 : rect.top - 6 - note.offsetHeight}px`;
+      note.style.top = below ? "calc(100% + 6px)" : "auto";
+      note.style.bottom = below ? "auto" : "calc(100% + 6px)";
     };
 
     const finish = (b: HTMLButtonElement, r: Run) => {
@@ -171,7 +187,10 @@ export function BusyProgress() {
       r.pct!.textContent = "100 %";
       r.fill!.style.transform = `scaleX(${r.fill!.style.transformOrigin === "right" ? 0 : 1})`;
       r.note!.remove();
-      setTimeout(() => r.box!.remove(), 450);
+      setTimeout(() => {
+        r.box!.remove();
+        if (r.position !== undefined) b.style.position = r.position;
+      }, 450);
     };
 
     let frame = 0;
@@ -199,9 +218,10 @@ export function BusyProgress() {
     return () => {
       watch.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      for (const r of runs.values()) {
+      for (const [b, r] of runs) {
         r.box?.remove();
         r.note?.remove();
+        if (r.position !== undefined) b.style.position = r.position;
       }
     };
   }, []);
