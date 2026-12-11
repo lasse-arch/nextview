@@ -322,3 +322,17 @@ new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)lo
     host.addEventListener('pointerleave', function () { el.style.setProperty('--tx', '0deg'); el.style.setProperty('--ty', '0deg'); });
   });
 })();
+
+/* Logobåndet: et logo, der ikke kan hentes, skjules i alle sine kopier, så båndet ikke får et tomt hul. */
+(() => {
+  const track = document.querySelector(".lb-track");
+  if (!track) return;
+  const hide = (img) => {
+    const src = img.getAttribute("src");
+    track.querySelectorAll("img").forEach((i) => { if (i.getAttribute("src") === src) { const li = i.closest("li"); if (li) li.hidden = true; } });
+  };
+  track.querySelectorAll("img").forEach((img) => {
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) hide(img);
+    else img.addEventListener("error", () => hide(img), { once: true });
+  });
+})();
