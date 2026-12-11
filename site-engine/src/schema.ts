@@ -132,6 +132,7 @@ export const SECTION_TEMPLATES = [
   "customers", "why", "solution", "orbit", "branchTabs", "features", "portal", "teamIntro", "split", "caseCards", "links", "solutions",
   "feat", "sell", "shots", "portalPhones", "loop", "marquee", "branchGrid", "values", "numbers", "cards", "facts", "showcase", "process", "closing",
   "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe", "scenes",
+  "seoHero", "seoThree", "seoRank", "seoAi", "seoScore", "seoDo", "seoTour",
 ] as const;
 /** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
 export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit", "walk", "book", "data", "jeres"] as const;

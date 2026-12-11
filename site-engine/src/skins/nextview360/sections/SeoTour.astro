@@ -1,0 +1,23 @@
+---
+/** SEO and the tour together: the tag, heading, text, checks and button, beside the image of a tour with a fixed search result and a booking card. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import Btns from "../Btns.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap sq-syn">
+  <div class="sq-txt">
+   {b.eyebrow && <span class="sq-tag">{b.eyebrow}</span>}
+   {b.title && <h2>{b.title}</h2>}
+   {b.lead && <p>{b.lead}</p>}
+   {b.list.length > 0 && <ul class="sq-checks">{b.list.map((l) => <li>{l}</li>)}</ul>}
+   <Btns actions={b.actions} first="btn-navy" />
+  </div>
+  <div class="sq-syn-vis" aria-hidden="true">
+   <div class="sq-r sq-you sq-syn-g"><small>jeres-side.dk</small><b>Efterskole i Nordjylland</b><span>Se skolen indefra</span></div>
+   {b.image && <div class="sq-syn-t"><img src={b.image.src} alt="" loading="lazy" /></div>}
+   <div class="fc fc-book sq-syn-b">Book rundvisning</div>
+  </div>
+ </div>
+</section>

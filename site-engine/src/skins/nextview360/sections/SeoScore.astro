@@ -1,0 +1,17 @@
+---
+/** "Vi starter med en rundvisning på jeres side": score rings (item value 0-100 and title), the note under them. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+const b = (Astro.props as { block: Section }).block;
+const C = 2 * Math.PI * 52;
+const dash = (v?: string) => { const n = Math.max(0, Math.min(100, Number(v) || 0)); return `${((C * n) / 100).toFixed(1)} 400`; };
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap">
+  {b.title && <div class="head center-head"><h2>{b.title}</h2></div>}
+  <div class="sq-rings">
+   {b.items.slice(0, 4).map((i, n) => <div class:list={["sq-ring", `sq-ring-${n + 1}`]}><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="on" cx="60" cy="60" r="52" stroke-dasharray={dash(i.value)}/></svg><b>{i.value}</b><span>{i.title}</span></div>)}
+  </div>
+  {b.note && <p class="sq-note">{b.note}</p>}
+ </div>
+</section>

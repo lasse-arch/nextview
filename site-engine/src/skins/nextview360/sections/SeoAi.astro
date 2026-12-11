@@ -1,0 +1,20 @@
+---
+/** "Spørg ChatGPT om jeres branche": a fixed phone with an AI answer, the text and a list of AI services (title, and value such as "Må læse"; a value with "lukket" shows as closed). */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap sq-split sq-rev">
+  <div class="sq-txt">
+   {b.title && <h2>{b.title}</h2>}
+   {b.lead && <p>{b.lead}</p>}
+   {b.items.length > 0 && <ul class="sq-bots">{b.items.map((i) => <li><span>{i.title}</span>{i.value && <em class={/lukket/i.test(i.value) ? "no" : "ok"}>{i.value}</em>}</li>)}</ul>}
+  </div>
+  <div class="sq-phone" aria-hidden="true">
+   <div class="sq-q">Hvor kan jeg se en efterskole indefra?</div>
+   <div class="sq-a"><span class="sq-aidot"></span><p>Tre gode bud:</p><ol><li><mark>Jeres skole</mark></li><li>Skole B</li><li>Skole C</li></ol></div>
+   <div class="sq-type">Spørg om hvad som helst</div>
+  </div>
+ </div>
+</section>

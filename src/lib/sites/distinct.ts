@@ -291,6 +291,8 @@ export const SECTION_NAMES: Record<string, string> = {
   numbers: "Tal", cards: "Små kort", facts: "Case: intro og fakta", showcase: "Case: touren indefra", process: "Nummererede trin ved siden af",
   closing: "Case: afslutning", workGrid: "Cases (gitter)", branchSearch: "Brancher (søgbare fliser)", journey: "Kunderejsen (faner)",
   callers: "Vores numre", sitemap: "Sitemap", text: "Tekst",
+  seoHero: "SEO: toppen", seoThree: "SEO: tre ting", seoRank: "SEO: hvor ligger I", seoAi: "SEO: AI-svar", seoScore: "SEO: scorer",
+  seoDo: "SEO: det tager vi os af", seoTour: "SEO og touren",
 };
 /** A block's name in the editor - a section by its template. */
 export const blockLabel = (b: { type: string; template?: unknown }) => (b.type === "section" && typeof b.template === "string" ? SECTION_NAMES[b.template] ?? "Sektion" : blockName(b.type));

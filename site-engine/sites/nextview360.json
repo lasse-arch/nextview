@@ -1551,7 +1551,7 @@
     {
       "slug": "seo",
       "title": "SEO og AI-synlighed | Nextview360",
-      "description": "Bliv fundet på Google og i AI-svar fra ChatGPT, Gemini og Claude. Nextview360 analyserer jeres hjemmeside og giver en plan med det vigtigste først.",
+      "description": "Bliv fundet på Google og i AI-svar fra ChatGPT, Gemini og Claude. Vi gennemgår jeres side, laver arbejdet og følger op hver måned.",
       "nav": {
         "label": "SEO og AI-synlighed",
         "order": 22,
@@ -1560,142 +1560,198 @@
       },
       "blocks": [
         {
-          "type": "hero",
-          "title": "Bliv fundet på Google og i *AI-svar*",
-          "lead": "Flere og flere spørger ChatGPT, Gemini og Google, før de vælger. Vi finder ud af, hvor I står i dag, og hvad der skal til, for at det er jer, de finder.",
+          "type": "section",
+          "template": "seoHero",
+          "eyebrow": "SEO og AI-synlighed",
+          "title": "Folk skal finde jer, *før de kan se jer.*",
+          "lead": "Vi viser jeres verden frem. Med SEO og AI-synlighed sørger vi for, at folk også finder vej til den, på Google og når de spørger ChatGPT.",
           "actions": [
             {
-              "label": "Få et uforpligtende tilbud",
+              "label": "Få en gratis analyse",
               "href": "/kontakt"
             },
             {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
+              "label": "Sådan virker det",
+              "href": "#sadan"
             }
           ],
-          "variant": "page"
+          "note": "Eksempel"
         },
         {
           "type": "section",
-          "template": "sell",
-          "title": "Det starter med at se jeres side, som Google og AI ser den",
+          "template": "seoThree",
+          "anchor": "sadan",
+          "title": "Google kigger efter tre ting, når den kommer forbi",
           "items": [
             {
-              "value": "01",
-              "title": "Point for det, der tæller",
-              "text": "SEO, AI-synlighed, teknik og indhold, hver med sit eget tal, så I kan se, hvor der er mest at hente."
+              "title": "Kan jeg læse den?",
+              "text": "Siden skal åbne hurtigt og være bygget, så Google kan se, hvad der står."
             },
             {
-              "value": "02",
-              "title": "Vi søger som jeres kunder",
-              "text": "Vi stiller de spørgsmål, jeres kunder ville stille, og ser, om I dukker op i svarene."
+              "title": "Svarer den på spørgsmålet?",
+              "text": "Folk skriver det, de leder efter. Der skal være en side, der svarer på præcis det."
             },
             {
-              "value": "03",
-              "title": "Må AI-tjenesterne læse jer?",
-              "text": "Vi tjekker, om ChatGPT, Claude, Gemini og de andre har adgang til siden, eller om den er lukket for dem."
+              "title": "Peger andre på den?",
+              "text": "Når andre sider linker til jer, er det som en anbefaling. Jo flere gode, jo bedre."
+            }
+          ],
+          "note": "Er svaret nej på bare én af dem, hjælper det kun lidt at være god til de to andre."
+        },
+        {
+          "type": "section",
+          "template": "seoRank",
+          "variant": "blaa",
+          "title": "Hvad sker der, når nogen søger på det, I laver?",
+          "lead": "De fleste finder jer fint på jeres navn. Men dem, der ikke kender jer endnu, skriver noget andet. Og så ender de tit hos en anden, fordi I ligger på side 2.",
+          "items": [
+            {
+              "label": "Søger på jeres navn",
+              "title": "Finder jer",
+              "text": "Kender jer i forvejen"
             },
             {
-              "value": "04",
-              "title": "Det vigtigste først",
-              "text": "Alle fund er sorteret efter, hvor meget de betyder, så I ikke bruger tid på det, der ikke flytter noget."
+              "label": "Søger på det, I laver",
+              "title": "Finder en anden",
+              "text": "Det er dem, vi henter"
             }
           ]
         },
         {
           "type": "section",
-          "template": "solution",
-          "tone": "soft",
-          "title": "En plan, I kan gå i gang med",
+          "template": "seoAi",
+          "title": "Spørg ChatGPT om jeres branche. Kommer I med i svaret?",
+          "lead": "ChatGPT, Gemini og Claude svarer med en håndfuld navne. De vælger dem, de kan læse, og som svarer klart. Mange sider lukker AI ude uden at vide det.",
           "items": [
             {
-              "icon": "check",
-              "title": "Trin for trin",
-              "text": "Hvert fund kommer med en vejledning og færdige tekster eller kode, der kan kopieres direkte ind."
+              "title": "ChatGPT",
+              "value": "Må læse"
             },
             {
-              "icon": "star",
-              "title": "Nye titler og beskrivelser",
-              "text": "Forslag til titel og beskrivelse side for side, skrevet til det, jeres kunder søger på."
+              "title": "Claude",
+              "value": "Må læse"
             },
             {
-              "icon": "chart",
-              "title": "Indhold, der mangler",
-              "text": "De spørgsmål, kunderne stiller, som siden ikke svarer på i dag, og hvad der bør skrives."
+              "title": "Gemini",
+              "value": "Lukket ude"
             },
             {
-              "icon": "people",
-              "title": "Konkurrenterne",
-              "text": "Hvordan jeres konkurrenter står, og hvad de gør, som I ikke gør."
+              "title": "Perplexity",
+              "value": "Må læse"
             }
           ]
         },
         {
-          "type": "steps",
-          "title": "Fra analyse til plan",
+          "type": "section",
+          "template": "seoScore",
+          "variant": "blaa",
+          "title": "Vi starter med en rundvisning på jeres side, ligesom Google får den",
           "items": [
             {
-              "title": "Vi analyserer jeres side",
-              "text": "Vi læser jeres sider, som Google og AI-tjenesterne gør, og søger, som jeres kunder ville."
+              "value": "72",
+              "title": "SEO"
             },
             {
-              "title": "Vi gennemgår den med jer",
-              "text": "I får rapporten som PDF og i kundeportalen, og vi gennemgår den sammen."
+              "value": "41",
+              "title": "AI-synlighed"
             },
             {
-              "title": "I får en plan",
-              "text": "Det vigtigste først, med konkrete tekster og rettelser."
-            }
-          ]
-        },
-        {
-          "type": "faq",
-          "tone": "soft",
-          "title": "Spørgsmål om SEO",
-          "items": [
-            {
-              "q": "Hvad er AI-synlighed?",
-              "a": "Når nogen spørger ChatGPT, Gemini eller Claude om en anbefaling, svarer de ud fra det, de kan læse om jer. AI-synlighed handler om, at det er jer, de nævner."
+              "value": "88",
+              "title": "Teknik"
             },
             {
-              "q": "Skal vi have en ny hjemmeside?",
-              "a": "Nej. Analysen virker på jeres nuværende side, uanset hvad den er lavet i. Bygger vi jeres nye hjemmeside, er SEO og AI-synlighed bygget ind fra start."
-            },
-            {
-              "q": "Hvad koster det?",
-              "a": "Det afhænger af omfanget. I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
-            }
-          ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
+              "value": "55",
+              "title": "Indhold"
             }
           ],
-          "people": [
+          "note": "Et tal for hvert område. Så kan alle se, hvor der er mest at hente. Tallene her er et eksempel."
+        },
+        {
+          "type": "section",
+          "template": "seoDo",
+          "variant": "lilla",
+          "title": "Det tager vi os af",
+          "items": [
+            {
+              "title": "Søgeord",
+              "text": "Hvad skriver kunderne, og hvor mange gør det?"
+            },
+            {
+              "title": "Teknik",
+              "text": "En hurtig side, som Google kan læse."
+            },
+            {
+              "title": "Tekster",
+              "text": "Sider, der svarer på det, folk spørger om."
+            },
+            {
+              "title": "Lokal SEO",
+              "text": "Google Maps, anmeldelser og jeres by."
+            },
+            {
+              "title": "AI-synlighed",
+              "text": "Klare svar, som AI kan bruge."
+            },
+            {
+              "title": "Opfølgning",
+              "text": "Placeringer og tal hver måned."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "teamIntro",
+          "images": [
             {
               "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
+              "alt": "Gustav Enström"
             },
             {
               "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+              "alt": "Victor Emil Rasmussen"
             },
             {
               "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
+              "alt": "Lasse Sander Larsen"
+            }
+          ],
+          "note": "Gustav, Victor og Lasse er klar til at hjælpe dig.",
+          "title": "I taler med dem, der laver arbejdet",
+          "lead": "Det er os tre, der går jeres side igennem, laver arbejdet og følger op bagefter. Ingen mellemled og ingen ventekø.",
+          "body": "Ring eller skriv, så svarer en af os, og vi stopper ikke, før I er stolte af resultatet.",
+          "actions": [
+            {
+              "label": "Book en uforpligtende snak",
+              "href": "/kontakt"
+            },
+            {
+              "label": "Mød holdet",
+              "href": "/om-os"
             }
           ]
+        },
+        {
+          "type": "section",
+          "template": "seoTour",
+          "variant": "fersken",
+          "eyebrow": "Har I en Nextview360 Tour?",
+          "title": "Først finder de jer på Google. Så går de rundt hos jer.",
+          "lead": "SEO giver flere besøgende. Touren giver dem noget at se, når de er kommet ind.",
+          "list": [
+            "Folk, der finder jer på Google, kan gå rundt hos jer med det samme",
+            "Touren kan ligge på de sider, folk lander på fra Google",
+            "Vi følger hele vejen fra søgning over tour til henvendelse"
+          ],
+          "actions": [
+            {
+              "label": "Se Nextview360 Tour",
+              "href": "/virtuel-rundvisning"
+            }
+          ],
+          "image": {
+            "src": "/site/img/st-velkommen.webp",
+            "alt": "Stidsholts tour"
+          }
         }
       ]
     },
