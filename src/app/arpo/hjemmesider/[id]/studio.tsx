@@ -11,7 +11,7 @@ import { pageLabel, type SiteContent } from "@/lib/sites/content";
 import { flowOf, STAGE_LABEL, STAGES, stageTodo, type FlowStage } from "@/lib/sites/flow";
 import type { Strategy } from "@/lib/sites/strategy";
 import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
-import { MediaContext, type SiteFile } from "./media";
+import { filmStartFor, MediaContext, type SiteFile } from "./media";
 import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
 import { LaunchStage, type Missing } from "./launch-stage";
@@ -106,7 +106,7 @@ const WIDE = "site-editor-wide";
 
 export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, edits, launchWatch, launchReport, rankReady, mobileCheck, uptime, newFile, ownPatch, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
-  const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
+  const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]), filmStart: filmStartFor(String(initial.skin ?? "")) }), [site.id, files, initial.skin]);
   const router = useRouter();
   const latest = versions[0];
   const [content, setContent] = useState(initial);

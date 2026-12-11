@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { SiteBlock, SiteImage } from "@/lib/sites/content";
 import { TEMPLATES } from "@/lib/sites/block-templates";
 import { LogoBandEditor } from "./logo-band";
-import { FileField, ImageField, VideoField } from "./media";
+import { FileField, HeroFilmField, ImageField, VideoField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
 
 /*
@@ -77,7 +77,7 @@ const LABELS: Record<string, string> = {
   employment: "Ansættelse", place: "Arbejdssted", start: "Start (fx 1. marts eller Snarest)", posted: "Slået op (ÅÅÅÅ-MM-DD, til Google Jobs)", deadline: "Ansøgningsfrist (ÅÅÅÅ-MM-DD)", apply: "Knap til at søge (mailto: eller link)", empty: "Tekst, når der ingen stillinger er", duration: "Varighed (fx 45 min.)", call: "Vis \"Eller ring\" med telefonnummeret",
   matches: "Overskrift pr. søgeord (annoncer)", words: "Når søgeordet indeholder (ét pr. linje)",
   callback: "Bliv ringet op (navn og telefon)", button: "Tekst på knappen", caller: "Eller ring selv til (en rigtig person)", chosenBy: "Valgt af (rigtige kunder)", names: "Kundernes navne (ét pr. linje)",
-  proof: "Beviser under knapperne", video: "Film (.mp4)", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
+  proof: "Beviser under knapperne", video: "Film", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
 const LONG = new Set(["empty", "body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote", "extra", "retention"]);
 const HIDDEN = new Set(["type", "id", "template"]);
@@ -102,7 +102,9 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
   const [json, setJson] = useState<string | null>(null);
   const [jsonError, setJsonError] = useState("");
   const template = TEMPLATES[block.type]?.make() as Record<string, unknown> | undefined;
-  const missing = template ? Object.keys(template).filter((k) => !(k in block) && !HIDDEN.has(k)) : [];
+  // A film's full version (videoHd) is made by the film field itself, so it is never a field of its own.
+  const film = "video" in block || (template && "video" in template);
+  const missing = template ? Object.keys(template).filter((k) => !(k in block) && !HIDDEN.has(k) && !(film && k === "videoHd")) : [];
   const set = (key: string, v: unknown) => onChange({ ...block, [key]: v });
 
   if (json !== null)
@@ -142,9 +144,17 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
       {block.type === "shop" && <ShopFetch block={block} onChange={onChange} />}
       {logoBand && <LogoBandEditor block={block} onChange={onChange} />}
       {Object.entries(block)
-        .filter(([k]) => !HIDDEN.has(k) && !(logoBand && (k === "items" || k === "images" || k === "list")))
+        .filter(([k]) => !HIDDEN.has(k) && !(logoBand && (k === "items" || k === "images" || k === "list")) && !(film && k === "videoHd"))
         .sort(([a], [b]) => rank(a) - rank(b))
-        .map(([k, v]) => (
+        .map(([k, v]) =>
+          k === "video" && typeof v === "string" ? (
+            <div key={k} className="space-y-1.5">
+              <HeroFilmField title={<span className={label}>{nameOf(k)}</span>} block={block as { video?: string; videoHd?: string; image?: SiteImage }} onChange={(p) => { const next = { ...block, ...p } as Record<string, unknown>; if (!p.videoHd) delete next.videoHd; onChange(next as SiteBlock); }} />
+              <button type="button" className="text-[12px] text-[#8e8e93] hover:underline" onClick={() => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== "video" && kk !== "videoHd")) as SiteBlock)}>
+                Fjern filmen
+              </button>
+            </div>
+          ) : (
           <Value key={k} name={k} value={v} type={block.type} template={template?.[k]} onChange={(x) => set(k, x)} onRemove={template && !["title", "variant", "tone", "items", "people", "plans", "body", "actions"].includes(k) ? () => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== k)) as SiteBlock) : undefined} />
         ))}
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
