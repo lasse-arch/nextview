@@ -2278,3 +2278,24 @@ main:has(.hx) .fq3-list .fq3-a { padding: 0 46px 18px 0; color: var(--ink-2); }
 .sq-blue{background:#EEF1FC;--arcc:#D6DEFA}
 .sq-lav .sq-do div:not(:nth-child(5)){border-color:#E0D7FB}
 .sq-ico{background:#F1ECFF}
+
+/* Every page that opens with a band (SEO, Cases, Kontakt, Ringet op): the band goes all the way up behind the bar, as on the front page, and the breadcrumb sits inside the band. */
+body:has(main > [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) { --bar-top: 28px; }
+body:has(main > [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) .topbar { margin-bottom: calc((var(--bar-top) + var(--bar-h)) * -1); }
+html:has(main > [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)), body:has(main > [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) { overscroll-behavior-y: none; }
+main:has(> [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) { position: relative; }
+main:has(> [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) > .crumbs { position: absolute; z-index: 2; left: 0; right: 0; top: calc(14px + var(--bar-top) + var(--bar-h) + 20px); padding-top: 0; }
+main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs, main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a { color: rgba(255,255,255,.65); }
+main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs [aria-current] { color: #fff; }
+main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { color: #fff; }
+.sq-hero { padding: 14px 14px 0; }
+.sq-hero-in { padding-top: calc(var(--bar-top) + var(--bar-h) + clamp(64px, 7vw, 110px)); }
+.wk-hero-in { padding-top: calc(var(--bar-top) + var(--bar-h) + clamp(56px, 6vw, 88px)); }
+.khero-in { padding-top: calc(var(--bar-top) + var(--bar-h) + clamp(48px, 5vw, 72px)); }
+.rh2-in { padding-top: calc(var(--bar-top) + var(--bar-h) + clamp(64px, 6vw, 96px)); }
+@media (max-width: 760px) {
+ body:has(main > [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) { --bar-top: 18px; }
+ .sq-hero, .khero { padding-inline: 8px; } .wk-hero, .rhero2 { margin-inline: 8px; }
+ :is(.sq-hero-in, .wk-hero-in, .khero-in, .rh2-in) { padding-top: calc(var(--bar-top) + var(--bar-h) + 80px); }
+ main:has(> [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) > .crumbs { padding-inline: 26px; }
+}
