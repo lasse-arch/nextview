@@ -24,24 +24,35 @@ export function softwareRendering(): boolean {
 
 /**
  * Watches the frame rate while the tour is on the screen: `onSlow` once, when three windows of 2 seconds in a row ran
- * under 20 frames a second (a hidden tab or a page in the background doesn't count). Returns the stop.
+ * under 20 frames a second. Only counted while a person is using the tour (`inUse`) and at least half of it is in view:
+ * a browser slows down a tour in a frame further down a page (or in a tab in the background) on purpose, and that is
+ * not a slow computer. Returns the stop.
  */
-export function watchSlowFrames(onSlow: () => void): () => void {
+export function watchSlowFrames(onSlow: () => void, inUse: () => boolean = () => true): () => void {
   let raf = 0;
   let frames = 0;
   let start = performance.now();
   let slow = 0;
   let stopped = false;
+  // In a frame on a customer's page this measures against the page's own window.
+  let inView = true;
+  const seen =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(([e]) => void (inView = Boolean(e?.isIntersecting && e.intersectionRatio >= 0.5)), { threshold: [0, 0.5, 1] })
+      : null;
+  seen?.observe(document.documentElement);
   const tick = (t: number) => {
     if (stopped) return;
     frames++;
     if (t - start >= 2000) {
       const fps = (frames * 1000) / (t - start);
-      slow = document.visibilityState === "visible" && fps < 20 ? slow + 1 : 0;
+      const counts = document.visibilityState === "visible" && document.hasFocus() !== false && inView && inUse();
+      slow = counts && fps < 20 ? slow + 1 : 0;
       frames = 0;
       start = t;
       if (slow >= 3) {
         stopped = true;
+        seen?.disconnect();
         return onSlow();
       }
     }
@@ -50,6 +61,7 @@ export function watchSlowFrames(onSlow: () => void): () => void {
   raf = requestAnimationFrame(tick);
   return () => {
     stopped = true;
+    seen?.disconnect();
     cancelAnimationFrame(raf);
   };
 }
