@@ -56,18 +56,56 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
   var hero = document.querySelector('.hf'), v = hero && hero.querySelector('video'), sb = hero && hero.querySelector('.fh-sound');
   if (v && sb) {
     var big = window.matchMedia('(min-width: 761px)').matches;
-    var playing = false;
+    var playing = false, hdTried = false;
+    // Uden lyd kører et udsnit i ring (uden de første sekunders titelbokse og slutlogoet).
+    var BG_FROM = 4, BG_TO = 64;
     if (reduce) { v.removeAttribute('autoplay'); v.pause(); }
     else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    var hook = function (el) {
+      el.addEventListener('click', function (e) { if (!playing) { e.preventDefault(); watch(); } });
+      el.addEventListener('loadedmetadata', function () { if (!playing && el.currentTime < BG_FROM) el.currentTime = BG_FROM; });
+      el.addEventListener('timeupdate', function () { if (!playing && (el.currentTime < BG_FROM || el.currentTime > BG_TO)) el.currentTime = BG_FROM; });
+      el.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); back(); });
+    };
+    // Den skarpe udgave hentes i baggrunden, mens filmen allerede kører med lyd, og byttes først ind,
+    // når den er klar og står samme sted. Så ser man aldrig forsidebilledet, mens den henter.
+    var upgrade = function () {
+      if (hdTried || !big || !v.dataset.hd) return;
+      hdTried = true;
+      var url = new URL(v.dataset.hd, location.href).href;
+      if (v.currentSrc === url) return;
+      var hd = document.createElement('video');
+      hd.className = v.className; hd.playsInline = true; hd.preload = 'auto'; hd.muted = true;
+      hd.setAttribute('aria-label', v.getAttribute('aria-label') || 'Film');
+      hd.dataset.hd = v.dataset.hd;
+      hd.src = url;
+      hd.addEventListener('canplay', function swap() {
+        hd.removeEventListener('canplay', swap);
+        if (!playing || document.fullscreenElement || v.webkitDisplayingFullscreen) return;
+        hd.addEventListener('seeked', function done() {
+          hd.removeEventListener('seeked', done);
+          if (!playing || document.fullscreenElement) return;
+          hd.muted = v.muted; hd.volume = v.volume; hd.controls = true; hd.loop = false;
+          var q = hd.play();
+          var put = function () {
+            if (!playing) { hd.pause(); return; }
+            var old = v; old.pause(); old.replaceWith(hd); v = hd; hook(hd); old.removeAttribute('src'); old.load();
+          };
+          if (q && q.then) q.then(put, function () {}); else put();
+        });
+        hd.currentTime = v.currentTime + 0.25;
+      });
+      hd.load();
+    };
     var watch = function () {
       if (playing) return;
       playing = true;
       hero.classList.add('fh-full');
       sb.hidden = true;
-      // I fuld kvalitet på store skærme.
-      if (big && v.dataset.hd && v.currentSrc !== new URL(v.dataset.hd, location.href).href) v.src = v.dataset.hd;
       v.loop = false; v.controls = true; v.muted = false; v.currentTime = 0;
       var q = v.play(); if (q && q.catch) q.catch(function () {});
+      // I fuld kvalitet på store skærme.
+      upgrade();
     };
     var back = function () {
       playing = false;
@@ -76,12 +114,7 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       var q = v.play(); if (q && q.catch) q.catch(function () {});
     };
     sb.addEventListener('click', watch);
-    v.addEventListener('click', function (e) { if (!playing) { e.preventDefault(); watch(); } });
-    // Uden lyd kører et udsnit i ring (uden de første sekunders titelbokse og slutlogoet).
-    var BG_FROM = 4, BG_TO = 64;
-    v.addEventListener('loadedmetadata', function () { if (!playing && v.currentTime < BG_FROM) v.currentTime = BG_FROM; });
-    v.addEventListener('timeupdate', function () { if (!playing && (v.currentTime < BG_FROM || v.currentTime > BG_TO)) v.currentTime = BG_FROM; });
-    v.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); back(); });
+    hook(v);
   }
 
   // De flyvende kort i hero følger musen en smule.

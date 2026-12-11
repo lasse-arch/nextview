@@ -1957,8 +1957,10 @@ html:has(.ts-dlg[open]) { overflow: hidden; }
 .top-cta .btn::after { content: none; }
 /* The front page: the navy band goes all the way up, behind the bar. */
 body:has(.hx) .topbar { margin-bottom: calc((var(--bar-top) + var(--bar-h)) * -1); }
-.hx { padding-top: 0; }
-.hx-band { border-top-left-radius: 0; border-top-right-radius: 0; }
+/* The band keeps its round corners at the top too; the bar sits inside it, as far from the band's edge as the band is from the page's. */
+body:has(.hx) { --bar-top: 28px; }
+/* Pulling the page down at the top must not show anything behind it. */
+html:has(.hx), body:has(.hx) { overscroll-behavior-y: none; }
 .hx-copy { padding-top: calc(clamp(96px, 12vw, 172px) + var(--bar-top) + var(--bar-h) + 10px); }
 .hf-cap { display: none; }
 
@@ -1984,7 +1986,7 @@ body:has(.hx) .topbar { margin-bottom: calc((var(--bar-top) + var(--bar-h)) * -1
   .nav .mobile-cta .btn-line { border: 1px solid var(--line); }
   .topbar.open::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(18,29,59,.45); pointer-events: auto; }
 }
-@media (max-width: 760px) { .hx-copy { padding-top: calc(196px + var(--bar-top) + var(--bar-h) + 10px); } .hx { padding-inline: 8px; } }
+@media (max-width: 760px) { .hx-copy { padding-top: calc(196px + var(--bar-top) + var(--bar-h) + 10px); } .hx { padding-inline: 8px; } body:has(.hx) { --bar-top: 18px; } }
 
 /* The front page's bands: full width with sharp edges, white and tinted by turns; the tinted ones carry big thin rings. */
 main:has(.hx) .sec { position: relative; overflow: hidden; padding-block: clamp(72px, 8vw, 104px); }
