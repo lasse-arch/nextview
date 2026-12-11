@@ -65,7 +65,7 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       el.addEventListener('click', function (e) { if (!playing) { e.preventDefault(); watch(); } });
       el.addEventListener('loadedmetadata', function () { if (!playing && el.currentTime < BG_FROM) el.currentTime = BG_FROM; });
       el.addEventListener('timeupdate', function () { if (!playing && (el.currentTime < BG_FROM || el.currentTime > BG_TO)) el.currentTime = BG_FROM; });
-      el.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); back(); });
+      el.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); if (el.webkitDisplayingFullscreen && el.webkitExitFullscreen) el.webkitExitFullscreen(); back(); });
     };
     // Den skarpe udgave hentes, når musen kommer ind over filmen (før man trykker), og byttes kun ind i selve
     // trykket, mens filmen alligevel starter forfra. Er den ikke klar, kører filmen videre i den udgave, den har,
@@ -93,6 +93,14 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       }
       v.loop = false; v.controls = true; v.muted = false; v.currentTime = 0;
       var q = v.play(); if (q && q.catch) q.catch(function () {});
+      // På telefonen er filmen for lille inde på siden (og menubjælken ligger over den): den åbner i fuld skærm,
+      // og når man lukker den, kører den igen uden lyd. iPhone kan kun gøre selve videoen fuld skærm.
+      if (!big) {
+        try {
+          if (v.requestFullscreen) v.requestFullscreen().then(function () { try { screen.orientation.lock('landscape').catch(function () {}); } catch (e) {} }).catch(function () {});
+          else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+        } catch (e) {}
+      }
     };
     var back = function () {
       playing = false;
@@ -102,6 +110,13 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
     };
     sb.addEventListener('click', watch);
     hook(v);
+    if (!big) {
+      var lbl = sb.querySelector('.fh-lbl'); if (lbl) lbl.textContent = 'Se filmen';
+      var ico = sb.querySelector('svg'); if (ico) ico.innerHTML = '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>';
+      var shut = function () { if (playing) back(); };
+      v.addEventListener('webkitendfullscreen', shut);
+      document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) shut(); });
+    }
   }
 
   // De flyvende kort i hero følger musen en smule.
