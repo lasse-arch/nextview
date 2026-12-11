@@ -12,8 +12,12 @@ import { input, label, smallBtn } from "./ui";
  */
 
 export type SiteFile = { id: string; url: string; name: string; width: number; height: number; size: number };
-type Media = { siteId: string; files: SiteFile[]; added: (f: SiteFile) => void };
+/** filmStart: where a hero film starts when it plays by itself without sound (nextview360's skin.js BG_FROM skips the title boxes), so its still is that picture. */
+type Media = { siteId: string; files: SiteFile[]; added: (f: SiteFile) => void; filmStart?: number };
 export const MediaContext = createContext<Media>({ siteId: "", files: [], added: () => {} });
+
+/** Where a site's hero film starts playing by itself: nextview360.dk's skin skips its first 4 seconds (skin.js BG_FROM). */
+export const filmStartFor = (skin?: string) => (skin === "nextview360" ? 4 : 0);
 
 /** Where the editor can show a picture from (its /site/ files through the preview's address). */
 export const shownAt = (siteId: string, src: string) => (src.startsWith("/site/") ? `/api/sites/${siteId}/medier${src.slice(5)}` : /^https:\/\//.test(src) ? src : "");
@@ -139,7 +143,7 @@ export function ImageField({ title, value, onChange, onRemove }: { title: string
 /** A PDF (fx materiale til fagfolk): upload one, pick one the site already has, or write an address. */
 export function FileField({ title, value, onChange }: { title: ReactNode; value: string; onChange: (v: string) => void }) {
   const { siteId, files: all } = useContext(MediaContext);
-  const pdfs = all.filter((f) => f.width === 0);
+  const pdfs = all.filter((f) => f.url.endsWith(".pdf"));
   const { upload, busy, error } = useUpload();
   const pick = useRef<HTMLInputElement>(null);
   const current = pdfs.find((f) => f.url === value);
@@ -258,6 +262,69 @@ export function VideoField({ title, value, onChange, placeholder = "Eller en adr
           const f = e.target.files?.[0];
           e.target.value = "";
           if (f) void upload(f);
+        }}
+      />
+    </div>
+  );
+}
+
+/**
+ * The hero's film as one field: the film is uploaded once, and the rest happens behind it - a light version that
+ * plays by itself (video), the full version played with sound (videoHd), and the picture shown while it loads
+ * (image, taken from the film where it starts playing, so nothing jumps when the film comes). The alt text is kept.
+ */
+export function HeroFilmField({ title, block, onChange }: { title: ReactNode; block: { video?: string; videoHd?: string; image?: SiteImage }; onChange: (patch: { video: string; videoHd?: string; image?: SiteImage }) => void }) {
+  const { siteId, filmStart = 0 } = useContext(MediaContext);
+  const { upload: uploadPicture } = useUpload();
+  const [busy, setBusy] = useState<number | null>(null);
+  const [step, setStep] = useState("");
+  const [error, setError] = useState("");
+  const pick = useRef<HTMLInputElement>(null);
+  const value = block.video ?? "";
+  const run = async (file: File) => {
+    setError("");
+    if (!file.type.startsWith("video/") && !/\.(mp4|mov|m4v|webm)$/i.test(file.name)) return setError("Det er ikke en film. Vælg en .mp4 eller .mov.");
+    setBusy(0);
+    try {
+      const say = (label: string, from: number, to: number) => (share: number) => (setStep(label), setBusy(Math.round(from + ((to - from) * share) / 100)));
+      const video = await uploadFilm(siteId, file, "web", (label, share) => say(label === "Uploader" ? "Uploader" : "Gør filmen klar", 0, 45)(share));
+      const videoHd = await uploadFilm(siteId, file, "hd", (label, share) => say(label === "Uploader" ? "Uploader den skarpe udgave" : "Laver den skarpe udgave", 45, 92)(share));
+      setStep("Tager billedet, der vises, mens filmen henter");
+      setBusy(95);
+      const { filmStill } = await import("./film-shrink");
+      const still = await filmStill(file, filmStart).catch(() => null);
+      const pic = still ? await uploadPicture(still) : null;
+      onChange({ video, videoHd: videoHd === video ? undefined : videoHd, image: pic ? { ...(block.image ?? {}), src: pic.url } as SiteImage : block.image });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Filmen kunne ikke uploades.");
+    }
+    setBusy(null);
+    setStep("");
+  };
+  return (
+    <div className="space-y-1.5">
+      {title}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button type="button" className={smallBtn} disabled={busy !== null} onClick={() => pick.current?.click()}>
+          {busy !== null ? `${step}… ${busy} %` : value ? "Skift film" : "Upload film"}
+        </button>
+        {shownAt(siteId, value) && (
+          <a href={shownAt(siteId, value)} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#0071e3] hover:underline">
+            Se filmen
+          </a>
+        )}
+      </div>
+      {error && <p className="text-[12px] text-[#d70015]">{error}</p>}
+      <p className="text-[11px] leading-snug text-[#8e8e93]">Upload filmen én gang. Arpo laver selv en let udgave til telefoner, en skarp udgave til store skærme og billedet, der vises, mens filmen henter.</p>
+      <input
+        ref={pick}
+        type="file"
+        accept="video/*,.mp4,.mov,.m4v"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (f) void run(f);
         }}
       />
     </div>

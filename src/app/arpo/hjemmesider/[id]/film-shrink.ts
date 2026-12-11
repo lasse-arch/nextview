@@ -246,3 +246,18 @@ function caption(ctx: OffscreenCanvasRenderingContext2D, text: string, W: number
   ctx.fillStyle = "#fff";
   ctx.fillText(text, W / 2, y, W * 0.86);
 }
+
+/** One picture from the film at `at` seconds (or its last frame for a shorter film), as a JPEG - the film's still while it loads. */
+export async function filmStill(file: Blob, at: number): Promise<File | null> {
+  const m = await import("mediabunny");
+  const input = new m.Input({ formats: m.ALL_FORMATS, source: new m.BlobSource(file) });
+  const track = await input.getPrimaryVideoTrack();
+  if (!track) return null;
+  const duration = await input.computeDuration();
+  const sink = new m.CanvasSink(track, { width: Math.min(1920, track.displayWidth) });
+  const got = await sink.getCanvas(Math.max(0, Math.min(at, duration - 0.1)));
+  if (!got) return null;
+  const c = got.canvas;
+  const blob = "convertToBlob" in c ? await c.convertToBlob({ type: "image/jpeg", quality: 0.88 }) : await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+  return blob ? new File([blob], "film-billede.jpg", { type: "image/jpeg" }) : null;
+}
