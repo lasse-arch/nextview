@@ -99,10 +99,6 @@
             "href": "/seo"
           },
           {
-            "label": "Priser",
-            "href": "/priser"
-          },
-          {
             "label": "Cases",
             "href": "/cases"
           }
@@ -224,22 +220,19 @@
             "alt": "Film: Victor og Lasse fortæller, hvordan en Nextview360 Tour viser jeres sted frem"
           },
           "video": "/site/video/hero-720.mp4",
-          "videoHd": "/site/video/hero-1080.mp4",
-          "note": "Mød os på 1 minut: hvad en Nextview360 Tour er, og hvordan vi laver den."
+          "videoHd": "/site/video/hero-1080.mp4"
         },
         {
           "type": "section",
           "template": "customers",
-          "title": "Steder, der allerede viser sig frem med Nextview360",
           "note": "Virksomheder, der har valgt Nextview360",
-          "variant": "pills",
+          "variant": "logos",
           "anchor": "referencer"
         },
         {
           "type": "section",
           "template": "scenes",
-          "title": "Det kan jeres tour.",
-          "lead": "Fire ting, alle vores tours kan. Længere nede kan I se, hvordan de bruges i jeres egen branche.",
+          "title": "Det kan jeres tour",
           "items": [
             {
               "visual": "walk",
@@ -313,8 +306,7 @@
           "type": "section",
           "template": "branchTabs",
           "anchor": "brancher",
-          "title": "Én tour. Bygget til jeres hverdag.",
-          "lead": "Touren er den samme teknik, men den gør noget forskelligt hos en efterskole, et bosted og en campingplads. Se, hvordan vores kunder bruger den.",
+          "title": "Én tour *bygget til jeres hverdag*",
           "note": "Vælg branche",
           "items": [
             {
@@ -639,36 +631,6 @@
           ]
         },
         {
-          "type": "faq",
-          "title": "Det bliver vi tit spurgt om",
-          "items": [
-            {
-              "q": "Hvad er en Nextview360 Tour?",
-              "a": "En interaktiv, virtuel rundvisning af jeres sted. Man går selv rundt, trykker på infopunkter, får vist vej og kan gå videre til booking, direkte fra jeres hjemmeside eller sociale medier."
-            },
-            {
-              "q": "Hvad koster det?",
-              "a": "Fra 500 kr. om måneden plus et opstartsgebyr, på et abonnement over 36 måneder. Prisen afhænger af stedets størrelse, og I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
-            },
-            {
-              "q": "Kan touren ligge på vores hjemmeside?",
-              "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også dele den på sociale medier."
-            },
-            {
-              "q": "Kan den vise, hvad der er ledigt?",
-              "a": "Ja. Touren kan hente ledige pladser, rum, datoer og næste rundvisning fra jeres booking, webshop eller tilmelding, så den altid viser det, der er til salg nu."
-            },
-            {
-              "q": "Kan touren være på flere sprog?",
-              "a": "Ja. Den samme tour kan vises på dansk, engelsk, tysk og flere sprog, og knapperne kan føre til den rigtige sprogside på jeres hjemmeside."
-            },
-            {
-              "q": "Hvad sker der efter 36 måneder?",
-              "a": "Abonnementet fortsætter måned for måned, og touren bliver liggende online. Vi kan også opdatere den, hvis stedet ændrer sig."
-            }
-          ]
-        },
-        {
           "type": "section",
           "template": "teamIntro",
           "images": [
@@ -701,56 +663,34 @@
           ]
         },
         {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
+          "type": "faq",
+          "title": "Det bliver vi tit spurgt om",
+          "items": [
             {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
+              "q": "Hvad er en Nextview360 Tour?",
+              "a": "En interaktiv, virtuel rundvisning af jeres sted. Man går selv rundt, trykker på infopunkter, får vist vej og kan gå videre til booking, direkte fra jeres hjemmeside eller sociale medier."
             },
             {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
+              "q": "Hvad koster det?",
+              "a": "Fra 500 kr. om måneden plus et opstartsgebyr, på et abonnement over 36 måneder. Prisen afhænger af stedets størrelse, og I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
             },
             {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+              "q": "Kan touren ligge på vores hjemmeside?",
+              "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også dele den på sociale medier."
             },
             {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
+              "q": "Kan den vise, hvad der er ledigt?",
+              "a": "Ja. Touren kan hente ledige pladser, rum, datoer og næste rundvisning fra jeres booking, webshop eller tilmelding, så den altid viser det, der er til salg nu."
+            },
+            {
+              "q": "Kan touren være på flere sprog?",
+              "a": "Ja. Den samme tour kan vises på dansk, engelsk, tysk og flere sprog, og knapperne kan føre til den rigtige sprogside på jeres hjemmeside."
+            },
+            {
+              "q": "Hvad sker der efter 36 måneder?",
+              "a": "Abonnementet fortsætter måned for måned, og touren bliver liggende online. Vi kan også opdatere den, hvis stedet ændrer sig."
             }
           ]
-        },
-        {
-          "type": "contact",
-          "anchor": "kontakt",
-          "variant": "form",
-          "title": "Fortæl os om jeres virksomhed",
-          "lead": "Du behøver ikke vide præcis, hvad du har brug for. Vi tager en snak og finder ud af det sammen.",
-          "fields": [
-            "company",
-            "phone",
-            "message"
-          ],
-          "interests": [
-            "Virtuel rundvisning",
-            "Hjemmeside",
-            "Rundvisning og hjemmeside",
-            "Droneoptagelser",
-            "Ved ikke endnu"
-          ],
-          "note": "Vi vender tilbage samme dag på hverdage.",
-          "thanks": "Tak! Vi har modtaget din besked og vender tilbage hurtigst muligt.",
-          "submitLabel": "Send"
         }
       ]
     },
@@ -1688,110 +1628,6 @@
             {
               "q": "Hvad koster det?",
               "a": "Det afhænger af omfanget. I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
-            }
-          ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "slug": "priser",
-      "title": "Priser – virtuel rundvisning fra 500 kr. om måneden",
-      "description": "Klare priser: virtuel rundvisning fra 500 kr. om måneden + 5.000 kr. i opstart. Droneoptagelser fra 2.500 kr. Alle priser ekskl. moms.",
-      "blocks": [
-        {
-          "type": "hero",
-          "variant": "page",
-          "title": "Klare priser, ingen overraskelser",
-          "lead": "Her er vores udgangspriser. Du får altid en fast pris tilpasset jeres virksomhed, før vi går i gang.",
-          "actions": [],
-          "proof": []
-        },
-        {
-          "type": "pricing",
-          "plans": [
-            {
-              "badge": "Mest populær",
-              "name": "Virtuel rundvisning",
-              "price": "500 kr.",
-              "unit": "/md.",
-              "note": "+ 5.000 kr. i opstart, 36 mdr.",
-              "features": [
-                "Optaget i skarp 4K",
-                "Eget design og menu",
-                "Hjemmeside og SoMe",
-                "Hosting inkluderet"
-              ],
-              "action": {
-                "label": "Få et tilbud",
-                "href": "/kontakt"
-              },
-              "featured": true
-            },
-            {
-              "badge": "Tilvalg",
-              "name": "Droneoptagelser",
-              "price": "2.500 kr.",
-              "note": "Engangspris",
-              "features": [
-                "Luftfoto til hjemmesiden",
-                "Panorama fra luften",
-                "Bygges ind i rundvisningen"
-              ],
-              "action": {
-                "label": "Få et tilbud",
-                "href": "/kontakt"
-              },
-              "featured": false
-            }
-          ],
-          "footnote": "Alle priser er ekskl. moms."
-        },
-        {
-          "type": "faq",
-          "tone": "soft",
-          "title": "Spørgsmål om priser",
-          "items": [
-            {
-              "q": "Er priserne inklusive moms?",
-              "a": "Nej, alle priser er ekskl. moms."
-            },
-            {
-              "q": "Kan prisen forhandles?",
-              "a": "Prisen afhænger af størrelse og omfang. Du får altid en fast pris, før vi går i gang."
-            },
-            {
-              "q": "Hvad er bindingsperioden på rundvisning?",
-              "a": "Abonnementet løber over 36 måneder. Derefter fortsætter det måned for måned."
             }
           ]
         },
@@ -8250,7 +8086,6 @@
                 "/ | Forside",
                 "/virtuel-rundvisning | Virtuel rundvisning",
                 "/droneoptagelser | Droneoptagelser",
-                "/priser | Priser",
                 "/cases | Cases",
                 "/om-os | Om os",
                 "/kontakt | Kontakt"
@@ -8509,6 +8344,10 @@
     {
       "from": "/sitemap.html",
       "to": "/sitemap"
+    },
+    {
+      "from": "/priser",
+      "to": "/"
     }
   ]
 }

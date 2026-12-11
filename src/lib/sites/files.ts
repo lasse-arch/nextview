@@ -47,10 +47,32 @@ async function storePdf(siteId: string, name: string, bytes: Buffer, who: string
 
 export type SiteFileRow = { id: string; url: string; name: string; width: number; height: number; size: number };
 
-export async function storeSiteFile(siteId: string, name: string, bytes: Buffer, who: string): Promise<SiteFileRow> {
+/**
+ * A logo given as SVG (the logo band): drawn here into an ordinary picture, so no SVG is ever served from us. Only a
+ * plain drawing is taken - nothing that points outside itself (links, other files, entities, scripts, styles that
+ * load something), and at most 300 kB.
+ */
+function svgLogo(bytes: Buffer, name: string): Buffer {
+  if (bytes.length > 300_000) throw new Error(`${name}: SVG-logoet er for stort (højst 300 kB).`);
+  const t = bytes.toString("utf8");
+  if (!/<svg[\s>]/i.test(t)) throw new Error(`${name} er ikke en SVG.`);
+  const refs = [...t.matchAll(/(?:href|src)\s*=\s*["']\s*([^"']*)/gi)].map((m) => m[1]);
+  if (/<!(?:DOCTYPE|ENTITY)|<script|<foreignObject|@import|\bon[a-z]+\s*=/i.test(t) || /url\(\s*["']?(?!#)/i.test(t) || refs.some((r) => !r.startsWith("#")))
+    throw new Error(`${name}: SVG'en henter noget udefra eller indeholder kode. Gem logoet som PNG, eller brug en ren SVG.`);
+  return bytes;
+}
+
+export async function storeSiteFile(siteId: string, name: string, bytes: Buffer, who: string, { logo = false } = {}): Promise<SiteFileRow> {
   if (bytes.length > UPLOAD_MAX) throw new Error(`${name} er for stor (højst 25 MB).`);
   if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return storePdf(siteId, name, bytes, who);
-  if (/^\s*</.test(bytes.subarray(0, 200).toString("utf8")) || /\.svg$/i.test(name)) throw new Error("SVG kan ikke bruges - gem logoet som PNG eller WebP.");
+  const isSvg = /^\s*(?:<\?xml[^>]*>\s*)?</.test(bytes.subarray(0, 200).toString("utf8")) || /\.svg$/i.test(name);
+  if (isSvg && !logo) throw new Error("SVG kan ikke bruges - gem logoet som PNG eller WebP.");
+  if (isSvg) {
+    const svg = svgLogo(bytes, name);
+    const drawn = await sharp(svg, { density: 300, limitInputPixels: 40_000_000 }).resize({ width: 800, height: 400, fit: "inside" }).png().toBuffer().catch(() => null);
+    if (!drawn) throw new Error(`${name}: SVG'en kunne ikke tegnes. Gem logoet som PNG.`);
+    bytes = drawn;
+  }
   let image: Sharp;
   let meta: Metadata;
   try {
@@ -59,6 +81,7 @@ export async function storeSiteFile(siteId: string, name: string, bytes: Buffer,
   } catch {
     throw new Error(`${name} er ikke et billede, der kan læses (brug JPG, PNG, WebP eller AVIF).`);
   }
+  if (logo && meta.format !== "png") throw new Error(`${name}: et logo skal være PNG eller SVG.`);
   if (!meta.format || !["jpeg", "png", "webp", "avif", "heif", "gif", "tiff"].includes(meta.format)) throw new Error(`${name}: billedtypen ${meta.format ?? "(ukendt)"} kan ikke bruges.`);
   const out = await image
     .rotate()

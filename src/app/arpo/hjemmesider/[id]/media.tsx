@@ -41,7 +41,8 @@ async function shrink(file: File): Promise<File> {
   }
 }
 
-export function useUpload() {
+/** kind "logo": a logo for the logo band - PNG or a plain SVG (drawn into a picture on the server). */
+export function useUpload(kind?: "logo") {
   const { siteId, added } = useContext(MediaContext);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -50,7 +51,8 @@ export function useUpload() {
     setError("");
     try {
       const form = new FormData();
-      form.append("file", await shrink(file));
+      form.append("file", kind === "logo" ? file : await shrink(file));
+      if (kind) form.append("kind", kind);
       const res = await fetch(`/api/sites/${siteId}/billeder`, { method: "POST", body: form });
       const body = (await res.json().catch(() => null)) as { file?: SiteFile; error?: string } | null;
       if (!res.ok || !body?.file) throw new Error(body?.error ?? "Filen kunne ikke gemmes.");

@@ -7,6 +7,7 @@ import { guardSiteAdmin } from "@/lib/sites/access";
 import { checkPruned } from "@/lib/sites/preview";
 import { strategyOf } from "@/lib/sites/strategy";
 import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
+import { OWN_PATCHES, ownPatchNote } from "@/lib/sites/own-patch";
 
 /*
  * The Website-builder's actions: a new site, a new version of a site's
@@ -206,9 +207,33 @@ export async function importOwnSiteFile(siteId: string): Promise<Result<{ number
   const file = await ownSiteFile();
   if (!file) return { ok: false, error: "Motorens indholdsfil mangler." };
   const note = ownFileNote(file.tag);
-  const done = await prisma.siteVersion.findFirst({ where: { siteId, note }, select: { number: true } });
+  const done = await prisma.siteVersion.findFirst({ where: { siteId, note: { contains: note } }, select: { number: true } });
   if (done) return { ok: true, number: done.number };
   const res = await saveChecked(siteId, file.raw, note, user.name);
+  if (res.ok) revalidatePath(`/arpo/hjemmesider/${siteId}`);
+  return res;
+}
+
+/**
+ * Site #0 only: a change from development (lib/sites/own-patch.ts) laid on top of the content as it is now - the
+ * draft if there is one, else the newest version - and saved as the next version, so the team's own edits stay. The
+ * note also marks the engine's content file as brought in, so "Hent den ind" (which would replace everything) isn't
+ * offered for the same file.
+ */
+export async function applyOwnPatch(siteId: string, tag: string): Promise<Result<{ number: number }>> {
+  const user = await guardSiteAdmin();
+  if (!user) return { ok: false, error: "Kun admin." };
+  const patch = OWN_PATCHES.find((p) => p.tag === tag);
+  if (!patch) return { ok: false, error: "Rettelsen findes ikke." };
+  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { slug: true, draft: true, versions: { orderBy: { number: "desc" }, take: 1, select: { content: true } } } });
+  if (!site || site.slug !== OWN_SITE_SLUG) return { ok: false, error: "Kun for nextview360.dk." };
+  const done = await prisma.siteVersion.findFirst({ where: { siteId, note: { startsWith: ownPatchNote(tag) } }, select: { number: true } });
+  if (done) return { ok: true, number: done.number };
+  const now = site.draft ?? site.versions[0]?.content;
+  if (!now || typeof now !== "object" || Array.isArray(now)) return { ok: false, error: "Siden har intet indhold." };
+  const file = await ownSiteFile();
+  const note = `${ownPatchNote(tag)}${file ? ` - ${ownFileNote(file.tag)}` : ""}`;
+  const res = await saveChecked(siteId, patch.apply(now as Record<string, unknown>), note, user.name);
   if (res.ok) revalidatePath(`/arpo/hjemmesider/${siteId}`);
   return res;
 }

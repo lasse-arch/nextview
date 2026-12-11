@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 /*
  * POST (form field "file"): a picture or a PDF for the site, uploaded in the
  * Website-builder - checked, made smaller and stored (lib/sites/files.ts).
- * Returns its address for the content. Admins only.
+ * Returns its address for the content. kind=logo: a logo for the logo band, PNG or a plain SVG (drawn into a
+ * picture here, never served as SVG). Admins only.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await guardSiteAdmin();
@@ -21,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const file = form?.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "Vælg en fil." }, { status: 400 });
   try {
-    const row = await storeSiteFile(site.id, file.name || "billede", Buffer.from(await file.arrayBuffer()), user.name);
+    const row = await storeSiteFile(site.id, file.name || "billede", Buffer.from(await file.arrayBuffer()), user.name, { logo: form?.get("kind") === "logo" });
     return NextResponse.json({ ok: true, file: row });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Billedet kunne ikke gemmes." }, { status: 400 });
