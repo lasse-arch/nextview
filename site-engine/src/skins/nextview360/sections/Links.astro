@@ -4,4 +4,4 @@ import { sec, type Section } from "./types";
 import Head from "../Head.astro";
 const b = (Astro.props as { block: Section }).block;
 ---
-<section class:list={sec(b)} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="links-cloud">{b.items.map((i) => <a href={i.href}>{i.title}</a>)}</div></div></section>
+<section class:list={sec(b, "links-sec")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="links-cloud">{b.items.map((i) => <a href={i.href}>{i.title}</a>)}</div></div></section>

@@ -39,7 +39,7 @@ const logo = business.logo;
     </div></div>
   )
 )}
-<div class="mobile-cta">{header.cta && <a class="btn btn-blue" href={header.cta.href}>{site.footer.cta?.label ?? header.cta.label}</a>}{business.phone && <a class="btn btn-line no-arrow" href={telHref(business.phone)}>Ring {business.phone}</a>}</div>
+<div class="mobile-cta">{header.cta && <a class="btn btn-blue" href={header.cta.href}>{header.cta.label}</a>}{business.phone && <a class="btn btn-line no-arrow" href={telHref(business.phone)}>Ring {business.phone}</a>}</div>
 </nav>
 <div class="top-cta">{business.phone && <a class="tel" href={telHref(business.phone)}>{business.phone}</a>}{header.cta && <a class="btn btn-blue" href={header.cta.href}>{header.cta.label}</a>}</div>
 </div></header>
