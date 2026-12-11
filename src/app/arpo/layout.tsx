@@ -236,7 +236,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           )}
           {party.length > 0 && <CelebrationBar items={party} />}
-          <main className="arpo-main flex-1 px-4 pb-10 pt-4 sm:px-6 md:px-10">{children}</main>
+          <main className="arpo-main min-w-0 flex-1 overflow-x-clip px-4 pb-10 pt-4 sm:px-6 md:px-10">{children}</main>
         </div>
       </div>
     </ToastProvider>
