@@ -109,7 +109,7 @@ export async function previewPage(siteId: string, raw: unknown, base: string, pa
     });
     for (const [was, now] of hashes) body = body.replace(`'${was}'`, `'${now}'`);
     // nextview360.dk's own front page: the customers who are online now (after the addresses above are moved - the logos are where they are).
-    body = await fillCustomerBand(body);
+    body = await fillCustomerBand(body, undefined, media);
   }
   return new Response(body, {
     status: res.status,
