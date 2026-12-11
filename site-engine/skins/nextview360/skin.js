@@ -56,7 +56,7 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
   var hero = document.querySelector('.hf'), v = hero && hero.querySelector('video'), sb = hero && hero.querySelector('.fh-sound');
   if (v && sb) {
     var big = window.matchMedia('(min-width: 761px)').matches;
-    var playing = false, hdTried = false;
+    var playing = false;
     // Uden lyd kører et udsnit i ring (uden de første sekunders titelbokse og slutlogoet).
     var BG_FROM = 4, BG_TO = 64;
     if (reduce) { v.removeAttribute('autoplay'); v.pause(); }
@@ -67,45 +67,32 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       el.addEventListener('timeupdate', function () { if (!playing && (el.currentTime < BG_FROM || el.currentTime > BG_TO)) el.currentTime = BG_FROM; });
       el.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); back(); });
     };
-    // Den skarpe udgave hentes i baggrunden, mens filmen allerede kører med lyd, og byttes først ind,
-    // når den er klar og står samme sted. Så ser man aldrig forsidebilledet, mens den henter.
-    var upgrade = function () {
-      if (hdTried || !big || !v.dataset.hd) return;
-      hdTried = true;
+    // Den skarpe udgave hentes, når musen kommer ind over filmen (før man trykker), og byttes kun ind i selve
+    // trykket, mens filmen alligevel starter forfra. Er den ikke klar, kører filmen videre i den udgave, den har,
+    // så billedet aldrig hakker midt i afspilningen.
+    var hd = null;
+    var prep = function () {
+      if (hd || !big || !v.dataset.hd) return;
       var url = new URL(v.dataset.hd, location.href).href;
       if (v.currentSrc === url) return;
-      var hd = document.createElement('video');
+      hd = document.createElement('video');
       hd.className = v.className; hd.playsInline = true; hd.preload = 'auto'; hd.muted = true;
       hd.setAttribute('aria-label', v.getAttribute('aria-label') || 'Film');
-      hd.dataset.hd = v.dataset.hd;
       hd.src = url;
-      hd.addEventListener('canplay', function swap() {
-        hd.removeEventListener('canplay', swap);
-        if (!playing || document.fullscreenElement || v.webkitDisplayingFullscreen) return;
-        hd.addEventListener('seeked', function done() {
-          hd.removeEventListener('seeked', done);
-          if (!playing || document.fullscreenElement) return;
-          hd.muted = v.muted; hd.volume = v.volume; hd.controls = true; hd.loop = false;
-          var q = hd.play();
-          var put = function () {
-            if (!playing) { hd.pause(); return; }
-            var old = v; old.pause(); old.replaceWith(hd); v = hd; hook(hd); old.removeAttribute('src'); old.load();
-          };
-          if (q && q.then) q.then(put, function () {}); else put();
-        });
-        hd.currentTime = v.currentTime + 0.25;
-      });
       hd.load();
     };
+    hero.addEventListener('pointerenter', prep);
+    sb.addEventListener('focus', prep);
     var watch = function () {
       if (playing) return;
       playing = true;
       hero.classList.add('fh-full');
       sb.hidden = true;
+      if (hd && hd.readyState >= 3 && v !== hd) {
+        var old = v; old.pause(); old.replaceWith(hd); v = hd; hook(hd); old.removeAttribute('src'); old.load();
+      }
       v.loop = false; v.controls = true; v.muted = false; v.currentTime = 0;
       var q = v.play(); if (q && q.catch) q.catch(function () {});
-      // I fuld kvalitet på store skærme.
-      upgrade();
     };
     var back = function () {
       playing = false;

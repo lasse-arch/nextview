@@ -21,6 +21,7 @@ for (const family of FONTS) {
 await mkdir(path.join(client, "skins"), { recursive: true });
 for (const name of await readdir(path.join(root, "skins"))) {
   for (const ext of ["css", "js"]) await cp(path.join(root, "skins", name, `skin.${ext}`), path.join(client, "skins", `${name}.${ext}`));
+  for (const f of await readdir(path.join(root, "skins", name))) if (f.endsWith(".woff2")) await cp(path.join(root, "skins", name, f), path.join(client, "skins", `${name}-${f}`));
 }
 const TYPES = { css: "text/css", js: "application/javascript", woff2: "font/woff2" };
 const shared = [];

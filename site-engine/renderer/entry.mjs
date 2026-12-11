@@ -40,6 +40,9 @@ export function check(raw) {
   return { ok: false, issues: r.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })) };
 }
 
+/** The skin's own licensed font files (skins/nextview360/*.woff2), published as /skins/nextview360-<file>. */
+const SKIN_FONTS = ["atyp-display-bold.woff2", "atyp-display-semibold.woff2"];
+
 /**
  * What a checked site publishes besides the shared files: every address that
  * becomes a file, the fonts its design uses, and for a site with a skin of its
@@ -56,7 +59,7 @@ export function plan(site) {
     pages,
     extra: ["/sitemap.xml", "/robots.txt", "/llms.txt"],
     fonts: fontFaces(/** @type {any} */ (site)).files,
-    skin: skin ? [`${skin}.css`, `${skin}.js`] : [],
+    skin: skin ? [`${skin}.css`, `${skin}.js`, ...SKIN_FONTS.map((f) => `${skin}-${f}`)] : [],
     media: skin ? SKIN_MEDIA : [],
   };
 }
