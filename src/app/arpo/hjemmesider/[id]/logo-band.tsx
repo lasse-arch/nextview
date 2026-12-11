@@ -111,7 +111,7 @@ export function LogoBandEditor({ block, onChange }: { block: SiteBlock; onChange
               <button key={c.ref} type="button" className={`${smallBtn} inline-flex items-center gap-2`} onClick={() => setItems([...items, { tags: c.ref, title: c.name }])}>
                 {c.logo && (
                   // eslint-disable-next-line @next/next/no-img-element -- the customer's logo as it is shown on the band
-                  <img src={c.logo} alt="" className="h-4 max-w-[48px] object-contain" />
+                  <img src={c.logo} alt="" className={`h-4 max-w-[48px] object-contain ${c.light ? "rounded-sm bg-[#1d1d1f]" : ""}`} />
                 )}
                 {c.name}
                 {c.soon && <span className="text-[11px] text-[#8e8e93]">kommer snart</span>}
@@ -167,7 +167,7 @@ function Row(props: {
       <span className="cursor-grab select-none px-1 text-[#aeaeb2]" title="Træk for at flytte" aria-hidden="true">
         ⠿
       </span>
-      <div className="flex h-9 w-16 flex-none items-center justify-center overflow-hidden rounded-md bg-white ring-1 ring-black/[.06]">
+      <div className={`flex h-9 w-16 flex-none items-center justify-center overflow-hidden rounded-md ring-1 ring-black/[.06] ${customer?.light ? "bg-[#1d1d1f]" : "bg-white"}`}>
         {logo ? (
           // eslint-disable-next-line @next/next/no-img-element -- the logo as it is
           <img src={logo} alt="" className="max-h-7 max-w-[56px] object-contain" />

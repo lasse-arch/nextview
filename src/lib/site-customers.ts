@@ -281,11 +281,16 @@ export function referenceBandHtml(all: SiteCustomer[]): string {
  * A page from the site engine with the customer band filled in where nextview360.dk's own design marks it
  * (<!--kunder-->, src/skins/nextview360). origin: for a published page, our own logo files ("/…") get Arpo's address.
  */
-export async function fillCustomerBand(html: string, origin?: string): Promise<string> {
+/**
+ * `origin`: put in front of the customers' own logo files (publishing). `media`: where this page finds the site's own
+ * files (a preview serves /site/… elsewhere) - the logo band's own logos (/site/u/…) are put there, as the preview
+ * moves every other /site/ address before this runs.
+ */
+export async function fillCustomerBand(html: string, origin?: string, media?: string): Promise<string> {
   if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->") && !html.includes("data-valgtaf=") && !html.includes("data-logobaand=")) return html;
   const list = await siteCustomers().catch(() => [] as SiteCustomer[]);
   const out = origin ? list.map((c) => (c.logo?.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;
-  return logoBand(chosenByHtml(html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceBandHtml(out)), out), out);
+  return logoBand(chosenByHtml(html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceBandHtml(out)), out), out, media);
 }
 
 const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -320,7 +325,7 @@ const bandHref = (v: unknown): string | null => (typeof v === "string" && v.leng
  * they still may be shown (the same list as above, so one who says no disappears at the next publish) - or an own
  * logo. Nothing chosen yet ("auto") = every customer online with a logo, as before.
  */
-export function logoBandHtml(all: SiteCustomer[], picked: Picked[] | "auto"): string {
+export function logoBandHtml(all: SiteCustomer[], picked: Picked[] | "auto", media?: string): string {
   type Shown = { name: string; logo: string | null; tone: LogoTone; href: string | null; isCase: boolean };
   const byRef = new Map(all.map((c) => [c.ref, c]));
   const shown: Shown[] =
@@ -333,7 +338,8 @@ export function logoBandHtml(all: SiteCustomer[], picked: Picked[] | "auto"): st
             return c ? [{ name: c.name, logo: c.logo, tone: c.tone, href, isCase: Boolean(p.c && href) }] : [];
           }
           const name = typeof p.n === "string" ? p.n.trim().slice(0, 80) : "";
-          const logo = typeof p.s === "string" && (/^\/site\/u\/[a-z0-9]{20,32}\.webp$/.test(p.s) || safeLogo(p.s)) ? p.s : null;
+          const own = typeof p.s === "string" && (/^\/site\/u\/[a-z0-9]{20,32}\.webp$/.test(p.s) || safeLogo(p.s)) ? p.s : null;
+          const logo = own && media && own.startsWith("/site/") ? `${media}${own.slice(5)}` : own;
           return name || logo ? [{ name, logo, tone: "dark", href, isCase: Boolean(p.c && href) }] : [];
         });
   if (!shown.length) return "";
@@ -349,7 +355,7 @@ export function logoBandHtml(all: SiteCustomer[], picked: Picked[] | "auto"): st
   return one + copy;
 }
 
-function logoBand(html: string, all: SiteCustomer[]): string {
+function logoBand(html: string, all: SiteCustomer[], media?: string): string {
   return html.replace(/(<ul class="lb-track"[^>]*?) data-logobaand="([^"]*)"><\/ul>/g, (_m, open: string, raw: string) => {
     let picked: Picked[] | "auto" = "auto";
     const text = unescape(raw);
@@ -361,6 +367,6 @@ function logoBand(html: string, all: SiteCustomer[]): string {
         picked = [];
       }
     }
-    return `${open}>${logoBandHtml(all, picked)}</ul>`;
+    return `${open}>${logoBandHtml(all, picked, media)}</ul>`;
   });
 }

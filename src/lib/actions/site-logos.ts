@@ -10,7 +10,8 @@ import { siteCustomers } from "@/lib/site-customers";
  * case pages to link to. Customers who said no are not in the list at all, so they can't be chosen. Admins only.
  */
 
-export type LogoCandidate = { ref: string; name: string; logo: string | null; soon: boolean };
+/** light: a white logo (shown on a dark tile here, as the band darkens it on the page). */
+export type LogoCandidate = { ref: string; name: string; logo: string | null; soon: boolean; light: boolean };
 
 export async function logoBandOptions(siteId: string): Promise<{ ok: true; customers: LogoCandidate[]; cases: { href: string; title: string }[] } | { ok: false; error: string }> {
   if (!(await guardSiteAdmin())) return { ok: false, error: "Kun admin." };
@@ -21,5 +22,5 @@ export async function logoBandOptions(siteId: string): Promise<{ ok: true; custo
   const cases = (Array.isArray(content.pages) ? content.pages : [])
     .filter((p) => typeof p.slug === "string" && p.slug.startsWith("cases/"))
     .map((p) => ({ href: `/${p.slug as string}`, title: (typeof p.nav?.label === "string" && p.nav.label) || String(p.title ?? p.slug).split(/[|–]/)[0].trim() }));
-  return { ok: true, customers: customers.map((c) => ({ ref: c.ref, name: c.name, logo: c.logo, soon: Boolean(c.soon) })), cases };
+  return { ok: true, customers: customers.map((c) => ({ ref: c.ref, name: c.name, logo: c.logo, soon: Boolean(c.soon), light: c.tone === "light" })), cases };
 }
