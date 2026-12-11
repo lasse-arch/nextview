@@ -82,7 +82,7 @@ const YOUR_BRANCH = {
   title: "Jeres branche?",
   label: "Bliv first mover",
   kicker: "Jeres branche",
-  heading: "Bliv den første i jeres branche med en tour.",
+  heading: "Bliv den første i jeres branche med en tour",
   text: "Er jeres branche ikke på listen, er det en fordel. Så er det jer, kunderne husker, når de har gået rundt hjemmefra. Vi bygger touren til jeres hverdag, ligesom vi har gjort for skoler, campingpladser og showrooms.",
   actions: [
     { label: "Book et møde", href: "/kontakt" },
@@ -101,7 +101,7 @@ const yourBranch2026: OwnPatch = {
   title: "Jeres branche?",
   changes: [
     "Under \"Én tour bygget til jeres hverdag\": \"Fem eksempler ud af mange. Vi laver løsninger til alle brancher.\"",
-    "En sjette fane, \"Jeres branche? Bliv first mover\", med \"Bliv den første i jeres branche med en tour.\", Book et møde og Se alle cases",
+    "En sjette fane, \"Jeres branche? Bliv first mover\", med \"Bliv den første i jeres branche med en tour\", Book et møde og Se alle cases",
     "Logobåndet viser logoerne i deres egne farver (kan slås fra i blokken)",
     "Halvorsminde, Fitness United Risskov og Mik Mik linker til deres tour på tour.nextview360.dk i stedet for de gamle explore-links",
   ],
@@ -128,8 +128,30 @@ const yourBranch2026: OwnPatch = {
   },
 };
 
+const fonts2026: OwnPatch = {
+  tag: "skrift-2026-12",
+  title: "Brødtekst i Inter",
+  changes: [
+    "Brødteksten skifter fra Plus Jakarta Sans til Inter (overskrifterne er uændrede)",
+    "Overskrifterne i fanerne under \"Én tour bygget til jeres hverdag\" mister punktummet til sidst",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const themes = isObj(c.themes) ? (c.themes as Json) : undefined;
+    const theme = themes && typeof c.theme === "string" && isObj(themes[c.theme]) ? (themes[c.theme] as Json) : undefined;
+    if (theme && isObj(theme.fonts)) (theme.fonts as Json).body = "Inter";
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const home = pages.find((p) => p.slug === "");
+    const tabs = home && Array.isArray(home.blocks) ? (home.blocks as Json[]).find((b) => b.type === "section" && b.template === "branchTabs") : undefined;
+    for (const item of tabs && Array.isArray(tabs.items) ? (tabs.items as Json[]) : []) {
+      if (typeof item.heading === "string") item.heading = item.heading.replace(/\.\s*$/, "");
+    }
+    return c;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

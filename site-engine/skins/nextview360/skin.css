@@ -13,7 +13,9 @@
   --soft: #F4F5F8;
   --sky: #E6E9F1;
   --radius: 14px;
-  --font: "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+  /* The fonts chosen in Arpo (theme.fonts): --font is the body text, --font-head the headings. */
+  --font: var(--font-b, "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif);
+  --font-head: var(--font-h, "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif);
   --max: 1200px;
   --gutter: clamp(18px, 4vw, 40px);
 }
@@ -25,7 +27,7 @@ img { max-width: 100%; height: auto; display: block; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 p { margin: 0; }
-h1, h2, h3, h4 { color: var(--ink); margin: 0; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; font-weight: 800; }
+h1, h2, h3, h4 { font-family: var(--font-head); color: var(--ink); margin: 0; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; font-weight: 800; }
 h1 { font-size: clamp(38px, 5.4vw, 68px); }
 h2 { font-size: clamp(30px, 3.6vw, 46px); }
 h3 { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; font-weight: 700; }
