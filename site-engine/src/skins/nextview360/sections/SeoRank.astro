@@ -1,0 +1,25 @@
+---
+/** "Hvad sker der, når nogen søger på det, I laver?": the text, two boxes (the items, the second dark) and a fixed example table of places. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap sq-split">
+  <div class="sq-txt">
+   {b.title && <h2>{b.title}</h2>}
+   {b.lead && <p>{b.lead}</p>}
+   {b.items.length > 0 && <div class="sq-two">{b.items.slice(0, 2).map((i, n) => <div class:list={{ on: n === 1 }}><small>{i.label}</small><b>{i.title}</b><span>{i.text}</span></div>)}</div>}
+  </div>
+  <div class="sq-card sq-tilt" aria-hidden="true">
+   <div class="sq-card-h"><b>Hvor ligger I?</b><small>Søgninger, sidste 3 måneder</small></div>
+   <table class="sq-tab"><thead><tr><th>Søgning</th><th>Visninger</th><th>Plads</th></tr></thead><tbody>
+    <tr><td>jeres navn</td><td>90</td><td><span class="pl ok">side 1</span></td></tr>
+    <tr><td>efterskole nordjylland</td><td>880</td><td><span class="pl">side 2</span></td></tr>
+    <tr><td>efterskole med musik</td><td>320</td><td><span class="pl">side 3</span></td></tr>
+    <tr><td>efterskole tæt på aalborg</td><td>170</td><td><span class="pl no">ikke med</span></td></tr>
+   </tbody></table>
+   <small class="sq-ex2">Eksempel</small>
+  </div>
+ </div>
+</section>

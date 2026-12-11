@@ -35,11 +35,19 @@ import Sitemap from "./sections/Sitemap.astro";
 import Text from "./sections/Text.astro";
 import TopToe from "./sections/TopToe.astro";
 import Scenes from "./sections/Scenes.astro";
+import SeoHero from "./sections/SeoHero.astro";
+import SeoThree from "./sections/SeoThree.astro";
+import SeoRank from "./sections/SeoRank.astro";
+import SeoAi from "./sections/SeoAi.astro";
+import SeoScore from "./sections/SeoScore.astro";
+import SeoDo from "./sections/SeoDo.astro";
+import SeoTour from "./sections/SeoTour.astro";
 const T = {
   customers: Customers, why: Why, solution: Solution, orbit: Orbit, branchTabs: BranchTabs, features: Features, portal: Portal, teamIntro: TeamIntro,
   split: Split, caseCards: CaseCards, links: Links, solutions: Solutions, feat: Feat, sell: Sell, shots: Shots, portalPhones: PortalPhones, loop: Loop,
   marquee: Marquee, branchGrid: BranchGrid, values: Values, numbers: Numbers, cards: Cards, facts: Facts, showcase: Showcase, process: Process,
   closing: Closing, workGrid: WorkGrid, branchSearch: BranchSearch, journey: Journey, callers: Callers, sitemap: Sitemap, text: Text, toptoe: TopToe, scenes: Scenes,
+  seoHero: SeoHero, seoThree: SeoThree, seoRank: SeoRank, seoAi: SeoAi, seoScore: SeoScore, seoDo: SeoDo, seoTour: SeoTour,
 } as const;
 const b = (Astro.props as { block: Extract<Block, { type: "section" }> }).block;
 const C = T[b.template] ?? Text;

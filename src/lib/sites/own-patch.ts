@@ -5,6 +5,8 @@
  * (no database), so the engine's own file can be brought along the same way.
  */
 
+import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
+
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 
@@ -174,8 +176,29 @@ const atyp2026: OwnPatch = {
   },
 };
 
+/** The new SEO og AI-synlighed page: its blocks replaced by the approved design. */
+const seo2026: OwnPatch = {
+  tag: "seo-2026-12",
+  title: "Den nye side om SEO og AI-synlighed",
+  changes: [
+    "Siden SEO og AI-synlighed får det nye design: toppen \"Folk skal finde jer, før de kan se jer.\", de tre ting Google kigger efter, side 2, AI-svar, scorer, Det tager vi os af, holdet og SEO med touren",
+    "Sidens gamle blokke (også spørgsmålene og afslutningen) erstattes af de nye",
+    "Beskrivelsen til Google opdateres",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const page = pages.find((p) => p.slug === "seo");
+    if (page) {
+      page.blocks = structuredClone(SEO_BLOCKS);
+      page.description = SEO_DESCRIPTION;
+    }
+    return c;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

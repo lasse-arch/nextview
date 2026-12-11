@@ -1,0 +1,22 @@
+---
+/** "Google kigger efter tre ting": three tilted cards, each with its own fixed drawing (a page under a magnifier, a question and its answer, links to you). */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap">
+  {b.title && <div class="head center-head"><h2>{b.title}</h2></div>}
+  <div class="sq-three">
+   {b.items.slice(0, 3).map((i, n) => (
+    <div class="sq-q3">
+     {n === 0 && <div class="sq-vis sq-v-read" aria-hidden="true"><span class="sq-page"><i></i><i></i><i></i><i></i></span><span class="sq-lens"></span></div>}
+     {n === 1 && <div class="sq-vis sq-v-ans" aria-hidden="true"><span class="sq-bub">efterskole med musik?</span><span class="sq-bub sq-bub-a">Ja, her!</span></div>}
+     {n === 2 && <div class="sq-vis sq-v-links" aria-hidden="true"><span class="sq-hub">Jer</span><i class="a1"></i><i class="a2"></i><i class="a3"></i><b class="s1"></b><b class="s2"></b><b class="s3"></b></div>}
+     <span class="sq-num">{n + 1}</span><h3>{i.title}</h3><p>{i.text}</p>
+    </div>
+   ))}
+  </div>
+  {b.note && <p class="sq-note">{b.note}</p>}
+ </div>
+</section>

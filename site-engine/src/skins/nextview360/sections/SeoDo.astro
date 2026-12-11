@@ -1,0 +1,12 @@
+---
+/** "Det tager vi os af": numbered cards in a slightly tilted grid, the fifth one dark. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b), "sq-do-sec"]} id={b.anchor}>
+ <div class="wrap">
+  {b.title && <div class="head center-head"><h2>{b.title}</h2></div>}
+  <div class="sq-do">{b.items.map((i, n) => <div><span class="sq-ico">{i.value ?? String(n + 1).padStart(2, "0")}</span><b>{i.title}</b><p>{i.text}</p></div>)}</div>
+ </div>
+</section>
