@@ -560,7 +560,7 @@ export function TourEditor({
     start(async () => {
       const said = note.trim();
       if (dirty && !(await saveNow())) return;
-      const r = await publishNow(slug, said || "Gemt og udgivet fra editoren");
+      const r = await publishNow(slug, said);
       setMsg(r.ok ? { ok: true, text: `Udgivet - version ${r.value.version} er live` } : { ok: false, text: r.error });
       if (r.ok) setTimeout(() => setMsg(null), 4000);
     });

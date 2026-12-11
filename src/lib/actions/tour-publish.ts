@@ -11,6 +11,7 @@ import { tourChanged } from "@/lib/tour-cache";
 import { configHash, currentEngine } from "@/lib/tour-publish";
 import { arpoOrigin, cloudflareReady, PAGES_PROJECT, publishTour, republishAll, setLiveVersion } from "@/lib/tour-publish";
 import { filmingTime } from "@/lib/filming-time";
+import { describeTourChanges } from "@/lib/tour-changes";
 
 /* "Udgiv på tour.nextview360.dk" in the tour editor - admins only. */
 
@@ -73,7 +74,9 @@ export async function publishNow(slug: string, note: string, anyway = false): Pr
     const user = await admin(slug);
     // Nothing new since the live version: no new version unless asked for on purpose ("Udgiv alligevel").
     if (!anyway && (await publishState(slug)).upToDate) return { ok: false, error: "Den live version har allerede touren, som den er nu - intet nyt at udgive." };
-    const r = await publishTour(slug, user.name, note.trim().slice(0, 200) || null, await origin());
+    // No note typed: what changed since the last published version, written by itself.
+    const said = note.trim().slice(0, 300) || (await describeTourChanges(slug, user.name).catch(() => null));
+    const r = await publishTour(slug, user.name, said || null, await origin());
     revalidatePath(`/arpo/tour-lab/${slug}/rediger`);
     return { ok: true, value: r };
   } catch (err) {
