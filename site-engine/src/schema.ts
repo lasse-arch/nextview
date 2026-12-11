@@ -108,7 +108,13 @@ export const themeSchema = z.object({
     dark: color,
   }),
   /** heading/body: one of the engine's FONTS or a font the site has bought (ownFonts), by its family name. */
-  fonts: z.object({ heading: fontFamily, body: fontFamily, headingWeight: z.number().int().min(300).max(900).default(600) }),
+  fonts: z.object({
+    heading: fontFamily,
+    body: fontFamily,
+    headingWeight: z.number().int().min(300).max(900).default(600),
+    /** A font to buy for the headings (Arpo's premium catalog): the draft shows heading, a free font like it, until it is bought and uploaded. Not used by the engine. */
+    buy: fontFamily.optional(),
+  }),
   /** Corners: 0 = sharp, 999 = pills (buttons). */
   radius: z.object({ button: z.number().min(0).max(999).default(6), card: z.number().min(0).max(40).default(12) }),
   /** Base size of body text in px, and how much bigger headings get. */

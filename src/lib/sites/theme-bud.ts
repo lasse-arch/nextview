@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FONTS, type SiteTheme } from "@/lib/sites/content";
+import { premiumFont, PREMIUM_FONTS } from "@/lib/sites/premium-fonts";
 import { contrast, distance, isUnchangedPreset, luminance, mix } from "@/lib/sites/design-presets";
 import { isAiColour } from "@/lib/sites/distinct";
 
@@ -32,9 +33,9 @@ export const Bud = z.object({
 /** The bud schema for a site: the engine's fonts plus the fonts the site has bought (schema ownFonts), so nextviewAI can pick those too. */
 export const budWith = (own: string[]) => {
   const all = [...new Set([...FONTS, ...own])] as [string, ...string[]];
-  return Bud.extend({ headingFont: z.enum(all), bodyFont: z.enum(all) });
+  return Bud.extend({ headingFont: z.enum(all), bodyFont: z.enum(all), buyHeading: z.enum(["", ...PREMIUM_FONTS.map((f) => f.name)] as [string, ...string[]]) });
 };
-export type BudOut = Omit<z.infer<typeof Bud>, "headingFont" | "bodyFont"> & { headingFont: string; bodyFont: string };
+export type BudOut = Omit<z.infer<typeof Bud>, "headingFont" | "bodyFont"> & { headingFont: string; bodyFont: string; buyHeading?: string };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const words = (s: string, n: number) => s.replace(/\s*[·—|]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -63,7 +64,7 @@ export function toTheme(b: BudOut, brand: string[]): SiteTheme {
     name: words(b.name, 60) || "Nyt bud",
     note: words(b.note, 600),
     colors: { background, surface: c.surface, ink, muted, accent, accentInk: contrast(accent, "#ffffff") >= 4.5 ? "#ffffff" : "#111111", soft, dark },
-    fonts: { heading: b.headingFont, body: b.bodyFont, headingWeight: clamp(Math.round(b.headingWeight / 100), 3, 9) * 100 },
+    fonts: { heading: premiumFont(b.buyHeading)?.draftAs ?? b.headingFont, body: b.bodyFont, headingWeight: clamp(Math.round(b.headingWeight / 100), 3, 9) * 100, ...(premiumFont(b.buyHeading) ? { buy: b.buyHeading } : {}) },
     radius: { button: b.buttonRadius >= 100 ? 999 : clamp(Math.round(b.buttonRadius), 0, 40), card: clamp(Math.round(b.cardRadius), 0, 40) },
     scale: { body: clamp(Math.round(b.bodySize), 15, 20), heading: Math.round(clamp(b.headingScale, 1.1, 1.6) * 100) / 100 },
     density: b.density,
