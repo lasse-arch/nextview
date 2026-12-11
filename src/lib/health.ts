@@ -215,18 +215,42 @@ export async function tourSpeed(): Promise<{ all: { device: string; visits: numb
 }
 
 /**
- * "Let tilstand" in the last 7 days: the visits whose computer struggled with the 3D (lite-mode.ts), and why - no
- * graphics acceleration in the browser, or slow drawing - out of all visits with a ready tour.
+ * "Let tilstand" in the last 7 days, per device (mobil/computer): the visits whose browser struggled with the 3D
+ * (lite-mode.ts), and why - no graphics acceleration, or slow drawing - out of all visits with a ready tour. Also the
+ * same among the visits where a person touched the tour ("tour_use"): machines (link previews, ad review, crawlers)
+ * open a tour but never use it, and they draw 3D without a graphics card - so that share is the one about people.
  */
-export async function liteModeShare(): Promise<{ lite: number; noGpu: number; slow: number; visits: number }> {
+export type LiteShare = { device: string; lite: number; noGpu: number; slow: number; visits: number; used: number; usedLite: number };
+export async function liteModeShare(): Promise<LiteShare[]> {
   const since = new Date(Date.now() - 7 * 86400_000);
-  const [r] = await prisma.$queryRaw<{ lite: bigint; nogpu: bigint; slow: bigint; visits: bigint }[]>`
-    SELECT count(DISTINCT session) FILTER (WHERE name = 'lite_mode') AS lite,
-      count(DISTINCT session) FILTER (WHERE name = 'lite_mode' AND label = 'Ingen grafikacceleration') AS nogpu,
-      count(DISTINCT session) FILTER (WHERE name = 'lite_mode' AND label = 'Langsom grafik') AS slow,
-      count(DISTINCT session) FILTER (WHERE name = 'tour_ready') AS visits
-    FROM "TourEvent" WHERE "createdAt" > ${since} AND name IN ('lite_mode', 'tour_ready')`;
-  return { lite: Number(r?.lite ?? 0), noGpu: Number(r?.nogpu ?? 0), slow: Number(r?.slow ?? 0), visits: Number(r?.visits ?? 0) };
+  const rows = await prisma.$queryRaw<{ device: string | null; lite: bigint; nogpu: bigint; slow: bigint; visits: bigint; used: bigint; usedlite: bigint }[]>`
+    WITH s AS (
+      SELECT session, max(device) AS device,
+        bool_or(name = 'tour_ready') AS ready,
+        bool_or(name = 'tour_use') AS used,
+        bool_or(name = 'lite_mode') AS lite,
+        bool_or(name = 'lite_mode' AND label = 'Ingen grafikacceleration') AS nogpu,
+        bool_or(name = 'lite_mode' AND label = 'Langsom grafik') AS slow
+      FROM "TourEvent" WHERE "createdAt" > ${since} AND name IN ('lite_mode', 'tour_ready', 'tour_use')
+      GROUP BY session
+    )
+    SELECT device,
+      count(*) FILTER (WHERE lite) AS lite,
+      count(*) FILTER (WHERE nogpu) AS nogpu,
+      count(*) FILTER (WHERE slow) AS slow,
+      count(*) FILTER (WHERE ready) AS visits,
+      count(*) FILTER (WHERE ready AND used) AS used,
+      count(*) FILTER (WHERE ready AND used AND lite) AS usedlite
+    FROM s GROUP BY device ORDER BY device`;
+  return rows.map((r) => ({
+    device: r.device ?? "ukendt",
+    lite: Number(r.lite),
+    noGpu: Number(r.nogpu),
+    slow: Number(r.slow),
+    visits: Number(r.visits),
+    used: Number(r.used),
+    usedLite: Number(r.usedlite),
+  }));
 }
 
 export type TourVisits = { slug: string; name: string; now: number; day: number; week: number; month: number };

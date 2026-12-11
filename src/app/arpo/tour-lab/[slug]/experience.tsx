@@ -1,5 +1,6 @@
 "use client";
 
+import { isAutomatedBrowser } from "@/lib/bots";
 import { RICH_TEXT_CSS } from "./rich-text";
 import { textOn } from "../tours/contrast";
 import { TourLogo, TOUR_LOGO_CSS } from "./tour-logo";
@@ -191,6 +192,12 @@ function flushEvents() {
   }
 }
 
+/** This visit is a machine, not a person (checked once). */
+let automatedVisit: boolean | null = null;
+function automated() {
+  return (automatedVisit ??= isAutomatedBrowser());
+}
+
 /** The visitor did something in the tour (once per visit) - see "tour_use" where the tour mounts. */
 function markUsed() {
   if (tracking.used) return;
@@ -201,7 +208,8 @@ function markUsed() {
 function track(name: string, params: Record<string, string | number> = {}) {
   const full = { tour: tracking.slug, ...params };
   // Arpo's own count - not from Arpo's own previews (the editor's, the share page's); a customer's site showing it in a frame counts.
-  if (tracking.slug && !tracking.off && !tracking.inArpo) {
+  // …and never from a machine (search engines, link previews, the ad networks' review, automated browsers): lib/bots.ts.
+  if (tracking.slug && !tracking.off && !tracking.inArpo && !automated()) {
     const label = params.label ?? params.item_name ?? params.place_name ?? params.point_name ?? params.room_name ?? params.destination ?? params.kind ?? params.title ?? params.name;
     // A number that matters, kept with the event: the seconds spent in a room.
     // …or the stop of "Vis mig rundt" it happened at.
@@ -2898,7 +2906,8 @@ function TourExperience({
   useEffect(() => {
     if (liteRef.current) return;
     const first = window.setTimeout(() => softwareRendering() && turnOnLite("Ingen grafikacceleration"), 0);
-    const stop = phase === "tour" ? watchSlowFrames(() => turnOnLite("Langsom grafik")) : () => {};
+    // Slow drawing only counts once a person has used the tour and it is on the screen (see watchSlowFrames).
+    const stop = phase === "tour" ? watchSlowFrames(() => turnOnLite("Langsom grafik"), () => tracking.used) : () => {};
     return () => {
       window.clearTimeout(first);
       stop();

@@ -120,11 +120,28 @@ export default async function HealthPage() {
                 </div>
               ))}
             </div>
-            {lite && lite.visits > 0 && (
-              <p className="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13px] text-slate-600">
-                <span className="font-semibold text-slate-900">Let tilstand: {num(lite.lite)} af {num(lite.visits)} besøg</span> ({Math.round((lite.lite / lite.visits) * 100)} %) havde en computer, der havde svært ved 3D, og fik en lettere tour af sig selv
-                {lite.lite ? ` - ${num(lite.noGpu)} uden grafikacceleration, ${num(lite.slow)} med langsom grafik` : ""}.
-              </p>
+            {lite && lite.some((l) => l.visits > 0) && (
+              <div className="mt-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[13px] text-slate-600">
+                <p>
+                  <span className="font-semibold text-slate-900">Let tilstand</span>: besøg, hvor browseren havde svært ved 3D og fik en lettere tour af sig selv.
+                  Maskiner (linkforhåndsvisninger, annoncegennemgang, søgemaskiner) tælles ikke med fra nu af, men ældre tal kan rumme dem.
+                </p>
+                <ul className="mt-2 space-y-1">
+                  {lite
+                    .filter((l) => l.visits > 0)
+                    .map((l) => (
+                      <li key={l.device}>
+                        <span className="font-medium capitalize text-slate-900">{l.device}</span>: {num(l.lite)} af {num(l.visits)} besøg ({Math.round((l.lite / l.visits) * 100)} %)
+                        {l.lite ? `, ${num(l.noGpu)} uden grafikacceleration og ${num(l.slow)} med langsom grafik` : ""}.{" "}
+                        {l.used > 0 && (
+                          <span className="text-slate-500">
+                            Blandt de {num(l.used)} besøg, hvor nogen rørte touren: {num(l.usedLite)} ({Math.round((l.usedLite / l.used) * 100)} %).
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                </ul>
+              </div>
             )}
             <details className="group mt-3">
               <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-[14px] font-medium text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">

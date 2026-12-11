@@ -1,5 +1,6 @@
 import { ipOf, isTeamNetwork } from "@/lib/team-network";
 import { NextResponse, type NextRequest } from "next/server";
+import { isBotUserAgent } from "@/lib/bots";
 import { getTeamUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ringBell } from "@/lib/team-notifications";
@@ -40,6 +41,8 @@ const header = (request: NextRequest, name: string) => {
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "ukendt";
   if (tooMany(ip)) return new NextResponse(null, { status: 429 });
+  // A machine (link preview, automated browser) is not the customer looking - not counted (lib/bots.ts).
+  if (isBotUserAgent(request.headers.get("user-agent"))) return new NextResponse(null, { status: 204 });
   const raw = await request.text();
   if (raw.length > 20_000) return new NextResponse(null, { status: 413 });
   let body: { token?: unknown; session?: unknown; device?: unknown; ref?: unknown; events?: unknown };

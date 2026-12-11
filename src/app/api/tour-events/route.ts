@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
 import { ipOf, isTeamNetwork } from "@/lib/team-network";
 import { tooManyFrom } from "@/lib/ip-limit";
+import { isBotUserAgent } from "@/lib/bots";
 
 /*
  * Arpo's own measurement of the tours: the engine (experience.tsx) sends what
@@ -26,6 +27,8 @@ const text = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v
 export async function POST(request: NextRequest) {
   // A visit sends a small batch every few seconds at most - far more from one address is a script, not visitors.
   if (tooManyFrom(request, "tour-events", 120)) return new NextResponse(null, { status: 429 });
+  // A machine (search engine, link preview, ad review, automated browser) is not a visitor - not counted (lib/bots.ts).
+  if (isBotUserAgent(request.headers.get("user-agent"))) return new NextResponse(null, { status: 204 });
   const raw = await request.text();
   if (raw.length > 20_000) return new NextResponse(null, { status: 413 });
   let body: { tour?: unknown; session?: unknown; device?: unknown; events?: unknown };
