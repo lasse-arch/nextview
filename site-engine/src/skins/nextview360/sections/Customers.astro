@@ -3,7 +3,8 @@
  * "Steder, der allerede viser sig frem": the customers - filled when the page is sent (Arpo, lib/site-customers.ts).
  * Plain: the moving band of logos of those online. Variant "pills": logo and name of every customer whose
  * contract lets us show them, running from side to side as on the office screen, those on the way marked "Kommer snart".
- * Variant "logos": the grey logo band between thin lines, with the logos chosen in Arpo and "Case" under some.
+ * Variant "logos": the logo band between thin lines, with the logos chosen in Arpo and "Case" under some - grey, or in
+ * their own colours with the word "farver" in the variant.
  */
 import type { Section } from "./types";
 import { has } from "./types";
@@ -12,7 +13,7 @@ const b = (Astro.props as { block: Section }).block;
 const picked = b.items.length ? JSON.stringify(b.items.map((i) => ({ r: i.tags || undefined, n: i.title, s: i.tags ? undefined : i.image?.src, h: i.href, c: i.label === "Case" || undefined }))) : "auto";
 ---
 {has(b, "logos") ? (
-  <section class="lb" id={b.anchor} aria-label={b.note || b.title || "Virksomheder, der har valgt Nextview360"}><div class="lb-view"><ul class="lb-track" data-logobaand={picked}></ul></div></section>
+  <section class:list={["lb", { "lb-color": has(b, "farver") }]} id={b.anchor} aria-label={b.note || b.title || "Virksomheder, der har valgt Nextview360"}><div class="lb-view"><ul class="lb-track" data-logobaand={picked}></ul></div></section>
 ) : has(b, "pills") ? (
   <section class="rf-sec" id={b.anchor} aria-label={b.note || "Virksomheder, der har valgt Nextview360"}>{b.title && <p>{b.title}</p>}<div class="rf-view"><Fragment set:html="<!--referencer-->" /></div></section>
 ) : (

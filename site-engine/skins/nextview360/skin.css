@@ -2092,3 +2092,6 @@ main:has(.hx) :is(.scn, .links-sec, .fq3-sec) > * { position: relative; z-index:
 .tilt { transform: perspective(900px) rotateX(var(--ty, 0deg)) rotateY(var(--tx, 0deg)); transition: transform .25s ease-out; will-change: transform; }
 @media (prefers-reduced-motion: reduce) { .bj-plus { animation: none; } .tilt { transform: none; } }
 @media (max-width: 760px) { .bp-vis.bp-jeres { order: 2; } .bj-phone { aspect-ratio: auto; height: 260px; width: 100%; max-width: 320px; border-radius: 28px; } }
+/* The logo band in the logos' own colours (variant "logos farver"); white logos are made dark to be seen. */
+.lb.lb-color .lb-i img { filter: none; opacity: 1; }
+.lb.lb-color .lb-i img.t-light { filter: brightness(0); opacity: .85; }

@@ -102,6 +102,7 @@ const yourBranch2026: OwnPatch = {
   changes: [
     "Under \"Én tour bygget til jeres hverdag\": \"Fem eksempler ud af mange. Vi laver løsninger til alle brancher.\"",
     "En sjette fane, \"Jeres branche? Bliv first mover\", med \"Bliv den første i jeres branche med en tour.\", Book et møde og Se alle cases",
+    "Logobåndet viser logoerne i deres egne farver (kan slås fra i blokken)",
     "Halvorsminde, Fitness United Risskov og Mik Mik linker til deres tour på tour.nextview360.dk i stedet for de gamle explore-links",
   ],
   apply(input) {
@@ -114,6 +115,9 @@ const yourBranch2026: OwnPatch = {
       const items = Array.isArray(tabs.items) ? (tabs.items as Json[]) : [];
       if (!items.some((i) => i.visual === "jeres") && items.length < 12) tabs.items = [...items, structuredClone(YOUR_BRANCH)];
     }
+    // The logo band in colour.
+    const band = home && Array.isArray(home.blocks) ? (home.blocks as Json[]).find((b) => b.type === "section" && b.template === "customers" && typeof b.variant === "string" && b.variant.split(/\s+/).includes("logos")) : undefined;
+    if (band && !(band.variant as string).split(/\s+/).includes("farver")) band.variant = `${band.variant} farver`;
     const relink = (v: unknown): unknown => {
       if (typeof v === "string") return OWN_TOURS.find(([re]) => re.test(v))?.[1] ?? v;
       if (Array.isArray(v)) return v.map(relink);
