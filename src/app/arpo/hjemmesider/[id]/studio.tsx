@@ -6,7 +6,7 @@ import { SiteChat } from "./site-chat";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { checkSiteContent, discardSiteDraft, importOwnSiteFile, restoreSiteVersion, saveSiteDraft, saveSiteVersion } from "@/lib/actions/sites";
+import { applyOwnPatch, checkSiteContent, discardSiteDraft, importOwnSiteFile, restoreSiteVersion, saveSiteDraft, saveSiteVersion } from "@/lib/actions/sites";
 import { pageLabel, type SiteContent } from "@/lib/sites/content";
 import { flowOf, STAGE_LABEL, STAGES, stageTodo, type FlowStage } from "@/lib/sites/flow";
 import type { Strategy } from "@/lib/sites/strategy";
@@ -94,6 +94,8 @@ type Props = {
   openTab?: FlowStage | "henvendelser" | "tilvalg";
   /** Site #0: the engine's content file holds a newer version from development (lib/sites/own-site.ts). */
   newFile?: { pages: number } | null;
+  /** A change from development to lay on top of the content as it is (lib/sites/own-patch.ts). */
+  ownPatch?: { tag: string; title: string; changes: string[] } | null;
   files: SiteFile[];
 };
 type Tab = FlowStage | "resultater" | "henvendelser" | "tilvalg" | "overvaagning" | "rapport" | "sprog" | "annoncer" | "ai";
@@ -102,7 +104,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "nume
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" });
 const WIDE = "site-editor-wide";
 
-export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, edits, launchWatch, launchReport, rankReady, mobileCheck, uptime, newFile, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
+export function SiteStudio({ site, versions, content: initial, strategy: initialStrategy, draft, canPublish, leads, results, openResults, watch, openWatch, reports, openReports, edits, launchWatch, launchReport, rankReady, mobileCheck, uptime, newFile, ownPatch, files: initialFiles, profiles, missing, design, review, inspirations, openTab }: Props) {
   const [files, setFiles] = useState(initialFiles);
   const media = useMemo(() => ({ siteId: site.id, files, added: (f: SiteFile) => setFiles((x) => [f, ...x]) }), [site.id, files]);
   const router = useRouter();
@@ -508,6 +510,28 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-24 pt-3">
               <h2 className="px-1 text-[22px] font-semibold tracking-tight">{stageName}</h2>
               {isStage(tab) && flow.current !== "live" && <NextStep stage={tab} todo={stageTodo(tab, content, strategy, liveInfo, flow)} flow={flow} go={(s) => (setTab(s), setPane("stage"))} />}
+              {ownPatch && (
+                <div className="mb-4 rounded-2xl bg-[#0071e3]/10 p-4 text-[14px] text-[#1d1d1f]">
+                  <div className="font-semibold">{ownPatch.title} er klar fra udviklingen</div>
+                  <p className="mt-0.5 text-[13px] text-[#3a3a3c]">Rettelserne lægges oven på siden, som den er nu, så alt det, I har skrevet her, bliver. Det gemmes som en ny version, og den nuværende kan altid hentes frem igen under Udgivelse.</p>
+                  <ul className="mt-2 list-disc space-y-0.5 pl-5 text-[13px] text-[#3a3a3c]">
+                    {ownPatch.changes.map((c) => (
+                      <li key={c}>{c}</li>
+                    ))}
+                  </ul>
+                  <button type="button" disabled={pending} className="mt-2.5 rounded-full bg-[#0071e3] px-3.5 py-1.5 text-[13px] font-semibold text-white disabled:opacity-50" onClick={() => start(async () => {
+                    await flush();
+                    const res = await applyOwnPatch(site.id, ownPatch.tag);
+                    if (!res.ok) return setMsg({ ok: false, text: res.issues?.length ? `${res.error} ${res.issues[0].path}: ${res.issues[0].message}` : res.error });
+                    if (timer.current) clearTimeout(timer.current);
+                    dirty.current.content = false;
+                    try { localStorage.removeItem(localKey); } catch {}
+                    window.location.reload();
+                  })}>
+                    {pending ? "Lægger på…" : "Læg rettelserne på"}
+                  </button>
+                </div>
+              )}
               {newFile && (
                 <div className="mb-4 rounded-2xl bg-[#0071e3]/10 p-4 text-[14px] text-[#1d1d1f]">
                   <div className="font-semibold">Der er en ny udgave af siden fra udviklingen ({newFile.pages} sider)</div>

@@ -2024,3 +2024,25 @@ main:has(.hx) .fq3-sec .fq3-in { max-width: 1120px; }
 /* The cards start under the floating bar. */
 .fly { top: calc(var(--bar-top) + var(--bar-h) + 10px); clip-path: inset(0 -200px -200px -200px); }
 @media (max-width: 760px) { .fc-live { --y: 19% !important; --x: 8% !important; } .fc-stat { --y: 12% !important; } }
+
+/* The logo band: grey logos between thin lines, running slowly to the left, fading at the edges; colour and pause on hover; "Case" under those with a case. */
+.lb { border-block: 1px solid var(--line); padding: 30px 0; overflow: hidden; margin-top: clamp(28px, 4vw, 48px); }
+.lb-view { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.lb-track { display: flex; align-items: flex-start; width: max-content; margin: 0; padding: 0; list-style: none; animation: cbRun 70s linear infinite; }
+.lb-track:empty { display: none; }
+.lb-view:hover .lb-track, .lb-view:focus-within .lb-track { animation-play-state: paused; }
+.lb-track li { flex: none; padding-inline: clamp(24px, 3vw, 44px); }
+.lb-i { display: grid; justify-items: center; gap: 10px; text-decoration: none; color: inherit; }
+.lb-i img { height: 40px; max-width: 150px; width: auto; object-fit: contain; filter: grayscale(1); opacity: .55; transition: filter .25s, opacity .25s; }
+.lb-i img.t-light { filter: brightness(0); opacity: .4; }
+.lb-i img.t-box { mix-blend-mode: multiply; }
+.lb-i:hover img, .lb-i:focus-visible img { filter: none; opacity: 1; }
+.lb-i:hover img.t-light { filter: brightness(0); opacity: .85; }
+.lb-n { display: grid; align-items: center; height: 40px; font-weight: 800; font-size: 20px; letter-spacing: -.02em; color: #A3A8B8; white-space: nowrap; transition: color .25s; }
+.lb-i:hover .lb-n { color: var(--ink); }
+.lb-case { font-size: 12px; font-weight: 700; line-height: 1; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 6px 11px; }
+.lb-i:hover .lb-case { border-color: var(--ink); }
+@media (max-width: 760px) { .lb { padding: 22px 0; } .lb-i img { height: 30px; max-width: 110px; } .lb-n { height: 30px; font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .lb-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; row-gap: 18px; } .lb-track [aria-hidden] { display: none; } }
+/* A heading's second half in grey on a line of its own ("Én tour *bygget til jeres hverdag*"). */
+main:has(.hx) .sec .head h2 em { display: block; font-style: normal; color: #8A90A6; }

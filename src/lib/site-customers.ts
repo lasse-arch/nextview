@@ -22,7 +22,8 @@ import { readLimited, safeFetch } from "@/lib/safe-fetch";
  */
 
 export type LogoTone = "dark" | "light" | "box" | "boxdark";
-export type SiteCustomer = { name: string; logo: string | null; tone: LogoTone; key: string; soon?: boolean };
+/** ref: which customer it is, steady over time (deal:<id>, or tour:<id> for a tour without a deal) - what the logo band block picks by. */
+export type SiteCustomer = { name: string; logo: string | null; tone: LogoTone; key: string; ref: string; soon?: boolean };
 
 /** Signed, not online yet - "Kommer snart". */
 const COMING = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW"] as const;
@@ -57,7 +58,7 @@ export async function siteCustomers(): Promise<SiteCustomer[]> {
   const [tours, deals, coming] = await Promise.all([
     prisma.tour.findMany({
       where: { OR: [{ published: true }, { liveVersion: { not: null } }] },
-      select: { name: true, config: true, dealId: true, deal: { select: { companyName: true, displayName: true, churnedAt: true, contractProducts: true } } },
+      select: { id: true, name: true, config: true, dealId: true, deal: { select: { companyName: true, displayName: true, churnedAt: true, contractProducts: true } } },
       orderBy: { createdAt: "asc" },
     }),
     prisma.deal.findMany({
@@ -88,13 +89,13 @@ export async function siteCustomers(): Promise<SiteCustomer[]> {
     const logo = safeLogo(cfg.logo);
     if (!logo) continue;
     const name = t.deal ? dealName(t.deal) : typeof cfg.brand === "string" && cfg.brand.trim() ? cfg.brand : t.name;
-    add({ name: brandName(name).slice(0, 80), logo, tone: cfg.logoOnLight === true ? "dark" : "light", key: logo });
+    add({ name: brandName(name).slice(0, 80), logo, tone: cfg.logoOnLight === true ? "dark" : "light", key: logo, ref: t.dealId ? `deal:${t.dealId}` : `tour:${t.id}` });
   }
   for (const d of deals) {
     if (withTour.has(d.id) || !mayRefer(d.contractProducts)) continue;
     const l = d.siteLogo;
     if (!l?.url || !l.tone) continue;
-    add({ name: brandName(dealName(d)).slice(0, 80), logo: l.url, tone: l.tone as LogoTone, key: l.hash ?? l.url });
+    add({ name: brandName(dealName(d)).slice(0, 80), logo: l.url, tone: l.tone as LogoTone, key: l.hash ?? l.url, ref: `deal:${d.id}` });
   }
   // Signed, on the way: the logo in their tour in Arpo (even before it's published), else the one read from their website.
   const names = new Set(out.map((c) => c.name.trim().toLowerCase()));
@@ -105,7 +106,7 @@ export async function siteCustomers(): Promise<SiteCustomer[]> {
     const cfg = d.tours.map((t) => (t.config ?? {}) as { logo?: unknown; logoOnLight?: unknown }).find((c) => safeLogo(c.logo));
     const logo = cfg ? safeLogo(cfg.logo) : d.siteLogo?.url && d.siteLogo.tone ? d.siteLogo.url : null;
     const tone: LogoTone = cfg ? (cfg.logoOnLight === true ? "dark" : "light") : ((d.siteLogo?.tone as LogoTone | undefined) ?? "dark");
-    add({ name, logo, tone, key: `deal:${d.id}`, soon: true });
+    add({ name, logo, tone, key: `deal:${d.id}`, ref: `deal:${d.id}`, soon: true });
   }
   return out;
 }
@@ -281,10 +282,10 @@ export function referenceBandHtml(all: SiteCustomer[]): string {
  * (<!--kunder-->, src/skins/nextview360). origin: for a published page, our own logo files ("/…") get Arpo's address.
  */
 export async function fillCustomerBand(html: string, origin?: string): Promise<string> {
-  if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->") && !html.includes("data-valgtaf=")) return html;
+  if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->") && !html.includes("data-valgtaf=") && !html.includes("data-logobaand=")) return html;
   const list = await siteCustomers().catch(() => [] as SiteCustomer[]);
   const out = origin ? list.map((c) => (c.logo?.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;
-  return chosenByHtml(html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceBandHtml(out)), out);
+  return logoBand(chosenByHtml(html.replace("<!--kunder-->", customerBandHtml(out, { noStyle: true })).replace("<!--referencer-->", referenceBandHtml(out)), out), out);
 }
 
 const unescape = (s: string) => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
@@ -305,5 +306,61 @@ function chosenByHtml(html: string, all: SiteCustomer[]): string {
     if (!found.length) return "";
     const li = found.map((c) => `<li>${c.logo ? `<img src="${esc(c.logo)}" alt="" loading="lazy" decoding="async" class="t-${c.tone}">` : ""}<span>${esc(c.name)}</span></li>`).join("");
     return `<div class="vb"><p class="vb-l">${label}</p><ul class="vb-list">${li}</ul></div>`;
+  });
+}
+
+/** One logo the logo band block picked (site-engine skins/nextview360/sections/Customers.astro, variant "logos"). */
+type Picked = { r?: string; n?: string; s?: string; h?: string; c?: boolean };
+/** A link on the band: one of the site's own pages ("/…") or an https address - nothing else. */
+const bandHref = (v: unknown): string | null => (typeof v === "string" && v.length <= 300 && (/^\/(?![/\\])[^\s"'<>]*$/.test(v) || /^https:\/\/[^\s"'<>]+$/i.test(v)) ? v : null);
+
+/**
+ * The logo band (nextview360.dk's front page): grey logos running slowly to the left, each with its link, and "Case"
+ * under those with a case. The block lists the logos chosen in Arpo, in order: a customer by ref - shown only while
+ * they still may be shown (the same list as above, so one who says no disappears at the next publish) - or an own
+ * logo. Nothing chosen yet ("auto") = every customer online with a logo, as before.
+ */
+export function logoBandHtml(all: SiteCustomer[], picked: Picked[] | "auto"): string {
+  type Shown = { name: string; logo: string | null; tone: LogoTone; href: string | null; isCase: boolean };
+  const byRef = new Map(all.map((c) => [c.ref, c]));
+  const shown: Shown[] =
+    picked === "auto"
+      ? all.filter((c) => c.logo && !c.soon).map((c) => ({ name: c.name, logo: c.logo, tone: c.tone, href: null, isCase: false }))
+      : picked.flatMap((p): Shown[] => {
+          const href = bandHref(p.h);
+          if (p.r) {
+            const c = byRef.get(p.r);
+            return c ? [{ name: c.name, logo: c.logo, tone: c.tone, href, isCase: Boolean(p.c && href) }] : [];
+          }
+          const name = typeof p.n === "string" ? p.n.trim().slice(0, 80) : "";
+          const logo = typeof p.s === "string" && (/^\/site\/u\/[a-z0-9]{20,32}\.webp$/.test(p.s) || safeLogo(p.s)) ? p.s : null;
+          return name || logo ? [{ name, logo, tone: "dark", href, isCase: Boolean(p.c && href) }] : [];
+        });
+  if (!shown.length) return "";
+  const li = (x: Shown, copy: boolean) => {
+    const inner = `${x.logo ? `<img src="${esc(x.logo)}" alt="${copy ? "" : esc(x.name)}" loading="lazy" decoding="async" class="t-${x.tone}">` : `<span class="lb-n">${esc(x.name)}</span>`}${x.isCase ? `<span class="lb-case">Case</span>` : ""}`;
+    const ext = x.href?.startsWith("https://") ? ' rel="noopener" target="_blank"' : "";
+    return `<li${copy ? ' aria-hidden="true"' : ""}>${x.href ? `<a class="lb-i" href="${esc(x.href)}"${ext}${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<span class="lb-i">${inner}</span>`}</li>`;
+  };
+  // Enough copies that the row is always wider than the screen, then the same again for the seam.
+  const reps = Math.max(1, Math.ceil(12 / shown.length));
+  const one = Array.from({ length: reps }, (_, k) => shown.map((x) => li(x, k > 0)).join("")).join("");
+  const copy = Array.from({ length: reps }, () => shown.map((x) => li(x, true)).join("")).join("");
+  return one + copy;
+}
+
+function logoBand(html: string, all: SiteCustomer[]): string {
+  return html.replace(/(<ul class="lb-track"[^>]*?) data-logobaand="([^"]*)"><\/ul>/g, (_m, open: string, raw: string) => {
+    let picked: Picked[] | "auto" = "auto";
+    const text = unescape(raw);
+    if (text !== "auto") {
+      try {
+        const v = JSON.parse(text) as unknown;
+        picked = Array.isArray(v) ? (v.slice(0, 60).filter((x) => x && typeof x === "object") as Picked[]) : [];
+      } catch {
+        picked = [];
+      }
+    }
+    return `${open}>${logoBandHtml(all, picked)}</ul>`;
   });
 }

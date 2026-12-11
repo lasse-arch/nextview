@@ -4,6 +4,7 @@ import { shopifyProducts } from "@/lib/actions/site-shop";
 import { useState } from "react";
 import type { SiteBlock, SiteImage } from "@/lib/sites/content";
 import { TEMPLATES } from "@/lib/sites/block-templates";
+import { LogoBandEditor } from "./logo-band";
 import { FileField, ImageField, VideoField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
 
@@ -134,11 +135,14 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
       </div>
     );
 
+  // The logo band (nextview360.dk's own customers section, variant "logos") has its own editor for its logos.
+  const logoBand = block.type === "section" && block.template === "customers" && typeof block.variant === "string" && block.variant.split(/\s+/).includes("logos");
   return (
     <div className="space-y-3">
       {block.type === "shop" && <ShopFetch block={block} onChange={onChange} />}
+      {logoBand && <LogoBandEditor block={block} onChange={onChange} />}
       {Object.entries(block)
-        .filter(([k]) => !HIDDEN.has(k))
+        .filter(([k]) => !HIDDEN.has(k) && !(logoBand && (k === "items" || k === "images" || k === "list")))
         .sort(([a], [b]) => rank(a) - rank(b))
         .map(([k, v]) => (
           <Value key={k} name={k} value={v} type={block.type} template={template?.[k]} onChange={(x) => set(k, x)} onRemove={template && !["title", "variant", "tone", "items", "people", "plans", "body", "actions"].includes(k) ? () => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== k)) as SiteBlock) : undefined} />

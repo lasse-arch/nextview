@@ -8,6 +8,7 @@ import { strategyOf } from "@/lib/sites/strategy";
 import { siteFiles } from "@/lib/sites/files";
 import { siteResults } from "@/lib/sites/results";
 import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
+import { OWN_PATCHES, ownPatchNote } from "@/lib/sites/own-patch";
 import { siteProfiles } from "@/lib/sites/profiles-db";
 import { designOf } from "@/lib/sites/design-db";
 import { reviewOf } from "@/lib/sites/review-db";
@@ -101,7 +102,12 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
   // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
   const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
-  const newFile = file && !(await prisma.siteVersion.findFirst({ where: { siteId: id, note: ownFileNote(file.tag) }, select: { number: true } })) ? { pages: file.pages } : null;
+  // A change from development laid on top of the content as it is (lib/sites/own-patch.ts) - offered before the whole file.
+  const patches = site.slug === OWN_SITE_SLUG ? OWN_PATCHES : [];
+  const patchDone = patches.length ? await prisma.siteVersion.findMany({ where: { siteId: id, OR: patches.map((p) => ({ note: { startsWith: ownPatchNote(p.tag) } })) }, select: { note: true } }) : [];
+  const pending = patches.find((p) => !patchDone.some((v) => v.note?.startsWith(ownPatchNote(p.tag))));
+  const ownPatch = pending ? { tag: pending.tag, title: pending.title, changes: pending.changes } : null;
+  const newFile = !ownPatch && file && !(await prisma.siteVersion.findFirst({ where: { siteId: id, note: { contains: ownFileNote(file.tag) } }, select: { number: true } })) ? { pages: file.pages } : null;
 
   return (
     <SiteStudio
@@ -132,6 +138,7 @@ export default async function SitePage({ params, searchParams }: { params: Promi
       openReports={fane === "rapport"}
       edits={edits}
       newFile={newFile}
+      ownPatch={ownPatch}
       files={files}
     />
   );
