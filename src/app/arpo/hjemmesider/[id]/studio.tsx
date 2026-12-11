@@ -37,6 +37,7 @@ import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 import { AdsPanel } from "./ads-panel";
 import { AdsStudio } from "./ads-studio";
+import { rememberFrame, updateFrame } from "./live-preview";
 import { AdOverview } from "./ad-overview";
 import type { UptimeView } from "@/lib/sites/uptime";
 import { UptimePanel } from "./uptime-panel";
@@ -183,7 +184,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
       dirty.current[kind] = true;
       setSaved((s) => ({ ...s, state: "waiting" }));
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => void flush(), 1200);
+      timer.current = setTimeout(() => void flush(), 700);
     },
     [flush]
   );
@@ -720,21 +721,25 @@ function Frame({ src, reload, device }: { src: string; reload: number; device: "
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  // A new draft was saved: the same page again, where it was scrolled to (the browser keeps the position on a reload).
+  // A new draft was saved: only the blocks that changed are patched in the page, so it stays where it was scrolled to (live-preview.ts).
   useEffect(() => {
-    if (!reload) return;
-    try {
-      frame.current?.contentWindow?.location.reload();
-    } catch {}
+    if (!reload || !frame.current) return;
+    void updateFrame(frame.current);
   }, [reload]);
+  const loaded = () => frame.current && void rememberFrame(frame.current);
+  // The page may have loaded before this was listening.
+  useEffect(() => {
+    const f = frame.current;
+    if (f?.contentDocument?.readyState === "complete") void rememberFrame(f);
+  }, []);
   return (
     <div ref={box} className="relative h-full w-full overflow-hidden rounded-xl bg-white shadow-[0_1px_3px_rgba(0,0,0,.08)]">
       {device === "mobil" ? (
         <div className="flex h-full justify-center bg-[#e9e9ee]">
-          <iframe ref={frame} src={src} title="Forhåndsvisning på mobil" className="block h-full w-[390px] max-w-full bg-white" />
+          <iframe ref={frame} src={src} onLoad={loaded} title="Forhåndsvisning på mobil" className="block h-full w-[390px] max-w-full bg-white" />
         </div>
       ) : (
-        <iframe ref={frame} src={src} title="Forhåndsvisning på computer" className="absolute left-0 top-0 block origin-top-left" style={{ width, height: height / scale, transform: `scale(${scale})` }} />
+        <iframe ref={frame} src={src} onLoad={loaded} title="Forhåndsvisning på computer" className="absolute left-0 top-0 block origin-top-left" style={{ width, height: height / scale, transform: `scale(${scale})` }} />
       )}
     </div>
   );
