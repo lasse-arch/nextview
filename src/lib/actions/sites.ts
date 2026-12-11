@@ -7,7 +7,8 @@ import { guardSiteAdmin } from "@/lib/sites/access";
 import { checkPruned } from "@/lib/sites/preview";
 import { strategyOf } from "@/lib/sites/strategy";
 import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
-import { OWN_PATCHES, ownPatchNote } from "@/lib/sites/own-patch";
+import { OWN_PATCHES } from "@/lib/sites/own-patch";
+import { layOwnPatch, saveChecked } from "@/lib/sites/versions";
 
 /*
  * The Website-builder's actions: a new site, a new version of a site's
@@ -22,28 +23,6 @@ import { OWN_PATCHES, ownPatchNote } from "@/lib/sites/own-patch";
 type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string; issues?: { path: string; message: string }[] };
 const SLUG = /^[a-z0-9-]{2,40}$/;
 
-async function nextNumber(siteId: string): Promise<number> {
-  const last = await prisma.siteVersion.findFirst({ where: { siteId }, orderBy: { number: "desc" }, select: { number: true } });
-  return (last?.number ?? 0) + 1;
-}
-
-async function saveChecked(siteId: string, raw: unknown, note: string | null, who: string): Promise<Result<{ number: number }>> {
-  const checked = await checkPruned(raw);
-  if (!checked.ok) return { ok: false, error: "Indholdet passer ikke til kontrakten.", issues: checked.issues.slice(0, 30) };
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const number = await nextNumber(siteId);
-    try {
-      await prisma.siteVersion.create({ data: { siteId, number, content: checked.site as Prisma.InputJsonValue, note: note?.slice(0, 300) || null, createdByName: who } });
-      // The draft has become this version - the work goes on from it.
-      await prisma.site.update({ where: { id: siteId }, data: { name: checked.site.business.name.slice(0, 120), draft: Prisma.DbNull, draftAt: null, draftByName: null } });
-      return { ok: true, number };
-    } catch (err) {
-      // Two saves at the same moment: the other got the number - take the next.
-      if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002")) throw err;
-    }
-  }
-  return { ok: false, error: "Kunne ikke gemme - prøv igen." };
-}
 
 /** Saves the editor's content as the site's next version. */
 export async function saveSiteVersion(siteId: string, json: string, note: string): Promise<Result<{ number: number }>> {
@@ -223,17 +202,8 @@ export async function importOwnSiteFile(siteId: string): Promise<Result<{ number
 export async function applyOwnPatch(siteId: string, tag: string): Promise<Result<{ number: number }>> {
   const user = await guardSiteAdmin();
   if (!user) return { ok: false, error: "Kun admin." };
-  const patch = OWN_PATCHES.find((p) => p.tag === tag);
-  if (!patch) return { ok: false, error: "Rettelsen findes ikke." };
-  const site = await prisma.site.findUnique({ where: { id: siteId }, select: { slug: true, draft: true, versions: { orderBy: { number: "desc" }, take: 1, select: { content: true } } } });
-  if (!site || site.slug !== OWN_SITE_SLUG) return { ok: false, error: "Kun for nextview360.dk." };
-  const done = await prisma.siteVersion.findFirst({ where: { siteId, note: { startsWith: ownPatchNote(tag) } }, select: { number: true } });
-  if (done) return { ok: true, number: done.number };
-  const now = site.draft ?? site.versions[0]?.content;
-  if (!now || typeof now !== "object" || Array.isArray(now)) return { ok: false, error: "Siden har intet indhold." };
-  const file = await ownSiteFile();
-  const note = `${ownPatchNote(tag)}${file ? ` - ${ownFileNote(file.tag)}` : ""}`;
-  const res = await saveChecked(siteId, patch.apply(now as Record<string, unknown>), note, user.name);
+  if (!OWN_PATCHES.some((p) => p.tag === tag)) return { ok: false, error: "Rettelsen findes ikke." };
+  const res = await layOwnPatch(siteId, tag, user.name);
   if (res.ok) revalidatePath(`/arpo/hjemmesider/${siteId}`);
   return res;
 }

@@ -2046,3 +2046,16 @@ main:has(.hx) .fq3-sec .fq3-in { max-width: 1120px; }
 @media (prefers-reduced-motion: reduce) { .lb-track { animation: none; flex-wrap: wrap; justify-content: center; width: auto; row-gap: 18px; } .lb-track [aria-hidden] { display: none; } }
 /* A heading's second half in grey on a line of its own ("Én tour *bygget til jeres hverdag*"). */
 main:has(.hx) .sec .head h2 em { display: block; font-style: normal; color: #8A90A6; }
+/* The logo band, as approved: big logos (like Returnflows), well apart, "Case" as a small blue-tinted label. */
+.lb { padding: 40px 0 32px; }
+.lb-track { align-items: center; }
+.lb-track li { padding-inline: clamp(32px, 4vw, 56px); }
+.lb-i { gap: 12px; }
+.lb-i img { height: 64px; max-width: 220px; opacity: .6; }
+.lb-i img.t-light { opacity: .5; }
+.lb-n { height: 64px; font-size: 28px; }
+.lb-case { font-size: 12px; font-weight: 600; color: #5B74E8; background: #EEF1FC; border: 1px solid #D6DEFA; border-radius: 4px; padding: 4px 9px; }
+.lb-i:hover .lb-case { background: #5B74E8; color: #fff; border-color: #5B74E8; }
+@media (max-width: 760px) { .lb { padding: 28px 0 22px; } .lb-i img { height: 44px; max-width: 150px; } .lb-n { height: 44px; font-size: 20px; } .lb-track li { padding-inline: 22px; } }
+/* The front page has no small lines or leads over and under its headings (approved draft). */
+main:has(.hx) .sec .head .eyebrow, main:has(.hx) .sec .head .lead { display: none; }
