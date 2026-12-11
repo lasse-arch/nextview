@@ -7,7 +7,7 @@
  * Run with --experimental-strip-types (package.json) so the schema is the one
  * the pages use.
  */
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { siteSchema } from "../src/schema.ts";
@@ -51,6 +51,8 @@ await rm(skinsOut, { recursive: true, force: true });
 if (site.skin) {
   await mkdir(skinsOut, { recursive: true });
   for (const ext of ["css", "js"]) await cp(path.join(root, "skins", site.skin, `skin.${ext}`), path.join(skinsOut, `${site.skin}.${ext}`));
+  // Its own font files, next to the stylesheet that names them.
+  for (const f of await readdir(path.join(root, "skins", site.skin))) if (f.endsWith(".woff2")) await cp(path.join(root, "skins", site.skin, f), path.join(skinsOut, `${site.skin}-${f}`));
 }
 
 console.log(`${site.business.name}: ${site.pages.length} sider, designet "${theme.name}"`);

@@ -1,4 +1,7 @@
 /* NextView360 — designsystem */
+/* Atyp Display (Suitcase Type Foundry), bought with a web licence: Bold for the headings, Semibold for sub-headings, cards and lists. */
+@font-face { font-family: "Atyp Display"; font-style: normal; font-weight: 600; font-display: swap; src: url(nextview360-atyp-display-semibold.woff2) format("woff2"); }
+@font-face { font-family: "Atyp Display"; font-style: normal; font-weight: 700 900; font-display: swap; src: url(nextview360-atyp-display-bold.woff2) format("woff2"); }
 :root {
   color-scheme: light;
   --blue: #121D3B;
@@ -15,7 +18,8 @@
   --radius: 14px;
   /* The fonts chosen in Arpo (theme.fonts): --font is the body text, --font-head the headings. */
   --font: var(--font-b, "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif);
-  --font-head: var(--font-h, "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif);
+  /* Headings are Atyp Display (licensed for the web, files next to this stylesheet); the font chosen in Arpo is the fallback. */
+  --font-head: "Atyp Display", var(--font-h, "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif);
   --max: 1200px;
   --gutter: clamp(18px, 4vw, 40px);
 }
@@ -28,6 +32,7 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 p { margin: 0; }
 h1, h2, h3, h4 { font-family: var(--font-head); color: var(--ink); margin: 0; letter-spacing: -0.025em; line-height: 1.08; text-wrap: balance; font-weight: 800; }
+h3, h4 { font-weight: 600; }
 h1 { font-size: clamp(38px, 5.4vw, 68px); }
 h2 { font-size: clamp(30px, 3.6vw, 46px); }
 h3 { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; font-weight: 700; }
@@ -1133,8 +1138,8 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 
 /* ---------- Brancher (faner) ---------- */
 .br5 .head { margin-inline: auto; text-align: center; justify-items: center; }
-.bt { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 8px; background: var(--soft); border-radius: 18px; margin-bottom: 28px; }
-.bt button { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; align-items: center; text-align: left; padding: 14px 16px; border: 0; border-radius: 12px; background: transparent; font: inherit; color: var(--ink-2); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; position: relative; }
+.bt { display: grid; grid-template-columns: repeat(5, minmax(min-content, 1fr)); gap: 8px; padding: 8px; background: var(--soft); border-radius: 18px; margin-bottom: 28px; }
+.bt button { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; text-align: left; padding: 14px 14px; border: 0; border-radius: 12px; background: transparent; font: inherit; color: var(--ink-2); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; position: relative; }
 .bt button svg { grid-row: span 2; width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .bt button span { font-weight: 800; font-size: 15px; color: var(--ink); line-height: 1.25; }
 .bt button small { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
@@ -1322,7 +1327,7 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .hx-band { position: relative; background: var(--navy); color: #fff; border-radius: 22px; overflow: hidden; isolation: isolate; padding-bottom: clamp(150px, 16vw, 230px); --mx: 0; --my: 0; }
 .hx-copy { position: relative; z-index: 2; text-align: center; max-width: 980px; padding-block: clamp(96px, 12vw, 172px) 0; }
 .hx-copy .eyebrow { color: #AEB8D3; }
-.hx-copy h1 { color: #fff; margin: 0 auto; max-width: 10.4em; font-size: clamp(36px, 5.6vw, 80px); line-height: 1.04; text-wrap: wrap; }
+.hx-copy h1 { color: #fff; margin: 0 auto; max-width: 9.9em; font-size: clamp(28px, 8.6vw, 80px); line-height: 1.04; text-wrap: wrap; }
 .hx-copy h1 em { font-style: normal; color: #AEC6FF; }
 .hx-copy .lead { color: rgba(255,255,255,.86); margin: 24px auto 0; max-width: 44ch; }
 .hx-copy .btn-row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 34px; }
@@ -2000,16 +2005,16 @@ main:has(.hx) .sec .head { margin-inline: auto; text-align: center; justify-item
 /* "Det kan jeres tour": the four together, as white cards. */
 main:has(.hx) .scn-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 12px; box-shadow: 0 24px 48px -36px rgba(20,29,58,.4); }
 .scn-tag-r, .scn-tag-tl { display: none; }
-/* "Vi laver også": a tile each, name and arrow. */
-main:has(.hx) .links-sec .links-cloud { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1120px; margin-inline: auto; }
-main:has(.hx) .links-sec .links-cloud a { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 180px; padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 24px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 18px 36px -30px rgba(20,29,58,.35); transition: border-color .15s, transform .15s; }
-main:has(.hx) .links-sec .links-cloud a::after { content: "\2192"; font-size: 22px; color: #5B74E8; transition: transform .15s; }
-main:has(.hx) .links-sec .links-cloud a:hover { border-color: #C4CEF3; color: var(--ink); background: #fff; }
-main:has(.hx) .links-sec .links-cloud a:hover::after { transform: translateX(4px); }
-@media (max-width: 760px) {
-  main:has(.hx) .links-sec .links-cloud { grid-template-columns: 1fr; }
-  main:has(.hx) .links-sec .links-cloud a { min-height: 0; flex-direction: row; align-items: center; padding: 22px; font-size: 21px; }
-}
+/* "Vi laver også": cold and simple - a small label and the three as big lines with an arrow, nothing else. */
+main:has(.hx) .links-sec .head { max-width: 1120px; margin: 0 auto 28px; text-align: left; justify-items: start; }
+main:has(.hx) .links-sec .head h2 { font-size: clamp(15px, 1.3vw, 17px); font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+main:has(.hx) .links-sec .links-cloud { display: block; max-width: 1120px; margin-inline: auto; border-top: 1px solid rgba(18,29,59,.2); }
+main:has(.hx) .links-sec .links-cloud a { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: clamp(18px, 2.4vw, 30px) 0; border-bottom: 1px solid rgba(18,29,59,.2); background: none; color: var(--ink); text-decoration: none; font-family: var(--font-head); font-weight: 600; font-size: clamp(30px, 5vw, 68px); letter-spacing: -.03em; line-height: 1.05; }
+main:has(.hx) .links-sec .links-cloud a > * { transition: translate .3s; }
+main:has(.hx) .links-sec .links-cloud a::after { content: "\2192"; flex: none; font-family: var(--font); font-weight: 400; font-size: clamp(24px, 3vw, 40px); color: #2C47C4; transition: translate .3s; }
+main:has(.hx) .links-sec .links-cloud a { transition: color .3s, padding-left .3s; }
+main:has(.hx) .links-sec .links-cloud a:hover { color: #2C47C4; padding-left: 12px; }
+main:has(.hx) .links-sec .links-cloud a:hover::after { translate: -8px 0; }
 
 /* Questions: the heading on the left, the questions on the right, thin lines and "+". */
 .fq3-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; align-items: start; }
@@ -2069,7 +2074,7 @@ body:has(.hx) .foot { margin-top: 0; }
 /* "Jeres branche?" (December 2026): the pill under the branch heading, the dashed sixth tab and its empty phone. */
 .bt-pill { width: fit-content; max-width: 100%; margin: -8px auto 32px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; }
 .bt-pill b { color: #2C47C4; font-weight: 700; }
-@media (min-width: 1081px) { .bt:has(> :nth-child(6)) { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; } }
+@media (min-width: 1081px) { .bt:has(> :nth-child(6)) { grid-template-columns: repeat(5, minmax(min-content, 1fr)) auto; } }
 .bt button#bt-jeres { border: 1.5px dashed #AEB9E6; }
 .bt button#bt-jeres span, .bt button#bt-jeres small { color: #2C47C4; }
 .bt button#bt-jeres[aria-selected="true"] { border-style: solid; border-color: #C9D3F7; }
@@ -2099,3 +2104,16 @@ main:has(.hx) .fq3-sec .fq3-list details { border-color: #F0DCCB; }
 /* The logo band in the logos' own colours (variant "logos farver"); white logos are made dark to be seen. */
 .lb.lb-color .lb-i img { filter: none; opacity: 1; }
 .lb.lb-color .lb-i img.t-light { filter: brightness(0); opacity: .85; }
+
+/* Questions on the front page: one white card, the heading and "ask us" on the left, the questions on the right with a round "+". */
+.fq3-ask { display: none; }
+main:has(.hx) .fq3-sec .fq3-in { box-sizing: border-box; width: min(1120px, 100% - 2 * var(--gutter)); margin-inline: auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 24px 48px -36px rgba(20,29,58,.4); grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 64px); padding: clamp(32px, 4.5vw, 56px); }
+main:has(.hx) .fq3-sec .fq3-h h2 { font-size: clamp(28px, 3vw, 40px); }
+main:has(.hx) .fq3-ask { display: grid; gap: 14px; justify-items: start; margin-top: 24px; }
+main:has(.hx) .fq3-ask p { margin: 0; color: var(--ink-2); max-width: 28ch; }
+main:has(.hx) .fq3-sec .fq3-list details { border-color: var(--line); }
+main:has(.hx) .fq3-list summary { align-items: center; padding: 18px 0; font-weight: 700; font-size: 17px; }
+main:has(.hx) .fq3-list summary::after { content: ""; width: 30px; height: 30px; border-radius: 50%; background: #FFF3EA url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M9 15h12M15 9v12' stroke='%232C47C4' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center / 30px no-repeat; transition: rotate .2s; }
+main:has(.hx) .fq3-list details[open] summary::after { rotate: 45deg; }
+main:has(.hx) .fq3-list .fq3-a { padding: 0 46px 18px 0; color: var(--ink-2); }
+@media (max-width: 860px) { main:has(.hx) .fq3-sec .fq3-in { grid-template-columns: 1fr; padding: 28px 20px; } main:has(.hx) .fq3-ask { margin-top: 16px; } }

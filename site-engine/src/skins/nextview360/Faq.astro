@@ -1,9 +1,9 @@
 ---
-/** Questions and answers in the skin: the heading on the left, the questions on the right with thin lines and "+" (on phones under each other). */
+/** Questions and answers in the skin: the heading on the left, the questions on the right with thin lines and "+" (on phones under each other). On the front page it is a white card with "ask us" under the heading (the skin shows .fq3-ask only there). */
 import type { Block } from "../../schema";
 import { rich } from "../../richtext";
 type B = Extract<Block, { type: "faq" }>;
 const b = (Astro.props as { block: B }).block;
 ---
-<section class:list={["sec fq3-sec", { soft: b.tone === "soft" }]} id={b.anchor}><div class="wrap fq3-in"><h2>{b.title}</h2>
+<section class:list={["sec fq3-sec", { soft: b.tone === "soft" }]} id={b.anchor}><div class="wrap fq3-in"><div class="fq3-h"><h2>{b.title}</h2><div class="fq3-ask"><p>Har I et andet spørgsmål? Ring eller skriv, så svarer en af os.</p><a class="btn btn-navy" href="/kontakt">Kontakt os</a></div></div>
 <div class="fq3-list">{b.items.map((i) => <details><summary>{i.q}</summary><div class="fq3-a"><Fragment set:html={rich(i.a)} /></div></details>)}</div></div></section>
