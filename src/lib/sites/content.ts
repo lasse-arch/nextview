@@ -13,7 +13,7 @@ export type SiteTheme = {
   name: string;
   note?: string;
   colors: { background: string; surface: string; ink: string; muted: string; accent: string; accentInk?: string; accent2?: string; soft: string; dark: string };
-  fonts: { heading: string; body: string; headingWeight?: number };
+  fonts: { heading: string; body: string; headingWeight?: number; buy?: string };
   radius: { button?: number; card?: number };
   scale?: { body?: number; heading?: number };
   density?: string;

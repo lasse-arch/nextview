@@ -9,6 +9,7 @@ import { claudeCostUsd } from "@/lib/claude-cost";
 import { guardSiteAdmin } from "@/lib/sites/access";
 import { FONTS, type SiteContent, type SiteTheme } from "@/lib/sites/content";
 import { budWith, problems, toTheme, words } from "@/lib/sites/theme-bud";
+import { premiumCatalog } from "@/lib/sites/premium-fonts";
 import { strategyOf } from "@/lib/sites/strategy";
 import { listInspirations } from "@/lib/sites/inspiration-db";
 
@@ -30,6 +31,8 @@ Regler:
 - Kundens egne farver (hvis de er givet) er accenten. Byg resten af paletten omkring dem.
 - Ingen indigo, violet eller standard "knap-blå" som accent, medmindre det er kundens egen farve.
 - Ikke Inter til både overskrifter og brødtekst. Giv overskrifterne en skrift med karakter. Skrifterne skal vælges fra listen: ${FONTS.join(", ")}, eller blandt sidens købte skrifter, hvis der står nogen under <købte skrifter>. En købt skrift er valgt med omhu og har licens: brug den i mindst ét bud.
+- buyHeading: når kunden skal have en premium-side (strategien, følelsen eller ønsket lægger op til det), må du i ét af buddene foreslå en skrift at købe til overskrifterne fra kataloget herunder. Sæt da headingFont til dens udkast-skrift. Ellers tom. Kataloget:
+${premiumCatalog()}
 - Tekst skal kunne læses: ink på background og surface, muted på background, hvid tekst på dark.
 - background er sidens baggrund, surface er kort og flader, soft er en blød baggrund til hvert andet afsnit, dark er mørke afsnit og sidefod.
 - headingWeight 300-900. buttonRadius i px (0 skarpe, 999 piller), cardRadius 0-40. bodySize 15-20 px. headingScale 1.1-1.6 (hvor meget større overskrifterne er). headingCase "tight" giver store, tætte overskrifter.

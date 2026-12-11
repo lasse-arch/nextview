@@ -11,7 +11,7 @@ import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
 import { KodePanel, type KodeAsk } from "./kode-panel";
 import { KeywordPlanView } from "./keyword-plan";
-import { OwnFonts, ownFontCss } from "./own-fonts";
+import { fontLine, OwnFonts, ownFontCss, PremiumFonts } from "./own-fonts";
 import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
 import { suggestDirections } from "@/lib/actions/site-directions";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
@@ -367,7 +367,7 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
             <div className="grid grid-cols-2 gap-2">
               {(["heading", "body"] as const).map((k) => (
                 <Field key={k} title={k === "heading" ? "Overskrifter" : "Brødtekst"}>
-                  <select className={input} value={t.fonts[k]} style={{ fontFamily: `"nv ${t.fonts[k]}"` }} onChange={(e) => setT((th) => void (th.fonts[k] = e.target.value))}>
+                  <select className={input} value={t.fonts[k]} style={{ fontFamily: `"nv ${t.fonts[k]}"` }} onChange={(e) => setT((th) => { th.fonts[k] = e.target.value; if (k === "heading") delete th.fonts.buy; })}>
                     {(c.ownFonts ?? []).length > 0 && (
                       <optgroup label="Købte skrifter">
                         {(c.ownFonts ?? []).map((f) => (
@@ -404,6 +404,7 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
               <input type="range" min={15} max={20} step={1} value={t.scale?.body ?? 17} onChange={(e) => setT((th) => void (th.scale = { ...th.scale, body: Number(e.target.value) }))} className="w-full" />
               <input type="range" min={1.1} max={1.6} step={0.05} value={t.scale?.heading ?? 1.3} onChange={(e) => setT((th) => void (th.scale = { ...th.scale, heading: Number(e.target.value) }))} className="w-full" />
             </Field>
+            <PremiumFonts t={t} setT={setT} />
             <OwnFonts c={c} edit={edit} />
           </Group>
           <Group title="Form og luft">
@@ -462,7 +463,7 @@ function NewBuds({ siteId, chosen, flush, onAdd }: { siteId: string; chosen: str
             <div key={i} className="rounded-xl p-3 ring-1 ring-black/[.06]" style={{ background: b.colors.background, color: b.colors.ink }}>
               <div style={{ fontFamily: `"nv ${b.fonts.heading}"`, fontWeight: b.fonts.headingWeight ?? 600, fontSize: 19 }}>{b.name}</div>
               <div className="mt-0.5 text-[12px]" style={{ fontFamily: `"nv ${b.fonts.body}"`, color: b.colors.muted }}>
-                {b.fonts.heading} og {b.fonts.body}
+                {fontLine(b)}
               </div>
               <div className="mt-2">
                 <Swatches t={b} />
@@ -519,7 +520,7 @@ function DirectionCard({ t, active, onPick, onCopy, onDelete }: { t: SiteTheme; 
           {active && <span className="rounded-full bg-[#0071e3] px-2 py-0.5 text-[11px] font-semibold text-white">I brug</span>}
         </div>
         <div className="mt-0.5 text-[12px]" style={{ fontFamily: `"nv ${t.fonts.body}"`, color: t.colors.muted }}>
-          {t.fonts.heading} og {t.fonts.body}
+          {fontLine(t)}
         </div>
         <div className="mt-2">
           <Swatches t={t} />
