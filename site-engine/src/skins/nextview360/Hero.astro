@@ -34,7 +34,7 @@ const mail = b.actions.find((a) => a.href.startsWith("mailto:"))?.href.slice(7);
 <div class="wrap hx-copy"><h1 set:html={inline(b.title)} /><Btns actions={b.actions} first="btn-white" /></div>
 </div>
 {b.video && (
-<div class="wrap hx-film" id="film"><div class="hf"><video class="fh-video" autoplay muted loop playsinline preload="auto" poster={b.image?.src} data-hd={b.videoHd} aria-label={b.image?.alt || "Film"}><source src={b.video} type="video/mp4" /></video><button class="fh-sound" type="button" aria-pressed="false"><span class="fh-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5Z"/><path class="fh-on" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/><path class="fh-off" d="m22 9-6 6m0-6 6 6"/></svg></span><span class="fh-lbl">Slå lyd til</span></button></div>{b.note && <p class="hf-cap">{b.note}</p>}</div>
+<div class="wrap hx-film" id="film"><div class="hf"><video class="fh-video" autoplay muted loop playsinline preload="auto" poster={b.image?.src} data-hd={b.videoHd} aria-label={b.image?.alt || "Film"}><source src={b.video} type="video/mp4" /></video><button class="fh-sound" type="button"><span class="fh-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></span><span class="fh-lbl">Se filmen</span></button></div>{b.note && <p class="hf-cap">{b.note}</p>}</div>
 )}
 </section>
 ) : b.variant === "work" ? (

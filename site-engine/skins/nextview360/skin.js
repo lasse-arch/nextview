@@ -110,9 +110,11 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
     };
     sb.addEventListener('click', watch);
     hook(v);
+    // "Se filmen (1 min)": filmens længde, når den kendes.
+    var lbl = sb.querySelector('.fh-lbl');
+    var says = function () { if (lbl && isFinite(v.duration) && v.duration > 0) lbl.textContent = 'Se filmen (' + Math.max(1, Math.round(v.duration / 60)) + ' min)'; };
+    v.addEventListener('loadedmetadata', says); says();
     if (!big) {
-      var lbl = sb.querySelector('.fh-lbl'); if (lbl) lbl.textContent = 'Se filmen';
-      var ico = sb.querySelector('svg'); if (ico) ico.innerHTML = '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>';
       var shut = function () { if (playing) back(); };
       v.addEventListener('webkitendfullscreen', shut);
       document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) shut(); });
