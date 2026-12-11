@@ -40,11 +40,14 @@ export type LoginMethod = "password" | "google";
  * customer's session doesn't open Arpo, and the team's doesn't open /kunde. */
 type Session = { kind: "staff"; userId: string; method: LoginMethod; sv: number } | { kind: "customer"; customerId: string; sv: number };
 
-async function setSessionCookie(payload: Record<string, string | number>) {
+/** A customer who didn't tick "Husk mig i 30 dage": the cookie ends with the browser, and the session after a day at the latest. */
+const SHORT_SESSION_SECONDS = 60 * 60 * 24;
+
+async function setSessionCookie(payload: Record<string, string | number>, { remember = true } = {}) {
   const token = await new SignJWT(payload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
+    .setExpirationTime(`${remember ? SESSION_TTL_SECONDS : SHORT_SESSION_SECONDS}s`)
     .sign(getSecret());
 
   const cookieStore = await cookies();
@@ -55,7 +58,8 @@ async function setSessionCookie(payload: Record<string, string | number>) {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_TTL_SECONDS,
+    // Without maxAge it is a session cookie: gone when the browser is closed.
+    ...(remember ? { maxAge: SESSION_TTL_SECONDS } : {}),
   });
 }
 
@@ -66,10 +70,13 @@ export async function createSession(userId: string, method: LoginMethod) {
   await setSessionCookie({ userId, method, sv: user.sessionVersion });
 }
 
-/** A customer logged in with the link from their e-mail - with their sessionVersion, so logging out ends it everywhere. */
-export async function createCustomerSession(customerId: string) {
+/**
+ * A customer logged in with the link from their e-mail - with their sessionVersion, so logging out ends it everywhere.
+ * remember ("Husk mig i 30 dage" ticked): the login lasts 30 days on this device; else until the browser is closed (a day at most).
+ */
+export async function createCustomerSession(customerId: string, { remember = false } = {}) {
   const account = await prisma.customerAccount.findUnique({ where: { id: customerId }, select: { sessionVersion: true } });
-  await setSessionCookie({ customerId, method: "link", sv: account?.sessionVersion ?? 0 });
+  await setSessionCookie({ customerId, method: "link", sv: account?.sessionVersion ?? 0 }, { remember });
 }
 
 /** Ends every session a customer has (logging out on one device logs out all - a copied cookie stops working too). */
