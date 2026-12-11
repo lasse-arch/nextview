@@ -211,7 +211,9 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
   const pageOk = (p: Page) => (example && !EXAMPLE_PAGES.includes(p) ? false : p === "lodtraekning" ? hasContest : p === "henvendelser" ? leadSites.length > 0 : p === "siden" ? editSiteRows.length > 0 : p === "mails" ? leadSites.some((x) => x.features.includes("besoeg")) : !PAGE_PERM[p] || deals.some((d) => canOn(d.id, PAGE_PERM[p]!)));
   const scope = sted ? deals.filter((d) => d.id === sted) : deals;
   const root = deals.find((d) => !d.parentDealId || !deals.some((x) => x.id === d.parentDealId)) ?? deals[0];
-  const company = root ? dealName(root) : (who.name ?? "Nextview360");
+  // Several locations: the part of the name they all share ("Fitness United" for "Fitness United Grønlandstorvet",
+  // "Fitness United Risskov" ...) - else the main deal's name, as before.
+  const company = (deals.length > 1 && sharedName(deals.map(dealName))) || (root ? dealName(root) : (who.name ?? "Nextview360"));
   const href = (o: { side?: Page; sted?: string | null }) => {
     const q = new URLSearchParams();
     if (who.preview) q.set("som", who.preview.dealId);
@@ -1091,4 +1093,17 @@ function Bars({ days, label, lang }: { days: { day: string; visits: number }[]; 
       </div>
     </div>
   );
+}
+
+/** The words every name starts with (without a trailing dash or comma) - null when they share none. */
+function sharedName(names: string[]): string | null {
+  const split = names.map((n) => n.trim().split(/\s+/));
+  const out: string[] = [];
+  for (let i = 0; i < split[0].length; i++) {
+    const w = split[0][i];
+    if (!split.every((x) => x[i] !== undefined && x[i].toLowerCase() === w.toLowerCase())) break;
+    out.push(w);
+  }
+  const name = out.join(" ").replace(/[\s,.:;\-–|]+$/, "").trim();
+  return name.length >= 2 ? name : null;
 }

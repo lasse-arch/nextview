@@ -21,7 +21,7 @@ export async function requestLoginLinkAction(_prev: LinkState, formData: FormDat
 export async function loginWithLinkAction(formData: FormData): Promise<void> {
   const accountId = await consumeLoginLink(String(formData.get("t") || ""));
   if (!accountId) redirect("/login?error=link_invalid");
-  await createCustomerSession(accountId);
+  await createCustomerSession(accountId, { remember: formData.get("husk") === "1" });
   // Only a known page of their own customer page - never an address from the link.
   const to = String(formData.get("til") || "");
   redirect((PORTAL_PAGES as readonly string[]).includes(to) ? `/kunde?side=${to}` : "/kunde");
