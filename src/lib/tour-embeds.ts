@@ -39,7 +39,7 @@ export async function tourEmbeds(slugs: string[]): Promise<TourEmbed[]> {
        SELECT session, bool_or(name IN ('tour_seen', 'tour_use')) AS seen, bool_or(name = 'tour_use') AS used FROM "TourEvent"
        WHERE "tourSlug" = ANY($1::text[]) AND "createdAt" >= now() - interval '90 days' AND session IN (SELECT session FROM e) GROUP BY session)
      SELECT e.slug, e.host, e.url, count(*) FILTER (WHERE u.seen) AS seen, count(*) FILTER (WHERE u.used) AS used, max(e."createdAt") AS last
-     FROM e LEFT JOIN u USING (session) GROUP BY e.slug, e.host, e.url ORDER BY last DESC LIMIT 30`,
+     FROM e LEFT JOIN u USING (session) GROUP BY e.slug, e.host, e.url ORDER BY last DESC LIMIT 200`,
     slugs
   );
   return rows.filter((r) => !isDevHost(r.host)).map((r) => ({
