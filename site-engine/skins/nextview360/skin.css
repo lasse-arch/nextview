@@ -1372,7 +1372,7 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .fh-sound[aria-pressed="true"] .fh-off { display: none; }
 .fh-sound:not([aria-pressed="true"]) .fh-ico { animation: fhPing 2.4s ease-out infinite; }
 @keyframes fhPing { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.55); } 70%, 100% { box-shadow: 0 0 0 12px rgba(255,255,255,0); } }
-@media (max-width: 1100px) { .fc-next, .fc-pin, .fc-lang { display: none; } }
+@media (max-width: 1100px) { .fc-lang { display: none; } }
 @media (max-width: 760px) {
   .hx { padding: 8px 8px 0; }
   .hx-copy { padding-top: 196px; }
@@ -1926,3 +1926,12 @@ html:has(.ts-dlg[open]) { overflow: hidden; }
   .lt-call small { display: none; }
   .lt-call b { font-size: 13px; }
 }
+/* The cards stay in the band's edges, clear of the heading and buttons, on laptop screens too (checked 761-1920 px wide).
+   After the cards' own places above, so these win. */
+@media (max-width: 1799px) { .fc-next, .fc-pin { display: none; } }
+@media (max-width: 1439px) and (min-width: 761px) { .fc { scale: .88; } .fc-guide { --x: 2%; } .fc-find { --x: 1%; } .fc-live { --x: 1%; } .fc-book { --x: 80%; --y: 6%; } .fc-stat { --x: 87%; } .fc-chest { --x: 87%; } }
+@media (max-width: 1279px) and (min-width: 761px) { .fc-guide { --y: 3%; } .fc-book { --y: 2%; } }
+@media (max-width: 900px) and (min-width: 761px) { .fc-guide { display: none; } }
+/* The band is lower without the lead: the bottom cards move up, clear of the film that overlaps the band's foot. */
+@media (max-width: 1599px) and (min-width: 761px) { .fc-find { --y: 36%; } .fc-live { --y: 55%; } .fc-stat { --y: 28%; } .fc-chest { --y: 50%; } }
+@media (max-width: 1100px) and (min-width: 761px) { .fc-chest { --x: 82%; } }
