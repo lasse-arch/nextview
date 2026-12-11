@@ -2061,3 +2061,5 @@ main:has(.hx) .sec .head h2 em { display: block; font-style: normal; color: #8A9
 @media (max-width: 760px) { .lb { padding: 28px 0 22px; } .lb-i img { height: 44px; max-width: 150px; } .lb-n { height: 44px; font-size: 20px; } .lb-track li { padding-inline: 22px; } }
 /* The front page has no small lines or leads over and under its headings (approved draft). */
 main:has(.hx) .sec .head .eyebrow, main:has(.hx) .sec .head .lead { display: none; }
+/* The last tinted band on the front page meets the footer without a white strip. */
+body:has(.hx) .foot { margin-top: 0; }
