@@ -96,7 +96,7 @@ export function CloudflarePublish({ slug }: { slug: string }) {
                 <li key={v.version} className="flex items-center gap-2 px-3 py-2 text-[13px]">
                   <div className="min-w-0 flex-1">
                     <b>Version {v.version}</b> <span className="text-[#8e8e93]">· {when(v.at)}{v.by ? ` · ${v.by}` : ""}</span>
-                    {v.note && <p className="truncate text-[12px] text-[#6e6e73]">{v.note}</p>}
+                    {v.note && <p className="line-clamp-3 text-[12px] text-[#6e6e73]">{v.note}</p>}
                   </div>
                   {state.live === v.version ? (
                     <>
