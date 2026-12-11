@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { prisma } from "@/lib/db";
-import { siteFileId } from "./files";
+import { fileMatches, siteFileId } from "./files";
 
 /*
  * The site engine's renderer (site-engine/, built by `npm run build:renderer`
@@ -64,7 +64,7 @@ export async function engineFile(rel: string): Promise<{ body: Buffer; type: str
   return body ? { body, type } : null;
 }
 
-const MEDIA_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", gif: "image/gif", ico: "image/x-icon", mp4: "video/mp4", webm: "video/webm", pdf: "application/pdf" };
+const MEDIA_TYPES: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", gif: "image/gif", ico: "image/x-icon", mp4: "video/mp4", webm: "video/webm", pdf: "application/pdf", woff2: "font/woff2" };
 /**
  * One of a site's own files (logo, pictures), addressed as /site/<rel> in its
  * content: uploaded in the Website-builder (/site/u/<id>.webp, kept in the
@@ -77,7 +77,7 @@ export async function siteMedia(slug: string, rel: string): Promise<{ body: Buff
   if (uploaded) {
     const row = await prisma.siteFile.findFirst({ where: { id: uploaded, site: { slug } }, select: { data: true, contentType: true } });
     // The address's ending must match what the file is (a picture is never served as a PDF or the other way round).
-    if (!row || (row.contentType === "application/pdf") !== rel.endsWith(".pdf")) return null;
+    if (!row || !fileMatches(row.contentType, rel)) return null;
     return { body: Buffer.from(row.data), type: row.contentType };
   }
   if (!/^[a-z0-9-]{2,60}$/.test(slug) || !/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)*\.[a-z0-9]+$/.test(rel) || rel.split("/").some((p) => p.startsWith("."))) return null;

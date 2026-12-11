@@ -11,6 +11,7 @@ import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
 import { KodePanel, type KodeAsk } from "./kode-panel";
 import { KeywordPlanView } from "./keyword-plan";
+import { OwnFonts, ownFontCss } from "./own-fonts";
 import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
 import { suggestDirections } from "@/lib/actions/site-directions";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
@@ -267,7 +268,7 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
   const setT = (fn: (th: SiteTheme) => void) => edit((d) => fn(d.themes[d.theme]));
   return (
     <>
-      <style>{FONT_CSS}</style>
+      <style>{FONT_CSS + ownFontCss(siteId, c.ownFonts)}</style>
       <Intro>Lav to eller tre retninger, der er tydeligt forskellige, og vælg bevidst. Den valgte vises i forhåndsvisningen. Tag udgangspunkt i kundens egen farve - aldrig standardfarverne.</Intro>
       <Group title="Retninger">
         <div className="grid grid-cols-1 gap-2">
@@ -367,11 +368,22 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
               {(["heading", "body"] as const).map((k) => (
                 <Field key={k} title={k === "heading" ? "Overskrifter" : "Brødtekst"}>
                   <select className={input} value={t.fonts[k]} style={{ fontFamily: `"nv ${t.fonts[k]}"` }} onChange={(e) => setT((th) => void (th.fonts[k] = e.target.value))}>
-                    {FONTS.map((f) => (
-                      <option key={f} value={f}>
-                        {f}
-                      </option>
-                    ))}
+                    {(c.ownFonts ?? []).length > 0 && (
+                      <optgroup label="Købte skrifter">
+                        {(c.ownFonts ?? []).map((f) => (
+                          <option key={f.family} value={f.family}>
+                            {f.family}
+                          </option>
+                        ))}
+                      </optgroup>
+                    )}
+                    <optgroup label="Gratis skrifter">
+                      {FONTS.map((f) => (
+                        <option key={f} value={f}>
+                          {f}
+                        </option>
+                      ))}
+                    </optgroup>
                   </select>
                 </Field>
               ))}
@@ -392,6 +404,7 @@ export function DesignStage({ siteId, c, edit, brand, flush }: { siteId: string;
               <input type="range" min={15} max={20} step={1} value={t.scale?.body ?? 17} onChange={(e) => setT((th) => void (th.scale = { ...th.scale, body: Number(e.target.value) }))} className="w-full" />
               <input type="range" min={1.1} max={1.6} step={0.05} value={t.scale?.heading ?? 1.3} onChange={(e) => setT((th) => void (th.scale = { ...th.scale, heading: Number(e.target.value) }))} className="w-full" />
             </Field>
+            <OwnFonts c={c} edit={edit} />
           </Group>
           <Group title="Form og luft">
             <Field title={`Knapper: ${(t.radius.button ?? 6) >= 999 ? "piller" : `${t.radius.button ?? 6} px hjørner`}`}>

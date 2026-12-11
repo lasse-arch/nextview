@@ -56,6 +56,14 @@ export function fontFaces(site: Site): { css: string; files: string[]; preload: 
   const files: string[] = [];
   const preload: string[] = [];
   for (const family of new Set([heading, body])) {
+    // A bought font: its own files (one per weight, published with the site's /site/ files).
+    const own = (site.ownFonts ?? []).find((f) => f.family === family);
+    if (own) {
+      for (const f of own.files) faces.push(`@font-face{font-family:"${family}";font-style:normal;font-weight:${f.weight};font-display:swap;src:url(${f.src}) format("woff2")}`);
+      const main = family === heading ? [...own.files].sort((a, b) => Math.abs(a.weight - 700) - Math.abs(b.weight - 700))[0] : own.files.find((f) => f.weight === 400) ?? own.files[0];
+      preload.push(main.src);
+      continue;
+    }
     const slug = fontSlug(family);
     for (const [sub, range] of FONT_SUBSETS) {
       const name = `${slug}-${sub}.woff2`;
