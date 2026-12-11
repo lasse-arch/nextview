@@ -273,14 +273,32 @@ export function VideoField({ title, value, onChange, placeholder = "Eller en adr
  * plays by itself (video), the full version played with sound (videoHd), and the picture shown while it loads
  * (image, taken from the film where it starts playing, so nothing jumps when the film comes). The alt text is kept.
  */
-export function HeroFilmField({ title, block, onChange }: { title: ReactNode; block: { video?: string; videoHd?: string; image?: SiteImage }; onChange: (patch: { video: string; videoHd?: string; image?: SiteImage }) => void }) {
+type HeroFilm = { video?: string; videoHd?: string; image?: SiteImage; videoStart?: number };
+export function HeroFilmField({ title, block, onChange }: { title: ReactNode; block: HeroFilm; onChange: (patch: HeroFilm & { video: string }) => void }) {
   const { siteId, filmStart = 0 } = useContext(MediaContext);
   const { upload: uploadPicture } = useUpload();
   const [busy, setBusy] = useState<number | null>(null);
   const [step, setStep] = useState("");
   const [error, setError] = useState("");
   const pick = useRef<HTMLInputElement>(null);
+  const chooser = useRef<HTMLVideoElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const value = block.video ?? "";
+  // The frame the team stopped the film at becomes its still, and the film starts there on the page.
+  const pickStart = async () => {
+    const v = chooser.current;
+    if (!v || !value) return;
+    setError("");
+    setBusy(0);
+    v.pause();
+    const { grabStill } = await import("./film-shrink");
+    const still = await grabStill(v);
+    const pic = still ? await uploadPicture(still) : null;
+    setBusy(null);
+    if (!pic) return setError("Billedet kunne ikke tages fra filmen. Prøv et andet sted i filmen, eller upload filmen igen.");
+    onChange({ video: value, videoHd: block.videoHd, videoStart: Math.round(v.currentTime * 10) / 10, image: { ...(block.image ?? {}), src: pic.url } as SiteImage });
+    setChoosing(false);
+  };
   const run = async (file: File) => {
     setError("");
     if (!file.type.startsWith("video/") && !/\.(mp4|mov|m4v|webm)$/i.test(file.name)) return setError("Det er ikke en film. Vælg en .mp4 eller .mov.");
@@ -291,10 +309,12 @@ export function HeroFilmField({ title, block, onChange }: { title: ReactNode; bl
       const videoHd = await uploadFilm(siteId, file, "hd", (label, share) => say(label === "Uploader" ? "Uploader den skarpe udgave" : "Laver den skarpe udgave", 45, 92)(share));
       setStep("Tager billedet, der vises, mens filmen henter");
       setBusy(95);
-      const { filmStill } = await import("./film-shrink");
-      const still = await filmStill(file, filmStart).catch(() => null);
+      const { filmStill, grabStill } = await import("./film-shrink");
+      const still = (await filmStill(file, filmStart).catch(() => null)) ?? (await grabStill(file, filmStart));
       const pic = still ? await uploadPicture(still) : null;
-      onChange({ video, videoHd: videoHd === video ? undefined : videoHd, image: pic ? { ...(block.image ?? {}), src: pic.url } as SiteImage : block.image });
+      // Never keep the old film's picture: without a new one the film shows no picture until it plays.
+      onChange({ video, videoHd: videoHd === video ? undefined : videoHd, videoStart: filmStart, image: pic ? ({ ...(block.image ?? {}), src: pic.url } as SiteImage) : undefined });
+      if (!pic) setError("Filmen er lagt op, men billedet, der vises mens den henter, kunne ikke laves. Tryk Vælg startbillede.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Filmen kunne ikke uploades.");
     }
@@ -309,12 +329,39 @@ export function HeroFilmField({ title, block, onChange }: { title: ReactNode; bl
           {busy !== null ? `${step}… ${busy} %` : value ? "Skift film" : "Upload film"}
         </button>
         {shownAt(siteId, value) && (
-          <a href={shownAt(siteId, value)} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[#0071e3] hover:underline">
-            Se filmen
-          </a>
+          <button type="button" className={smallBtn} disabled={busy !== null} onClick={() => setChoosing((x) => !x)}>
+            Vælg startbillede
+          </button>
         )}
       </div>
       {error && <p className="text-[12px] text-[#d70015]">{error}</p>}
+      {choosing && shownAt(siteId, value) && (
+        <div className="space-y-1.5 rounded-xl bg-[#f9f9fb] p-2.5">
+          <p className="text-[12px] leading-snug text-[#6e6e73]">Spol hen til det billede, filmen skal starte på. Det vises, mens filmen henter, og filmen kører uden lyd derfra.</p>
+          <video
+            ref={chooser}
+            src={shownAt(siteId, value)}
+            crossOrigin="anonymous"
+            controls
+            muted
+            playsInline
+            preload="metadata"
+            className="w-full rounded-lg bg-black"
+            onLoadedMetadata={(e) => (e.currentTarget.currentTime = block.videoStart ?? filmStart)}
+            onError={(e) => {
+              // Without CORS from where the film lies the film can still be shown, but its picture can't be taken.
+              const v = e.currentTarget;
+              if (v.crossOrigin) {
+                v.removeAttribute("crossorigin");
+                v.load();
+              }
+            }}
+          />
+          <button type="button" className={smallBtn} disabled={busy !== null} onClick={() => void pickStart()}>
+            {busy !== null ? "Gemmer billedet…" : "Start her"}
+          </button>
+        </div>
+      )}
       <p className="text-[11px] leading-snug text-[#8e8e93]">Upload filmen én gang. Arpo laver selv en let udgave til telefoner, en skarp udgave til store skærme og billedet, der vises, mens filmen henter.</p>
       <input
         ref={pick}

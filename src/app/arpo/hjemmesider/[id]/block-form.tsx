@@ -104,7 +104,7 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
   const template = TEMPLATES[block.type]?.make() as Record<string, unknown> | undefined;
   // A film's full version (videoHd) is made by the film field itself, so it is never a field of its own.
   const film = "video" in block || (template && "video" in template);
-  const missing = template ? Object.keys(template).filter((k) => !(k in block) && !HIDDEN.has(k) && !(film && k === "videoHd")) : [];
+  const missing = template ? Object.keys(template).filter((k) => !(k in block) && !HIDDEN.has(k) && !(film && (k === "videoHd" || k === "videoStart"))) : [];
   const set = (key: string, v: unknown) => onChange({ ...block, [key]: v });
 
   if (json !== null)
@@ -144,13 +144,13 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
       {block.type === "shop" && <ShopFetch block={block} onChange={onChange} />}
       {logoBand && <LogoBandEditor block={block} onChange={onChange} />}
       {Object.entries(block)
-        .filter(([k]) => !HIDDEN.has(k) && !(logoBand && (k === "items" || k === "images" || k === "list")) && !(film && k === "videoHd"))
+        .filter(([k]) => !HIDDEN.has(k) && !(logoBand && (k === "items" || k === "images" || k === "list")) && !(film && (k === "videoHd" || k === "videoStart")))
         .sort(([a], [b]) => rank(a) - rank(b))
         .map(([k, v]) =>
           k === "video" && typeof v === "string" ? (
             <div key={k} className="space-y-1.5">
-              <HeroFilmField title={<span className={label}>{nameOf(k)}</span>} block={block as { video?: string; videoHd?: string; image?: SiteImage }} onChange={(p) => { const next = { ...block, ...p } as Record<string, unknown>; if (!p.videoHd) delete next.videoHd; onChange(next as SiteBlock); }} />
-              <button type="button" className="text-[12px] text-[#8e8e93] hover:underline" onClick={() => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== "video" && kk !== "videoHd")) as SiteBlock)}>
+              <HeroFilmField title={<span className={label}>{nameOf(k)}</span>} block={block as { video?: string; videoHd?: string; image?: SiteImage; videoStart?: number }} onChange={(p) => { const next = { ...block, ...p } as Record<string, unknown>; if (!p.videoHd) delete next.videoHd; if (!p.image) delete next.image; onChange(next as SiteBlock); }} />
+              <button type="button" className="text-[12px] text-[#8e8e93] hover:underline" onClick={() => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== "video" && kk !== "videoHd" && kk !== "videoStart")) as SiteBlock)}>
                 Fjern filmen
               </button>
             </div>

@@ -57,14 +57,14 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
   if (v && sb) {
     var big = window.matchMedia('(min-width: 761px)').matches;
     var playing = false;
-    // Uden lyd kører et udsnit i ring (uden de første sekunders titelbokse og slutlogoet).
-    var BG_FROM = 4, BG_TO = 64;
+    // Uden lyd kører et udsnit i ring fra det sted, der er valgt i Arpo (data-start), til lige før slutlogoet.
+    var BG_FROM = Number(v.dataset.start) >= 0 ? Number(v.dataset.start) : 4, BG_TO = BG_FROM + 60;
     if (reduce) { v.removeAttribute('autoplay'); v.pause(); }
     else { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
     var hook = function (el) {
       el.addEventListener('click', function (e) { if (!playing) { e.preventDefault(); watch(); } });
       el.addEventListener('loadedmetadata', function () { if (!playing && el.currentTime < BG_FROM) el.currentTime = BG_FROM; });
-      el.addEventListener('timeupdate', function () { if (!playing && (el.currentTime < BG_FROM || el.currentTime > BG_TO)) el.currentTime = BG_FROM; });
+      el.addEventListener('timeupdate', function () { if (!playing && (el.currentTime < BG_FROM || el.currentTime > Math.min(BG_TO, Math.max(BG_FROM + 3, (el.duration || 1e9) - 6)))) el.currentTime = BG_FROM; });
       el.addEventListener('ended', function () { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); if (el.webkitDisplayingFullscreen && el.webkitExitFullscreen) el.webkitExitFullscreen(); back(); });
     };
     // Den skarpe udgave hentes, når musen kommer ind over filmen (før man trykker), og byttes kun ind i selve
