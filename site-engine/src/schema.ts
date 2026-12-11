@@ -79,6 +79,18 @@ export function ownTourOf(url: string): string | null {
 
 /** Fonts the engine has as its own files (no calls to Google). */
 export const FONTS = ["Hanken Grotesk", "Newsreader", "Inter", "Fraunces", "DM Sans", "Manrope", "Source Serif 4", "Plus Jakarta Sans"] as const;
+/** A font's family name: plain letters, digits and spaces, so it can stand in CSS as it is. */
+const fontFamily = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/, "Skriftens navn må kun have bogstaver, tal og mellemrum");
+/**
+ * A font the site has bought with a web licence (Atyp Display, ...): its own .woff2 files, kept with the site
+ * (uploaded in Arpo as /site/u/<id>.woff2, or kept with the engine as /site/fonts/<name>.woff2), one per weight.
+ */
+export const ownFont = z.object({
+  family: fontFamily,
+  files: z.array(z.object({ weight: z.number().int().min(100).max(900), src: z.string().regex(/^\/site\/(?:u\/[a-z0-9]{20,32}|fonts\/[a-z0-9-]{1,60})\.woff2$/) })).min(1).max(8),
+  /** Where it was bought (the foundry's page), so the licence can be found again. */
+  shop: z.string().regex(/^https:\/\/[^\s"'<>]{4,200}$/).optional(),
+});
 
 export const themeSchema = z.object({
   name: text(60),
@@ -95,7 +107,8 @@ export const themeSchema = z.object({
     soft: color,
     dark: color,
   }),
-  fonts: z.object({ heading: z.enum(FONTS), body: z.enum(FONTS), headingWeight: z.number().int().min(300).max(900).default(600) }),
+  /** heading/body: one of the engine's FONTS or a font the site has bought (ownFonts), by its family name. */
+  fonts: z.object({ heading: fontFamily, body: fontFamily, headingWeight: z.number().int().min(300).max(900).default(600) }),
   /** Corners: 0 = sharp, 999 = pills (buttons). */
   radius: z.object({ button: z.number().min(0).max(999).default(6), card: z.number().min(0).max(40).default(12) }),
   /** Base size of body text in px, and how much bigger headings get. */
@@ -660,6 +673,8 @@ export const siteSchema = z.object({
     /** Facts AI answers can quote (awards, rankings, numbers) - only true ones. */
     facts: z.array(text(200)).max(10).default([]),
   }),
+  /** Fonts the site has bought (see ownFont); a theme uses one by naming its family. */
+  ownFonts: z.array(ownFont).max(4).default([]),
   /** A whole design of its own instead of the engine's (only nextview360.dk's own site has one). */
   skin: z.enum(["nextview360"]).optional(),
   /** The design directions; `theme` is the one in use. */
@@ -736,6 +751,11 @@ export const siteSchema = z.object({
     if (t && Object.keys(t.texts).length > 5000) ctx.addIssue({ code: "custom", path: ["translations", lang, "texts"], message: "Højst 5000 oversatte tekster pr. sprog" });
   }
   if (!site.themes[site.theme]) ctx.addIssue({ code: "custom", path: ["theme"], message: `Designet "${site.theme}" findes ikke i themes` });
+  // A theme's fonts must be ones the engine has or the site has bought.
+  const fonts = new Set<string>([...FONTS, ...site.ownFonts.map((f) => f.family)]);
+  for (const [name, t] of Object.entries(site.themes))
+    for (const k of ["heading", "body"] as const)
+      if (!fonts.has(t.fonts[k])) ctx.addIssue({ code: "custom", path: ["themes", name, "fonts", k], message: `Skriften "${t.fonts[k]}" findes ikke (hverken i motoren eller blandt sidens købte skrifter)` });
   const seen = new Set<string>();
   site.pages.forEach((p, i) => {
     if (seen.has(p.slug)) ctx.addIssue({ code: "custom", path: ["pages", i, "slug"], message: `To sider har adressen "/${p.slug}"` });

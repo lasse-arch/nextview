@@ -29,6 +29,12 @@ export const Bud = z.object({
   bodySize: z.number(),
   headingScale: z.number(),
 });
+/** The bud schema for a site: the engine's fonts plus the fonts the site has bought (schema ownFonts), so nextviewAI can pick those too. */
+export const budWith = (own: string[]) => {
+  const all = [...new Set([...FONTS, ...own])] as [string, ...string[]];
+  return Bud.extend({ headingFont: z.enum(all), bodyFont: z.enum(all) });
+};
+export type BudOut = Omit<z.infer<typeof Bud>, "headingFont" | "bodyFont"> & { headingFont: string; bodyFont: string };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 export const words = (s: string, n: number) => s.replace(/\s*[·—|]\s*/g, ", ").replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -44,8 +50,8 @@ function readable(fg: string, bgs: string[], min: number) {
 }
 
 /** A bud as a direction the engine takes, readable, in the customer's colour. */
-export function toTheme(b: z.infer<typeof Bud>, brand: string[]): SiteTheme {
-  const c = Object.fromEntries(Object.entries(b.colors).map(([k, v]) => [k, v.toLowerCase()])) as z.infer<typeof Bud>["colors"];
+export function toTheme(b: BudOut, brand: string[]): SiteTheme {
+  const c = Object.fromEntries(Object.entries(b.colors).map(([k, v]) => [k, v.toLowerCase()])) as BudOut["colors"];
   const accent = brand.length && !brand.some((x) => distance(x, c.accent) < 60) ? brand[0] : c.accent;
   const background = c.background;
   // A soft background close enough to the page's that the ink still reads on it.

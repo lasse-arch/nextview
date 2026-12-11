@@ -8,7 +8,7 @@ import { memoryFor } from "@/lib/sites/ai-memory";
 import { claudeCostUsd } from "@/lib/claude-cost";
 import { guardSiteAdmin } from "@/lib/sites/access";
 import { FONTS, type SiteContent, type SiteTheme } from "@/lib/sites/content";
-import { Bud, problems, toTheme, words } from "@/lib/sites/theme-bud";
+import { budWith, problems, toTheme, words } from "@/lib/sites/theme-bud";
 import { strategyOf } from "@/lib/sites/strategy";
 import { listInspirations } from "@/lib/sites/inspiration-db";
 
@@ -23,14 +23,13 @@ import { listInspirations } from "@/lib/sites/inspiration-db";
  * editor adds the one the team picks to the draft.
  */
 
-const Out = z.object({ directions: z.array(Bud) });
 
 const SYSTEM = `Du er designer hos Nextview360 og laver designretninger til en dansk virksomheds nye hjemmeside. En retning er farver, skrift, form og luft - ikke tekst eller opbygning. Teamet er ikke tilfreds med den valgte retning og skriver, hvad der skal være anderledes. Lav tre nye bud, der hver især tager ønsket alvorligt, men er tydeligt forskellige fra hinanden (fx én tæt på den valgte, én der går længere, og én overraskende).
 
 Regler:
 - Kundens egne farver (hvis de er givet) er accenten. Byg resten af paletten omkring dem.
 - Ingen indigo, violet eller standard "knap-blå" som accent, medmindre det er kundens egen farve.
-- Ikke Inter til både overskrifter og brødtekst. Giv overskrifterne en skrift med karakter. Skrifterne skal vælges fra listen: ${FONTS.join(", ")}.
+- Ikke Inter til både overskrifter og brødtekst. Giv overskrifterne en skrift med karakter. Skrifterne skal vælges fra listen: ${FONTS.join(", ")}, eller blandt sidens købte skrifter, hvis der står nogen under <købte skrifter>. En købt skrift er valgt med omhu og har licens: brug den i mindst ét bud.
 - Tekst skal kunne læses: ink på background og surface, muted på background, hvid tekst på dark.
 - background er sidens baggrund, surface er kort og flader, soft er en blød baggrund til hvert andet afsnit, dark er mørke afsnit og sidefod.
 - headingWeight 300-900. buttonRadius i px (0 skarpe, 999 piller), cardRadius 0-40. bodySize 15-20 px. headingScale 1.1-1.6 (hvor meget større overskrifterne er). headingCase "tight" giver store, tætte overskrifter.
@@ -66,6 +65,8 @@ export async function suggestDirections(siteId: string, wish: string): Promise<{
   const draft = site.draft as unknown as SiteContent | null;
   const themes = draft?.themes ?? {};
   const chosen = draft ? themes[draft.theme] : undefined;
+  const own = (draft?.ownFonts ?? []).map((f) => f.family).filter((f) => /^[A-Za-z0-9][A-Za-z0-9 ]{1,39}$/.test(f)).slice(0, 4);
+  const Out = z.object({ directions: z.array(budWith(own)) });
   const s = strategyOf(site.strategy);
   const brand = s.brandColors.filter((x) => /^#[0-9a-f]{6}$/i.test(x)).map((x) => x.toLowerCase());
   const inspirations = (await listInspirations(site.id)).filter((x) => x.result);
@@ -75,6 +76,7 @@ export async function suggestDirections(siteId: string, wish: string): Promise<{
     `<virksomhed>${[draft?.business?.name, draft?.business?.kind, draft?.business?.about?.slice(0, 600)].filter(Boolean).join(". ")}</virksomhed>`,
     `<strategi>\n${[line("Mål", s.goal), line("Målgruppe", s.audience), line("Det særlige", s.special), line("Stemme", s.voice), line("Følelsen", s.brief.feel), line("Skal med", s.brief.must), line("Må ikke", s.brief.never), line("Sider de kan lide", s.references), line("Konkurrenter", s.competitors)].filter(Boolean).join("\n") || "(ikke udfyldt)"}\n</strategi>`,
     `Kundens egne farver: ${brand.join(", ") || "ingen givet"}`,
+    own.length ? `<købte skrifter>${own.join(", ")}</købte skrifter>` : "",
     chosen ? `Den valgte retning: ${themeLine(chosen)}` : "",
     Object.entries(themes).filter(([k]) => k !== draft?.theme).length ? `De andre retninger, vi allerede har (lav noget andet):\n${Object.entries(themes).filter(([k]) => k !== draft?.theme).map(([, t]) => `- ${themeLine(t)}`).join("\n")}` : "",
     inspirations.length

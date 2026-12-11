@@ -150,8 +150,32 @@ const fonts2026: OwnPatch = {
   },
 };
 
+const atyp2026: OwnPatch = {
+  tag: "atyp-2026-12",
+  title: "Overskrifter i Atyp Display",
+  changes: [
+    "Atyp Display (købt med weblicens hos Suitcase Type Foundry) bliver en af sidens egne skrifter, med vægtene Semibold og Bold",
+    "Overskrifterne skifter fra Plus Jakarta Sans til Atyp Display, brødteksten er stadig Inter",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const own = Array.isArray(c.ownFonts) ? (c.ownFonts as Json[]).filter((f) => f.family !== "Atyp Display") : [];
+    c.ownFonts = [
+      ...own,
+      { family: "Atyp Display", files: [{ weight: 600, src: "/site/fonts/atyp-display-semibold.woff2" }, { weight: 700, src: "/site/fonts/atyp-display-bold.woff2" }], shop: "https://www.suitcasetype.com/fonts/atyp" },
+    ];
+    const themes = isObj(c.themes) ? (c.themes as Json) : undefined;
+    const theme = themes && typeof c.theme === "string" && isObj(themes[c.theme]) ? (themes[c.theme] as Json) : undefined;
+    if (theme && isObj(theme.fonts)) {
+      (theme.fonts as Json).heading = "Atyp Display";
+      if (typeof theme.note === "string" && /Plus Jakarta/.test(theme.note)) theme.note = "Det nuværende design: mørk navy, hvidt, Atyp Display i overskrifterne og Inter i brødteksten.";
+    }
+    return c;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

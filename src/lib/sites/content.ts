@@ -19,6 +19,8 @@ export type SiteTheme = {
   density?: string;
   headingCase?: string;
 };
+/** A font bought with a web licence: its .woff2 files (one per weight) kept with the site, and where it was bought. */
+export type OwnFont = { family: string; files: { weight: number; src: string }[]; shop?: string };
 export type SiteContent = {
   id: string;
   domain: string;
@@ -44,6 +46,8 @@ export type SiteContent = {
   };
   themes: Record<string, SiteTheme>;
   theme: string;
+  /** Fonts the site has bought (site-engine schema ownFont): a theme uses one by its family name. */
+  ownFonts?: OwnFont[];
   callButton?: boolean;
   header?: { cta?: SiteLink };
   footer?: { tagline?: string; columns?: { title: string; links: SiteLink[] }[] };

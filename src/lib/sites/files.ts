@@ -18,10 +18,29 @@ export const UPLOAD_MAX = 25 * 1024 * 1024;
 const STORED_MAX = 4 * 1024 * 1024;
 const WIDTH = 2400;
 
-/** A site file's address in the content: pictures as /site/u/<id>.webp, PDFs as /site/u/<id>.pdf. */
-export const siteFilePath = (id: string, contentType = "image/webp") => `/site/u/${id}.${contentType === "application/pdf" ? "pdf" : "webp"}`;
-/** The id in a /site/u/<id>.webp or .pdf address (as `rel`, without /site/), or null. */
-export const siteFileId = (rel: string) => /^u\/([a-z0-9]{20,32})\.(?:webp|pdf)$/.exec(rel)?.[1] ?? null;
+/** The ending a site file's address has for what it is. */
+const ENDING: Record<string, string> = { "application/pdf": "pdf", "font/woff2": "woff2" };
+/** A site file's address in the content: pictures as /site/u/<id>.webp, PDFs as .pdf, bought fonts as .woff2. */
+export const siteFilePath = (id: string, contentType = "image/webp") => `/site/u/${id}.${ENDING[contentType] ?? "webp"}`;
+/** The id in a /site/u/<id>.webp, .pdf or .woff2 address (as `rel`, without /site/), or null. */
+export const siteFileId = (rel: string) => /^u\/([a-z0-9]{20,32})\.(?:webp|pdf|woff2)$/.exec(rel)?.[1] ?? null;
+/** Whether a stored file's type is what its address says (a picture is never served as a PDF or a font, or the other way round). */
+export const fileMatches = (contentType: string, rel: string) => rel.endsWith(`.${ENDING[contentType] ?? "webp"}`);
+
+/** A bought font (.woff2) can be at most this big. */
+const FONT_MAX = 1024 * 1024;
+/**
+ * A font the site has bought (theme fonts, schema ownFont): only WOFF2 (its own signature "wOF2", the format browsers
+ * load and nothing runs in), kept as it is. Whether the licence allows it on the web is the team's to check when buying.
+ */
+async function storeFont(siteId: string, name: string, bytes: Buffer, who: string): Promise<SiteFileRow> {
+  if (bytes.length > FONT_MAX) throw new Error(`${name} er for stor til en skrift (højst 1 MB).`);
+  const row = await prisma.siteFile.create({
+    data: { siteId, name: name.slice(0, 200), contentType: "font/woff2", size: bytes.length, width: 0, height: 0, data: new Uint8Array(bytes), createdByName: who },
+    select: { id: true, name: true, width: true, height: true, size: true },
+  });
+  return { ...row, url: siteFilePath(row.id, "font/woff2") };
+}
 
 /** A PDF can be at most this big (a request to Vercel carries about 4.5 MB). */
 const PDF_MAX = 4 * 1024 * 1024;
@@ -65,6 +84,8 @@ function svgLogo(bytes: Buffer, name: string): Buffer {
 export async function storeSiteFile(siteId: string, name: string, bytes: Buffer, who: string, { logo = false } = {}): Promise<SiteFileRow> {
   if (bytes.length > UPLOAD_MAX) throw new Error(`${name} er for stor (højst 25 MB).`);
   if (bytes.subarray(0, 5).toString("latin1") === "%PDF-") return storePdf(siteId, name, bytes, who);
+  if (bytes.subarray(0, 4).toString("latin1") === "wOF2") return storeFont(siteId, name, bytes, who);
+  if (/\.(?:woff|ttf|otf)$/i.test(name)) throw new Error(`${name}: skrifter skal være .woff2 (webudgaven, der følger med en weblicens).`);
   const isSvg = /^\s*(?:<\?xml[^>]*>\s*)?</.test(bytes.subarray(0, 200).toString("utf8")) || /\.svg$/i.test(name);
   if (isSvg && !logo) throw new Error("SVG kan ikke bruges - gem logoet som PNG eller WebP.");
   if (isSvg) {

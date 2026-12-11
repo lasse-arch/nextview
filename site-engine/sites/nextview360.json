@@ -32,10 +32,26 @@
       "Kontor på Danmarksgade 23 i Aalborg"
     ]
   },
+  "ownFonts": [
+    {
+      "family": "Atyp Display",
+      "files": [
+        {
+          "weight": 600,
+          "src": "/site/fonts/atyp-display-semibold.woff2"
+        },
+        {
+          "weight": 700,
+          "src": "/site/fonts/atyp-display-bold.woff2"
+        }
+      ],
+      "shop": "https://www.suitcasetype.com/fonts/atyp"
+    }
+  ],
   "themes": {
     "nextview": {
       "name": "Nextview360",
-      "note": "Det nuværende design: mørk navy, hvidt og Plus Jakarta Sans i fed.",
+      "note": "Det nuværende design: mørk navy, hvidt, Atyp Display i overskrifterne og Inter i brødteksten.",
       "colors": {
         "background": "#FFFFFF",
         "surface": "#FFFFFF",
@@ -48,7 +64,7 @@
         "dark": "#121D3B"
       },
       "fonts": {
-        "heading": "Plus Jakarta Sans",
+        "heading": "Atyp Display",
         "body": "Inter",
         "headingWeight": 800
       },
