@@ -33,4 +33,5 @@ const TDEMO = `<div class="td-bg"><img src="${image?.src ?? "/site/img/st-velkom
 ---
 {BF[v] && <div class="bp-vis" aria-hidden="true"><div class="bf" set:html={BF[v]} /></div>}
 {FP[v] && <div class={`fpv fv-${v}`} aria-hidden="true" set:html={FP[v]} />}
+{v === "jeres" && <div class="bp-vis bp-jeres" aria-hidden="true"><div class="bj-phone"><span class="bj-plus"></span><b>Jeres tour her</b><small>Hvem bliver først?</small></div></div>}
 {v === "tdemo" && <div class="sol-img tdemo" role="img" aria-label={image?.alt || "Animation: sådan virker rundvisningen hos Stidsholt Efterskole. Man går rundt, trykker på et infopunkt og får et kort med fakta om værelset."} set:html={TDEMO} />}

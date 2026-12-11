@@ -289,3 +289,46 @@ async function loop(){
 }
 new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)loop();},{threshold:.3}).observe(sec);
 })();
+
+/* Forsiden: scanpunkterne lyser op om musen, ting glider ind, når man scroller, og telefonerne læner sig lidt mod musen. */
+(function () {
+  if (!document.querySelector('.hx')) return;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+  var bands = document.querySelectorAll('main .scn, main .links-sec, main .fq3-sec');
+  if (fine && !reduce) {
+    bands.forEach(function (s) {
+      s.addEventListener('pointermove', function (e) {
+        var r = s.getBoundingClientRect();
+        s.style.setProperty('--px', Math.round(e.clientX - r.left) + 'px');
+        s.style.setProperty('--py', Math.round(e.clientY - r.top) + 'px');
+      });
+    });
+  }
+  // Ikke for robotter (skærmbilleder, mobiltjek), så de ser hele siden.
+  if (reduce || navigator.webdriver || !('IntersectionObserver' in window)) return;
+  var items = document.querySelectorAll('main .scn-card, main .links-cloud a, main .fq3-list details, main .bp-txt, main .sec .head');
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px' });
+  items.forEach(function (el, i) {
+    var r = el.getBoundingClientRect();
+    if (r.top < innerHeight) return; // det, man allerede ser, bliver stående
+    el.classList.add('rv');
+    el.style.transitionDelay = (el.matches('.links-cloud a, .fq3-list details') ? (i % 3) * 80 : 0) + 'ms';
+    io.observe(el);
+  });
+  document.documentElement.classList.add('rv-on');
+  if (!fine) return;
+  document.querySelectorAll('main .fgp-phone, main .bj-phone, main .scn-stage').forEach(function (el) {
+    el.classList.add('tilt');
+    var host = el.closest('.scn-card, .bp') || el;
+    host.addEventListener('pointermove', function (e) {
+      var r = el.getBoundingClientRect();
+      var x = (e.clientX - (r.left + r.width / 2)) / innerWidth, y = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+      el.style.setProperty('--tx', (Math.max(-1, Math.min(1, x)) * 8).toFixed(2) + 'deg');
+      el.style.setProperty('--ty', (Math.max(-1, Math.min(1, -y)) * 6).toFixed(2) + 'deg');
+    });
+    host.addEventListener('pointerleave', function () { el.style.setProperty('--tx', '0deg'); el.style.setProperty('--ty', '0deg'); });
+  });
+})();

@@ -1,8 +1,8 @@
 ---
 /*
- * "Én tour. Bygget til jeres hverdag": a tab per branch (title, the small line under it, icon) and its panel - who
+ * "Én tour. Bygget til jeres hverdag": the lead as a small pill under the heading (**fed** allowed), a tab per branch (title, the small line under it, icon) and its panel - who
  * uses it (kicker), the heading, the text, the examples (list, **fed** allowed), buttons and the drawing of their
- * tour (visual, with the item's picture), or real pictures from customers' tours in phones (images) where it has them - with taps, one phone where a finger presses
+ * tour (visual, with the item's picture; "jeres" = the empty phone for "your branch?", whose tab is drawn dashed), or real pictures from customers' tours in phones (images) where it has them - with taps, one phone where a finger presses
  * the features the text names (TapPhone). The tabs change by themselves until the visitor picks one (skin.js).
  */
 import type { Section } from "./types";
@@ -17,7 +17,8 @@ const b = (Astro.props as { block: Section }).block;
 const key = (n: number) => b.items[n].visual ?? `${b.anchor ?? "bt"}-${n}`;
 const bold = (l: string) => inline(l).replace(/<(\/?)strong>/g, "<$1b>");
 ---
-<section class="sec br5" id={b.anchor ?? "brancher"}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} />
+<section class="sec br5" id={b.anchor ?? "brancher"}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} />
+{b.lead && <p class="bt-pill" set:html={bold(b.lead)} />}
 <div class="bt" role="tablist" aria-label={b.note || "Vælg branche"}>
 {b.items.map((i, n) => <button role="tab" id={`bt-${key(n)}`} aria-controls={`bp-${key(n)}`} aria-selected={n === 0 ? "true" : "false"} tabindex={n === 0 ? undefined : "-1"}>{i.icon && <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICON_PATHS[i.icon]} />}<span>{i.title}</span>{i.label && <small>{i.label}</small>}</button>)}
 </div>
