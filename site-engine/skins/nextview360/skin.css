@@ -2113,3 +2113,19 @@ main:has(.hx) .fq3-list summary::after { content: ""; width: 30px; height: 30px;
 main:has(.hx) .fq3-list details[open] summary::after { rotate: 45deg; }
 main:has(.hx) .fq3-list .fq3-a { padding: 0 46px 18px 0; color: var(--ink-2); }
 @media (max-width: 860px) { main:has(.hx) .fq3-sec .fq3-in { grid-template-columns: 1fr; padding: 28px 20px; } main:has(.hx) .fq3-ask { margin-top: 16px; } }
+
+/* "Se filmen" on the hero film (approved draft C, December 2026): a big white play circle in the middle with the
+   film's length under it, on phone and computer. The whole film is the button. */
+.fh-sound { inset: 0; width: 100%; height: 100%; padding: 0; border: 0; border-radius: 0; display: grid; place-content: center; justify-items: center; gap: 12px; background: linear-gradient(180deg, rgba(18,29,59,0) 45%, rgba(18,29,59,.45)); color: #fff; font: 700 15px/1 var(--font); backdrop-filter: none; -webkit-backdrop-filter: none; transition: background .2s; }
+.fh-sound:hover { background: linear-gradient(180deg, rgba(18,29,59,0) 35%, rgba(18,29,59,.55)); }
+.fh-sound .fh-ico { width: 76px; height: 76px; border-radius: 50%; background: #fff; color: var(--navy); display: grid; place-items: center; box-shadow: 0 0 0 8px rgba(255,255,255,.25), 0 12px 34px rgba(0,0,0,.3); animation: none; transition: transform .2s ease; }
+.fh-sound .fh-ico svg { margin-left: 4px; }
+.fh-sound:hover .fh-ico { transform: scale(1.06); }
+.fh-sound .fh-lbl { background: rgba(18,29,59,.75); padding: 8px 14px; border-radius: 10px; }
+/* On the phone: smaller and down by the table, so the face stays free. */
+@media (max-width: 760px) {
+  .fh-sound { place-content: end center; gap: 8px; padding: 0 0 14px; font-size: 12px; }
+  .fh-sound .fh-ico { width: 44px; height: 44px; box-shadow: 0 0 0 5px rgba(255,255,255,.25), 0 8px 22px rgba(0,0,0,.3); }
+  .fh-sound .fh-ico svg { width: 16px; height: 16px; margin-left: 2px; }
+  .fh-sound .fh-lbl { padding: 6px 10px; border-radius: 8px; }
+}
