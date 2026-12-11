@@ -290,21 +290,11 @@ async function loop(){
 new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)loop();},{threshold:.3}).observe(sec);
 })();
 
-/* Forsiden: scanpunkterne lyser op om musen, ting glider ind, når man scroller, og telefonerne læner sig lidt mod musen. */
+/* Forsiden: ting glider ind, når man scroller, og telefonerne læner sig lidt mod musen. */
 (function () {
   if (!document.querySelector('.hx')) return;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
-  var bands = document.querySelectorAll('main .scn, main .links-sec, main .fq3-sec');
-  if (fine && !reduce) {
-    bands.forEach(function (s) {
-      s.addEventListener('pointermove', function (e) {
-        var r = s.getBoundingClientRect();
-        s.style.setProperty('--px', Math.round(e.clientX - r.left) + 'px');
-        s.style.setProperty('--py', Math.round(e.clientY - r.top) + 'px');
-      });
-    });
-  }
   // Ikke for robotter (skærmbilleder, mobiltjek), så de ser hele siden.
   if (reduce || navigator.webdriver || !('IntersectionObserver' in window)) return;
   var items = document.querySelectorAll('main .scn-card, main .links-cloud a, main .fq3-list details, main .bp-txt, main .sec .head');

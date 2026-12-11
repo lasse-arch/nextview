@@ -2081,10 +2081,12 @@ body:has(.hx) .foot { margin-top: 0; }
 .bj-plus::after { transform: translate(-50%, -50%) rotate(90deg); }
 @keyframes bjPulse { 50% { box-shadow: 0 0 0 18px rgba(44,71,196,.14), 0 0 0 38px rgba(44,71,196,.05); } }
 
-/* The light bands: scan points instead of rings - a fine grid of dots, and the ones near the pointer light up blue (skin.js sets --px/--py). */
-main:has(.hx) :is(.scn, .links-sec, .fq3-sec)::before { background: radial-gradient(circle, #C9D3F7 1.3px, transparent 1.8px) 0 0 / 26px 26px; opacity: 1; -webkit-mask: none; mask: none; }
-main:has(.hx) :is(.scn, .links-sec, .fq3-sec)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, #3A5BD9 2px, transparent 2.6px) 0 0 / 26px 26px; -webkit-mask: radial-gradient(240px 240px at var(--px, 82%) var(--py, 18%), #000, transparent 70%); mask: radial-gradient(240px 240px at var(--px, 82%) var(--py, 18%), #000, transparent 70%); }
-main:has(.hx) :is(.scn, .links-sec, .fq3-sec) > * { position: relative; z-index: 1; }
+/* The light bands: each its own colour from the palette, no pattern - light blue, lavender and a warm light tone for the questions. */
+main:has(.hx) :is(.scn, .links-sec, .fq3-sec)::before, main:has(.hx) :is(.scn, .links-sec, .fq3-sec)::after { content: none; }
+main:has(.hx) .scn { background: #E9EEFF; border-color: #D3DCFB; }
+main:has(.hx) .links-sec { background: #F1ECFF; border-color: #E0D7FB; }
+main:has(.hx) .fq3-sec { background: #FFF3EA; border-color: #F6E2D2; }
+main:has(.hx) .fq3-sec .fq3-list details { border-color: #F0DCCB; }
 
 /* A little play: things glide in as they come into view, and the phones lean a bit towards the pointer (skin.js). */
 .rv-on .rv { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s cubic-bezier(.2, .7, .2, 1); }
