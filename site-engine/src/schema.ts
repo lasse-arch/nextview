@@ -106,7 +106,7 @@ export const themeSchema = z.object({
 });
 
 /** Icons the engine draws itself (line icons, src/icons.ts). */
-export const ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart", "burst"] as const;
+export const ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart", "burst", "plus"] as const;
 
 /** The nextview360 skin's section templates (src/skins/nextview360/sections). */
 export const SECTION_TEMPLATES = [
@@ -115,7 +115,7 @@ export const SECTION_TEMPLATES = [
   "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe", "scenes",
 ] as const;
 /** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
-export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit", "walk", "book", "data"] as const;
+export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit", "walk", "book", "data", "jeres"] as const;
 const sectionItem = z.object({
   label: text(120).optional(),
   title: text(200).optional(),

@@ -58,7 +58,7 @@ const VARIANTS: Record<string, [string, string][]> = {
   reviews: [["cards", "Kort"], ["quote", "Ét stort citat"]],
 };
 const TONES: [string, string][] = [["plain", "Sidens egen"], ["soft", "Blød"], ["dark", "Mørk"]];
-const ENGINE_ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart", "burst"];
+const ENGINE_ICONS = ["camera", "screen", "chart", "map", "star", "heart", "building", "school", "tent", "sun", "phone", "mail", "check", "clock", "people", "globe", "key", "leaf", "shield", "cart", "burst", "plus"];
 const EMPLOYMENT: [string, string][] = [["fuldtid", "Fuldtid"], ["deltid", "Deltid"], ["elev", "Elev eller lærling"], ["praktik", "Praktik"], ["fritid", "Fritidsjob"], ["vikar", "Vikariat"]];
 const CONTACT_FIELDS: [string, string][] = [["phone", "Telefon"], ["company", "Firma"], ["message", "Besked"]];
 

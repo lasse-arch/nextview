@@ -329,7 +329,7 @@
                 },
                 {
                   "label": "Gå rundt hos Halvorsminde",
-                  "href": "https://explore.nextview360.dk/tour/halvorsmindeefterskole"
+                  "href": "https://tour.nextview360.dk/halvorsminde-efterskole-og-halvor-fri-fagskole"
                 }
               ],
               "visual": "skoler",
@@ -608,8 +608,28 @@
                   "screen": 1
                 }
               ]
+            },
+            {
+              "icon": "plus",
+              "title": "Jeres branche?",
+              "label": "Bliv first mover",
+              "kicker": "Jeres branche",
+              "heading": "Bliv den første i jeres branche med en tour.",
+              "text": "Er jeres branche ikke på listen, er det en fordel. Så er det jer, kunderne husker, når de har gået rundt hjemmefra. Vi bygger touren til jeres hverdag, ligesom vi har gjort for skoler, campingpladser og showrooms.",
+              "actions": [
+                {
+                  "label": "Book et møde",
+                  "href": "/kontakt"
+                },
+                {
+                  "label": "Se alle cases",
+                  "href": "/cases"
+                }
+              ],
+              "visual": "jeres"
             }
-          ]
+          ],
+          "lead": "Fem eksempler ud af mange. **Vi laver løsninger til alle brancher.**"
         },
         {
           "type": "section",
@@ -987,7 +1007,7 @@
             },
             {
               "title": "Mik Mik",
-              "href": "https://explore.nextview360.dk/da/tour/mikmikaalborg",
+              "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps",
               "image": {
                 "src": "/site/img/t-mikmik.webp",
                 "alt": "Virtuel rundvisning for Mik Mik"
@@ -1007,7 +1027,7 @@
             },
             {
               "title": "Fitness United Risskov",
-              "href": "https://explore.nextview360.dk/da/tour/fitnessunitedrisskov",
+              "href": "https://tour.nextview360.dk/fitness-united-risskov",
               "image": {
                 "src": "/site/img/t-fu-risskov.webp",
                 "alt": "Virtuel rundvisning for Fitness United Risskov"
@@ -1067,7 +1087,7 @@
             },
             {
               "title": "Mik Mik",
-              "href": "https://explore.nextview360.dk/da/tour/mikmikaalborg",
+              "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps",
               "image": {
                 "src": "/site/img/t-mikmik.webp",
                 "alt": "Virtuel rundvisning for Mik Mik"
@@ -1087,7 +1107,7 @@
             },
             {
               "title": "Fitness United Risskov",
-              "href": "https://explore.nextview360.dk/da/tour/fitnessunitedrisskov",
+              "href": "https://tour.nextview360.dk/fitness-united-risskov",
               "image": {
                 "src": "/site/img/t-fu-risskov.webp",
                 "alt": "Virtuel rundvisning for Fitness United Risskov"
@@ -6304,7 +6324,7 @@
               "actions": [
                 {
                   "label": "Se Nextview360 Tour",
-                  "href": "https://explore.nextview360.dk/da/tour/mikmikaalborg"
+                  "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps"
                 }
               ]
             },
@@ -6346,7 +6366,7 @@
               "actions": [
                 {
                   "label": "Se Nextview360 Tour",
-                  "href": "https://explore.nextview360.dk/da/tour/fitnessunitedrisskov"
+                  "href": "https://tour.nextview360.dk/fitness-united-risskov"
                 }
               ]
             },

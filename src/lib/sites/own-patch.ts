@@ -75,8 +75,57 @@ const frontPage2026: OwnPatch = {
   },
 };
 
+/** "Jeres branche?" (December 2026): the branch tabs say they are examples, a sixth tab for the branch not on the list, and our own tour addresses. */
+const BRANCH_PILL = "Fem eksempler ud af mange. **Vi laver løsninger til alle brancher.**";
+const YOUR_BRANCH = {
+  icon: "plus",
+  title: "Jeres branche?",
+  label: "Bliv first mover",
+  kicker: "Jeres branche",
+  heading: "Bliv den første i jeres branche med en tour.",
+  text: "Er jeres branche ikke på listen, er det en fordel. Så er det jer, kunderne husker, når de har gået rundt hjemmefra. Vi bygger touren til jeres hverdag, ligesom vi har gjort for skoler, campingpladser og showrooms.",
+  actions: [
+    { label: "Book et møde", href: "/kontakt" },
+    { label: "Se alle cases", href: "/cases" },
+  ],
+  visual: "jeres",
+};
+/** Old explore links whose tour is published on tour.nextview360.dk (the rest stay until their tour is moved). */
+const OWN_TOURS: [RegExp, string][] = [
+  [/^https:\/\/explore\.nextview360\.dk\/(da\/)?tour\/halvorsmindeefterskole\/?$/, "https://tour.nextview360.dk/halvorsminde-efterskole-og-halvor-fri-fagskole"],
+  [/^https:\/\/explore\.nextview360\.dk\/(da\/)?tour\/fitnessunitedrisskov\/?$/, "https://tour.nextview360.dk/fitness-united-risskov"],
+  [/^https:\/\/explore\.nextview360\.dk\/(da\/)?tour\/mikmikaalborg\/?$/, "https://tour.nextview360.dk/mik-mik-thai-food-aps"],
+];
+const yourBranch2026: OwnPatch = {
+  tag: "brancher-2026-12",
+  title: "Jeres branche?",
+  changes: [
+    "Under \"Én tour bygget til jeres hverdag\": \"Fem eksempler ud af mange. Vi laver løsninger til alle brancher.\"",
+    "En sjette fane, \"Jeres branche? Bliv first mover\", med \"Bliv den første i jeres branche med en tour.\", Book et møde og Se alle cases",
+    "Halvorsminde, Fitness United Risskov og Mik Mik linker til deres tour på tour.nextview360.dk i stedet for de gamle explore-links",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const home = pages.find((p) => p.slug === "");
+    const tabs = home && Array.isArray(home.blocks) ? (home.blocks as Json[]).find((b) => b.type === "section" && b.template === "branchTabs") : undefined;
+    if (tabs) {
+      if (!tabs.lead) tabs.lead = BRANCH_PILL;
+      const items = Array.isArray(tabs.items) ? (tabs.items as Json[]) : [];
+      if (!items.some((i) => i.visual === "jeres") && items.length < 12) tabs.items = [...items, structuredClone(YOUR_BRANCH)];
+    }
+    const relink = (v: unknown): unknown => {
+      if (typeof v === "string") return OWN_TOURS.find(([re]) => re.test(v))?.[1] ?? v;
+      if (Array.isArray(v)) return v.map(relink);
+      if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, relink(x)]));
+      return v;
+    };
+    return relink(c) as Json;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
