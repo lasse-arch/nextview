@@ -49,7 +49,7 @@
       },
       "fonts": {
         "heading": "Plus Jakarta Sans",
-        "body": "Plus Jakarta Sans",
+        "body": "Inter",
         "headingWeight": 800
       },
       "radius": {
@@ -314,7 +314,7 @@
               "title": "Skoler",
               "label": "Efterskoler og højskoler",
               "kicker": "Halvorsminde, Stidsholt og Skyum",
-              "heading": "Eleven går rundt på skolen hjemmefra, før første besøg.",
+              "heading": "Eleven går rundt på skolen hjemmefra, før første besøg",
               "text": "Den unge og forældrene ser værelserne, hallen og skoledagen, før de kører ud til rundvisningen. Og det næste skridt ligger altid lige ved hånden.",
               "list": [
                 "**Halvorsminde** har et kort fra luften, hvor man trykker sig ind på hvert hus, værelse og værksted.",
@@ -378,7 +378,7 @@
               "title": "Tryghed",
               "label": "Specialskoler, STU og bosteder",
               "kicker": "Tolne Efterskole · specialskoler, STU, bosteder og opholdssteder",
-              "heading": "Det nye bliver kendt, før man står i døren.",
+              "heading": "Det nye bliver kendt, før man står i døren",
               "text": "For en ung med autisme eller angst er det ukendte det sværeste. Touren gør stedet genkendeligt: man kan se værelset, spisesalen og hvem man møder, så mange gange man har brug for.",
               "list": [
                 "**Tolne Efterskole** har en helt rolig tour: to store knapper, ingen pop-ups og intet, der sker af sig selv.",
@@ -433,7 +433,7 @@
               "title": "Oplevelsessteder",
               "label": "Parker, gårde og attraktioner",
               "kicker": "Fun Art Blokhus og Nymarksminde",
-              "heading": "Sælg hele dagen, før gæsterne kører hjemmefra.",
+              "heading": "Sælg hele dagen, før gæsterne kører hjemmefra",
               "text": "Gæsterne går rundt mellem aktiviteterne, ser hvad der venter og køber billetten undervejs. Touren taler deres sprog og viser det, der er ledigt.",
               "list": [
                 "**Fun Art Blokhus** viser hele parken fra luften, så familien ser mulighederne: minigolf, legeland, keramik og restaurant. Køb billet ligger hele tiden i toppen.",
@@ -492,7 +492,7 @@
               "title": "Camping og overnatning",
               "label": "Campingpladser, hytter og hoteller",
               "kicker": "Hals Strand Camping og Nibe Camping",
-              "heading": "Fra luften og ned på den plads, gæsten vil booke.",
+              "heading": "Fra luften og ned på den plads, gæsten vil booke",
               "text": "Touren starter over pladsen i drone-360°. Derfra trykker gæsten sig ned til poolen, stranden, hytterne og pladstyperne, og booker på samme sted.",
               "list": [
                 "**Nibe Camping** viser pladserne på et kort over pladsen og henter de ledige for gæstens datoer direkte fra bookingsystemet.",
@@ -546,7 +546,7 @@
               "title": "Erhverv og lokaler",
               "label": "Showrooms, depoter og lokaler",
               "kicker": "Boxdepotet, Decoflame og Fitness United",
-              "heading": "Vis lokalerne, og før kunden hen til det rigtige rum.",
+              "heading": "Vis lokalerne, og før kunden hen til det rigtige rum",
               "text": "Om det er et depotrum, et showroom eller et fitnesscenter: kunden ser det hele hjemmefra og ved præcis, hvad de får.",
               "list": [
                 "**Boxdepotet** viser ledige rum med størrelse og pris, og \"Find vej\" går kunden hen til rummet gennem bygningen.",
@@ -614,7 +614,7 @@
               "title": "Jeres branche?",
               "label": "Bliv first mover",
               "kicker": "Jeres branche",
-              "heading": "Bliv den første i jeres branche med en tour.",
+              "heading": "Bliv den første i jeres branche med en tour",
               "text": "Er jeres branche ikke på listen, er det en fordel. Så er det jer, kunderne husker, når de har gået rundt hjemmefra. Vi bygger touren til jeres hverdag, ligesom vi har gjort for skoler, campingpladser og showrooms.",
               "actions": [
                 {
