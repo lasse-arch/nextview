@@ -189,6 +189,8 @@ export const blockSchema = z.discriminatedUnion("type", [
     video: filmSrc.optional(),
     /** The same film in full quality, played when the visitor turns the sound on (on big screens). */
     videoHd: filmSrc.optional(),
+    /** Where the muted film starts on the page, in seconds (picked in Arpo with its still); the skin's own default when left out. */
+    videoStart: z.number().min(0).max(600).optional(),
     /** The line under the film or picture. */
     note: text(200).optional(),
     /** Small proof points under the buttons ("50+" rundvisninger leveret). */

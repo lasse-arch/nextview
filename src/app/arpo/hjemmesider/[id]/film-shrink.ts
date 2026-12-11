@@ -261,3 +261,48 @@ export async function filmStill(file: Blob, at: number): Promise<File | null> {
   const blob = "convertToBlob" in c ? await c.convertToBlob({ type: "image/jpeg", quality: 0.88 }) : await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.88));
   return blob ? new File([blob], "film-billede.jpg", { type: "image/jpeg" }) : null;
 }
+
+/**
+ * A picture from a film the browser can play (the chosen file, or the uploaded film's address): seeks a hidden <video>
+ * to `at` and draws that frame. The fallback for filmStill, and what "Vælg startbillede" uses on the film it shows.
+ */
+export async function grabStill(src: Blob | string | HTMLVideoElement, at?: number): Promise<File | null> {
+  const own = !(src instanceof HTMLVideoElement);
+  const v = own ? document.createElement("video") : src;
+  const url = src instanceof Blob ? URL.createObjectURL(src) : null;
+  try {
+    if (own) {
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      if (typeof src === "string") v.crossOrigin = "anonymous";
+      v.src = url ?? (src as string);
+      await new Promise<void>((ok, bad) => {
+        v.onloadedmetadata = () => ok();
+        v.onerror = () => bad(new Error("Filmen kunne ikke læses."));
+      });
+    }
+    if (at !== undefined) {
+      const t = Math.max(0, Math.min(at, (v.duration || at + 1) - 0.1));
+      if (Math.abs(v.currentTime - t) > 0.01) {
+        await new Promise<void>((ok) => {
+          v.onseeked = () => ok();
+          v.currentTime = t;
+        });
+      }
+    }
+    if (v.readyState < 2) await new Promise<void>((ok) => (v.onloadeddata = () => ok()));
+    const scale = Math.min(1, 1920 / (v.videoWidth || 1920));
+    const c = document.createElement("canvas");
+    c.width = Math.round((v.videoWidth || 1280) * scale);
+    c.height = Math.round((v.videoHeight || 720) * scale);
+    c.getContext("2d")!.drawImage(v, 0, 0, c.width, c.height);
+    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+    return blob ? new File([blob], "film-billede.jpg", { type: "image/jpeg" }) : null;
+  } catch {
+    return null;
+  } finally {
+    if (url) URL.revokeObjectURL(url);
+    if (own) v.removeAttribute("src");
+  }
+}
