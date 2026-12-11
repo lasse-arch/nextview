@@ -140,6 +140,23 @@ toggle?.addEventListener("click", () => {
   toggle.setAttribute("aria-expanded", String(open));
   toggle.textContent = open ? w("Luk") : w("Menu");
 });
+const closeMenu = () => {
+  if (!bar?.classList.contains("open") || !toggle) return;
+  bar.classList.remove("open");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.textContent = w("Menu");
+};
+// A tap on the darkened page beside the menu card, or Escape, closes it.
+document.addEventListener("click", (e) => {
+  const inside = bar?.querySelector(":scope > .wrap") ?? bar;
+  if (inside && !inside.contains(e.target as Node)) closeMenu();
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
+// The skin's dropdowns fold out on a tap in the phone menu.
+bar?.querySelectorAll<HTMLButtonElement>(".dd > button").forEach((b) => b.addEventListener("click", () => {
+  const open = b.parentElement!.classList.toggle("open");
+  b.setAttribute("aria-expanded", String(open));
+}));
 
 // Date fields for a visit: from tomorrow, at most a year ahead.
 document.querySelectorAll<HTMLInputElement>("input[type=date][data-future]").forEach((d) => {

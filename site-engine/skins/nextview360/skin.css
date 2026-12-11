@@ -1935,3 +1935,92 @@ html:has(.ts-dlg[open]) { overflow: hidden; }
 /* The band is lower without the lead: the bottom cards move up, clear of the film that overlaps the band's foot. */
 @media (max-width: 1599px) and (min-width: 761px) { .fc-find { --y: 36%; } .fc-live { --y: 55%; } .fc-stat { --y: 28%; } .fc-chest { --y: 50%; } }
 @media (max-width: 1100px) and (min-width: 761px) { .fc-chest { --x: 82%; } }
+
+/* ==========================================================================
+   Redesign (approved draft, Dec 2026): the floating menu bar, the front page in
+   marked full-width bands (white and tinted, with big rings on the tinted ones),
+   slightly angular cards and buttons, and the questions as a two-column list.
+   ========================================================================== */
+:root { --tint: #EEF1FC; --arc: #D6DEFA; --bar-h: 62px; --bar-top: 16px; }
+.btn { border-radius: 4px; }
+.top-cta .btn, .mobile-cta .btn { border-radius: 8px; }
+
+/* The menu: a white bar that floats 16 px under the top, a thin border and a soft shadow; the menu in the middle. */
+.topbar { top: 0; padding: var(--bar-top) 16px 0; background: transparent; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; pointer-events: none; }
+.topbar .wrap { pointer-events: auto; position: relative; max-width: 1180px; min-height: var(--bar-h); gap: 20px; padding: 8px 8px 8px 20px; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px -14px rgba(20,29,58,.25); }
+.topbar .logo img { width: 142px; }
+.nav { margin-inline: auto; }
+.nav > a, .nav .dd > button { font-weight: 500; color: #2B3250; padding: 9px 12px; }
+.top-cta { gap: 18px; }
+.top-cta .tel { font-weight: 600; }
+.top-cta .btn { padding: 11px 16px; }
+.top-cta .btn::after { content: none; }
+/* The front page: the navy band goes all the way up, behind the bar. */
+body:has(.hx) .topbar { margin-bottom: calc((var(--bar-top) + var(--bar-h)) * -1); }
+.hx { padding-top: 0; }
+.hx-band { border-top-left-radius: 0; border-top-right-radius: 0; }
+.hx-copy { padding-top: calc(clamp(96px, 12vw, 172px) + var(--bar-top) + var(--bar-h) + 10px); }
+.hf-cap { display: none; }
+
+@media (max-width: 1080px) {
+  :root { --bar-h: 58px; }
+  .topbar .wrap { padding: 8px 8px 8px 16px; min-height: var(--bar-h); }
+  .topbar .logo img { width: 128px; }
+  .menu-toggle { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 9px 14px; font-weight: 600; font-size: 15px; }
+  .menu-toggle::after { content: ""; width: 16px; height: 12px; background: linear-gradient(currentColor 0 0) 0 0 / 100% 2px no-repeat, linear-gradient(currentColor 0 0) 0 50% / 100% 2px no-repeat, linear-gradient(currentColor 0 0) 0 100% / 100% 2px no-repeat; }
+  .topbar.open .menu-toggle::after { background: none; content: "\00D7"; width: auto; height: auto; font-size: 20px; line-height: 12px; }
+  /* The menu opens as a card under the bar; the page is darkened behind it. */
+  .nav { top: calc(100% + 8px); left: 0; right: 0; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 40px -18px rgba(20,29,58,.35); padding: 6px 20px 20px; max-height: calc(100dvh - var(--bar-top) - var(--bar-h) - 32px); }
+  .nav > a, .nav .dd > button { font-size: 20px; font-weight: 700; color: var(--ink); padding: 16px 0; letter-spacing: -.01em; }
+  .dd > button { display: flex; justify-content: space-between; }
+  .dd > button::after { content: "\2304"; font-size: 14px; color: var(--muted); }
+  .dd-menu { display: none; padding: 6px 0 10px 14px; border-bottom: 1px solid var(--line); border-radius: 0; }
+  .dd.open .dd-menu, .dd:focus-within .dd-menu { display: grid; }
+  .dd-menu a { font-weight: 500; font-size: 17px; color: #4A5170; padding: 8px 0; }
+  .dd-menu a span { display: none; }
+  .nav .mobile-cta { margin-top: 18px; }
+  .nav .mobile-cta .btn { justify-content: center; padding: 15px; font-size: 16px; }
+  .nav .mobile-cta .btn::after { content: none; }
+  .nav .mobile-cta .btn-line { border: 1px solid var(--line); }
+  .topbar.open::before { content: ""; position: fixed; inset: 0; z-index: -1; background: rgba(18,29,59,.45); pointer-events: auto; }
+}
+@media (max-width: 760px) { .hx-copy { padding-top: calc(196px + var(--bar-top) + var(--bar-h) + 10px); } .hx { padding-inline: 8px; } }
+
+/* The front page's bands: full width with sharp edges, white and tinted by turns; the tinted ones carry big thin rings. */
+main:has(.hx) .sec { position: relative; overflow: hidden; padding-block: clamp(72px, 8vw, 104px); }
+main:has(.hx) :is(.scn, .links-sec, .fq3-sec) { background: var(--tint); border-block: 1px solid var(--arc); }
+main:has(.hx) :is(.scn, .links-sec, .fq3-sec)::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-radial-gradient(circle at 92% -10%, transparent 0 118px, var(--arc) 118px 120px); opacity: .9; -webkit-mask: linear-gradient(90deg, transparent 35%, #000 85%); mask: linear-gradient(90deg, transparent 35%, #000 85%); }
+main:has(.hx) .sec > .wrap { position: relative; }
+main:has(.hx) .sec .head h2 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -.03em; }
+main:has(.hx) .sec .head { margin-inline: auto; text-align: center; justify-items: center; }
+/* "Det kan jeres tour": the four together, as white cards. */
+main:has(.hx) .scn-card { background: #fff; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 12px; box-shadow: 0 24px 48px -36px rgba(20,29,58,.4); }
+.scn-tag-r, .scn-tag-tl { display: none; }
+/* "Vi laver også": a tile each, name and arrow. */
+main:has(.hx) .links-sec .links-cloud { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1120px; margin-inline: auto; }
+main:has(.hx) .links-sec .links-cloud a { display: flex; flex-direction: column; justify-content: space-between; gap: 24px; min-height: 180px; padding: 28px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-size: 24px; font-weight: 800; letter-spacing: -.02em; box-shadow: 0 18px 36px -30px rgba(20,29,58,.35); transition: border-color .15s, transform .15s; }
+main:has(.hx) .links-sec .links-cloud a::after { content: "\2192"; font-size: 22px; color: #5B74E8; transition: transform .15s; }
+main:has(.hx) .links-sec .links-cloud a:hover { border-color: #C4CEF3; color: var(--ink); background: #fff; }
+main:has(.hx) .links-sec .links-cloud a:hover::after { transform: translateX(4px); }
+@media (max-width: 760px) {
+  main:has(.hx) .links-sec .links-cloud { grid-template-columns: 1fr; }
+  main:has(.hx) .links-sec .links-cloud a { min-height: 0; flex-direction: row; align-items: center; padding: 22px; font-size: 21px; }
+}
+
+/* Questions: the heading on the left, the questions on the right, thin lines and "+". */
+.fq3-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 48px; align-items: start; }
+.fq3-in h2 { font-size: clamp(34px, 4.5vw, 52px); line-height: 1.05; letter-spacing: -.03em; }
+.fq3-list details { border-bottom: 1px solid var(--line); }
+.fq3-list details:first-child { border-top: 1px solid var(--line); }
+main:has(.hx) .fq3-sec .fq3-list details { border-color: var(--arc); }
+main:has(.hx) .fq3-sec .fq3-in { max-width: 1120px; }
+.fq3-list summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 16px; padding: 24px 0; font-weight: 600; font-size: 19px; color: var(--ink); }
+.fq3-list summary::-webkit-details-marker { display: none; }
+.fq3-list summary::after { content: "+"; flex: none; font-weight: 300; font-size: 30px; line-height: 22px; transition: rotate .2s; }
+.fq3-list details[open] summary::after { rotate: 45deg; }
+.fq3-list .fq3-a { padding: 0 40px 24px 0; }
+.fq3-list .fq3-a p + p { margin-top: 10px; }
+@media (max-width: 860px) { .fq3-in { grid-template-columns: 1fr; gap: 16px; } .fq3-list summary { font-size: 17px; padding: 20px 0; } }
+/* The cards start under the floating bar. */
+.fly { top: calc(var(--bar-top) + var(--bar-h) + 10px); clip-path: inset(0 -200px -200px -200px); }
+@media (max-width: 760px) { .fc-live { --y: 19% !important; --x: 8% !important; } .fc-stat { --y: 12% !important; } }
