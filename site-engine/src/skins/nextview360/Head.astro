@@ -4,11 +4,13 @@ import { inline } from "../../richtext";
 interface Props { eyebrow?: string; title?: string; lead?: string; center?: boolean; centerText?: boolean; tag?: "h1" | "h2" }
 const { eyebrow, title, lead, center, centerText, tag = "h2" } = Astro.props;
 const H = tag;
+// Headings end without a full stop on nextview360.dk (not "..." or a question).
+const shown = title?.replace(/(?<!\.)\.(\*?)\s*$/, "$1");
 ---
 {(eyebrow || title || lead) && (
   <div class:list={["head", { "center-head": center, center: centerText }]}>
     {eyebrow && <p class="eyebrow">{eyebrow}</p>}
-    {title && <H set:html={inline(title)} />}
+    {shown && <H set:html={inline(shown)} />}
     {lead && <p class="lead">{lead}</p>}
   </div>
 )}
