@@ -50,8 +50,22 @@ export function LogoBandEditor({ block, onChange }: { block: SiteBlock; onChange
   };
   const update = (n: number, patch: Partial<Item>) => setItems(items.map((it, j) => (j === n ? Object.fromEntries(Object.entries({ ...it, ...patch }).filter(([, v]) => v !== undefined)) : it)));
 
+  const words = (typeof block.variant === "string" ? block.variant : "logos").split(/\s+/).filter(Boolean);
+  const colors = words.includes("farver");
+  const setColors = (on: boolean) => onChange({ ...block, variant: [...words.filter((w) => w !== "farver"), ...(on ? ["farver"] : [])].join(" ") });
+
   return (
     <div className="space-y-4">
+      <div className="space-y-1.5">
+        <span className={label}>Logoerne</span>
+        <div className="flex gap-1.5" role="radiogroup" aria-label="Logoerne">
+          {([[true, "Med farver"], [false, "Uden farver (grå)"]] as const).map(([on, text]) => (
+            <button key={text} type="button" role="radio" aria-checked={colors === on} onClick={() => setColors(on)} className={`rounded-lg border px-3 py-1.5 text-[13px] ${colors === on ? "border-[#0071e3] bg-[#e8f1fd] font-semibold text-[#0071e3]" : "border-[#d2d2d7] bg-white text-[#1d1d1f]"}`}>
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
       {items.length === 0 && (
         <div className="space-y-2 rounded-xl bg-[#fff8e6] p-3 text-[13px] text-[#6b5200]">
           <p>Båndet viser lige nu alle kunder, der er online med et logo. Vælg selv, hvilke logoer der kører, og i hvilken rækkefølge.</p>
