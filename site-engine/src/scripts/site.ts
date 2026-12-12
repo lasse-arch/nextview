@@ -430,6 +430,19 @@ document.querySelectorAll<HTMLElement>(".wa").forEach((root) => {
     send({ e: "t", b, i, a: "o" });
   };
   root.querySelectorAll<HTMLButtonElement>("[data-wt]").forEach((x) => x.addEventListener("click", () => open(Number(x.dataset.wt))));
+  // Talk to us under the tour: the Kontakt os window opens on the right tab (before its own handler opens it), and
+  // which button for which customer's tour is counted.
+  dlg.addEventListener(
+    "click",
+    (e) => {
+      const k = (e.target as Element).closest<HTMLAnchorElement>("[data-wa-k]");
+      if (!k) return;
+      const tab = k.dataset.fane && document.getElementById(`kd-f${k.dataset.fane}`);
+      if (tab instanceof HTMLInputElement) tab.checked = true;
+      if (at >= 0) send({ e: "t", b, i: at, a: "k", k: k.dataset.waK });
+    },
+    true,
+  );
   dlg.querySelector("[data-ts-x]")?.addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", (e) => e.target === dlg && dlg.close());
   dlg.addEventListener("close", () => {

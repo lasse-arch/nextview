@@ -591,7 +591,25 @@ const selection2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026];
+/** "Find steder som jeres" (picking a kind of place) is taken off "Vores arbejde"; the overview shows the selection as it is. */
+const noKinds2026: OwnPatch = {
+  tag: "uden-filter-2026-12",
+  title: "Vores arbejde uden Find steder som jeres",
+  changes: ["Afsnittet Find steder som jeres (vælg en slags sted) er fjernet fra Vores arbejde, så oversigten kommer lige efter toppen"],
+  apply(input) {
+    const c = structuredClone(input);
+    const page = (c.pages as Json[] | undefined)?.find((p) => p.slug === "cases");
+    for (const b of (page?.blocks as Json[] | undefined) ?? []) {
+      if (b.type === "section" && b.template === "workAll") {
+        b.list = [];
+        delete b.note;
+      }
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

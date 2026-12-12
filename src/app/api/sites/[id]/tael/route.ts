@@ -60,6 +60,8 @@ function hitsOf(body: Record<string, unknown>, page: KnownPage, shared: Set<stri
       const work = type === "section:workAll";
       if (!(type === "tours" && (i as number) <= 9) && !(work && (i as number) < page.items[Number(b)])) return null;
       if (body.a === "o") return [{ kind: "tour", key: `${b}:${i}` }];
+      // "Vores arbejde": a talk-to-us button under the tour (Bliv ringet op, Ring, Skriv), for which customer's tour.
+      if (body.a === "k") return work && ["ringop", "ring", "skriv"].includes(body.k as string) ? [{ kind: "tourkontakt", key: `${b}:${i}:${body.k}` }] : null;
       const s = body.a === "x" ? seconds(body.s) : null;
       if (s === null) return null;
       if (work) return [{ kind: "tourtid", key: `${b}:${i}:${step(s)}` }];

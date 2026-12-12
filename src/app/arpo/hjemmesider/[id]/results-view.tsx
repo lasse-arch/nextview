@@ -215,7 +215,7 @@ function PageRow({ p, go }: { p: SiteResults["pages"][number]; go: Go }) {
           )}
           {p.tours.length > 0 && (
             <div>
-              <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Tours åbnet fra siden, og hvor længe de går rundt</div>
+              <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Tours åbnet fra siden, hvor længe de går rundt, og hvor mange der trykkede for at snakke med os</div>
               <ul className="space-y-1 text-[13px]">
                 {p.tours.map((t) => {
                   const shown = TIME_STEPS.filter((k) => t.time[k]);
@@ -223,7 +223,7 @@ function PageRow({ p, go }: { p: SiteResults["pages"][number]; go: Go }) {
                     <li key={t.name}>
                       <div className="flex justify-between gap-2">
                         <span className="truncate font-medium">{t.name}</span>
-                        <span className="tabular-nums">{t.opened} åbnet</span>
+                        <span className="tabular-nums">{t.opened} åbnet{t.talk ? `, ${t.talk} ville snakke` : ""}</span>
                       </div>
                       {shown.length > 0 && <div className="text-[12px] text-[#6e6e73]">{shown.map((k) => `${STEP_LABEL[k]}: ${t.time[k]}`).join(", ")}</div>}
                     </li>

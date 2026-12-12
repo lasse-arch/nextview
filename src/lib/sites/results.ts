@@ -34,7 +34,7 @@ export type PageResult = {
   time: Record<string, number>;
   /** "Vores arbejde": which kinds were picked, and which places' tours were opened and for about how long. */
   filters: { label: string; count: number }[];
-  tours: { name: string; opened: number; time: Record<string, number> }[];
+  tours: { name: string; opened: number; time: Record<string, number>; talk: number }[];
 };
 export type SiteResults = {
   days: number;
@@ -125,13 +125,14 @@ export async function siteResults(siteId: string, content: SiteContent | null, d
         if (row) row.count += e.count;
         else pg.filters.push({ label, count: e.count });
       }
-    } else if ((e.kind === "tour" || e.kind === "tourtid") && work.has(`${e.path}#${e.key.split(":")[0]}`)) {
+    } else if ((e.kind === "tour" || e.kind === "tourtid" || e.kind === "tourkontakt") && work.has(`${e.path}#${e.key.split(":")[0]}`)) {
       const [b, i, step] = e.key.split(":");
       const name = work.get(`${e.path}#${b}`)!.names[Number(i)];
       if (name) {
         let row = pg.tours.find((t) => t.name === name);
-        if (!row) pg.tours.push((row = { name, opened: 0, time: steps() }));
+        if (!row) pg.tours.push((row = { name, opened: 0, time: steps(), talk: 0 }));
         if (e.kind === "tour") row.opened += e.count;
+        else if (e.kind === "tourkontakt") row.talk += e.count;
         else if (step in row.time) row.time[step] += e.count;
       }
     }

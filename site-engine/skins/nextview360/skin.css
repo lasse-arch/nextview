@@ -2646,3 +2646,14 @@ a.wa-go .wa-gl{width:34px;height:34px;padding:0;justify-content:center}a.wa-go .
 .wm-leg{position:absolute;right:clamp(14px,2vw,24px);top:36%;z-index:1;margin:0;display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:9px 13px;font-size:13px;font-weight:700;color:var(--ink);box-shadow:0 12px 30px -14px rgba(18,29,59,.35);transform:rotate(2deg)}
 .wm-leg i{width:12px;height:12px;border-radius:50%;background:#2C47C4;box-shadow:0 0 0 3px #AEC6FF}
 @media(max-width:860px){.wm.sq-soft::before{-webkit-mask:linear-gradient(180deg,#000 5%,transparent 30%);mask:linear-gradient(180deg,#000 5%,transparent 30%)}.wm-in{grid-template-columns:1fr}.wm-leg{position:static;transform:none;display:inline-flex;margin-bottom:14px;font-size:12px;box-shadow:0 6px 18px -10px rgba(18,29,59,.35)}}
+
+/* Vores arbejde: under an open tour, talk to the person who has the number */
+.wa-talk{display:flex;align-items:center;gap:20px;padding:16px 20px;background:var(--navy);color:#fff}
+.wa-talk img{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid #AEC6FF;flex:none}
+.wa-tt{flex:1;min-width:0;margin:0}.wa-tt b{display:block;font-size:21px;line-height:1.15;letter-spacing:-.01em;color:#fff}.wa-tt span{display:block;font-size:14px;color:rgba(255,255,255,.75);margin-top:3px}
+.wa-tb2{display:flex;gap:10px;flex-wrap:wrap}
+.wa-tb2 a{display:inline-flex;align-items:center;gap:8px;padding:14px 20px;border-radius:999px;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);transition:background .2s}
+.wa-tb2 a:hover{background:rgba(255,255,255,.1)}
+.wa-tb2 a.wa-k1{background:#AEC6FF;color:var(--navy);box-shadow:none}.wa-tb2 a.wa-k1:hover{background:#C6D7FF}
+.wa-tb2 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:700px){.wa-talk{flex-wrap:wrap;gap:12px;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.wa-talk img{width:48px;height:48px}.wa-tt b{font-size:18px}.wa-tb2{width:100%;display:grid;grid-template-columns:1fr 1fr 1fr}.wa-tb2 a{justify-content:center;padding:12px 6px;font-size:13.5px;flex-direction:column;gap:4px;white-space:normal;text-align:center}}
