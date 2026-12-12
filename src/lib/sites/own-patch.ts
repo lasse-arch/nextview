@@ -254,13 +254,13 @@ const hjemmeside2026: OwnPatch = {
   },
 };
 
-/** "Nextview360 Tour" is the front page: the old page goes, its menu item points at the front page, links follow and the old address is sent on. */
+/** "Nextview360 tour" is the front page: the old page goes, its menu item points at the front page, links follow and the old address is sent on. */
 const tourIsFront2026: OwnPatch = {
   tag: "tour-forside-2026-12",
-  title: "Nextview360 Tour er forsiden",
+  title: "Nextview360 tour er forsiden",
   changes: [
     "Siden Virtuel rundvisning (/virtuel-rundvisning) fjernes",
-    "\"Nextview360 Tour\" i menuen og i bunden fører til forsiden",
+    "\"Nextview360 tour\" i menuen og i bunden fører til forsiden",
     "Links til den gamle side fører til forsiden, og links til dens eksempler fører til Cases",
     "Den gamle adresse sendes videre til forsiden, så gamle links og Google stadig lander rigtigt",
   ],
@@ -269,7 +269,7 @@ const tourIsFront2026: OwnPatch = {
     const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
     const old = pages.find((p) => p.slug === "virtuel-rundvisning");
     const home = pages.find((p) => p.slug === "");
-    if (home && !home.nav) home.nav = old?.nav ?? { label: "Nextview360 Tour", order: 1 };
+    if (home && !home.nav) home.nav = old?.nav ?? { label: "Nextview360 tour", order: 1 };
     const relink = (v: unknown): unknown => {
       if (v === "/virtuel-rundvisning#eksempler") return "/cases";
       if (v === "/virtuel-rundvisning") return "/";
@@ -291,7 +291,7 @@ const tourIsFront2026: OwnPatch = {
 /** "Sådan bliver den til" on the Hjemmeside page: three of the step texts in our own voice (only where they are still the old words). */
 const HJ_STEP_TEXTS: [string, string][] = [
   ["Vi starter med jeres forretning og hverdagen bag den. Ikke med farver.", "Vi starter med at lytte. Hvad skal siden kunne, og hvad tager for lang tid i dag? Farverne kommer senere."],
-  ["Vi bygger siden og kobler den sammen med de systemer, den skal tale med.", "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 Tour, kommer den med."],
+  ["Vi bygger siden og kobler den sammen med de systemer, den skal tale med.", "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 tour, kommer den med."],
   ["Siden går live, og I får tallene hver måned, så vi kan gøre den bedre.", "Siden går live, og hver måned får I tallene fra os med et par ord om, hvad vi gør bedre."],
 ];
 const hjSteps2026: OwnPatch = {
@@ -442,7 +442,23 @@ const kontakt2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d];
+/** "Nextview360 tour" is always written with a small t. */
+const smallT = (v: unknown): unknown => {
+  if (typeof v === "string") return v.replace(/Nextview360 Tour/g, "Nextview360 tour");
+  if (Array.isArray(v)) return v.map(smallT);
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, smallT(x)]));
+  return v;
+};
+const tourSmallT2026: OwnPatch = {
+  tag: "tour-lille-t-2026-12",
+  title: "Nextview360 tour med lille t",
+  changes: ["\"Nextview360 Tour\" står som \"Nextview360 tour\" overalt på siden: menuen, knapperne, teksterne og SEO-titlerne"],
+  apply(input) {
+    return smallT(structuredClone(input)) as Json;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

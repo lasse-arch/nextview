@@ -15,7 +15,7 @@
       "city": "Aalborg",
       "country": "DK"
     },
-    "about": "Nextview360 laver virtuelle rundvisninger (Nextview360 Tour) med Vis mig rundt, Find vej, ledige pladser live og egen kundeportal, til skoler, bosteder, oplevelsessteder, camping og erhverv. Vi optager, bygger og følger op selv, fra Aalborg.",
+    "about": "Nextview360 laver virtuelle rundvisninger (Nextview360 tour) med Vis mig rundt, Find vej, ledige pladser live og egen kundeportal, til skoler, bosteder, oplevelsessteder, camping og erhverv. Vi optager, bygger og følger op selv, fra Aalborg.",
     "logo": {
       "src": "/site/img/logo-dark.png",
       "alt": "Nextview360"
@@ -95,7 +95,7 @@
         "title": "Løsninger",
         "links": [
           {
-            "label": "Nextview360 Tour",
+            "label": "Nextview360 tour",
             "href": "/"
           },
           {
@@ -211,7 +211,7 @@
     {
       "slug": "",
       "title": "Nextview360 – virtuel rundvisning, der får folk til at booke",
-      "description": "Nextview360 Tour: virtuelle rundvisninger med Vis mig rundt, Find vej, ledige pladser live og egen kundeportal. Ring +45 20 91 02 94.",
+      "description": "Nextview360 tour: virtuelle rundvisninger med Vis mig rundt, Find vej, ledige pladser live og egen kundeportal. Ring +45 20 91 02 94.",
       "blocks": [
         {
           "type": "hero",
@@ -229,7 +229,7 @@
           ],
           "image": {
             "src": "/site/video/poster.webp",
-            "alt": "Film: Victor og Lasse fortæller, hvordan en Nextview360 Tour viser jeres sted frem"
+            "alt": "Film: Victor og Lasse fortæller, hvordan en Nextview360 tour viser jeres sted frem"
           },
           "video": "/site/video/hero-720.mp4",
           "videoHd": "/site/video/hero-1080.mp4"
@@ -699,7 +699,7 @@
           "title": "Det bliver vi tit spurgt om",
           "items": [
             {
-              "q": "Hvad er en Nextview360 Tour?",
+              "q": "Hvad er en Nextview360 tour?",
               "a": "En interaktiv, virtuel rundvisning af jeres sted. Man går selv rundt, trykker på infopunkter, får vist vej og kan gå videre til booking, direkte fra jeres hjemmeside eller sociale medier."
             },
             {
@@ -726,7 +726,7 @@
         }
       ],
       "nav": {
-        "label": "Nextview360 Tour",
+        "label": "Nextview360 tour",
         "order": 1
       }
     },
@@ -967,7 +967,7 @@
             },
             {
               "title": "Udvikling",
-              "text": "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 Tour, kommer den med."
+              "text": "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 tour, kommer den med."
             },
             {
               "title": "Live og opfølgning",
@@ -1045,7 +1045,7 @@
           "type": "section",
           "template": "seoTour",
           "variant": "fersken",
-          "eyebrow": "Har I en Nextview360 Tour?",
+          "eyebrow": "Har I en Nextview360 tour?",
           "title": "Touren får sin egen plads på siden",
           "lead": "Folk kan gå rundt hos jer direkte fra hjemmesiden. Og knapperne i touren fører tilbage til booking og kontakt.",
           "list": [
@@ -1055,7 +1055,7 @@
           ],
           "actions": [
             {
-              "label": "Se Nextview360 Tour",
+              "label": "Se Nextview360 tour",
               "href": "/"
             }
           ],
@@ -1278,7 +1278,7 @@
           "type": "section",
           "template": "seoTour",
           "variant": "fersken",
-          "eyebrow": "Har I en Nextview360 Tour?",
+          "eyebrow": "Har I en Nextview360 tour?",
           "title": "Først finder de jer på Google. Så går de rundt hos jer.",
           "lead": "SEO giver flere besøgende. Touren giver dem noget at se, når de er kommet ind.",
           "list": [
@@ -1288,7 +1288,7 @@
           ],
           "actions": [
             {
-              "label": "Se Nextview360 Tour",
+              "label": "Se Nextview360 tour",
               "href": "/"
             }
           ],
@@ -5154,7 +5154,7 @@
               "tags": "tour",
               "image": {
                 "src": "/site/img/t-halvorsminde.webp",
-                "alt": "Nextview360 Tour for Halvorsminde Efterskole"
+                "alt": "Nextview360 tour for Halvorsminde Efterskole"
               },
               "kicker": "Virtuel rundvisning",
               "value": "Ny",
@@ -5172,7 +5172,7 @@
               "tags": "tour",
               "image": {
                 "src": "/site/img/t-tolne.webp",
-                "alt": "Nextview360 Tour for Tolne Efterskole"
+                "alt": "Nextview360 tour for Tolne Efterskole"
               },
               "kicker": "Virtuel rundvisning",
               "value": "Ny",
@@ -5190,7 +5190,7 @@
               "tags": "tour",
               "image": {
                 "src": "/site/img/t-decoflame.webp",
-                "alt": "Nextview360 Tour for Decoflame"
+                "alt": "Nextview360 tour for Decoflame"
               },
               "kicker": "Virtuel rundvisning",
               "value": "Ny",
@@ -5225,7 +5225,7 @@
                   "href": "/cases/stidsholt-efterskole"
                 },
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://explore.nextview360.dk/da/tour/stidsholtefterskole"
                 }
               ]
@@ -5246,7 +5246,7 @@
               ],
               "actions": [
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg"
                 }
               ]
@@ -5267,7 +5267,7 @@
               ],
               "actions": [
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://explore.nextview360.dk/da/tour/funartblokhus"
                 }
               ]
@@ -5288,7 +5288,7 @@
               ],
               "actions": [
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://explore.nextview360.dk/da/tour/stensballegaardskovbegravelsesplads"
                 }
               ]
@@ -5309,7 +5309,7 @@
               ],
               "actions": [
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps"
                 }
               ]
@@ -5330,7 +5330,7 @@
               ],
               "actions": [
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://explore.nextview360.dk/da/tour/boxdepotet-horsens"
                 }
               ]
@@ -5351,7 +5351,7 @@
               ],
               "actions": [
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://tour.nextview360.dk/fitness-united-risskov"
                 }
               ]
@@ -5372,7 +5372,7 @@
               ],
               "actions": [
                 {
-                  "label": "Se Nextview360 Tour",
+                  "label": "Se Nextview360 tour",
                   "href": "https://explore.nextview360.dk/da/tour/yumisushi"
                 }
               ]
@@ -5642,7 +5642,7 @@
                   "value": "Virtuel rundvisning og drone"
                 }
               ],
-              "linkLabel": "Se Nextview360 Tour"
+              "linkLabel": "Se Nextview360 tour"
             }
           ]
         },
@@ -5745,7 +5745,7 @@
           "tone": "soft",
           "title": "Vi hjælper dig med at fortælle din historie",
           "lead": "I hver virksomhed er der en historie. Man knokler og bygger noget op, fordi man brænder for det. Den historie vil vi hjælpe dig med at vise frem.",
-          "body": "Idéen til Nextview360 fik vi for flere år siden. Vi brugte tiden på at udvikle og finpudse produktet, før vi begyndte at tilbyde det til andre. Derfor ved vi præcis, hvad der skal til, for at en rundvisning rent faktisk skaber kunder.\n\nVil du vise dine omgivelser frem gennem en Nextview360 Tour, så er du kommet det rette sted. Vi optager, designer og bygger selv, og vi følger dig hele vejen fra første snak til længe efter lancering.",
+          "body": "Idéen til Nextview360 fik vi for flere år siden. Vi brugte tiden på at udvikle og finpudse produktet, før vi begyndte at tilbyde det til andre. Derfor ved vi præcis, hvad der skal til, for at en rundvisning rent faktisk skaber kunder.\n\nVil du vise dine omgivelser frem gennem en Nextview360 tour, så er du kommet det rette sted. Vi optager, designer og bygger selv, og vi følger dig hele vejen fra første snak til længe efter lancering.",
           "actions": [
             {
               "label": "Fortæl os din historie",
@@ -5769,7 +5769,7 @@
           "type": "hero",
           "variant": "page",
           "title": "Virtuel rundvisning i Aalborg",
-          "lead": "Nextview360 holder til på Danmarksgade i Aalborg. Vi laver virtuelle rundvisninger (Nextview360 Tour) med droneoptagelser for virksomheder i hele Aalborg Kommune.",
+          "lead": "Nextview360 holder til på Danmarksgade i Aalborg. Vi laver virtuelle rundvisninger (Nextview360 tour) med droneoptagelser for virksomheder i hele Aalborg Kommune.",
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
@@ -5801,9 +5801,9 @@
           "items": [
             {
               "visual": "tdemo",
-              "label": "Nextview360 Tour",
+              "label": "Nextview360 tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -5850,7 +5850,7 @@
               "label": "Virtuel rundvisning",
               "title": "Fitness United Aalborg",
               "text": "Nye medlemmer ser centret, før de melder sig ind, og der kommer færre spørgsmål om udstyr og omklædning.",
-              "linkLabel": "Se Nextview360 Tour"
+              "linkLabel": "Se Nextview360 tour"
             }
           ]
         },
@@ -5936,9 +5936,9 @@
           "items": [
             {
               "visual": "tdemo",
-              "label": "Nextview360 Tour",
+              "label": "Nextview360 tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -5985,7 +5985,7 @@
               "label": "Virtuel rundvisning",
               "title": "Fun Art Blokhus",
               "text": "Familier planlægger dagen hjemmefra og ser hele parken, også fra luften.",
-              "linkLabel": "Se Nextview360 Tour"
+              "linkLabel": "Se Nextview360 tour"
             }
           ]
         },
@@ -6071,9 +6071,9 @@
           "items": [
             {
               "visual": "tdemo",
-              "label": "Nextview360 Tour",
+              "label": "Nextview360 tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -6120,7 +6120,7 @@
               "label": "Virtuel rundvisning",
               "title": "Fun Art Blokhus",
               "text": "Familier planlægger dagen hjemmefra og ser hele parken, også fra luften.",
-              "linkLabel": "Se Nextview360 Tour"
+              "linkLabel": "Se Nextview360 tour"
             }
           ]
         },
@@ -6206,9 +6206,9 @@
           "items": [
             {
               "visual": "tdemo",
-              "label": "Nextview360 Tour",
+              "label": "Nextview360 tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -6255,7 +6255,7 @@
               "label": "Virtuel rundvisning",
               "title": "Fun Art Blokhus",
               "text": "Familier planlægger dagen hjemmefra og ser hele parken, også fra luften.",
-              "linkLabel": "Se Nextview360 Tour"
+              "linkLabel": "Se Nextview360 tour"
             }
           ]
         },
@@ -6341,9 +6341,9 @@
           "items": [
             {
               "visual": "tdemo",
-              "label": "Nextview360 Tour",
+              "label": "Nextview360 tour",
               "title": "Virtuel rundvisning",
-              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 Tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
+              "text": "Lad kunderne gå rundt i jeres lokaler, før de besøger jer. En interaktiv Nextview360 tour i 4K, der ligger på hjemmesiden og sociale medier, og som kan linke direkte til booking eller webshop.",
               "list": [
                 "Skarpe optagelser i 4K",
                 "Menu, logo og knapper i jeres design",
@@ -6390,7 +6390,7 @@
               "label": "Virtuel rundvisning",
               "title": "Fitness United Aalborg",
               "text": "Nye medlemmer ser centret, før de melder sig ind, og der kommer færre spørgsmål om udstyr og omklædning.",
-              "linkLabel": "Se Nextview360 Tour"
+              "linkLabel": "Se Nextview360 tour"
             }
           ]
         },
