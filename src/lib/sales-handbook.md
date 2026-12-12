@@ -42,7 +42,7 @@ gemmes som svar i teamets FAQ under Spørg.
   ser). For ældre tours kan tallene hentes fra Matterport/explore.
 - Ved spørgsmål om kameraet, scanningstid, filstørrelser eller Matterports
   abonnement: svar ud fra teamets FAQ - står det ikke der, så henvis til
-  Victor (Sales & Tech Manager).
+  Victor (Co-founder).
 
 ## Kundeportalen (/kunde)
 

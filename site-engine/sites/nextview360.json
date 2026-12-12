@@ -674,12 +674,12 @@
             {
               "src": "/site/img/victor.webp",
               "alt": "Victor Emil Rasmussen",
-              "caption": "Sales & Tech Manager"
+              "caption": "Co-founder"
             },
             {
               "src": "/site/img/lasse.webp",
               "alt": "Lasse Sander Larsen",
-              "caption": "Sales & Account Manager"
+              "caption": "Co-founder"
             }
           ],
           "title": "I taler med dem, der laver arbejdet",
@@ -1023,12 +1023,12 @@
             {
               "src": "/site/img/victor.webp",
               "alt": "Victor Emil Rasmussen",
-              "caption": "Sales & Tech Manager"
+              "caption": "Co-founder"
             },
             {
               "src": "/site/img/lasse.webp",
               "alt": "Lasse Sander Larsen",
-              "caption": "Sales & Account Manager"
+              "caption": "Co-founder"
             }
           ],
           "title": "I taler med dem, der laver arbejdet",
@@ -1258,12 +1258,12 @@
             {
               "src": "/site/img/victor.webp",
               "alt": "Victor Emil Rasmussen",
-              "caption": "Sales & Tech Manager"
+              "caption": "Co-founder"
             },
             {
               "src": "/site/img/lasse.webp",
               "alt": "Lasse Sander Larsen",
-              "caption": "Sales & Account Manager"
+              "caption": "Co-founder"
             }
           ],
           "title": "I taler med dem, der laver arbejdet",
@@ -5722,23 +5722,23 @@
             },
             {
               "name": "Victor",
-              "role": "Sales & Tech Manager",
+              "role": "Co-founder",
               "phone": "+45 20 91 02 94",
               "email": "victor@nextview360.dk",
               "photo": {
                 "src": "/site/img/victor.webp",
-                "alt": "Victor Emil Rasmussen, Sales & Tech Manager hos Nextview360"
+                "alt": "Victor Emil Rasmussen, Co-founder hos Nextview360"
               },
               "linkedin": "https://www.linkedin.com/in/victor-rasmussen-89a641178/"
             },
             {
               "name": "Lasse",
-              "role": "Sales & Account Manager",
+              "role": "Co-founder",
               "phone": "+45 23 27 07 86",
               "email": "lasse@nextview360.dk",
               "photo": {
                 "src": "/site/img/lasse.webp",
-                "alt": "Lasse Sander Larsen, Sales & Account Manager hos Nextview360"
+                "alt": "Lasse Sander Larsen, Co-founder hos Nextview360"
               },
               "linkedin": "https://www.linkedin.com/in/lasse-sander-larsen-155124388/"
             }
