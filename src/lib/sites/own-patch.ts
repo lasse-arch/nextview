@@ -254,8 +254,41 @@ const hjemmeside2026: OwnPatch = {
   },
 };
 
+/** "Nextview360 Tour" is the front page: the old page goes, its menu item points at the front page, links follow and the old address is sent on. */
+const tourIsFront2026: OwnPatch = {
+  tag: "tour-forside-2026-12",
+  title: "Nextview360 Tour er forsiden",
+  changes: [
+    "Siden Virtuel rundvisning (/virtuel-rundvisning) fjernes",
+    "\"Nextview360 Tour\" i menuen og i bunden fører til forsiden",
+    "Links til den gamle side fører til forsiden, og links til dens eksempler fører til Cases",
+    "Den gamle adresse sendes videre til forsiden, så gamle links og Google stadig lander rigtigt",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const old = pages.find((p) => p.slug === "virtuel-rundvisning");
+    const home = pages.find((p) => p.slug === "");
+    if (home && !home.nav) home.nav = old?.nav ?? { label: "Nextview360 Tour", order: 1 };
+    const relink = (v: unknown): unknown => {
+      if (v === "/virtuel-rundvisning#eksempler") return "/cases";
+      if (v === "/virtuel-rundvisning") return "/";
+      if (typeof v === "string" && v.startsWith("/virtuel-rundvisning | ")) return undefined;
+      if (Array.isArray(v)) return v.map(relink).filter((x) => x !== undefined);
+      if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, relink(x)]));
+      return v;
+    };
+    // The moving list keeps its own "from" addresses; only where they point changes.
+    const redirects = (Array.isArray(c.redirects) ? (c.redirects as Json[]) : []).map((r): Json => ({ ...r, to: relink(r.to) }));
+    const out = relink({ ...c, redirects: [], pages: pages.filter((p) => p.slug !== "virtuel-rundvisning") }) as Json;
+    out.redirects = redirects;
+    if (!redirects.some((r) => r.from === "/virtuel-rundvisning")) out.redirects = [...redirects, { from: "/virtuel-rundvisning", to: "/" }];
+    return out;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

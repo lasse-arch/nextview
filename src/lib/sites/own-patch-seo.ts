@@ -188,7 +188,7 @@ export const SEO_BLOCKS: Record<string, unknown>[] = [
     "actions": [
       {
         "label": "Se Nextview360 Tour",
-        "href": "/virtuel-rundvisning"
+        "href": "/"
       }
     ],
     "image": {

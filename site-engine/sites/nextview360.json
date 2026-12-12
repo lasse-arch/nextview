@@ -100,7 +100,7 @@
         "links": [
           {
             "label": "Nextview360 Tour",
-            "href": "/virtuel-rundvisning"
+            "href": "/"
           },
           {
             "label": "Droneoptagelser",
@@ -728,558 +728,6 @@
             }
           ]
         }
-      ]
-    },
-    {
-      "slug": "virtuel-rundvisning",
-      "title": "Virtuel rundvisning – Nextview360 Tour",
-      "description": "Lad kunderne gå rundt hos jer, før de træder ind. Optaget i 4K, eget design, Vis mig rundt, live data og kundeportal. Fra 500 kr. om måneden.",
-      "blocks": [
-        {
-          "type": "hero",
-          "variant": "page",
-          "title": "Lad kunderne gå rundt hos jer, før de træder ind",
-          "lead": "En virtuel rundvisning viser jeres lokaler præcis, som de er, døgnet rundt. På hjemmesiden og på sociale medier. Kunderne ved, hvad de får, og vælger jer hurtigere.",
-          "actions": [
-            {
-              "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "proof": [
-            {
-              "value": "50+",
-              "text": "rundvisninger leveret"
-            },
-            {
-              "value": "4K",
-              "text": "skarp kvalitet"
-            },
-            {
-              "value": "500 kr.",
-              "text": "pr. måned"
-            }
-          ],
-          "visual": "tfly",
-          "image": {
-            "src": "/site/img/st-drone.webp",
-            "alt": "Animation fra Stidsholt Efterskoles rundvisning: dronebillede over skolen, et klik på Værelsesgangene, ind i gangen og videre til opholdsrummet."
-          },
-          "tiles": [
-            {
-              "title": "Værelsesgangene",
-              "image": {
-                "src": "/site/img/st-drone.webp",
-                "alt": ""
-              }
-            },
-            {
-              "title": "Gangen",
-              "image": {
-                "src": "/site/img/st-gang.webp",
-                "alt": ""
-              }
-            },
-            {
-              "title": "Opholdsrummet",
-              "image": {
-                "src": "/site/img/st-lounge.webp",
-                "alt": ""
-              }
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "sell",
-          "title": "Billeder viser et hjørne. En rundvisning viser hele stedet.",
-          "lead": "Kunderne tjekker jer online, før de ringer, booker eller kører ud. Med en rundvisning får de svar på det hele med det samme, og det er jer, de husker.",
-          "variant": "pt0",
-          "items": [
-            {
-              "value": "01",
-              "title": "Flere vælger jer",
-              "text": "Når kunderne har set stedet, er beslutningen halvt taget. De kommer forbi, booker eller melder sig ind med ro i maven."
-            },
-            {
-              "value": "02",
-              "title": "Færre spildte fremvisninger",
-              "text": "Spørgsmålene om plads, indretning og stemning er besvaret, før de ringer. Dem, der henvender sig, er klar."
-            },
-            {
-              "value": "03",
-              "title": "Synlig døgnet rundt",
-              "text": "Touren arbejder for jer på hjemmesiden, også når I har lukket. Kunderne bliver længere på siden."
-            },
-            {
-              "value": "04",
-              "title": "Skiller jer ud",
-              "text": "De færreste af jeres konkurrenter har en. Det får jer til at se større, mere professionelle og mere åbne ud."
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "feat",
-          "tone": "soft",
-          "title": "I får ikke bare en optagelse",
-          "lead": "Vi optager, designer, lægger online og følger op. I skal bare åbne døren.",
-          "items": [
-            {
-              "title": "Optaget i skarp 4K",
-              "text": "Optaget med professionelt udstyr, skarpt og med korrekt dybde, så kunderne kan gå rundt og måle op."
-            },
-            {
-              "title": "Jeres eget design",
-              "text": "Velkomst, menu, logo, farver og knapper, så touren føles som en del af jeres brand."
-            },
-            {
-              "title": "Fortællinger med speak",
-              "text": "\"Vis mig rundt\" tager kunden i hånden gennem stedet, i den rækkefølge der sælger, med tekst og stemme."
-            },
-            {
-              "title": "Knapper, hvor beslutningen tages",
-              "text": "Book bord, bliv elev, køb nu. Lige dér, hvor kunden står og tænker \"det her vil jeg have\"."
-            },
-            {
-              "title": "Overblik fra luften",
-              "text": "Et interaktivt kort eller dronebillede med jeres egne steder. Tryk på et sted, og man står derinde."
-            },
-            {
-              "title": "Live data",
-              "text": "Ledige pladser, rum og priser direkte i touren, hentet automatisk fra jeres egne systemer."
-            },
-            {
-              "title": "Flere sprog",
-              "text": "Samme tour på dansk, engelsk, tysk eller det sprog, jeres gæster taler."
-            },
-            {
-              "title": "Statistik i jeres kundeportal",
-              "text": "Besøg, hvad de kigger på, og hvor mange der går videre til at booke. Hver måned."
-            },
-            {
-              "title": "Vi overvåger og forbedrer",
-              "text": "Hosting, opfølgning og løbende justering er med. Touren bliver bedre, uden at I skal gøre noget."
-            },
-            {
-              "title": "Fra 500 kr. om måneden",
-              "text": "Optagelse, design, hosting og opfølgning. Fast pris, før vi går i gang.",
-              "actions": [
-                {
-                  "label": "Få et uforpligtende tilbud",
-                  "href": "/kontakt"
-                }
-              ]
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "shots",
-          "anchor": "saadan",
-          "title": "Sådan ser en Nextview360 Tour ud",
-          "items": [
-            {
-              "image": {
-                "src": "/site/img/sw-kort.webp",
-                "alt": "Halvorsminde Efterskole: illustreret interaktivt kort med alle skolens steder"
-              },
-              "title": "Halvorsminde Efterskole",
-              "text": "Et illustreret kort over hele skolen. Tryk på et sted, og man står derinde."
-            },
-            {
-              "image": {
-                "src": "/site/img/sw-box.webp",
-                "alt": "Boxdepotet: rumvælger med live ledige depotrum og priser"
-              },
-              "title": "Boxdepotet",
-              "text": "Vælg størrelse og se rummet. Ledige rum og priser kommer live fra deres booking."
-            },
-            {
-              "image": {
-                "src": "/site/img/sw-tolne.webp",
-                "alt": "Tolne Efterskole: helt enkel velkomst med Start rundturen og Se en dag på skolen"
-              },
-              "title": "Tolne Efterskole",
-              "text": "Helt enkel og rolig, bygget til elever, der har brug for overblik og ro."
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "portalPhones",
-          "anchor": "portal",
-          "title": "Se præcis, hvad touren gør for jer",
-          "lead": "I får jeres egen kundeportal med tallene for jeres tour, opdateret løbende og samlet i en rapport hver måned. Ingen gætterier, ingen kurver I skal tolke selv.",
-          "list": [
-            "Hvor mange der besøger touren, dag for dag",
-            "Hvor mange der går videre til booking, opkald eller mail",
-            "Hvilke knapper der virker bedst",
-            "Hvor lang tid de bliver, og hvor mange der er på mobil",
-            "Hvilke steder de kigger mest på",
-            "Hvilke sider på jeres hjemmeside touren bliver åbnet fra"
-          ],
-          "note": "Billederne viser kundeportalen med eksempeldata.",
-          "images": [
-            {
-              "src": "/site/img/portal-tal.webp",
-              "alt": "Kundeportalen: 118 gik videre til booking eller kontakt, 1422 besøg, 72 % gik på opdagelse, besøg pr. dag og de mest brugte knapper (eksempeldata)"
-            },
-            {
-              "src": "/site/img/portal-steder.webp",
-              "alt": "Kundeportalen: de mest sete steder og hvor besøgene kom fra (eksempeldata)"
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "loop",
-          "tone": "dark",
-          "title": "Touren bliver bedre, mens den kører",
-          "lead": "Det er det, I betaler for hver måned: vi overvåger jeres tour og handler på tallene. Kan vi se, at mange kigger på noget bestemt, sørger vi for, at I får mere af det, der virker.",
-          "items": [
-            {
-              "title": "Vi måler",
-              "text": "Hvert besøg, hvert rum og hvert klik på en knap. Anonymt og uden at gemme noget om den enkelte besøgende."
-            },
-            {
-              "title": "Vi ser, hvad der virker",
-              "text": "Hvilke steder trækker folk til? Hvor går de videre til booking, og hvor stopper de?"
-            },
-            {
-              "title": "Vi forbedrer touren",
-              "text": "Vi rykker det populære frem, skærper knapperne og skriver fortællingerne om, der hvor folk falder fra. Uden at I skal gøre noget."
-            },
-            {
-              "title": "I får mere af det, der virker",
-              "text": "Flere når derhen, hvor de booker. Og I kan se forskellen i næste måneds rapport."
-            },
-            {
-              "kicker": "Et eksempel",
-              "text": "Kigger mange på selskabslokalet, men få booker? Så flytter vi det frem i menuen, sætter en \"Book selskab\"-knap lige derinde og lader fortællingen slutte dér. Måneden efter kan I se, om det virkede."
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "split",
-          "variant": "inner",
-          "title": "Så I kan regne den hjem",
-          "lead": "En rundvisning er en investering. Derfor skal I kunne se, hvad den giver.",
-          "body": "Hver måned ser I, hvor mange der har gået rundt hos jer, og hvor mange der derfra gik videre til at booke, ringe eller skrive. Det kan I sætte op mod jeres egne bookinger og se, hvad touren er værd for jer. Og vi kan se, hvad vores produkt hjælper med, på tværs af alle vores kunder, så hver ny tour bliver bedre end den forrige.",
-          "actions": []
-        },
-        {
-          "type": "section",
-          "template": "marquee",
-          "anchor": "eksempler",
-          "tone": "soft",
-          "title": "Rundvisninger vi har lavet",
-          "lead": "Et udvalg af de steder, vi har optaget. Hvor vi har skrevet en case, kan du læse hele historien.",
-          "items": [
-            {
-              "title": "Stidsholt Efterskole",
-              "href": "/cases/stidsholt-efterskole",
-              "image": {
-                "src": "/site/img/t-stidsholt.webp",
-                "alt": "Virtuel rundvisning for Stidsholt Efterskole"
-              },
-              "text": "Efterskole, Sæby",
-              "linkLabel": "Læs case"
-            },
-            {
-              "title": "Fitness United Aalborg",
-              "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg",
-              "image": {
-                "src": "/site/img/case-fitness-clean.webp",
-                "alt": "Virtuel rundvisning for Fitness United Aalborg"
-              },
-              "text": "Fitnesscenter, Aalborg",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Fun Art Blokhus",
-              "href": "https://explore.nextview360.dk/da/tour/funartblokhus",
-              "image": {
-                "src": "/site/img/case-funart-clean.webp",
-                "alt": "Virtuel rundvisning for Fun Art Blokhus"
-              },
-              "text": "Oplevelsescenter, Blokhus",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Skovbegravelse Stensballegaard",
-              "href": "https://explore.nextview360.dk/da/tour/stensballegaardskovbegravelsesplads",
-              "image": {
-                "src": "/site/img/case-skov-clean.webp",
-                "alt": "Virtuel rundvisning for Skovbegravelse Stensballegaard"
-              },
-              "text": "Skovbegravelsesplads, Horsens",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Mik Mik",
-              "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps",
-              "image": {
-                "src": "/site/img/t-mikmik.webp",
-                "alt": "Virtuel rundvisning for Mik Mik"
-              },
-              "text": "Thai restaurant, Aalborg",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Boxdepotet Horsens",
-              "href": "https://explore.nextview360.dk/da/tour/boxdepotet-horsens",
-              "image": {
-                "src": "/site/img/t-boxdepotet.webp",
-                "alt": "Virtuel rundvisning for Boxdepotet Horsens"
-              },
-              "text": "Opbevaring og depotrum, Horsens",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Fitness United Risskov",
-              "href": "https://tour.nextview360.dk/fitness-united-risskov",
-              "image": {
-                "src": "/site/img/t-fu-risskov.webp",
-                "alt": "Virtuel rundvisning for Fitness United Risskov"
-              },
-              "text": "Fitnesscenter, Risskov",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Yumi Sushi",
-              "href": "https://explore.nextview360.dk/da/tour/yumisushi",
-              "image": {
-                "src": "/site/img/t-yumi.webp",
-                "alt": "Virtuel rundvisning for Yumi Sushi"
-              },
-              "text": "Sushirestaurant, Aalborg",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Stidsholt Efterskole",
-              "href": "/cases/stidsholt-efterskole",
-              "image": {
-                "src": "/site/img/t-stidsholt.webp",
-                "alt": "Virtuel rundvisning for Stidsholt Efterskole"
-              },
-              "text": "Efterskole, Sæby",
-              "linkLabel": "Læs case"
-            },
-            {
-              "title": "Fitness United Aalborg",
-              "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg",
-              "image": {
-                "src": "/site/img/case-fitness-clean.webp",
-                "alt": "Virtuel rundvisning for Fitness United Aalborg"
-              },
-              "text": "Fitnesscenter, Aalborg",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Fun Art Blokhus",
-              "href": "https://explore.nextview360.dk/da/tour/funartblokhus",
-              "image": {
-                "src": "/site/img/case-funart-clean.webp",
-                "alt": "Virtuel rundvisning for Fun Art Blokhus"
-              },
-              "text": "Oplevelsescenter, Blokhus",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Skovbegravelse Stensballegaard",
-              "href": "https://explore.nextview360.dk/da/tour/stensballegaardskovbegravelsesplads",
-              "image": {
-                "src": "/site/img/case-skov-clean.webp",
-                "alt": "Virtuel rundvisning for Skovbegravelse Stensballegaard"
-              },
-              "text": "Skovbegravelsesplads, Horsens",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Mik Mik",
-              "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps",
-              "image": {
-                "src": "/site/img/t-mikmik.webp",
-                "alt": "Virtuel rundvisning for Mik Mik"
-              },
-              "text": "Thai restaurant, Aalborg",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Boxdepotet Horsens",
-              "href": "https://explore.nextview360.dk/da/tour/boxdepotet-horsens",
-              "image": {
-                "src": "/site/img/t-boxdepotet.webp",
-                "alt": "Virtuel rundvisning for Boxdepotet Horsens"
-              },
-              "text": "Opbevaring og depotrum, Horsens",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Fitness United Risskov",
-              "href": "https://tour.nextview360.dk/fitness-united-risskov",
-              "image": {
-                "src": "/site/img/t-fu-risskov.webp",
-                "alt": "Virtuel rundvisning for Fitness United Risskov"
-              },
-              "text": "Fitnesscenter, Risskov",
-              "linkLabel": "Gå rundt i touren"
-            },
-            {
-              "title": "Yumi Sushi",
-              "href": "https://explore.nextview360.dk/da/tour/yumisushi",
-              "image": {
-                "src": "/site/img/t-yumi.webp",
-                "alt": "Virtuel rundvisning for Yumi Sushi"
-              },
-              "text": "Sushirestaurant, Aalborg",
-              "linkLabel": "Gå rundt i touren"
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "branchGrid",
-          "title": "Rundvisning til jeres branche",
-          "items": [
-            {
-              "title": "Restauranter",
-              "text": "Vis stemningen, før gæsten booker bordet.",
-              "href": "/brancher/restauranter",
-              "linkLabel": "Læs mere"
-            },
-            {
-              "title": "Hoteller og kroer",
-              "text": "Vis værelserne, før gæsten trykker book.",
-              "href": "/brancher/hoteller-og-kroer",
-              "linkLabel": "Læs mere"
-            },
-            {
-              "title": "Fitness og wellness",
-              "text": "Lad nye medlemmer se centret hjemmefra.",
-              "href": "/brancher/fitness",
-              "linkLabel": "Læs mere"
-            },
-            {
-              "title": "Idrætscentre og træningslejre",
-              "text": "Vis haller, værelser og mødelokaler til dem, der booker.",
-              "href": "/brancher/idraetscentre-og-hoteller",
-              "linkLabel": "Læs mere"
-            },
-            {
-              "title": "Oplevelsessteder og parker",
-              "text": "Sælg hele dagen, før gæsterne kører hjemmefra.",
-              "href": "/brancher/oplevelsessteder",
-              "linkLabel": "Læs mere"
-            },
-            {
-              "title": "Efterskoler og højskoler",
-              "text": "Gør det trygt for elever og forældre at vælge jer.",
-              "href": "/brancher/efterskoler",
-              "linkLabel": "Læs mere"
-            },
-            {
-              "title": "Butikker og showrooms",
-              "text": "Åbn butikken online, døgnet rundt.",
-              "href": "/brancher/butikker-og-showrooms",
-              "linkLabel": "Læs mere"
-            },
-            {
-              "title": "Find din branche",
-              "text": "Står din branche ikke her, så kontakt os, så hjælper vi dig.",
-              "href": "/brancher",
-              "linkLabel": "Se alle brancher",
-              "tags": "cta"
-            }
-          ]
-        },
-        {
-          "type": "faq",
-          "tone": "soft",
-          "title": "Spørgsmål om virtuel rundvisning",
-          "items": [
-            {
-              "q": "Hvad er forskellen på jeres tour og en almindelig 360°-tur?",
-              "a": "En almindelig 360°-tur viser lokalerne. Vores fortæller jeres historie, leder kunden hen til det vigtige, har knapper til booking dér, hvor beslutningen tages, og måler hvad der virker, så vi kan gøre den bedre."
-            },
-            {
-              "q": "Hvad kan vi se i kundeportalen?",
-              "a": "Besøg pr. dag, hvor mange der går videre til booking, opkald eller mail, hvilke knapper der bruges, hvor lang tid besøgene varer, hvor mange der er på mobil, hvilke steder der ses mest, og hvilke sider touren åbnes fra. Den kommer også som en rapport hver måned."
-            },
-            {
-              "q": "Måler I personoplysninger om de besøgende?",
-              "a": "Nej. Vi måler anonymt: hvilke steder og knapper der bruges, ikke hvem der bruger dem."
-            },
-            {
-              "q": "Kan touren laves på flere sprog?",
-              "a": "Ja. Tekster, menuer, knapper og fortællinger kan laves på de sprog, jeres kunder taler."
-            },
-            {
-              "q": "Kan touren vise vores ledige pladser eller priser?",
-              "a": "Ja, hvis vi kan hente dem fra jeres booking- eller kassesystem. Så opdateres de automatisk i touren."
-            },
-            {
-              "q": "Hvad får vi for det månedlige abonnement?",
-              "a": "Mere end hosting. Vi overvåger jeres tour hver måned: hvor mange der besøger den, hvad de kigger på, og hvor mange der går videre til at booke. Og vi handler på det: rykker det populære frem, skærper knapperne og skriver fortællingerne om, hvor folk falder fra. I får tallene i jeres kundeportal, og touren bliver bedre, uden at I skal gøre noget."
-            },
-            {
-              "q": "Hvad er en virtuel rundvisning?",
-              "a": "Det er en interaktiv Nextview360 Tour af jeres lokaler. Besøgende kan selv gå rundt, kigge sig omkring og klikke sig videre mellem rum, direkte fra hjemmesiden eller sociale medier."
-            },
-            {
-              "q": "Hvad koster en virtuel rundvisning?",
-              "a": "Fra 500 kr. om måneden plus et opstartsgebyr, på et abonnement over 36 måneder. Prisen afhænger af lokalernes størrelse. Du får altid en fast pris, før vi går i gang."
-            },
-            {
-              "q": "Kan I lægge rundvisningen på vores hjemmeside?",
-              "a": "Ja. Vi indlejrer touren på jeres hjemmeside, uanset om den er lavet i WordPress, Wix, Shopify eller noget andet. Vi kan også dele den på sociale medier."
-            },
-            {
-              "q": "Kan kunderne købe varer direkte i touren?",
-              "a": "Ja. Vi kan sætte klikbare punkter på produkter, der linker direkte til jeres webshop."
-            },
-            {
-              "q": "Hvad sker der efter 36 måneder?",
-              "a": "Abonnementet fortsætter måned for måned, og touren bliver liggende online. Vi kan også opdatere den, hvis lokalerne ændrer sig."
-            }
-          ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
-        }
       ],
       "nav": {
         "label": "Nextview360 Tour",
@@ -1642,7 +1090,7 @@
           "actions": [
             {
               "label": "Se Nextview360 Tour",
-              "href": "/virtuel-rundvisning"
+              "href": "/"
             }
           ],
           "image": {
@@ -1905,7 +1353,7 @@
           "actions": [
             {
               "label": "Se Nextview360 Tour",
-              "href": "/virtuel-rundvisning"
+              "href": "/"
             }
           ],
           "image": {
@@ -2150,7 +1598,7 @@
                 "Byg tillid hos købere langvejs fra",
                 "Booking af værkstedstid"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -2367,7 +1815,7 @@
                 "Vis hele sortimentet, som det står",
                 "Åbent online, også når butikken er lukket"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -2578,7 +2026,7 @@
                 "Fremhæv hyggekroge og udeservering",
                 "Kobling til Google Business og Instagram"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -2795,7 +2243,7 @@
                 "Drone med overblik over pladsen",
                 "Booking og priser samlet"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -3008,7 +2456,7 @@
                 "Brug touren på messer og i annoncer",
                 "Gør det trygt for nye elever at finde rundt"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -3220,7 +2668,7 @@
                 "Færre spildte fremvisninger",
                 "Del linket i annoncer og på boligportaler"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -3433,7 +2881,7 @@
                 "Mål og plantegning i touren",
                 "Del linket med interesserede lejere"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -3650,7 +3098,7 @@
                 "Klikbare punkter på maskiner og hold",
                 "Direkte link til indmeldelse"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -3862,7 +3310,7 @@
                 "Link til online booking",
                 "Priser og behandlinger samlet"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -4071,7 +3519,7 @@
                 "Klikbare punkter på materialer og løsninger",
                 "Del linket med kunder, før de beder om et tilbud"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -4280,7 +3728,7 @@
                 "Vis konference- og selskabslokaler",
                 "Driv gæster mod direkte booking"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -4492,7 +3940,7 @@
                 "Skab tryghed før første ophold",
                 "Link til booking og priser"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -4705,7 +4153,7 @@
                 "Særskilte indgange til forening og firma",
                 "Drone, der viser hele anlægget"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -4917,7 +4365,7 @@
                 "Online booking og priser",
                 "Skab tryghed hos nye patienter"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -5130,7 +4578,7 @@
                 "Fremhæv adgang og sikkerhed",
                 "Egen menu i jeres farver"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -5347,7 +4795,7 @@
                 "Klikbare punkter på hver aktivitet",
                 "Link til billetkøb"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -5563,7 +5011,7 @@
                 "Fremhæv firmaarrangementer",
                 "Link til banebooking"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -5775,7 +5223,7 @@
                 "Vis selskabslokaler til fester og firmaarrangementer",
                 "Link direkte til bordbooking fra touren"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -5987,7 +5435,7 @@
                 "Kapacitet og plantegning direkte i touren",
                 "Forespørgsel med dato og antal gæster"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -6204,7 +5652,7 @@
                 "Varme farver og enkel menu",
                 "Visitkort med QR-kode til touren"
               ],
-              "href": "/virtuel-rundvisning",
+              "href": "/",
               "linkLabel": "Om virtuel rundvisning"
             },
             {
@@ -7233,11 +6681,11 @@
               "actions": [
                 {
                   "label": "Læs om rundvisning",
-                  "href": "/virtuel-rundvisning"
+                  "href": "/"
                 },
                 {
                   "label": "Se eksempler",
-                  "href": "/virtuel-rundvisning#eksempler"
+                  "href": "/cases"
                 }
               ]
             }
@@ -7398,11 +6846,11 @@
               "actions": [
                 {
                   "label": "Læs om rundvisning",
-                  "href": "/virtuel-rundvisning"
+                  "href": "/"
                 },
                 {
                   "label": "Se eksempler",
-                  "href": "/virtuel-rundvisning#eksempler"
+                  "href": "/cases"
                 }
               ]
             }
@@ -7563,11 +7011,11 @@
               "actions": [
                 {
                   "label": "Læs om rundvisning",
-                  "href": "/virtuel-rundvisning"
+                  "href": "/"
                 },
                 {
                   "label": "Se eksempler",
-                  "href": "/virtuel-rundvisning#eksempler"
+                  "href": "/cases"
                 }
               ]
             }
@@ -7728,11 +7176,11 @@
               "actions": [
                 {
                   "label": "Læs om rundvisning",
-                  "href": "/virtuel-rundvisning"
+                  "href": "/"
                 },
                 {
                   "label": "Se eksempler",
-                  "href": "/virtuel-rundvisning#eksempler"
+                  "href": "/cases"
                 }
               ]
             }
@@ -7893,11 +7341,11 @@
               "actions": [
                 {
                   "label": "Læs om rundvisning",
-                  "href": "/virtuel-rundvisning"
+                  "href": "/"
                 },
                 {
                   "label": "Se eksempler",
-                  "href": "/virtuel-rundvisning#eksempler"
+                  "href": "/cases"
                 }
               ]
             }
@@ -8336,7 +7784,6 @@
               "title": "Sider",
               "list": [
                 "/ | Forside",
-                "/virtuel-rundvisning | Virtuel rundvisning",
                 "/droneoptagelser | Droneoptagelser",
                 "/cases | Cases",
                 "/om-os | Om os",
@@ -8599,6 +8046,10 @@
     },
     {
       "from": "/priser",
+      "to": "/"
+    },
+    {
+      "from": "/virtuel-rundvisning",
       "to": "/"
     }
   ]
