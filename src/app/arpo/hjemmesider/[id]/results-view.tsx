@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { blockName } from "@/lib/sites/distinct";
-import { TIME_STEPS, type SiteResults } from "@/lib/sites/results";
+import type { SiteResults } from "@/lib/sites/results";
+import { TIME_STEPS } from "@/lib/sites/time-steps";
 import type { Go } from "./stages";
 import { Group, smallBtn } from "./ui";
 

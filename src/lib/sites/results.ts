@@ -57,7 +57,8 @@ export type SiteResults = {
 
 const MIN_VIEWS = 50;
 /** The rough steps times are kept in (api/sites/[id]/tael), in order. */
-export const TIME_STEPS = ["0-10", "10-30", "30-60", "60-180", "180-600", "600+"] as const;
+import { TIME_STEPS } from "./time-steps";
+export { TIME_STEPS };
 const steps = () => Object.fromEntries(TIME_STEPS.map((k) => [k, 0])) as Record<string, number>;
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
