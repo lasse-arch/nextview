@@ -22,7 +22,7 @@ const tours = b.items.map((i) => (i.href && TOUR.test(i.href) ? { n: i.title ?? 
 {kinds.length > 0 && (
  <section class:list={sec(b, "wa-kinds")}><div class="wrap">{b.note && <div class="head"><h2>{b.note}</h2></div>}
   <div class="wa-cg" role="group" aria-label={b.note ?? "Vælg en slags sted"}>
-   {[{ n: -1, name: "Alle" }, ...kinds.map((name, n) => ({ n, name }))].filter((k) => k.n < 0 || b.items.some((i) => kindOf(i.tags) === k.n)).map((k) => (
+   {[{ n: -1, name: "Hele udvalget" }, ...kinds.map((name, n) => ({ n, name }))].filter((k) => k.n < 0 || b.items.some((i) => kindOf(i.tags) === k.n)).map((k) => (
     <button type="button" class:list={["wa-c", { on: k.n < 0 }]} data-wk={k.n} aria-pressed={k.n < 0 ? "true" : "false"} aria-controls={gridId}><span class="wa-st">{pics(k.n).map((i) => <img src={i.image!.src} alt="" width="44" height="44" loading="lazy" />)}</span><b>{k.name}</b></button>
    ))}
   </div>
