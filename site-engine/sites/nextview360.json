@@ -5365,7 +5365,14 @@
           "type": "section",
           "template": "workMap",
           "title": "Her har vi været",
-          "note": "Danmarkskort med en prik for hvert sted, vi har arbejdet"
+          "lead": "Hver prik er et sted, hvor vi har lavet en Nextview360 tour.",
+          "note": "Et sted med Nextview360 tour",
+          "actions": [
+            {
+              "label": "Book et møde",
+              "href": "#kontakt"
+            }
+          ]
         }
       ],
       "nav": {

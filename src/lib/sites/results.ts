@@ -28,6 +28,13 @@ export type PageResult = {
   blocks: string[];
   depth: Record<"25" | "50" | "75" | "100", number>;
   clicks: { where: string; label: string; count: number }[];
+  /** Visits that began on this page (the first page view of a visit). */
+  entries: number;
+  /** How long the page was on the screen before the visitor went on, per rough step. */
+  time: Record<string, number>;
+  /** "Vores arbejde": which kinds were picked, and which places' tours were opened and for about how long. */
+  filters: { label: string; count: number }[];
+  tours: { name: string; opened: number; time: Record<string, number> }[];
 };
 export type SiteResults = {
   days: number;
@@ -39,11 +46,19 @@ export type SiteResults = {
   prevLeads: number;
   pages: PageResult[];
   insights: Insight[];
+  /** Visits (first page views) and pages per visit. */
+  visits: number;
+  pagesPerVisit: number;
+  /** How long films were watched with sound, per rough step (all pages). */
+  films: Record<string, number>;
   /** Per day the last `days` days: views and actions (for the curve). */
   daily: { day: string; views: number; actions: number }[];
 };
 
 const MIN_VIEWS = 50;
+/** The rough steps times are kept in (api/sites/[id]/tael), in order. */
+export const TIME_STEPS = ["0-10", "10-30", "30-60", "60-180", "180-600", "600+"] as const;
+const steps = () => Object.fromEntries(TIME_STEPS.map((k) => [k, 0])) as Record<string, number>;
 const pct = (n: number, of: number) => (of ? Math.round((n / of) * 100) : 0);
 
 export async function siteResults(siteId: string, content: SiteContent | null, days = 30): Promise<SiteResults> {
@@ -66,8 +81,17 @@ export async function siteResults(siteId: string, content: SiteContent | null, d
   const pages = new Map<string, PageResult>();
   for (const p of content?.pages ?? []) {
     const path = p.slug ? `/${p.slug}` : "/";
-    pages.set(path, { path, slug: p.slug, label: pageLabel(p), views: 0, actions: 0, forms: 0, tel: 0, mail: 0, seen: p.blocks.map(() => 0), blocks: p.blocks.map((b) => b.type), depth: { "25": 0, "50": 0, "75": 0, "100": 0 }, clicks: [] });
+    pages.set(path, { path, slug: p.slug, label: pageLabel(p), views: 0, actions: 0, forms: 0, tel: 0, mail: 0, seen: p.blocks.map(() => 0), blocks: p.blocks.map((b) => b.type), depth: { "25": 0, "50": 0, "75": 0, "100": 0 }, clicks: [], entries: 0, time: steps(), filters: [], tours: [] });
   }
+  // "Vores arbejde"'s blocks: the names behind the numbers a count carries (the kinds, the places).
+  const work = new Map<string, { kinds: string[]; names: string[] }>();
+  for (const p of content?.pages ?? [])
+    p.blocks.forEach((b, i) => {
+      const x = b as { type: string; template?: string; list?: string[]; items?: { title?: string }[] };
+      if (x.type === "section" && x.template === "workAll") work.set(`${p.slug ? `/${p.slug}` : "/"}#${i}`, { kinds: x.list ?? [], names: (x.items ?? []).map((t) => t.title ?? "") });
+    });
+  const films = steps();
+  let visits = 0;
   const daily = new Map<string, { views: number; actions: number }>();
   for (let i = 0; i < days; i++) daily.set(new Date(since.getTime() + i * 86_400_000).toISOString().slice(0, 10), { views: 0, actions: 0 });
   for (const s of stats) {
@@ -84,6 +108,32 @@ export async function siteResults(siteId: string, content: SiteContent | null, d
       const d = daily.get(e.day.toISOString().slice(0, 10));
       if (d) d.actions += e.count;
     }
+    if (e.kind === "kilde") {
+      pg.entries += e.count;
+      visits += e.count;
+    } else if (e.kind === "tid" && e.key in pg.time) pg.time[e.key] += e.count;
+    else if (e.kind === "film") {
+      const k = e.key.slice(e.key.indexOf(":") + 1);
+      if (k in films) films[k] += e.count;
+    } else if (e.kind === "filter") {
+      const [b, k] = e.key.split(":");
+      const w = work.get(`${e.path}#${b}`);
+      const label = k === "-1" ? "Alle" : w?.kinds[Number(k)];
+      if (label) {
+        const row = pg.filters.find((f) => f.label === label);
+        if (row) row.count += e.count;
+        else pg.filters.push({ label, count: e.count });
+      }
+    } else if ((e.kind === "tour" || e.kind === "tourtid") && work.has(`${e.path}#${e.key.split(":")[0]}`)) {
+      const [b, i, step] = e.key.split(":");
+      const name = work.get(`${e.path}#${b}`)!.names[Number(i)];
+      if (name) {
+        let row = pg.tours.find((t) => t.name === name);
+        if (!row) pg.tours.push((row = { name, opened: 0, time: steps() }));
+        if (e.kind === "tour") row.opened += e.count;
+        else if (step in row.time) row.time[step] += e.count;
+      }
+    }
     if (e.kind === "form") pg.forms += e.count;
     else if (e.kind === "set" && pg.seen[Number(e.key)] !== undefined) pg.seen[Number(e.key)] += e.count;
     else if (e.kind === "dybde" && e.key in pg.depth) pg.depth[e.key as keyof PageResult["depth"]] += e.count;
@@ -97,7 +147,11 @@ export async function siteResults(siteId: string, content: SiteContent | null, d
     }
   }
   const list = [...pages.values()].sort((a, b) => b.views - a.views);
-  list.forEach((p) => p.clicks.sort((a, b) => b.count - a.count));
+  list.forEach((p) => {
+    p.clicks.sort((a, b) => b.count - a.count);
+    p.filters.sort((a, b) => b.count - a.count);
+    p.tours.sort((a, b) => b.opened - a.opened);
+  });
   const views = list.reduce((n, p) => n + p.views, 0);
   const actions = list.reduce((n, p) => n + p.actions, 0);
 
@@ -111,6 +165,9 @@ export async function siteResults(siteId: string, content: SiteContent | null, d
     prevLeads,
     pages: list,
     insights: insightsOf(list, content, main, views),
+    visits,
+    pagesPerVisit: visits ? Math.round((views / visits) * 10) / 10 : 0,
+    films,
     daily: [...daily.entries()].map(([day, v]) => ({ day, ...v })),
   };
 }

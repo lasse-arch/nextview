@@ -45,6 +45,8 @@ export async function customerMapDots(): Promise<{ x: number; y: number }[]> {
 export async function fillCustomerMap(html: string): Promise<string> {
   if (!html.includes(MARK)) return html;
   const dots = await customerMapDots().catch(() => []);
-  const circles = dots.map((d) => `<circle cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}" r="7"/>`).join("");
+  const at = (d: { x: number; y: number }) => `cx="${d.x.toFixed(1)}" cy="${d.y.toFixed(1)}"`;
+  // A soft ring under every dot first, then the dots on top.
+  const circles = dots.map((d) => `<circle class="h" ${at(d)} r="19"/>`).join("") + dots.map((d) => `<circle ${at(d)} r="8"/>`).join("");
   return html.replace(MARK, `<g>${circles}</g>`);
 }

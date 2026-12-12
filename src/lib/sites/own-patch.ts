@@ -533,7 +533,14 @@ const WORK_BLOCKS: Json[] = [
     items: [0, 3, 9, 4, 8, 5].map((n) => WORK_ITEMS[n]).map((i) => ({ title: i.title, image: i.image, href: `#t-${workSlug(String(i.title))}` })),
   },
   { type: "section", template: "workAll", anchor: "arbejde", note: "Find steder som jeres", title: "Se vores arbejde og bliv inspireret", list: WORK_KINDS, items: WORK_ITEMS },
-  { type: "section", template: "workMap", title: "Her har vi været", note: "Danmarkskort med en prik for hvert sted, vi har arbejdet" },
+  {
+    type: "section",
+    template: "workMap",
+    title: "Her har vi været",
+    lead: "Hver prik er et sted, hvor vi har lavet en Nextview360 tour.",
+    note: "Et sted med Nextview360 tour",
+    actions: [{ label: "Book et møde", href: "#kontakt" }],
+  },
 ];
 const ourWork2026: OwnPatch = {
   tag: "vores-arbejde-2026-12",
