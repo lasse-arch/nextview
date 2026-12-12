@@ -277,7 +277,7 @@ h3 { font-size: 22px; letter-spacing: -0.015em; line-height: 1.2; font-weight: 7
 .links-cloud a:hover { background: var(--sky); color: var(--blue); }
 
 /* Footer */
-.foot { background: var(--navy); color: #B7BFD6; padding-block: 64px 28px; margin-top: 14px; font-size: 15px; }
+.foot { background: var(--navy); color: #B7BFD6; padding-block: 64px 28px; font-size: 15px; }
 .foot .grid { display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 32px; }
 .foot img { width: 172px; margin-bottom: 18px; }
 .foot h2 { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: #fff; font-weight: 700; margin-bottom: 14px; }
