@@ -26,6 +26,13 @@ const pathOf = (u: string) => {
 const SEV: Record<Severity, string> = { high: "bg-rose-50 text-rose-700", medium: "bg-amber-50 text-amber-800", low: "bg-slate-100 text-slate-600" };
 const PRIO: Record<1 | 2 | 3, string> = { 1: "bg-rose-50 text-rose-700", 2: "bg-amber-50 text-amber-800", 3: "bg-slate-100 text-slate-600" };
 
+/** A Lighthouse score as Google colours it: 90+ green, 50-89 orange, under 50 red. */
+function lhScore(n: number | null | undefined) {
+  if (n == null) return <span className="text-slate-400">-</span>;
+  const tone = n >= 90 ? "bg-emerald-50 text-emerald-700" : n >= 50 ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700";
+  return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{n}</span>;
+}
+
 function Section({ title, children, sub }: { title: string; sub?: string; children: React.ReactNode }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -321,6 +328,61 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         </Section>
       ) : null}
 
+      {r.pagespeed && (
+        <Section title="Google Lighthouse" sub={`Googles egen test af forsiden. ${r.pagespeed.field ? "Tiderne er målt hos rigtige besøgende i Chrome." : "Tiderne er fra testen."}`}>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-slate-500">
+                  <th className="py-1 font-medium"></th>
+                  <th className="py-1 font-medium">Mobil</th>
+                  <th className="py-1 font-medium">Computer</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {(
+                  [
+                    ["Hastighed", "performance"],
+                    ["Tilgængelighed", "accessibility"],
+                    ["God praksis", "bestPractices"],
+                    ["SEO", "seo"],
+                  ] as const
+                ).map(([name, k]) => (
+                  <tr key={k}>
+                    <td className="py-1.5 text-slate-700">{name}</td>
+                    <td className="py-1.5">{lhScore(k === "performance" ? r.pagespeed!.score : r.pagespeed!.mobile?.[k])}</td>
+                    <td className="py-1.5">{lhScore(r.pagespeed!.desktop?.[k])}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-3 text-sm text-slate-600">
+            {[
+              r.pagespeed.lcpMs != null ? `Største element vist: ${(r.pagespeed.lcpMs / 1000).toFixed(1)} sek.` : "",
+              r.pagespeed.fcpMs != null ? `Første indhold: ${(r.pagespeed.fcpMs / 1000).toFixed(1)} sek.` : "",
+              r.pagespeed.tbtMs != null ? `Blokeret: ${r.pagespeed.tbtMs} ms.` : "",
+              r.pagespeed.cls != null ? `Siden hopper (CLS): ${r.pagespeed.cls.toFixed(2)}.` : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
+          </p>
+          {r.pagespeed.fixes?.length ? (
+            <>
+              <p className="mt-3 text-sm font-medium text-slate-900">Det, der vil gøre den hurtigere på mobil</p>
+              <ul className="mt-1 divide-y divide-slate-100 text-sm">
+                {r.pagespeed.fixes.map((f) => (
+                  <li key={f.title} className="flex justify-between gap-3 py-1.5">
+                    <span className="text-slate-700">{f.title}</span>
+                    <span className="shrink-0 text-xs text-slate-500">ca. {(f.savingsMs / 1000).toFixed(1)} sek.</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+        </Section>
+      )}
+
       <Section title="AI-tjenesternes adgang" sub={blocked.length ? `${blocked.length} lukket ude i robots.txt.` : "Alle må læse siden."}>
         <div className="grid gap-1.5 sm:grid-cols-2">
           {r.site.aiBots.map((b) => (
@@ -332,7 +394,6 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         </div>
         <p className="mt-3 text-sm text-slate-500">
           llms.txt: {r.site.llms.found ? "ja" : "nej"}. Sitemap: {r.site.sitemap.found ? `${r.site.sitemap.urls} adresser` : "ikke fundet"}. Strukturerede data: {[...new Set(r.pages.flatMap((p) => p.schema))].join(", ") || "ingen"}.
-          {r.pagespeed ? ` Googles hastighed på mobil: ${r.pagespeed.score}/100.` : ""}
         </p>
       </Section>
 

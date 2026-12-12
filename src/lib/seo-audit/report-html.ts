@@ -3,6 +3,7 @@ import path from "node:path";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
 import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone } from "@/lib/seo-audit/labels";
 import type { AuditResult } from "@/lib/seo-audit/run";
+import type { PageSpeed } from "@/lib/seo-audit/crawl";
 import type { DeepResult } from "@/lib/seo-audit/deep";
 import { CONVERSION_POINTS } from "@/lib/seo-audit/ai";
 import { aiSearchReport } from "@/lib/seo-audit/ai-search";
@@ -47,6 +48,28 @@ function ring(label: string, n: number | null, big = false): string {
 }
 
 /** "Udvidet": every point in depth, after the report on its own pages. */
+/** Google Lighthouse for the report: the four scores on mobile and on a computer, the times, and the biggest fixes. */
+function lighthouseHtml(p: PageSpeed): string {
+  const cell = (n: number | null | undefined) => (n == null ? "-" : `<span class="badge ${n >= 90 ? "ok-b" : n >= 50 ? "medium" : "high"}">${n}</span>`);
+  const rows = (
+    [
+      ["Hastighed", p.score, p.desktop?.performance],
+      ["Tilgængelighed", p.mobile?.accessibility, p.desktop?.accessibility],
+      ["God praksis", p.mobile?.bestPractices, p.desktop?.bestPractices],
+      ["SEO", p.mobile?.seo, p.desktop?.seo],
+    ] as const
+  )
+    .filter(([, m, d]) => m != null || d != null)
+    .map(([name, m, d]) => `<tr><td>${name}</td><td>${cell(m)}</td><td>${cell(d)}</td></tr>`)
+    .join("");
+  const times = [
+    p.lcpMs != null ? `<tr><td>Største element vist (LCP)</td><td colspan="2">${(p.lcpMs / 1000).toFixed(1)} sek. ${p.lcpMs <= 2500 ? `<span class="badge ok-b">Godt</span>` : `<span class="badge medium">Over 2,5 sek.</span>`}</td></tr>` : "",
+    p.cls != null ? `<tr><td>Siden hopper (CLS)</td><td colspan="2">${p.cls.toFixed(2)}</td></tr>` : "",
+  ].join("");
+  const fixes = p.fixes?.length ? `<p style="margin-top:8px"><b>Det, der vil gøre den hurtigere på mobil</b></p><ul>${p.fixes.map((f) => `<li>${esc(f.title)} <span class="muted">(ca. ${(f.savingsMs / 1000).toFixed(1)} sek.)</span></li>`).join("")}</ul>` : "";
+  return `<h2>Google Lighthouse</h2><table><thead><tr><th></th><th>Mobil</th><th>Computer</th></tr></thead><tbody>${rows}${times}</tbody></table>${fixes}<p class="muted" style="font-size:9pt;margin-top:6px">Googles egen test af forsiden. ${p.field ? "Tiderne er målt hos rigtige besøgende (Chrome)." : "Tiderne er fra testen."}</p>`;
+}
+
 function deepHtml(d: DeepResult): string {
   const lvl = (x: string) => (x === "høj" || x === "lille" ? "ok-b" : x === "stor" ? "high" : "p3");
   return `<div class="deep"><div class="eyebrow">Udvidet analyse</div><h1 style="font-size:20pt">Hvert punkt i dybden</h1><p class="muted">${d.pagesRead} sider læst${d.newSearches.length ? `, ${d.newSearches.length} ekstra søgninger` : ""}${d.competitorFacts.length ? `, ${d.competitorFacts.length} konkurrenter sammenlignet` : ""}.</p>
@@ -149,7 +172,7 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
   </tbody></table>
   ${ai.competitors.length ? `<p class="muted" style="margin-top:8px">Går igen i resultaterne: ${esc(ai.competitors.slice(0, 6).map((c) => `${c.host} (${c.count})`).join(", "))}</p>` : ""}` : ""}
 
-  ${r.pagespeed ? `<h2>Hastighed på mobil</h2><table><tbody><tr><td>Googles hastighedsscore</td><td><b>${r.pagespeed.score}/100</b></td></tr>${r.pagespeed.lcpMs != null ? `<tr><td>Største element vist (LCP)</td><td>${(r.pagespeed.lcpMs / 1000).toFixed(1)} sek. ${r.pagespeed.lcpMs <= 2500 ? `<span class="badge ok-b">Godt</span>` : `<span class="badge medium">Over 2,5 sek.</span>`}</td></tr>` : ""}${r.pagespeed.cls != null ? `<tr><td>Siden hopper (CLS)</td><td>${r.pagespeed.cls.toFixed(2)}</td></tr>` : ""}</tbody></table><p class="muted" style="font-size:9pt;margin-top:6px">${r.pagespeed.field ? "Målt hos rigtige besøgende (Chrome)." : "Målt i en test af forsiden."}</p>` : ""}
+  ${r.pagespeed ? lighthouseHtml(r.pagespeed) : ""}
 
   ${aiSearchHtml(aiSearchReport(r), r, fmtDate(a.createdAt))}
 
