@@ -5691,12 +5691,6 @@
               "label": "Her finder du os",
               "title": "Danmarksgade 23",
               "text": "9000 Aalborg"
-            },
-            {
-              "label": "Åbent",
-              "title": "Efter aftale",
-              "href": "https://www.google.com/maps/search/?api=1&query=Danmarksgade+23,+9000+Aalborg",
-              "kicker": "Find vej"
             }
           ],
           "image": {
