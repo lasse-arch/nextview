@@ -2495,7 +2495,7 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 .hs-s1 .us span:not(.hs-av){background:var(--navy);color:#fff;border-radius:16px 16px 16px 4px}
 .hs-s1 span{box-shadow:0 10px 24px -14px rgba(18,29,59,.4)}
 .hs-av{display:flex;flex:none;padding:0!important;background:none!important;box-shadow:none!important}
-.hs-av img{display:block;width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 18%;border:2px solid #F7F8FC;margin-left:-9px}.hs-av img:first-child{margin-left:0}
+.hs-av img{display:block;width:26px;height:26px;border-radius:50%;object-fit:cover;object-position:50% 50%;border:2px solid #F7F8FC;margin-left:-9px}.hs-av img:first-child{margin-left:0}
 .hs-s5 .gt{display:block;font-family:var(--font-head);font-size:16px;margin-top:2px}
 .hs-s5 small{text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;color:#2C47C4}
 .hs-s5 .sig{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;font-weight:600;color:var(--ink-2)}
