@@ -2520,10 +2520,10 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 .nx-box>input{position:absolute;opacity:0;pointer-events:none}
 .nx-tabs{display:flex;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:16px}
 .nx-tabs label{flex:1;text-align:center;padding:10px 6px;border-radius:9px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink-2);white-space:nowrap}
-.nx-r1:checked~.nx-tabs label:nth-child(1),.nx-r2:checked~.nx-tabs label[for$="-f2"],.nx-r3:checked~.nx-tabs label[for$="-f3"]{background:#fff;color:var(--ink);box-shadow:0 2px 8px -2px rgba(18,29,59,.2)}
+.nx-r1:checked~.nx-tabs label:nth-child(1),.nx-r2:checked~.nx-tabs label[for$="-f2"]{background:#fff;color:var(--ink);box-shadow:0 2px 8px -2px rgba(18,29,59,.2)}
 .nx-box>input:focus-visible~.nx-tabs{outline:3px solid #AEB8D3;outline-offset:2px}
 .nx-p{display:none}
-.nx-r1:checked~.nx-p1,.nx-r2:checked~.nx-p2,.nx-r3:checked~.nx-p3{display:block}
+.nx-r1:checked~.nx-p1,.nx-r2:checked~.nx-p2{display:block}
 .nx-intro{margin:0 0 14px;color:var(--ink-2);font-size:15px}
 .nx-p label{display:block}
 .nx-p input:not([type=hidden]),.nx-p textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:inherit;font-size:16px;margin-bottom:10px;background:#fff;color:var(--ink)}
