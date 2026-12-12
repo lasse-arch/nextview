@@ -150,7 +150,7 @@ export const HJ_BLOCKS: Record<string, unknown>[] = [
     "items": [
       {
         "title": "Afklaring",
-        "text": "Vi starter med jeres forretning og hverdagen bag den. Ikke med farver."
+        "text": "Vi starter med at lytte. Hvad skal siden kunne, og hvad tager for lang tid i dag? Farverne kommer senere."
       },
       {
         "title": "Struktur",
@@ -162,11 +162,11 @@ export const HJ_BLOCKS: Record<string, unknown>[] = [
       },
       {
         "title": "Udvikling",
-        "text": "Vi bygger siden og kobler den sammen med de systemer, den skal tale med."
+        "text": "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 Tour, kommer den med."
       },
       {
         "title": "Live og opfølgning",
-        "text": "Siden går live, og I får tallene hver måned, så vi kan gøre den bedre."
+        "text": "Siden går live, og hver måned får I tallene fra os med et par ord om, hvad vi gør bedre."
       }
     ]
   },
