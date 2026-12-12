@@ -190,19 +190,17 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
   }
 })();
 
-/* "Kontakt os" (ContactDock.astro): shows after the first screen, opens and closes, and steps aside while a form or the footer is in view. */
-(function(){var kd=document.querySelector('[data-kd]');if(!kd)return;var bt=kd.querySelector('.kd-btn'),pn=kd.querySelector('.kd-panel'),busy=0;
-var forced=0;
-function set(open){pn.hidden=!open;bt.setAttribute('aria-expanded',open?'true':'false');if(!open)forced=0;}
-function upd(){var on=forced||(window.scrollY>window.innerHeight*0.6&&!busy);kd.classList.toggle('on',!!on);if(!on)set(false);}
-/* Links to #kontakt (Book et møde, Kontakt) open the box here - unless the box in the footer is already in view. */
-document.querySelectorAll('a[href="#kontakt"],a[href="/#kontakt"]').forEach(function(a){a.addEventListener('click',function(e){if(busy&&document.getElementById('kontakt'))return;e.preventDefault();e.stopPropagation();forced=1;kd.classList.add('on');set(true);var f=pn.querySelector('.nx-p1 input[name=navn]');if(f)f.focus({preventScroll:true});});});
-var x=kd.querySelector('.kd-x');if(x)x.addEventListener('click',function(){set(false);upd();bt.focus();});
-if(location.hash==='#kontakt'&&document.getElementById('kontakt'))setTimeout(function(){var el=document.getElementById('kontakt');if(el)el.scrollIntoView();},50);
-bt.addEventListener('click',function(){set(pn.hidden);});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pn.hidden){set(false);upd();bt.focus();}});
-document.addEventListener('click',function(e){if(!pn.hidden&&!kd.contains(e.target)){set(false);upd();}});
-if('IntersectionObserver' in window){var seen=new Set();var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)seen.add(e.target);else seen.delete(e.target);});busy=seen.size;upd();});document.querySelectorAll('main form, footer.foot').forEach(function(el){io.observe(el);});}
+/* "Kontakt os" (ContactDock.astro): the button shows after the first screen and steps aside while a form or the footer is in view; it and every link to #kontakt open the pop-up with the Kontakt os box. */
+(function(){var kd=document.querySelector('[data-kd]'),dlg=document.getElementById('kontakt');if(!dlg||typeof dlg.showModal!=='function')return;var bt=kd&&kd.querySelector('.kd-btn'),busy=0;
+function open(){if(dlg.open)return;dlg.showModal();var f=dlg.querySelector('.nx-box>input:checked~.nx-p1 input[name=navn]');if(f&&matchMedia('(pointer:fine)').matches)f.focus();}
+function upd(){if(kd)kd.classList.toggle('on',window.scrollY>window.innerHeight*0.6&&!busy);}
+if(bt)bt.addEventListener('click',open);
+document.querySelectorAll('a[href="#kontakt"],a[href="/#kontakt"]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();open();});});
+dlg.querySelector('.kd-x').addEventListener('click',function(){dlg.close();});
+dlg.addEventListener('click',function(e){if(e.target===dlg)dlg.close();});
+dlg.addEventListener('close',function(){if(location.hash==='#kontakt')history.replaceState(null,'',location.pathname+location.search);});
+if(location.hash==='#kontakt')open();
+if(kd&&'IntersectionObserver' in window){var seen=new Set();var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)seen.add(e.target);else seen.delete(e.target);});busy=seen.size;upd();});document.querySelectorAll('main form, footer.foot').forEach(function(el){io.observe(el);});}
 window.addEventListener('scroll',upd,{passive:true});upd();})();
 
 /* The reference band: the same calm speed (about 38 px a second) however many customers it holds, as on wilmo.ai. */
