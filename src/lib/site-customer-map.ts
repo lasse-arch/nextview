@@ -1,11 +1,13 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { geocodeAddress } from "@/lib/geocode";
 
 /*
  * The dots on "Her har vi været" (nextview360.dk/cases, site-engine skins/nextview360/sections/WorkMap.astro): one for
- * each place we have worked - customers who have signed or are online, not churned, whose contract lets us use them as
- * a reference (section 7), not taken off the website on request, and whose address Arpo has already geocoded (the
- * team's customer map does that, lib/customer-map-data.ts). No names, and never the address: each position is rounded
+ * each place we have worked - every customer who has signed a contract (also those who have stopped since), unless the
+ * contract says we may not use them as a reference (section 7) or they were taken off the website on request. An
+ * address not yet geocoded is looked up with DAWA here (as the team's customer map does, lib/customer-map-data.ts) and
+ * saved on the deal. No names, and never the address: each position is rounded
  * to about 5 km (the town), and places in the same rounded spot become one dot. Put into the page when it is
  * published or previewed - nothing is fetched by the visitor's browser.
  */
@@ -20,20 +22,38 @@ const GRID = 0.05;
 /** The projection the outline was drawn with (site-engine skins/nextview360/sections/dk-map.ts). */
 const L0 = 7.9, L1 = 12.85, B0 = 54.52, B1 = 57.8, W = 1000, H = 1185;
 
+/** At most this many addresses are looked up per publish or preview; the rest follow at the next. */
+const MAX_LOOKUPS = 40;
+
 const MARK = "<g data-kundekort></g>";
 
 /** The rounded spots, as positions on the drawing (x, y). */
 export async function customerMapDots(): Promise<{ x: number; y: number }[]> {
   const deals = await prisma.deal.findMany({
-    where: { stage: { in: [...STAGES] }, churnedAt: null, latitude: { not: null }, longitude: { not: null } },
-    select: { companyName: true, displayName: true, contractProducts: true, latitude: true, longitude: true },
+    where: { OR: [{ stage: { in: [...STAGES] } }, { contractSignedAt: { not: null } }] },
+    select: { id: true, companyName: true, displayName: true, contractProducts: true, address: true, latitude: true, longitude: true },
   });
-  const spots = new Map<string, { x: number; y: number }>();
-  for (const d of deals) {
+  const shown = deals.filter((d) => {
     const name = `${d.displayName ?? ""} ${d.companyName ?? ""}`.toLowerCase();
-    if (!mayRefer(d.contractProducts) || HIDDEN.some((h) => name.includes(h))) continue;
-    const lat = Math.round(d.latitude! / GRID) * GRID;
-    const lon = Math.round(d.longitude! / GRID) * GRID;
+    return mayRefer(d.contractProducts) && !HIDDEN.some((h) => name.includes(h));
+  });
+  // Addresses not yet placed: look them up now (a few at a time, so a publish never waits long) and keep the result.
+  let looked = 0;
+  for (const d of shown) {
+    if (d.latitude != null && d.longitude != null) continue;
+    if (!d.address || looked >= MAX_LOOKUPS) continue;
+    looked++;
+    const at = await geocodeAddress(d.address);
+    if (!at) continue;
+    d.latitude = at.lat;
+    d.longitude = at.lon;
+    await prisma.deal.update({ where: { id: d.id }, data: { latitude: at.lat, longitude: at.lon } });
+  }
+  const spots = new Map<string, { x: number; y: number }>();
+  for (const d of shown) {
+    if (d.latitude == null || d.longitude == null) continue;
+    const lat = Math.round(d.latitude / GRID) * GRID;
+    const lon = Math.round(d.longitude / GRID) * GRID;
     if (lat < B0 || lat > B1 || lon < L0 || lon > L1) continue;
     const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
     if (!spots.has(key)) spots.set(key, { x: ((lon - L0) / (L1 - L0)) * W, y: ((B1 - lat) / (B1 - B0)) * H });
