@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { prisma } from "@/lib/db";
 import { dealName, needsDeliveryLink } from "@/lib/labels";
 import { readLimited, safeFetch } from "@/lib/safe-fetch";
+import { fillCustomerMap } from "@/lib/site-customer-map";
 
 /*
  * The customer band on the website's front page ("Steder, der allerede viser
@@ -287,6 +288,8 @@ export function referenceBandHtml(all: SiteCustomer[]): string {
  * moves every other /site/ address before this runs.
  */
 export async function fillCustomerBand(html: string, origin?: string, media?: string): Promise<string> {
+  // "Vores arbejde"'s map: a dot per place we have worked, without names (lib/site-customer-map.ts).
+  html = await fillCustomerMap(html);
   if (!html.includes("<!--kunder-->") && !html.includes("<!--referencer-->") && !html.includes("data-valgtaf=") && !html.includes("data-logobaand=")) return html;
   const list = await siteCustomers().catch(() => [] as SiteCustomer[]);
   const out = origin ? list.map((c) => (c.logo?.startsWith("/") ? { ...c, logo: origin + c.logo } : c)) : list;

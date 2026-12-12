@@ -8,8 +8,11 @@ import { linksOf, type SiteContent } from "./content";
  * counts for the site (CORS) - another site can't post in its name from a
  * browser. Null when the site doesn't exist or isn't published.
  */
-/** Per page of the live version: its blocks' types and the button/link texts on it - all a count may name. */
-export type KnownPage = { blocks: string[]; labels: Set<string> };
+/**
+ * Per page of the live version: its blocks' types (a skin section as "section:<template>"), the button/link texts on
+ * it, and per block how many items and short lines it has - all a count may name.
+ */
+export type KnownPage = { blocks: string[]; labels: Set<string>; items: number[]; lists: number[] };
 type Known = { id: string; origins: Set<string>; paths: Set<string>; pages: Map<string, KnownPage>; shared: Set<string>; /** The live version, and the services its cookie banner asks about. */ version: number; services: string[] };
 /** Kept a minute per server instance - every page view asks, and a site changes when it is published. */
 const cache = new Map<string, { at: number; v: Known | null }>();
@@ -34,7 +37,14 @@ async function readOrigins(siteId: string): Promise<Known | null> {
   if (content?.domain) for (const h of [content.domain, `www.${content.domain}`]) origins.add(`https://${h}`);
   const clean = (t: string) => t.replace(/\s+/g, " ").trim().slice(0, 60);
   const pages = new Map<string, KnownPage>();
-  for (const p of content?.pages ?? []) pages.set(p.slug ? `/${p.slug}` : "/", { blocks: p.blocks.map((b) => b.type), labels: new Set(p.blocks.flatMap((b) => linksOf(b).map((l) => clean(l.label)))) });
+  const len = (v: unknown) => (Array.isArray(v) ? v.length : 0);
+  for (const p of content?.pages ?? [])
+    pages.set(p.slug ? `/${p.slug}` : "/", {
+      blocks: p.blocks.map((b) => (b.type === "section" ? `section:${(b as { template?: string }).template ?? ""}` : b.type)),
+      labels: new Set(p.blocks.flatMap((b) => linksOf(b).map((l) => clean(l.label)))),
+      items: p.blocks.map((b) => len((b as { items?: unknown }).items)),
+      lists: p.blocks.map((b) => len((b as { list?: unknown }).list)),
+    });
   // The top bar's and the footer's links: the menu, the main button and the footer's columns.
   const shared = new Set([...(content?.pages ?? []).flatMap((p) => (p.nav ? [p.nav.label] : [])), ...(content?.header?.cta ? [content.header.cta.label] : []), ...(content?.footer?.columns ?? []).flatMap((c) => c.links.map((l) => l.label))].map(clean));
   const tags = (content as { tags?: Record<string, unknown> } | null)?.tags ?? {};

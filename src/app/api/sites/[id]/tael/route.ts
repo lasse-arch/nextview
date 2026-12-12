@@ -15,10 +15,16 @@ export const runtime = "nodejs";
  * the page has and button texts that are on it (anything else counts as
  * "andet"), and a limit per address. The first view of a visit also counts
  * its channel, the other site's name, the kind of device and the country -
- * as totals, never anything that could know the visitor again.
+ * as totals, never anything that could know the visitor again. Times (on the
+ * page, in a tour, of a film) are kept only as rough steps (0-10 s, 10-30 s ...),
+ * and pages per visit come from the totals: views against first views.
  */
 
 type Hit = { kind: string; key: string };
+
+/** Seconds as a rough step - all that is kept of a time. */
+const step = (s: number) => (s < 10 ? "0-10" : s < 30 ? "10-30" : s < 60 ? "30-60" : s < 180 ? "60-180" : s < 600 ? "180-600" : "600+");
+const seconds = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 86_400 ? v : null);
 
 /** What a beacon may count, checked against the live version of the page. */
 function hitsOf(body: Record<string, unknown>, page: KnownPage, shared: Set<string>): Hit[] | null {
@@ -44,15 +50,34 @@ function hitsOf(body: Record<string, unknown>, page: KnownPage, shared: Set<stri
       return b && page.blocks[Number(b)] === "quiz" ? [{ kind: "quiz", key: b }] : null;
     }
     case "t": {
-      // A tour from the laptops (block "tours"): opened (which one, by its place in the list), or closed after about
-      // how long - in rough steps only.
+      // A tour opened in a layer (which one, by its place in the list), or closed after about how long - in rough
+      // steps only. The landing page's laptops (block "tours", the time as one total) and "Vores arbejde" (section
+      // workAll, the time per place, so it shows which customers' tours are looked at the longest).
       const b = block(body.b);
       const i = body.i;
-      if (!b || page.blocks[Number(b)] !== "tours" || !Number.isInteger(i) || (i as number) < 0 || (i as number) > 9) return null;
+      if (!b || !Number.isInteger(i) || (i as number) < 0) return null;
+      const type = page.blocks[Number(b)];
+      const work = type === "section:workAll";
+      if (!(type === "tours" && (i as number) <= 9) && !(work && (i as number) < page.items[Number(b)])) return null;
       if (body.a === "o") return [{ kind: "tour", key: `${b}:${i}` }];
-      if (body.a !== "x" || typeof body.s !== "number" || !Number.isFinite(body.s) || body.s < 0) return null;
-      const s = body.s;
+      const s = body.a === "x" ? seconds(body.s) : null;
+      if (s === null) return null;
+      if (work) return [{ kind: "tourtid", key: `${b}:${i}:${step(s)}` }];
       return [{ kind: "tourtid", key: s < 10 ? "0-10" : s < 30 ? "10-30" : s < 60 ? "30-60" : s < 180 ? "60-180" : "180+" }];
+    }
+    case "fl": {
+      // A kind picked on "Vores arbejde" (section workAll): its number in the block's list, -1 = all.
+      const b = block(body.b);
+      const k = body.k;
+      if (!b || page.blocks[Number(b)] !== "section:workAll" || !Number.isInteger(k) || (k as number) < -1 || (k as number) >= page.lists[Number(b)]) return null;
+      return [{ kind: "filter", key: `${b}:${k}` }];
+    }
+    case "v": {
+      // A film watched with sound, for about how long (rough steps), and in which block (or "x" outside one).
+      const s = seconds(body.s);
+      if (s === null) return null;
+      const where = body.b === undefined ? "x" : block(body.b);
+      return where ? [{ kind: "film", key: `${where}:${step(s)}` }] : null;
     }
     case "c": {
       // "Ring selv op" or "Bliv ringet op" opened (the landing page's card and the tour layer).
@@ -64,7 +89,9 @@ function hitsOf(body: Record<string, unknown>, page: KnownPage, shared: Set<stri
       const depth = [25, 50, 75, 100].includes(body.d as number) ? [{ kind: "dybde", key: String(body.d) }] : [];
       // Where the visit was on the page when it left (the block in the middle of the screen), sent once.
       const left = block(body.u);
-      return [...seen.map((key) => ({ kind: "set", key })), ...depth, ...(left ? [{ kind: "ud", key: left }] : [])];
+      // How long the page was on the screen before the visitor went on (sent with the first leave), as a rough step.
+      const t = seconds(body.t);
+      return [...seen.map((key) => ({ kind: "set", key })), ...depth, ...(left ? [{ kind: "ud", key: left }] : []), ...(t !== null ? [{ kind: "tid", key: step(t) }] : [])];
     }
     default:
       return null;

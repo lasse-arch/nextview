@@ -357,6 +357,102 @@ document.querySelectorAll<HTMLElement>("[data-tshow]").forEach((sec) => {
   });
 });
 
+// "Vores arbejde" (skin section workAll): a kind's card shows only those places, and a place's "Gå rundt" opens its
+// tour in a layer over the page (as the landing page's laptops: Esc, the cross, the dark area or the back button close
+// it). Counted without cookies: which kind was picked (by its number), which place's tour was opened (by its number
+// in the list) and about how long it was looked at - Arpo puts names on the numbers from the live page.
+document.querySelectorAll<HTMLElement>(".wa").forEach((root) => {
+  const b = blockOf(root);
+  const grid = root.querySelector<HTMLElement>("[data-wa-grid]");
+  const cards = [...root.querySelectorAll<HTMLButtonElement>("[data-wk]")];
+  const pick = (n: number, count: boolean) => {
+    cards.forEach((c) => {
+      const on = Number(c.dataset.wk) === n;
+      c.classList.toggle("on", on);
+      c.setAttribute("aria-pressed", String(on));
+    });
+    grid?.classList.toggle("picked", n >= 0);
+    grid?.querySelectorAll<HTMLElement>(".wa-t").forEach((t) => (t.hidden = n >= 0 && Number(t.dataset.k) !== n));
+    if (count) send({ e: "fl", b, k: n });
+  };
+  cards.forEach((c) => c.addEventListener("click", () => pick(Number(c.dataset.wk), true)));
+  // A link to one place (the pictures at the top): every place is shown again, so it is there.
+  const reveal = () => {
+    const t = /^#t-[a-z0-9-]+$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+    if (t?.hidden) pick(-1, false);
+  };
+  addEventListener("hashchange", reveal);
+  document.querySelectorAll<HTMLAnchorElement>('a[href^="#t-"]').forEach((a) =>
+    a.addEventListener("click", () => {
+      const t = document.getElementById((a.getAttribute("href") ?? "").slice(1));
+      if (t?.hidden) pick(-1, false);
+    })
+  );
+
+  const dlg = root.querySelector<HTMLDialogElement>("dialog[data-wa-dlg]");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  let list: ({ n: string; u: string } | null)[] = [];
+  try {
+    list = JSON.parse(dlg.dataset.tours ?? "[]");
+  } catch {
+    return;
+  }
+  const stage = dlg.querySelector<HTMLElement>("[data-ts-stage]")!;
+  const name = dlg.querySelector<HTMLElement>("[data-ts-name]")!;
+  let at = -1;
+  let since = 0;
+  let stepped = false;
+  const timed = () => {
+    if (!since || at < 0) return;
+    send({ e: "t", b, i: at, a: "x", s: Math.round((Date.now() - since) / 1000) });
+    since = 0;
+  };
+  const open = (i: number) => {
+    const tour = list[i];
+    if (!tour || !/^https:\/\/tour\.nextview360\.dk\/[a-z0-9-]+\/?$/.test(tour.u)) return;
+    const frame = document.createElement("iframe");
+    frame.src = tour.u;
+    frame.title = tour.n;
+    frame.allow = "autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    stage.replaceChildren(frame);
+    name.textContent = tour.n;
+    at = i;
+    since = Date.now();
+    dlg.showModal();
+    try {
+      history.pushState({ ...(history.state ?? {}), tour: 1 }, "");
+      stepped = true;
+    } catch {
+      stepped = false;
+    }
+    send({ e: "t", b, i, a: "o" });
+  };
+  root.querySelectorAll<HTMLButtonElement>("[data-wt]").forEach((x) => x.addEventListener("click", () => open(Number(x.dataset.wt))));
+  dlg.querySelector("[data-ts-x]")?.addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => e.target === dlg && dlg.close());
+  dlg.addEventListener("close", () => {
+    timed();
+    stage.replaceChildren();
+    at = -1;
+    if (stepped) {
+      stepped = false;
+      history.back();
+    }
+  });
+  addEventListener("popstate", () => {
+    if (!dlg.open) return;
+    stepped = false;
+    dlg.close();
+  });
+  // Leaving the page with a tour open: its time is counted then, and again from when the visitor comes back.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") timed();
+    else if (dlg.open && at >= 0 && !since) since = Date.now();
+  });
+});
+
 // Map, video and tour: the frame is made only when the visitor clicks (nothing is fetched from Google,
 // YouTube, Vimeo or Matterport before that). Its address was worked out and checked when the page was built.
 document.querySelectorAll<HTMLElement>("[data-embed]").forEach((box) => {
@@ -562,15 +658,54 @@ else if (counting) {
     }
     return undefined;
   };
+  // How long the page was on the screen before the visitor went on (time with the page hidden doesn't count), sent
+  // once with the first leave - the server keeps it only as a rough step (0-10 s, 10-30 s ...).
+  let shown = 0;
+  let from = document.visibilityState === "visible" ? Date.now() : 0;
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "hidden") return;
+    if (document.visibilityState !== "hidden") {
+      if (!from) from = Date.now();
+      return;
+    }
+    if (from) shown += Date.now() - from;
+    from = 0;
     const fresh = [...seen].filter((b) => !sent.has(b));
     const bucket = [100, 75, 50, 25].find((x) => depth >= x) ?? 0;
     if (!fresh.length && bucket <= sentDepth && left) return;
     fresh.forEach((b) => sent.add(b));
-    send({ e: "s", b: fresh, d: bucket > sentDepth ? bucket : undefined, u: left ? undefined : where() });
+    send({ e: "s", b: fresh, d: bucket > sentDepth ? bucket : undefined, u: left ? undefined : where(), t: left ? undefined : Math.round(shown / 1000) });
     left = true;
     sentDepth = Math.max(sentDepth, bucket);
+  });
+
+  // How long a film was watched: only while it plays with sound (the films that run silently in the background as
+  // decoration don't count), sent when it ends, goes back to silent or the page is left - as a rough step only.
+  document.querySelectorAll<HTMLVideoElement>("video").forEach((v) => {
+    let watched = 0;
+    let since = 0;
+    const stop = () => {
+      if (since) watched += Date.now() - since;
+      since = 0;
+    };
+    const flush = () => {
+      stop();
+      const s = Math.round(watched / 1000);
+      watched = 0;
+      if (s >= 1) send({ e: "v", b: blockOf(v) ?? undefined, s });
+    };
+    v.addEventListener("playing", () => {
+      if (!v.muted && !since && document.visibilityState === "visible") since = Date.now();
+    });
+    v.addEventListener("pause", stop);
+    v.addEventListener("ended", flush);
+    v.addEventListener("volumechange", () => {
+      if (v.muted) flush();
+      else if (!v.paused && !since) since = Date.now();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") flush();
+      else if (!v.paused && !v.muted && !since) since = Date.now();
+    });
   });
 }
 
