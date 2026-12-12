@@ -1,0 +1,19 @@
+---
+/** "Det gør forskellen": up to six points in a ruled grid, each with a fixed line icon by its place. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+const ICONS = [
+ '<path d="M4 20 20 4M9 4h11v11"/>',
+ '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+ '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+ '<path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/>',
+ '<path d="M4 20h4L19 9l-4-4L4 16z M13.5 6.5l4 4"/>',
+ '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z M9 12l2 2 4-4"/>',
+];
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}><div class="wrap">
+ {b.title && <div class="head center-head"><h2 set:html={inline(b.title)} /></div>}
+ <div class="hj-grid">{b.items.slice(0, 6).map((i, n) => <div><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS[n]} />{i.title && <h3>{i.title}</h3>}{i.text && <p>{i.text}</p>}</div>)}</div>
+</div></section>

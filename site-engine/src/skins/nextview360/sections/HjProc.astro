@@ -1,0 +1,32 @@
+---
+/**
+ * "Færre systemer": the text with an example per item as a tab (label, title, kicker = the short line on the card) and,
+ * beside it, the chosen example: its text, its systems before (list) and the two after (meta: label = name, value = what's in it).
+ * The last example is shown first; clicking a card swaps (skin.js, any [role=tab]).
+ */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+const items = b.items.slice(0, 4);
+const on = items.length - 1;
+const id = (n: number) => `${b.anchor ?? "hj"}-${n}`;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}><div class="wrap sq-split">
+ <div class="sq-txt">
+  {b.eyebrow && <span class="sq-tag">{b.eyebrow}</span>}
+  {b.title && <h2 set:html={inline(b.title)} />}
+  {b.lead && <p>{b.lead}</p>}
+  <div class="hj-ex" role="tablist" aria-label={b.note || "Eksempler"}>{items.map((i, n) => (
+   <button type="button" role="tab" id={`t-${id(n)}`} aria-controls={`p-${id(n)}`} aria-selected={n === on ? "true" : "false"} tabindex={n === on ? undefined : "-1"}>{i.label && <small>{i.label}</small>}{i.title && <b>{i.title}</b>}{i.kicker && <span>{i.kicker}</span>}</button>))}
+  </div>
+ </div>
+ <div class="hj-panels">{items.map((i, n) => (
+  <div class="hj-merge" id={`p-${id(n)}`} role="tabpanel" aria-labelledby={`t-${id(n)}`} hidden={n !== on}>
+   {i.text && <p class="hj-cap">{i.text}</p>}
+   <div class="hj-many" aria-hidden="true">{i.list.map((l) => <span>{l}</span>)}</div>
+   <svg class="hj-arrow" viewBox="0 0 60 24" aria-hidden="true"><path d="M2 12h50M44 4l10 8-10 8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+   <div class="hj-few" aria-hidden="true">{i.meta.slice(0, 3).map((m, k) => <div><small>{k + 1}</small><b>{m.label}</b><span>{m.value}</span></div>)}</div>
+  </div>))}
+ </div>
+</div></section>

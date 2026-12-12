@@ -1,0 +1,21 @@
+---
+/** The website and SEO: the tag, heading (*grey part*), text and button, beside a fixed search, result and AI answer. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import Btns from "../Btns.astro";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}><div class="wrap sq-split sq-rev">
+ <div class="sq-txt">
+  {b.eyebrow && <span class="sq-tag">{b.eyebrow}</span>}
+  {b.title && <h2 set:html={inline(b.title)} />}
+  {b.lead && <p>{b.lead}</p>}
+  <Btns actions={b.actions} first="btn-navy" />
+ </div>
+ <div class="hj-seo" aria-hidden="true">
+  <div class="hj-seo-q"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>tøjbutik i aalborg</div>
+  <div class="sq-r sq-you"><small>jeres-side.dk</small><b>Tøjbutik i Aalborg</b><span>Nyheder hver uge. Bestil online og hent i butikken.</span><em>Jer</em></div>
+  <div class="hj-seo-ai"><span class="sq-aidot"></span><p>Et godt bud er <mark>jeres butik</mark>.</p><small>ChatGPT</small></div>
+ </div>
+</div></section>

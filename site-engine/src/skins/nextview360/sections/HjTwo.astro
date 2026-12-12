@@ -1,0 +1,19 @@
+---
+/** "To slags hjemmesider": two cards side by side (title, text, checks), the second dark, with fixed icons. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+const ICONS = ['<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>', '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5 11 16M16 7.5 13 16M8.5 6h7"/>'];
+---
+<section class:list={[...sec(b, "hj-two-sec"), ...band(b)]} id={b.anchor}><div class="wrap">
+ {b.title && <div class="head center-head"><h2 set:html={inline(b.title)} /></div>}
+ <div class="hj-two">{b.items.slice(0, 2).map((i, n) => (
+  <div class:list={["hj-k", { on: n === 1 }]}>
+   <span class="hj-k-ico"><svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICONS[n]} /></span>
+   {i.title && <h3>{i.title}</h3>}
+   {i.text && <p>{i.text}</p>}
+   {i.list.length > 0 && <ul class="sq-checks">{i.list.map((l) => <li>{l}</li>)}</ul>}
+  </div>))}
+ </div>
+</div></section>

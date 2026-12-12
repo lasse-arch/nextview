@@ -6,6 +6,7 @@
  */
 
 import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
+import { HJ_BLOCKS, HJ_DESCRIPTION } from "./own-patch-hjemmeside";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -229,8 +230,32 @@ const branchLine2026: OwnPatch = {
   },
 };
 
+/** The new Hjemmeside page: the website together with the processes behind it, in the SEO page's style. */
+const hjemmeside2026: OwnPatch = {
+  tag: "hjemmeside-2026-12",
+  title: "Den nye side om hjemmesider",
+  changes: [
+    "Siden Hjemmeside får det nye design: toppen \"En hjemmeside, der sælger og letter hverdagen.\", to slags hjemmesider, processer med efterskole og butik, det gør forskellen, sådan bliver den til, hjemmeside og SEO, fra hjemmeside til system, holdet og touren",
+    "Spørgsmålene og afslutningen nederst bliver, som de er",
+    "Beskrivelsen til Google opdateres",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const page = pages.find((p) => p.slug === "hjemmeside");
+    if (page) {
+      const old = Array.isArray(page.blocks) ? (page.blocks as Json[]) : [];
+      const keep = old.filter((b) => b.type === "faq" || b.type === "cta");
+      const fresh = structuredClone(HJ_BLOCKS).filter((b) => b.type !== "faq" && b.type !== "cta");
+      page.blocks = [...fresh, ...(keep.length ? keep : structuredClone(HJ_BLOCKS).filter((b) => b.type === "faq" || b.type === "cta"))];
+      page.description = HJ_DESCRIPTION;
+    }
+    return c;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

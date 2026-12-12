@@ -1,9 +1,10 @@
 ---
-/** SEO and the tour together: the tag, heading, text, checks and button, beside the image of a tour with a fixed search result and a booking card. */
+/** SEO and the tour together: the tag, heading, text, checks and button, beside the image of a tour with a search result (the first item: label, title, text; fixed words without it) and a booking card (note). */
 import { sec, type Section } from "./types";
 import { band } from "./seo";
 import Btns from "../Btns.astro";
 const b = (Astro.props as { block: Section }).block;
+const r = b.items[0];
 ---
 <section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
  <div class="wrap sq-syn">
@@ -15,9 +16,9 @@ const b = (Astro.props as { block: Section }).block;
    <Btns actions={b.actions} first="btn-navy" />
   </div>
   <div class="sq-syn-vis" aria-hidden="true">
-   <div class="sq-r sq-you sq-syn-g"><small>jeres-side.dk</small><b>Efterskole i Nordjylland</b><span>Se skolen indefra</span></div>
+   <div class="sq-r sq-you sq-syn-g"><small>{r?.label ?? "jeres-side.dk"}</small><b>{r?.title ?? "Efterskole i Nordjylland"}</b><span>{r?.text ?? "Se skolen indefra"}</span></div>
    {b.image && <div class="sq-syn-t"><img src={b.image.src} alt="" loading="lazy" /></div>}
-   <div class="fc fc-book sq-syn-b">Book rundvisning</div>
+   <div class="fc fc-book sq-syn-b">{b.note ?? "Book rundvisning"}</div>
   </div>
  </div>
 </section>
