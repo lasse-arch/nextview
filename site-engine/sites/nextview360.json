@@ -6477,35 +6477,8 @@
               "label": "Fortæl os din historie",
               "href": "/kontakt"
             }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "values",
-          "title": "Det, vi står for",
-          "lead": "Fire ting, du kan regne med, når vi bygger jeres rundvisning.",
-          "items": [
-            {
-              "value": "01",
-              "title": "Tæt på",
-              "text": "Du taler med dem, der optager, designer og bygger. Ingen mellemled, ingen skiftende konsulenter, og du har altid et direkte nummer."
-            },
-            {
-              "value": "02",
-              "title": "Ærlige svar",
-              "text": "Vi siger det, hvis en løsning ikke giver mening for dig. Hellere en god anbefaling end et ekstra salg."
-            },
-            {
-              "value": "03",
-              "title": "Kvalitet i detaljen",
-              "text": "Fra lyset i et rum til teksten på en knap. Det er detaljerne, der får kunderne til at vælge dig."
-            },
-            {
-              "value": "04",
-              "title": "Resultater frem for pynt",
-              "text": "Alt vi laver, skal hjælpe dig med at blive fundet, husket og valgt. Det er dét, vi måler os selv på."
-            }
-          ]
+          ],
+          "variant": "big"
         }
       ],
       "nav": {

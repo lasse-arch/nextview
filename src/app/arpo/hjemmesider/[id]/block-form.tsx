@@ -105,6 +105,9 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
   // A film's full version (videoHd) is made by the film field itself, so it is never a field of its own.
   const film = "video" in block || (template && "video" in template);
   const missing = template ? Object.keys(template).filter((k) => !(k in block) && !HIDDEN.has(k) && !(film && (k === "videoHd" || k === "videoStart"))) : [];
+  // Om os' top takes a photo of our place, but section blocks have no template, so offer it here.
+  const extra: Record<string, unknown> = block.type === "section" && block.template === "omHero" && !("image" in block) ? { image: image() } : {};
+  const missingAll = [...missing, ...Object.keys(extra)];
   const set = (key: string, v: unknown) => onChange({ ...block, [key]: v });
 
   if (json !== null)
@@ -158,8 +161,8 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
           <Value key={k} name={k} value={v} type={block.type} template={template?.[k]} onChange={(x) => set(k, x)} onRemove={template && !["title", "variant", "tone", "items", "people", "plans", "body", "actions"].includes(k) ? () => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== k)) as SiteBlock) : undefined} />
         ))}
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
-        {missing.map((k) => (
-          <button key={k} type="button" className={smallBtn} onClick={() => set(k, template![k])}>
+        {missingAll.map((k) => (
+          <button key={k} type="button" className={smallBtn} onClick={() => set(k, k in extra ? extra[k] : template![k])}>
             + {nameOf(k)}
           </button>
         ))}
