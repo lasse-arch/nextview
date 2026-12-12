@@ -34,7 +34,7 @@ const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` 
   </form>
   {phone && (
     <div class="nx-p nx-p2">
-      <div class="nx-call">{person?.photo && <img src={person.photo.src} alt="" width="60" height="60" loading="lazy" />}<div>{person && <small>{person.name.split(" ")[0]} tager telefonen</small>}<b>{phone}</b></div></div>
+      <div class="nx-call">{person?.photo && <img src={person.photo.src} alt="" width="60" height="60" loading="lazy" />}<div>{person && <small>{person.name.split(" ")[0]} tager telefonen</small>}<a class="nx-num" href={telHref(phone)}>{phone}</a></div></div>
       <a class="nx-go nx-ring" href={telHref(phone)}>Ring nu</a>
     </div>
   )}
