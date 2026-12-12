@@ -344,7 +344,7 @@ export function logoBandHtml(all: SiteCustomer[], picked: Picked[] | "auto", med
         });
   if (!shown.length) return "";
   const li = (x: Shown, copy: boolean) => {
-    const inner = `${x.logo ? `<img src="${esc(x.logo)}" alt="${copy ? "" : esc(x.name)}" loading="eager" decoding="async" class="t-${x.tone}">` : `<span class="lb-n">${esc(x.name)}</span>`}${x.isCase ? `<span class="lb-case">Case</span>` : ""}`;
+    const inner = `${x.logo ? `<img src="${esc(x.logo)}" alt="${copy ? "" : esc(x.name)}" loading="eager" class="t-${x.tone}">` : `<span class="lb-n">${esc(x.name)}</span>`}${x.isCase ? `<span class="lb-case">Case</span>` : ""}`;
     const ext = x.href?.startsWith("https://") ? ' rel="noopener" target="_blank"' : "";
     return `<li${copy ? ' aria-hidden="true"' : ""}>${x.href ? `<a class="lb-i" href="${esc(x.href)}"${ext}${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<span class="lb-i">${inner}</span>`}</li>`;
   };
