@@ -1,0 +1,27 @@
+---
+/** Om os' top: the navy band with the text on the left and a photo of our place on the right, with up to two small cards on it (where we are; when we're open, with a link). Without a photo the cards stand on their own. */
+import type { Section } from "./types";
+import Btns from "../Btns.astro";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+const cards = b.items.slice(0, 2);
+---
+<section class="sq-hero" id={b.anchor}>
+ <div class="wrap sq-hero-in">
+  <div class="sq-hero-txt">
+   {b.eyebrow && <span class="sq-tag sq-tag-l">{b.eyebrow}</span>}
+   {b.title && <h1 set:html={inline(b.title)} />}
+   {b.lead && <p class="sq-lead">{b.lead}</p>}
+   <Btns actions={b.actions} first="btn-white" />
+  </div>
+  <div class:list={["ox-shop", { "no-pic": !b.image }]}>
+   {b.image && <div class="ox-photo"><img src={b.image.src} alt={b.image.alt} loading="eager" /></div>}
+   {cards.map((c, n) => (
+    <div class:list={["ox-card", n === 0 ? "c1" : "c2"]}>
+     {c.label && <small>{c.label}</small>}
+     {c.title && <b>{c.title}{c.text && <><br />{c.text}</>}</b>}
+     {c.href && <a href={c.href}>{c.kicker ?? "Find vej"}</a>}
+    </div>))}
+  </div>
+ </div>
+</section>

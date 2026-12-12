@@ -1,12 +1,28 @@
 ---
-/** The skin's people: a card each with photo, name, role, phone and e-mail. compact = right under the opening (Om os). */
+/** The skin's people: a card each with photo, name, role, phone and e-mail. compact = right under the opening; contact = a card each with a big photo and buttons to call, write and LinkedIn (Om os). */
 import type { Block } from "../../schema";
 import Head from "./Head.astro";
 import Member from "./Member.astro";
+import { telHref } from "../../site";
 type B = Extract<Block, { type: "team" }>;
 const b = (Astro.props as { block: B }).block;
 ---
-{b.variant === "compact" ? (
+{b.variant === "contact" ? (
+<section class:list={["sec", { soft: b.tone === "soft" }]} id={b.anchor}><div class="wrap">
+ {b.title && <div class="ox-head"><h2>{b.title}</h2>{b.intro && <p>{b.intro}</p>}</div>}
+ <div class="ox-team">{b.people.map((p) => (
+  <article>
+   {p.photo && <div class="pic"><img src={p.photo.src} alt={p.photo.alt} width="779" height="973" loading="lazy" /></div>}
+   <h3>{p.name}</h3><p class="r">{p.role}</p>
+   <div class="acts">
+    {p.phone && <a href={telHref(p.phone)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span>{p.phone}</span></a>}
+    {p.email && <a href={`mailto:${p.email}`} aria-label={`Skriv til ${p.name.split(" ")[0]}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z M3 7l9 6 9-6"/></svg></a>}
+    {p.linkedin && <a class="li" href={p.linkedin} target="_blank" rel="noopener noreferrer" aria-label={`${p.name.split(" ")[0]} på LinkedIn`}>in</a>}
+   </div>
+  </article>))}
+ </div>
+</div></section>
+) : b.variant === "compact" ? (
 <section class="sec pt0" id={b.anchor}><div class="wrap team">{b.people.map((p) => <Member p={p} />)}</div></section>
 ) : (
 <section class:list={["sec", { soft: b.tone === "soft" }]} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.intro} /><div class="team">{b.people.map((p) => <Member p={p} />)}</div></div></section>

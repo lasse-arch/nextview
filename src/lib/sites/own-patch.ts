@@ -313,7 +313,60 @@ const hjSteps2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026];
+const OM_LINKEDIN: Record<string, string> = {
+  Gustav: "https://www.linkedin.com/in/gustav-enstr%C3%B6m-3836ba232/",
+  Victor: "https://www.linkedin.com/in/victor-rasmussen-89a641178/",
+  Lasse: "https://www.linkedin.com/in/lasse-sander-larsen-155124388/",
+};
+const OM_HERO: Json = {
+  type: "section",
+  template: "omHero",
+  eyebrow: "Om os",
+  title: "Vi viser jeres verden frem. *Online.*",
+  lead: "Nextview360 er et hold i Aalborg, der selv optager, bygger og følger op. Når du ringer, taler du med en af os, der kender jeres sted.",
+  actions: [
+    { label: "Book et møde", href: "/kontakt" },
+    { label: "Mød holdet", href: "#holdet" },
+  ],
+  items: [
+    { label: "Her finder du os", title: "Danmarksgade 23", text: "9000 Aalborg" },
+    { label: "Åbent", title: "Efter aftale", href: "https://www.google.com/maps/search/?api=1&query=Danmarksgade+23,+9000+Aalborg", kicker: "Find vej" },
+  ],
+};
+const omOs2026: OwnPatch = {
+  tag: "om-os-2026-12",
+  title: "Ny Om os-side",
+  changes: [
+    "Ny top med jeres adresse: Danmarksgade 23, 9000 Aalborg (åbent efter aftale)",
+    "Holdet som kort med knapper til at ringe, skrive og LinkedIn",
+    "Tallene nederst på siden er taget af",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const page = pages.find((p) => p.slug === "om-os");
+    if (!page || !Array.isArray(page.blocks)) return c;
+    let blocks = page.blocks as Json[];
+    if (blocks[0]?.type === "hero") blocks[0] = structuredClone(OM_HERO);
+    else if (!blocks.some((b) => b.template === "omHero")) blocks.unshift(structuredClone(OM_HERO));
+    const team = blocks.find((b) => b.type === "team");
+    if (team) {
+      team.variant = "contact";
+      team.anchor = "holdet";
+      team.title = "Menneskene bag Nextview360";
+      delete team.intro;
+      for (const p of Array.isArray(team.people) ? (team.people as Json[]) : []) {
+        const li = OM_LINKEDIN[String(p.name ?? "").split(" ")[0]];
+        if (li && !p.linkedin) p.linkedin = li;
+      }
+    }
+    blocks = blocks.filter((b) => !(b.type === "section" && b.template === "numbers"));
+    page.blocks = blocks;
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
