@@ -308,11 +308,11 @@ export const HJ_BLOCKS: Record<string, unknown>[] = [
       },
       {
         "src": "/site/img/victor.webp",
-        "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
+        "alt": "Victor Emil Rasmussen, Co-founder"
       },
       {
         "src": "/site/img/lasse.webp",
-        "alt": "Lasse Sander Larsen, Sales & Account Manager"
+        "alt": "Lasse Sander Larsen, Co-founder"
       }
     ]
   }

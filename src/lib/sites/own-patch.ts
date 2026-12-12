@@ -459,7 +459,7 @@ const tourSmallT2026: OwnPatch = {
 };
 
 /** The team block shows each person's photo with name and title under it, instead of three round faces. */
-const ROLES: Record<string, string> = { gustav: "Sales Manager", victor: "Sales & Tech Manager", lasse: "Sales & Account Manager" };
+const ROLES: Record<string, string> = { gustav: "Sales Manager", victor: "Co-founder", lasse: "Co-founder" };
 const teamCards2026: OwnPatch = {
   tag: "hold-kort-2026-12",
   title: "Holdet med navn og titel",
@@ -480,7 +480,23 @@ const teamCards2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026];
+/** Victor and Lasse are shown as Co-founder everywhere on the site. */
+const toCofounder = (v: unknown): unknown => {
+  if (typeof v === "string") return v.replace(/Sales & (Tech|Account) Manager/g, "Co-founder");
+  if (Array.isArray(v)) return v.map(toCofounder);
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, toCofounder(x)]));
+  return v;
+};
+const cofounder2026: OwnPatch = {
+  tag: "co-founder-2026-12",
+  title: "Victor og Lasse som Co-founder",
+  changes: ["Victor og Lasse står som Co-founder på hele siden (Om os, holdet og billedtekster) i stedet for Sales & Tech Manager og Sales & Account Manager"],
+  apply(input) {
+    return toCofounder(structuredClone(input)) as Json;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
