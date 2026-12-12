@@ -6395,17 +6395,39 @@
       "description": "Mød Gustav, Victor og Lasse: et hands-on team i Aalborg, der optager, designer og bygger virtuelle rundvisninger, som får virksomheder valgt.",
       "blocks": [
         {
-          "type": "hero",
-          "variant": "pageCenter",
-          "title": "Ansigterne bag Nextview360",
-          "lead": "Vi er et hands-on team, der bygger virtuelle rundvisninger, som får virksomheder til at blive set, husket og valgt.",
-          "actions": [],
-          "proof": []
+          "type": "section",
+          "template": "omHero",
+          "eyebrow": "Om os",
+          "title": "Vi viser jeres verden frem. *Online.*",
+          "lead": "Nextview360 er et hold i Aalborg, der selv optager, bygger og følger op. Når du ringer, taler du med en af os, der kender jeres sted.",
+          "actions": [
+            {
+              "label": "Book et møde",
+              "href": "/kontakt"
+            },
+            {
+              "label": "Mød holdet",
+              "href": "#holdet"
+            }
+          ],
+          "items": [
+            {
+              "label": "Her finder du os",
+              "title": "Danmarksgade 23",
+              "text": "9000 Aalborg"
+            },
+            {
+              "label": "Åbent",
+              "title": "Efter aftale",
+              "href": "https://www.google.com/maps/search/?api=1&query=Danmarksgade+23,+9000+Aalborg",
+              "kicker": "Find vej"
+            }
+          ]
         },
         {
           "type": "team",
-          "variant": "compact",
-          "title": "Holdet",
+          "variant": "contact",
+          "title": "Menneskene bag Nextview360",
           "people": [
             {
               "name": "Gustav",
@@ -6415,7 +6437,8 @@
               "photo": {
                 "src": "/site/img/gustav.webp",
                 "alt": "Gustav Enström, Sales Manager hos Nextview360"
-              }
+              },
+              "linkedin": "https://www.linkedin.com/in/gustav-enstr%C3%B6m-3836ba232/"
             },
             {
               "name": "Victor",
@@ -6425,7 +6448,8 @@
               "photo": {
                 "src": "/site/img/victor.webp",
                 "alt": "Victor Emil Rasmussen, Sales & Tech Manager hos Nextview360"
-              }
+              },
+              "linkedin": "https://www.linkedin.com/in/victor-rasmussen-89a641178/"
             },
             {
               "name": "Lasse",
@@ -6435,9 +6459,11 @@
               "photo": {
                 "src": "/site/img/lasse.webp",
                 "alt": "Lasse Sander Larsen, Sales & Account Manager hos Nextview360"
-              }
+              },
+              "linkedin": "https://www.linkedin.com/in/lasse-sander-larsen-155124388/"
             }
-          ]
+          ],
+          "anchor": "holdet"
         },
         {
           "type": "section",
@@ -6478,29 +6504,6 @@
               "value": "04",
               "title": "Resultater frem for pynt",
               "text": "Alt vi laver, skal hjælpe dig med at blive fundet, husket og valgt. Det er dét, vi måler os selv på."
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "numbers",
-          "title": "Tal, vi er stolte af",
-          "items": [
-            {
-              "value": "50+",
-              "text": "rundvisninger leveret, fra fitnesscentre til skove og padelhaller"
-            },
-            {
-              "value": "24/7",
-              "text": "synlige for jeres kunder, også når I har lukket"
-            },
-            {
-              "value": "100%",
-              "text": "lavet af os selv, fra optagelse til lancering"
-            },
-            {
-              "value": "1",
-              "text": "fast kontaktperson, der kender jer og jeres historie"
             }
           ]
         }

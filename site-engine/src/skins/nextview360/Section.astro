@@ -50,13 +50,14 @@ import HjGrid from "./sections/HjGrid.astro";
 import HjSteps from "./sections/HjSteps.astro";
 import HjSeo from "./sections/HjSeo.astro";
 import HjSys from "./sections/HjSys.astro";
+import OmHero from "./sections/OmHero.astro";
 const T = {
   customers: Customers, why: Why, solution: Solution, orbit: Orbit, branchTabs: BranchTabs, features: Features, portal: Portal, teamIntro: TeamIntro,
   split: Split, caseCards: CaseCards, links: Links, solutions: Solutions, feat: Feat, sell: Sell, shots: Shots, portalPhones: PortalPhones, loop: Loop,
   marquee: Marquee, branchGrid: BranchGrid, values: Values, numbers: Numbers, cards: Cards, facts: Facts, showcase: Showcase, process: Process,
   closing: Closing, workGrid: WorkGrid, branchSearch: BranchSearch, journey: Journey, callers: Callers, sitemap: Sitemap, text: Text, toptoe: TopToe, scenes: Scenes,
   seoHero: SeoHero, seoThree: SeoThree, seoRank: SeoRank, seoAi: SeoAi, seoScore: SeoScore, seoDo: SeoDo, seoTour: SeoTour,
-  hjHero: HjHero, hjSay: HjSay, hjTwo: HjTwo, hjProc: HjProc, hjGrid: HjGrid, hjSteps: HjSteps, hjSeo: HjSeo, hjSys: HjSys,
+  hjHero: HjHero, hjSay: HjSay, hjTwo: HjTwo, hjProc: HjProc, hjGrid: HjGrid, hjSteps: HjSteps, hjSeo: HjSeo, hjSys: HjSys, omHero: OmHero,
 } as const;
 const b = (Astro.props as { block: Extract<Block, { type: "section" }> }).block;
 const C = T[b.template] ?? Text;

@@ -133,7 +133,7 @@ export const SECTION_TEMPLATES = [
   "feat", "sell", "shots", "portalPhones", "loop", "marquee", "branchGrid", "values", "numbers", "cards", "facts", "showcase", "process", "closing",
   "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe", "scenes",
   "seoHero", "seoThree", "seoRank", "seoAi", "seoScore", "seoDo", "seoTour",
-  "hjHero", "hjSay", "hjTwo", "hjProc", "hjGrid", "hjSteps", "hjSeo", "hjSys",
+  "hjHero", "hjSay", "hjTwo", "hjProc", "hjGrid", "hjSteps", "hjSeo", "hjSys", "omHero",
 ] as const;
 /** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
 export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit", "walk", "book", "data", "jeres"] as const;
@@ -249,11 +249,11 @@ export const blockSchema = z.discriminatedUnion("type", [
   z.object({
     ...blockBase,
     type: z.literal("team"),
-    variant: z.enum(["cards", "compact"]).default("cards"),
+    variant: z.enum(["cards", "compact", "contact"]).default("cards"),
     title: text(120),
     intro: text(400).optional(),
     people: z
-      .array(z.object({ name: text(80), role: text(120), phone: z.string().regex(/^\+?[\d\s]{6,20}$/).optional(), email: z.email().optional(), photo: image.optional(), areas: z.array(text(60)).max(6).default([]) }))
+      .array(z.object({ name: text(80), role: text(120), phone: z.string().regex(/^\+?[\d\s]{6,20}$/).optional(), email: z.email().optional(), photo: image.optional(), areas: z.array(text(60)).max(6).default([]), /** Their LinkedIn profile (only linkedin.com addresses). */ linkedin: z.string().regex(/^https:\/\/([a-z]{2,3}\.)?linkedin\.com\/in\/[^\s"<>]{2,120}$/).optional() }))
       .min(1)
       .max(60),
     more: link.optional(),

@@ -293,7 +293,7 @@ export const SECTION_NAMES: Record<string, string> = {
   callers: "Vores numre", sitemap: "Sitemap", text: "Tekst",
   seoHero: "SEO: toppen", seoThree: "SEO: tre ting", seoRank: "SEO: hvor ligger I", seoAi: "SEO: AI-svar", seoScore: "SEO: scorer",
   seoDo: "SEO: det tager vi os af", seoTour: "SEO og touren",
-  hjHero: "Hjemmeside: toppen", hjSay: "Hjemmeside: stor sætning", hjTwo: "Hjemmeside: to slags", hjProc: "Hjemmeside: processer", hjGrid: "Hjemmeside: det gør forskellen", hjSteps: "Hjemmeside: sådan bliver den til", hjSeo: "Hjemmeside og SEO", hjSys: "Hjemmeside: fra side til system",
+  hjHero: "Hjemmeside: toppen", hjSay: "Hjemmeside: stor sætning", hjTwo: "Hjemmeside: to slags", hjProc: "Hjemmeside: processer", hjGrid: "Hjemmeside: det gør forskellen", hjSteps: "Hjemmeside: sådan bliver den til", hjSeo: "Hjemmeside og SEO", hjSys: "Hjemmeside: fra side til system", omHero: "Om os: toppen med vores sted",
 };
 /** A block's name in the editor - a section by its template. */
 export const blockLabel = (b: { type: string; template?: unknown }) => (b.type === "section" && typeof b.template === "string" ? SECTION_NAMES[b.template] ?? "Sektion" : blockName(b.type));
