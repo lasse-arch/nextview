@@ -363,7 +363,7 @@ new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)lo
 document.querySelectorAll(".hs").forEach((r) => {
   const st = [...r.querySelectorAll(".hs-step")], sc = [...r.querySelectorAll(".hs-view .hs-sc")];
   if (!st.length || !("IntersectionObserver" in window)) return;
-  const set = (n) => { st.forEach((s, i) => s.classList.toggle("on", i === n)); sc.forEach((s, i) => s.classList.toggle("on", i === n)); };
+  const set = (n) => { st.forEach((s, i) => { s.classList.toggle("on", i === n); s.classList.toggle("done", i < n); }); sc.forEach((s, i) => s.classList.toggle("on", i === n)); };
   const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) set(+e.target.dataset.n); }), { rootMargin: "-45% 0px -45% 0px" });
   st.forEach((s) => io.observe(s));
 });

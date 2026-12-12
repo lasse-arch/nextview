@@ -1,9 +1,12 @@
 ---
-/** "Sådan bliver den til": up to five numbered steps. On a computer a browser window stays put beside them and shows each step's drawing as you scroll to it (skin.js); on a phone each step has its drawing above its text. The texts are the block's; the drawings are fixed (HjStepScene). */
+/** "Sådan bliver den til": up to five steps, each named in words ("Første skridt" ... "Sidste skridt", no numbers - they read as generic), on a line that turns blue as you scroll through them. On a computer a browser window stays put beside them and shows each step's drawing as you scroll to it (skin.js); on a phone each step has its drawing above its text. The texts are the block's; the drawings are fixed (HjStepScene). */
 import { sec, type Section } from "./types";
 import HjStepScene from "./HjStepScene.astro";
 const b = (Astro.props as { block: Section }).block;
 const items = b.items.slice(0, 5);
+// Words, not numbers: "Første skridt" ... and the last is always "Sidste skridt".
+const WORDS = ["Første", "Andet", "Tredje", "Fjerde"];
+const step = (n: number) => `${n === items.length - 1 && n > 0 ? "Sidste" : WORDS[n]} skridt`;
 ---
 <section class:list={sec(b, "hs-sec")} id={b.anchor}><div class="wrap">
  <div class="hs">
@@ -12,7 +15,7 @@ const items = b.items.slice(0, 5);
    {items.map((i, n) => (
     <article class:list={["hs-step", { on: n === 0 }]} data-n={n}>
      <div class="hs-vm" aria-hidden="true"><HjStepScene n={n} on /></div>
-     <small>{i.value ?? String(n + 1).padStart(2, "0")}</small>
+     <small class="hs-k">{step(n)}</small>
      {i.title && <h3>{i.title}</h3>}
      {i.text && <p>{i.text}</p>}
     </article>))}

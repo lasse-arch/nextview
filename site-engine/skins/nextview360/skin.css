@@ -2423,11 +2423,24 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 /* Hjemmeside: "Sådan bliver den til" (HjSteps) */
 .hs{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px;align-items:start}
 .hs-txt h2{margin-bottom:8vh}
-.hs-step{min-height:62vh;display:flex;flex-direction:column;justify-content:center;opacity:.28;transition:opacity .45s}
-.hs-step.on{opacity:1}
+.hs-step{min-height:62vh;display:flex;flex-direction:column;justify-content:center}
+.hs-step small,.hs-step p{transition:opacity .45s}.hs-step h3{transition:color .45s}
+.hs-step:not(.on) small,.hs-step:not(.on) p{opacity:.28}.hs-step:not(.on) h3{color:#C3C8D6}
 .hs-step small{font-weight:800;font-size:14px;color:#F08A5D}
 .hs-step h3{font-size:clamp(28px,3vw,40px);margin-top:6px}
 .hs-step p{font-size:18px;line-height:1.6;color:var(--ink-2);max-width:30em;margin:12px 0 0}
+/* Trinene står på en tynd linje med en prik hver (i stedet for tal); prikken bliver blå, når trinnet er det, man er ved. */
+@media (min-width:901px){
+ .hs-step{position:relative;padding-left:44px}
+ .hs-step::after{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--line)}
+ .hs-step:first-of-type::after{top:50%}.hs-step:last-of-type::after{bottom:50%}
+ .hs-step h3{position:relative}
+ .hs-step h3::before{content:"";position:absolute;left:-44px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid #C9CFE0;box-sizing:border-box;z-index:1;transition:background .3s,border-color .3s}
+ .hs-step.on h3::before{background:#2C47C4;border-color:#2C47C4;box-shadow:0 0 0 6px rgba(44,71,196,.14)}
+ .hs-step.done h3::before{background:#2C47C4;border-color:#2C47C4}
+ .hs-step.done::after{background:#2C47C4}
+ .hs-step.on:not(:first-of-type)::after{background:linear-gradient(#2C47C4 50%,var(--line) 50%)}
+}
 .hs-vm{display:none}
 .hs-stick{position:sticky;top:calc(50vh - 220px)}
 .hs-win{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 40px 80px -40px rgba(18,29,59,.45),0 0 0 1px var(--line)}
@@ -2460,7 +2473,7 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 .hs-s5 .phone i{height:8%;border-radius:4px;background:#E3E7F0}.hs-s5 .phone i:first-child{height:30%;background:#AEC6FF}.hs-s5 .phone .b{margin-top:auto;height:12%;border-radius:99px;background:#2C47C4}
 @media (max-width:900px){
  .hs{grid-template-columns:1fr;gap:0}.hs-stick{display:none}.hs-txt h2{margin-bottom:24px}
- .hs-step{min-height:0;opacity:1;padding:0 0 40px}
+ .hs-step{min-height:0;opacity:1;padding:0 0 40px}.hs-step:not(.on) small,.hs-step:not(.on) p{opacity:1}.hs-step:not(.on) h3{color:inherit}
  .hs-vm{display:block;position:relative;aspect-ratio:16/10;border-radius:14px;overflow:hidden;background:#F7F8FC;box-shadow:0 0 0 1px var(--line);margin-bottom:18px}
  .hs-vm .hs-sc{opacity:1;transform:none}
 }
