@@ -63,6 +63,14 @@ export const TEXT = {
     helpText: "Skriv eller ring, så hjælper vi - også med at sætte touren ind på jeres hjemmeside.",
     allTogether: (n: number) => `Alle ${n} afdelinger samlet`,
     statsTitle: "Statistik",
+    backup: {
+      title: "Backup af jeres hjemmeside",
+      lead: "Vi tager en krypteret backup af jeres hjemmeside hver nat: indholdet, alle tidligere versioner, billeder og film.",
+      offsite: "En kopi gemmes også hos en anden udbyder, så intet går tabt, hvis noget sker hos den ene.",
+      last: (d: string) => `Seneste backup: ${d}`,
+      copy: "Hent en kopi",
+      copyNote: "Den færdige hjemmeside som en ZIP-fil. Den er jeres, og den kan lægges op hvor som helst.",
+    },
     seo: { title: "SEO- og AI-analyse", lead: "Hvordan jeres hjemmeside klarer sig på Google, og om den bliver fundet, når kunder spørger AI. Tallet er ud af 100.", download: "Hent PDF" },
     mails: {
       title: "Mails til familierne",
@@ -367,6 +375,14 @@ export const TEXT = {
     helpText: "Write or call, and we'll help - also with putting the tour on your website.",
     allTogether: (n: number) => `All ${n} locations together`,
     statsTitle: "Statistics",
+    backup: {
+      title: "Backup of your website",
+      lead: "We take an encrypted backup of your website every night: the content, every earlier version, pictures and films.",
+      offsite: "A copy is also kept with another provider, so nothing is lost if something happens at one of them.",
+      last: (d: string) => `Latest backup: ${d}`,
+      copy: "Download a copy",
+      copyNote: "The finished website as a ZIP file. It is yours, and it can be put up anywhere.",
+    },
     seo: { title: "SEO and AI analysis", lead: "How your website does on Google, and whether it is found when customers ask AI. The score is out of 100.", download: "Download PDF" },
     mails: {
       title: "E-mails to the families",

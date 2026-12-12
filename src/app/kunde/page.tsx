@@ -39,6 +39,8 @@ import { editableOf } from "@/lib/sites/site-edit";
 import { editsOf } from "@/lib/sites/site-edit-db";
 import { goalsOf } from "@/lib/sites/goals";
 import { SiteReports } from "./site-reports";
+import { SiteBackup } from "./site-backup";
+import { backups, offsiteStatus } from "@/lib/backup";
 import { textOf, type LaunchNumbers, type ReportNumbers } from "@/lib/sites/report-shared";
 import { designStatus } from "@/lib/sites/design";
 import type { SiteContent } from "@/lib/sites/content";
@@ -133,6 +135,12 @@ async function customerSites(dealIds: string[], withMessages: Set<string>, range
       return { id: s.id, name: s.name, domain: content?.domain ?? "", dash, google, messages, seo, goals, reports: reports.map((r) => ({ id: r.id, month: r.month, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers })) };
     })
   );
+}
+
+/** Whether the last copy of the backup to the other provider went well within the last two days. */
+async function offsiteFresh() {
+  const o = await offsiteStatus().catch(() => null);
+  return Boolean(o?.ok && Date.now() - new Date(o.at).getTime() < 48 * 3_600_000);
 }
 
 const fmtDate = (d: Date, lang: Lang) => d.toLocaleDateString(lang === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "short", year: "numeric" });
@@ -324,6 +332,14 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
           lang
         )
       : [];
+  // Backup: when the nightly one last ran (lib/backup.ts) and whether the copy to the other provider is fresh. Never
+  // holds the page up: a slow or failing lookup just leaves the time out.
+  const [lastBackup, offsiteOk] = sites.length
+    ? await Promise.all([
+        Promise.race([backups().then((b) => b[0]?.uploadedAt ?? null), new Promise<null>((r) => setTimeout(() => r(null), 3000))]).catch(() => null),
+        offsiteFresh(),
+      ])
+    : [null, false];
   const stats: TourStats[] = !needStats ? [] : example ? statTours.map((x) => exampleStats(x.slug, x.config, period.from, period.to)) : await Promise.all(statTours.map((x) => tourStats(x.slug, { from: period.from, to: period.to })));
   const together = needStats ? mergeStats(stats) : null;
   // "Hvor de kigger længst rundt": per tour (if its report shows it), the places with the room's picture - only on Statistik.
@@ -723,6 +739,16 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
               ))}
               {sites.map((site) => (
                 <SiteReports key={`r-${site.id}`} reports={site.reports} lang={lang} />
+              ))}
+              {sites.map((site) => (
+                <SiteBackup
+                  key={`b-${site.id}`}
+                  name={sites.length > 1 ? site.domain || site.name : null}
+                  href={who.preview ? `/api/sites/${site.id}/udtraek` : `/api/kunde/hjemmeside/${site.id}/kopi`}
+                  last={lastBackup}
+                  offsite={offsiteOk}
+                  lang={lang}
+                />
               ))}
               {root && (accessOf.get(root.id)?.role === "OWNER" || accessOf.get(root.id)?.role === "STAFF") && (statTours.length > 0 || statOlder.length > 0) && (
                 <section className={card}>
