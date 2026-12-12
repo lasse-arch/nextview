@@ -532,7 +532,7 @@ const WORK_BLOCKS: Json[] = [
     lead: "Et udvalg af de steder, vi har lavet Nextview360 tour til. Efterskoler, fitnesscentre, oplevelsessteder, butikker og restauranter. Tryk på et sted, og gå rundt med det samme.",
     items: [0, 3, 9, 4, 8, 5].map((n) => WORK_ITEMS[n]).map((i) => ({ title: i.title, image: i.image, href: `#t-${workSlug(String(i.title))}` })),
   },
-  { type: "section", template: "workAll", anchor: "arbejde", note: "Find steder som jeres", title: "Se vores arbejde og bliv inspireret", list: WORK_KINDS, items: WORK_ITEMS },
+  { type: "section", template: "workAll", anchor: "arbejde", note: "Find steder som jeres", title: "Se et udvalg af vores arbejde", list: WORK_KINDS, items: WORK_ITEMS },
   {
     type: "section",
     template: "workMap",
@@ -549,7 +549,7 @@ const ourWork2026: OwnPatch = {
     "Cases hedder Vores arbejde i menuen og i bunden (adressen er stadig /cases)",
     "Øverst: Se, hvad vi har lavet, med billeder af seks af stederne",
     "Find steder som jeres: vælg en slags sted, og oversigten viser kun dem",
-    "Se vores arbejde og bliv inspireret: alle stederne, og touren åbner oven på siden",
+    "Se et udvalg af vores arbejde: stederne, og touren åbner oven på siden",
     "Her har vi været: et kort over Danmark med en prik for hvert sted, uden navne",
   ],
   apply(input) {
@@ -576,7 +576,22 @@ const ourWork2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026];
+/** The overview's heading says it is a selection - it must never look like everything we have made. */
+const selection2026: OwnPatch = {
+  tag: "udvalg-2026-12",
+  title: "Et udvalg af vores arbejde",
+  changes: ["Oversigten på Vores arbejde hedder Se et udvalg af vores arbejde i stedet for Se vores arbejde og bliv inspireret"],
+  apply(input) {
+    const c = structuredClone(input);
+    const page = (c.pages as Json[] | undefined)?.find((p) => p.slug === "cases");
+    for (const b of (page?.blocks as Json[] | undefined) ?? []) {
+      if (b.type === "section" && b.template === "workAll" && b.title === "Se vores arbejde og bliv inspireret") b.title = "Se et udvalg af vores arbejde";
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
