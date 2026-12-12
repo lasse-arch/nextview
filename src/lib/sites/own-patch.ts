@@ -366,7 +366,26 @@ const omOs2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026];
+const omOs2026b: OwnPatch = {
+  tag: "om-os-2026-12b",
+  title: "Om os: kortere og stærkere",
+  changes: ['"Det, vi står for" er taget af', "Første linje i historien står stort"],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const page = pages.find((p) => p.slug === "om-os");
+    if (!page || !Array.isArray(page.blocks)) return c;
+    page.blocks = (page.blocks as Json[]).filter((b) => !(b.type === "section" && b.template === "values"));
+    const story = (page.blocks as Json[]).find((b) => b.type === "section" && b.template === "split");
+    if (story) {
+      const words = String(story.variant ?? "").split(/\s+/).filter(Boolean);
+      if (!words.includes("big")) story.variant = [...words, "big"].join(" ");
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
