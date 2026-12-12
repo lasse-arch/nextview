@@ -177,7 +177,7 @@ export const SEO_BLOCKS: Record<string, unknown>[] = [
     "type": "section",
     "template": "seoTour",
     "variant": "fersken",
-    "eyebrow": "Har I en Nextview360 Tour?",
+    "eyebrow": "Har I en Nextview360 tour?",
     "title": "Først finder de jer på Google. Så går de rundt hos jer.",
     "lead": "SEO giver flere besøgende. Touren giver dem noget at se, når de er kommet ind.",
     "list": [
@@ -187,7 +187,7 @@ export const SEO_BLOCKS: Record<string, unknown>[] = [
     ],
     "actions": [
       {
-        "label": "Se Nextview360 Tour",
+        "label": "Se Nextview360 tour",
         "href": "/"
       }
     ],

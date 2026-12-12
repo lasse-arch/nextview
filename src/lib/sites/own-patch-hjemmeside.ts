@@ -162,7 +162,7 @@ export const HJ_BLOCKS: Record<string, unknown>[] = [
       },
       {
         "title": "Udvikling",
-        "text": "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 Tour, kommer den med."
+        "text": "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 tour, kommer den med."
       },
       {
         "title": "Live og opfølgning",
@@ -240,7 +240,7 @@ export const HJ_BLOCKS: Record<string, unknown>[] = [
     "type": "section",
     "template": "seoTour",
     "variant": "fersken",
-    "eyebrow": "Har I en Nextview360 Tour?",
+    "eyebrow": "Har I en Nextview360 tour?",
     "title": "Touren får sin egen plads på siden",
     "lead": "Folk kan gå rundt hos jer direkte fra hjemmesiden. Og knapperne i touren fører tilbage til booking og kontakt.",
     "list": [
@@ -250,7 +250,7 @@ export const HJ_BLOCKS: Record<string, unknown>[] = [
     ],
     "actions": [
       {
-        "label": "Se Nextview360 Tour",
+        "label": "Se Nextview360 tour",
         "href": "/"
       }
     ],
