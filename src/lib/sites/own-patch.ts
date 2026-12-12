@@ -197,8 +197,25 @@ const seo2026: OwnPatch = {
   },
 };
 
+/** The SEO page without the "Eksempel" captions. */
+const seoNoExample2026: OwnPatch = {
+  tag: "seo-eksempel-2026-12",
+  title: "SEO-siden uden \"Eksempel\"",
+  changes: ["Ordet \"Eksempel\" under toppen og under scorerne på siden SEO og AI-synlighed fjernes"],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const page = pages.find((p) => p.slug === "seo");
+    for (const b of page && Array.isArray(page.blocks) ? (page.blocks as Json[]) : []) {
+      if (b.template === "seoHero" && b.note === "Eksempel") delete b.note;
+      if (b.template === "seoScore" && typeof b.note === "string") b.note = b.note.replace(/\s*Tallene her er et eksempel\.?/, "");
+    }
+    return c;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

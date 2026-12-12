@@ -1574,8 +1574,7 @@
               "label": "Sådan virker det",
               "href": "#sadan"
             }
-          ],
-          "note": "Eksempel"
+          ]
         },
         {
           "type": "section",
@@ -1664,7 +1663,7 @@
               "title": "Indhold"
             }
           ],
-          "note": "Et tal for hvert område. Så kan alle se, hvor der er mest at hente. Tallene her er et eksempel."
+          "note": "Et tal for hvert område. Så kan alle se, hvor der er mest at hente."
         },
         {
           "type": "section",

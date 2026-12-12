@@ -18,8 +18,7 @@ export const SEO_BLOCKS: Record<string, unknown>[] = [
         "label": "Sådan virker det",
         "href": "#sadan"
       }
-    ],
-    "note": "Eksempel"
+    ]
   },
   {
     "type": "section",
@@ -108,7 +107,7 @@ export const SEO_BLOCKS: Record<string, unknown>[] = [
         "title": "Indhold"
       }
     ],
-    "note": "Et tal for hvert område. Så kan alle se, hvor der er mest at hente. Tallene her er et eksempel."
+    "note": "Et tal for hvert område. Så kan alle se, hvor der er mest at hente."
   },
   {
     "type": "section",
