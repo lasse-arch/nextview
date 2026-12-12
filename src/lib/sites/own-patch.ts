@@ -288,7 +288,32 @@ const tourIsFront2026: OwnPatch = {
 };
 
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026];
+/** "Sådan bliver den til" on the Hjemmeside page: three of the step texts in our own voice (only where they are still the old words). */
+const HJ_STEP_TEXTS: [string, string][] = [
+  ["Vi starter med jeres forretning og hverdagen bag den. Ikke med farver.", "Vi starter med at lytte. Hvad skal siden kunne, og hvad tager for lang tid i dag? Farverne kommer senere."],
+  ["Vi bygger siden og kobler den sammen med de systemer, den skal tale med.", "Vi bygger siden selv og kobler den på de systemer, I allerede bruger. Har I en Nextview360 Tour, kommer den med."],
+  ["Siden går live, og I får tallene hver måned, så vi kan gøre den bedre.", "Siden går live, og hver måned får I tallene fra os med et par ord om, hvad vi gør bedre."],
+];
+const hjSteps2026: OwnPatch = {
+  tag: "hjemmeside-trin-2026-12",
+  title: "Nye tekster i \"Sådan bliver den til\"",
+  changes: HJ_STEP_TEXTS.map(([a, b]) => `"${a}" bliver til "${b}"`),
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const page = pages.find((p) => p.slug === "hjemmeside");
+    const steps = page && Array.isArray(page.blocks) ? (page.blocks as Json[]).find((b) => b.type === "section" && b.template === "hjSteps") : undefined;
+    if (steps && Array.isArray(steps.items)) {
+      for (const it of steps.items as Json[]) {
+        const hit = HJ_STEP_TEXTS.find(([a]) => it.text === a);
+        if (hit) it.text = hit[1];
+      }
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
