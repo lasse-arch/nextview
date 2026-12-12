@@ -17,7 +17,7 @@ import type { SiteContent } from "@/lib/sites/content";
 
 type Msg = SiteChatTurn & { undo?: string; changed?: number; remember?: { shared: boolean; text: string }[] };
 
-type Attached = { id: number; name: string; thumb?: string; label: string; share: number; ready?: SiteChatAttachment; error?: string };
+type Attached = { id: number; name: string; size?: number; thumb?: string; label: string; share: number; ready?: SiteChatAttachment; error?: string };
 
 /** A small JPEG of a picture for nextviewAI to look at (it can't open the site's own addresses). */
 async function previewOf(file: File): Promise<string | undefined> {
@@ -57,16 +57,24 @@ export function SiteChat({ siteId, c, replace }: { siteId: string; c: SiteConten
   const working = files.some((f) => !f.ready && !f.error);
 
   const patch = (id: number, p: Partial<Attached>) => setFiles((all) => all.map((f) => (f.id === id ? { ...f, ...p } : f)));
-  async function attach(list: File[]) {
+  async function attach(dropped: File[]) {
+    // Some drags (fx a screenshot straight from macOS) hand over the same file twice; and a file already attached isn't added again.
+    const seen = new Set(files.map((f) => f.name + "|" + (f.size ?? "")));
+    const list = dropped.filter((file) => {
+      const k = file.name + "|" + file.size;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
     for (const file of list.slice(0, 6)) {
       const id = ++nextId.current;
       const film = file.type.startsWith("video/") || /\.(mp4|mov|m4v|webm)$/i.test(file.name);
       const picture = file.type.startsWith("image/");
       if (!film && !picture) {
-        setFiles((all) => [...all, { id, name: file.name, label: "", share: 0, error: "Kun billeder og film" }]);
+        setFiles((all) => [...all, { id, name: file.name, size: file.size, label: "", share: 0, error: "Kun billeder og film" }]);
         continue;
       }
-      setFiles((all) => [...all, { id, name: file.name, thumb: picture ? URL.createObjectURL(file) : undefined, label: picture ? "Gør billedet klar" : "Starter", share: 0 }]);
+      setFiles((all) => [...all, { id, name: file.name, size: file.size, thumb: picture ? URL.createObjectURL(file) : undefined, label: picture ? "Gør billedet klar" : "Starter", share: 0 }]);
       try {
         if (picture) {
           const [up, preview] = await Promise.all([uploadPicture(file), previewOf(file)]);
