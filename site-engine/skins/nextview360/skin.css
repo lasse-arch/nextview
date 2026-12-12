@@ -2068,8 +2068,8 @@ main:has(.hx) .sec .head .eyebrow, main:has(.hx) .sec .head .lead { display: non
 body:has(.hx) .foot { margin-top: 0; }
 
 /* "Jeres branche?" (December 2026): the pill under the branch heading, the dashed sixth tab and its empty phone. */
-.bt-pill { width: fit-content; max-width: 100%; margin: -8px auto 32px; text-align: center; font-size: 15px; line-height: 1.45; color: var(--ink-2); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 8px 18px; }
-.bt-pill b { color: #2C47C4; font-weight: 700; }
+.bt-pill { max-width: 34em; margin: -14px auto 30px; text-align: center; font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+.bt-pill b { color: var(--ink); font-weight: 600; }
 @media (min-width: 1081px) { .bt:has(> :nth-child(6)) { grid-template-columns: repeat(5, minmax(min-content, 1fr)) auto; } }
 .bt button#bt-jeres { border: 1.5px dashed #AEB9E6; }
 .bt button#bt-jeres span, .bt button#bt-jeres small { color: #2C47C4; }
@@ -2298,4 +2298,34 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
  .sq-hero, .khero { padding-inline: 8px; } .wk-hero, .rhero2 { margin-inline: 8px; }
  :is(.sq-hero-in, .wk-hero-in, .khero-in, .rh2-in) { padding-top: calc(var(--bar-top) + var(--bar-h) + 80px); }
  main:has(> [data-b="0"] > :is(.sq-hero, .wk-hero, .khero, .rhero2)) > .crumbs { padding-inline: 26px; }
+}
+
+/* Brancherne på telefonen: kortene side om side til at stryge, med branchen øverst, prikker og en hjælpelinje (BranchTabs.astro). */
+.bp-lab, .bp-dots, .bp-hint { display: none; }
+@media (max-width: 760px) {
+  .br5 .bt { display: none; }
+  .bp-track { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter) 10px; scroll-padding-inline: var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
+  .bp-track::-webkit-scrollbar { display: none; }
+  .bp-track > .bp, .bp-track > .bp[hidden] { flex: 0 0 86%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: stretch; gap: 0; background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 18px 18px 20px; box-shadow: 0 20px 40px -30px rgba(18,29,59,.35); animation: none; }
+  .bp-lab { order: 0; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .bp-lab span { display: inline-flex; align-items: center; gap: 7px; background: #EEF1FC; color: var(--navy); font-weight: 800; font-size: 13px; padding: 6px 11px; border-radius: 999px; }
+  .bp-lab svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .bp-lab small { font-size: 12px; font-weight: 700; color: var(--muted); }
+  .bp-track .bp-txt { display: contents; }
+  .bp-track .bp-who { order: 1; font-size: 11.5px; }
+  .bp-track .bp h3 { order: 2; font-size: 21px; margin-top: 6px; }
+  .bp-track .bp > :is(.fgp, .bp-vis, .ph) { order: 3; margin: 14px 0 0; }
+  .bp-track .fgp-phone { width: min(200px, 62%); margin-inline: auto; }
+  .bp-track .fgp-cap { font-size: 12px; }
+  .bp-track .bp-txt > p:not(.bp-who) { order: 4; font-size: 15px; margin-top: 12px; }
+  .bp-track .bp-ex { display: none; }
+  .bp-track .bp .btn-row { order: 6; margin-top: auto; padding-top: 16px; }
+  .bp-track .bp .btn-row .btn-line { display: none; }
+  .bp-track .bj-phone { height: 220px; }
+  .bp-dots { display: flex; justify-content: center; gap: 2px; margin-top: 6px; }
+  .bp-dots button { width: 18px; height: 24px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+  .bp-dots button::before { content: ""; width: 7px; height: 7px; border-radius: 7px; background: #D5DAE6; transition: width .25s, background .25s; }
+  .bp-dots button.on { width: 30px; }
+  .bp-dots button.on::before { width: 22px; background: var(--navy); }
+  .bp-hint { display: block; text-align: center; font-size: 13px; font-weight: 700; color: #2C47C4; margin-top: 4px; }
 }
