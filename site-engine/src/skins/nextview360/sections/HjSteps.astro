@@ -12,7 +12,7 @@ const b = (Astro.props as { block: Section }).block;
    {n === 0 && <div class="hj-sv hj-sv1" aria-hidden="true"><span class="a">Hvad skal siden kunne?</span><span class="b">Og hvad tager for lang tid i dag?</span></div>}
    {n === 1 && <div class="hj-sv hj-sv2" aria-hidden="true"><i class="w1"></i><i class="w2"></i><i class="w3"></i><i class="w4"></i></div>}
    {n === 2 && <div class="hj-sv hj-sv3" aria-hidden="true"><b>Aa</b><i></i><i></i><i></i></div>}
-   {n === 3 && <div class="hj-sv hj-sv4" aria-hidden="true"><code>&lt;section&gt;</code><code>&nbsp;&nbsp;&lt;a href="/book"&gt;</code><code>&lt;/section&gt;</code></div>}
+   {n === 3 && <div class="hj-sv hj-sv4" aria-hidden="true"><code>&lt;section&gt;</code><code>&nbsp;&nbsp;&lt;a href=&quot;/book&quot;&gt;</code><code>&lt;/section&gt;</code></div>}
    {n === 4 && <div class="hj-sv hj-sv5" aria-hidden="true"><svg viewBox="0 0 120 50"><path d="M4 44 30 34 52 38 78 20 116 8" fill="none" stroke="#2C47C4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>}
    <small>{i.value ?? String(n + 1).padStart(2, "0")}</small>
    {i.title && <h3>{i.title}</h3>}
