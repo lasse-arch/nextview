@@ -2483,16 +2483,16 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 .hs-s5 .sig .hs-av img{width:26px;height:26px}
 
 /* Om os: toppen (omHero) med vores sted, og holdet som kort med knapper (team contact) */
-.ox-shop{position:relative;display:flex;justify-content:center;padding:0 clamp(48px,7vw,96px)}
-.ox-photo{position:relative;width:100%;max-width:440px;aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:#1E2B52;box-shadow:0 40px 80px -40px rgba(0,0,0,.7)}
+.ox-shop{position:relative;width:calc(100% - 2*var(--ox-out));max-width:440px;margin:0 auto;--ox-out:clamp(40px,5vw,64px)}
+.ox-photo{position:relative;width:100%;aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:#1E2B52;box-shadow:0 40px 80px -40px rgba(0,0,0,.7)}
 .ox-photo img{width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block}
 .ox-card{position:absolute;z-index:1;background:#fff;color:var(--ink);border-radius:14px;padding:14px 18px;box-shadow:0 24px 50px -24px rgba(0,0,0,.6);display:grid;gap:2px}
 .ox-card small{font-size:12px;font-weight:700;color:#2C47C4;text-transform:uppercase;letter-spacing:.08em}
 .ox-card b{font-family:var(--font-head);font-size:18px;line-height:1.25}
 .ox-card a{font-weight:700;font-size:14px;color:var(--ink);margin-top:4px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--navy);text-decoration-thickness:2px}
-.ox-card.c1{left:0;bottom:12%}
-.ox-card.c2{right:0;top:10%;background:#F08A5D}.ox-card.c2 small{color:var(--navy)}
-.ox-shop.no-pic{padding:0;display:grid;gap:16px;justify-items:start;align-content:center}
+.ox-card.c1{left:calc(-1*var(--ox-out));bottom:12%}
+.ox-card.c2{right:calc(-1*var(--ox-out));top:10%;background:#F08A5D}.ox-card.c2 small{color:var(--navy)}
+.ox-shop.no-pic{width:auto;max-width:none;margin:0;display:grid;gap:16px;justify-items:start;align-content:center}
 .ox-shop.no-pic .ox-card{position:static;padding:22px 26px;min-width:min(320px,100%)}
 .ox-shop.no-pic .ox-card b{font-size:24px}
 .ox-shop.no-pic .ox-card.c2{justify-self:end;transform:rotate(2deg)}
@@ -2510,8 +2510,8 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 .ox-team .acts a:hover{border-color:var(--navy)}
 .ox-team .acts a.li{font-weight:800;font-size:16px;color:var(--navy)}
 .ox-team svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
-@media (max-width:900px){.ox-shop{margin-top:20px}.ox-photo{max-width:400px}}
-@media (max-width:560px){.ox-shop{padding:0 28px}.ox-card b{font-size:16px}.ox-team{grid-template-columns:1fr}.ox-shop.no-pic .ox-card.c2{justify-self:stretch}.ox-shop.no-pic .ox-card{min-width:0}}
+@media (max-width:900px){.ox-shop{margin-top:20px;max-width:400px}}
+@media (max-width:560px){.ox-shop{--ox-out:24px}.ox-card b{font-size:16px}.ox-team{grid-template-columns:1fr}.ox-shop.no-pic .ox-card.c2{justify-self:stretch}.ox-shop.no-pic .ox-card{min-width:0}}
 
 .split-big .body .lead{font-family:var(--font-head);font-weight:700;color:var(--ink);font-size:clamp(22px,2.2vw,28px);line-height:1.35;letter-spacing:-.015em}
 
