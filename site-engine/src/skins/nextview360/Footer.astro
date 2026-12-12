@@ -1,8 +1,7 @@
 ---
-/** nextview360.dk's footer (the skin): first "Næste skridt" with the Kontakt os box (#kontakt, on every page), then the logo, tagline and contact details, the link columns and the bottom line. */
+/** nextview360.dk's footer (the skin): the logo, tagline and contact details, the link columns and the bottom line. */
 import { ctx, pathOf, telHref } from "../../site";
 import { privacyPage } from "../../schema";
-import ContactBox from "./ContactBox.astro";
 const { site, ext } = ctx(Astro);
 const { business, footer } = site;
 const a = business.address;
@@ -11,13 +10,6 @@ const policy = privacyPage(site);
 const bottom = policy && !footer.bottom.some((l) => l.href === pathOf(policy)) ? [...footer.bottom, { label: "Privatlivspolitik", href: pathOf(policy) }] : footer.bottom;
 ---
 <footer class="foot"><div class="wrap">
-{site.callButton && (
-<div class="nx-end" id="kontakt"><div class="nx-end-in">
-<div><span class="nx-tag">Næste skridt</span><h2>Skal vi vise jer, hvordan det ser ud <em>hos jer?</em></h2>
-<ol class="nx-steps"><li><b>01</b>Du lægger dit nummer, eller ringer selv</li><li><b>02</b>Vi ringer samme dag og hører, hvad I har brug for</li><li><b>03</b>Vi viser en tour fra jeres branche, så I kan se det i praksis</li></ol></div>
-<ContactBox id="kf" />
-</div></div>
-)}
 <div class="grid">
 <div>{business.logoLight && <img src={business.logoLight.src} alt={business.logoLight.alt || business.name} width="188" height="38" loading="lazy" />}{footer.tagline && <p class="f-tag">{footer.tagline}</p>}<ul class="f-contact">{business.phone && <li><span>Ring</span><a href={telHref(business.phone)}>{business.phone}</a></li>}{a && <li><span>Besøg</span>{a.street}, {a.zip} {a.city}</li>}</ul>{footer.cta && <a class="btn btn-white f-btn" href={footer.cta.href}>{footer.cta.label}</a>}</div>
 {footer.columns.map((c) => <div><h2>{c.title}</h2><ul>{c.links.map((l) => <li><a href={l.href} {...ext(l.href)}>{l.label}</a></li>)}</ul></div>)}

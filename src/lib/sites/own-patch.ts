@@ -399,7 +399,7 @@ const omOs2026c: OwnPatch = {
   },
 };
 
-/** Every link to the old contact page goes to the Kontakt os box instead (#kontakt: the button's box, or the footer's). */
+/** Every link to the old contact page opens the Kontakt os pop-up instead (#kontakt). */
 const toBox = (v: unknown): unknown => {
   if (v === "/kontakt" || v === "/kontakt/") return "#kontakt";
   if (Array.isArray(v)) return v.map(toBox).filter((x) => x !== "/kontakt | Kontakt");
@@ -410,9 +410,9 @@ const kontakt2026: OwnPatch = {
   tag: "kontakt-2026-12",
   title: "Kontakt os på alle sider",
   changes: [
-    "Kontaktsiden er taget af, og /kontakt sender videre til Kontakt os nederst på forsiden",
-    "Alle knapper til kontaktsiden (fx Book et møde) åbner Kontakt os: Bliv ringet op, Ring selv eller Skriv kort",
-    "De mørkeblå bånd med \"Skal vi tage en uforpligtende snak?\" nederst på siderne er taget af, for Kontakt os står nu i bunden af alle sider",
+    "Kontaktsiden er taget af, og /kontakt sender videre til forsiden, hvor Kontakt os åbner",
+    "Alle knapper til kontaktsiden (fx Book et møde) åbner Kontakt os i et vindue på siden: Bliv ringet op, Ring selv eller Skriv kort",
+    "De mørkeblå bånd med \"Skal vi tage en uforpligtende snak?\" nederst på siderne er taget af, for Kontakt os er altid én knap væk",
     "Knappen \"Få et uforpligtende tilbud\" i bunden er taget af",
   ],
   apply(input) {
