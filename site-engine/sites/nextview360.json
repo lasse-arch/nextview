@@ -6422,7 +6422,11 @@
               "href": "https://www.google.com/maps/search/?api=1&query=Danmarksgade+23,+9000+Aalborg",
               "kicker": "Find vej"
             }
-          ]
+          ],
+          "image": {
+            "src": "/site/img/optagelse.webp",
+            "alt": "Lasse fra Nextview360 til en optagelse med 3D-kameraet"
+          }
         },
         {
           "type": "team",
