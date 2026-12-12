@@ -2757,6 +2757,9 @@ model Site {
   /// Søgeord before the new site (lib/sites/keyword-plan-shared.ts): Beskyt, Løft and Nyt from DataForSEO, Search Console
   /// and the competitors, as last fetched in Strategi.
   keywordPlan  Json?
+  /// Backlinks (lib/sites/backlinks.ts): nextviewAI's suggestions for sites that could link to the customer (found on
+  /// the web, never made up), its tips, and the team's status per suggestion (idé, kontaktet, har link, droppet).
+  backlinks    Json?
   /// The uptime check (lib/sites/uptime.ts), per address: { [url]: { fails, okAt, checkedAt, ms } }.
   uptime       Json?
   createdById  String?
