@@ -2568,3 +2568,6 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 .nx-modal .nx-box{padding:16px 24px 24px;border-radius:0}
 @media (max-width:560px){.nx-modal{margin:auto auto 0;width:100%;max-width:100%;border-radius:20px 20px 0 0}.nx-tabs label{font-size:13px;padding:10px 4px}}
 @media (prefers-reduced-motion:reduce){.nx-modal[open]{animation:none}}
+
+/* Overskrifter skifter ikke farve midt i: et fremhævet stykke har samme farve som resten */
+:is(h1,h2,h3) em{color:inherit!important}
