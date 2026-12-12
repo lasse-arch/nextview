@@ -458,7 +458,29 @@ const tourSmallT2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026];
+/** The team block shows each person's photo with name and title under it, instead of three round faces. */
+const ROLES: Record<string, string> = { gustav: "Sales Manager", victor: "Sales & Tech Manager", lasse: "Sales & Account Manager" };
+const teamCards2026: OwnPatch = {
+  tag: "hold-kort-2026-12",
+  title: "Holdet med navn og titel",
+  changes: ["Blokken \"I taler med dem, der laver arbejdet\" viser Gustav, Victor og Lasse som tre billeder med navn og titel under, i stedet for de runde billeder", "Linjen \"Gustav, Victor og Lasse er klar til at hjælpe dig.\" er taget af, for navnene står nu ved billederne"],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    for (const page of Array.isArray(c.pages) ? (c.pages as Json[]) : []) {
+      for (const b of Array.isArray(page.blocks) ? (page.blocks as Json[]) : []) {
+        if (b.type !== "section" || b.template !== "teamIntro" || !Array.isArray(b.images)) continue;
+        for (const img of b.images as Json[]) {
+          const who = String(img.src ?? "").match(/\/(gustav|victor|lasse)\.webp$/)?.[1];
+          if (who && !img.caption) img.caption = ROLES[who];
+        }
+        if (/klar til at hjælpe/i.test(String(b.note ?? ""))) delete b.note;
+      }
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

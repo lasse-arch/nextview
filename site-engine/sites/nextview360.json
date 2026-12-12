@@ -668,18 +668,20 @@
           "images": [
             {
               "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström"
+              "alt": "Gustav Enström",
+              "caption": "Sales Manager"
             },
             {
               "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen"
+              "alt": "Victor Emil Rasmussen",
+              "caption": "Sales & Tech Manager"
             },
             {
               "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen"
+              "alt": "Lasse Sander Larsen",
+              "caption": "Sales & Account Manager"
             }
           ],
-          "note": "Gustav, Victor og Lasse er klar til at hjælpe dig.",
           "title": "I taler med dem, der laver arbejdet",
           "lead": "Det er os tre, der kommer ud og optager, bygger touren og følger op bagefter. Ingen mellemled og ingen ventekø.",
           "body": "Vi kender jeres tour, fordi vi selv har lavet den. Ring eller skriv, så svarer en af os, og vi stopper ikke, før I er stolte af resultatet.",
@@ -1015,18 +1017,20 @@
           "images": [
             {
               "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström"
+              "alt": "Gustav Enström",
+              "caption": "Sales Manager"
             },
             {
               "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen"
+              "alt": "Victor Emil Rasmussen",
+              "caption": "Sales & Tech Manager"
             },
             {
               "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen"
+              "alt": "Lasse Sander Larsen",
+              "caption": "Sales & Account Manager"
             }
           ],
-          "note": "Gustav, Victor og Lasse er klar til at hjælpe dig.",
           "title": "I taler med dem, der laver arbejdet",
           "lead": "Det er os tre, der kigger på jeres hverdag, bygger siden og følger op bagefter. Ingen mellemled og ingen ventekø.",
           "body": "Ring eller skriv, så svarer en af os, og vi stopper ikke, før I er stolte af resultatet.",
@@ -1248,18 +1252,20 @@
           "images": [
             {
               "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström"
+              "alt": "Gustav Enström",
+              "caption": "Sales Manager"
             },
             {
               "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen"
+              "alt": "Victor Emil Rasmussen",
+              "caption": "Sales & Tech Manager"
             },
             {
               "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen"
+              "alt": "Lasse Sander Larsen",
+              "caption": "Sales & Account Manager"
             }
           ],
-          "note": "Gustav, Victor og Lasse er klar til at hjælpe dig.",
           "title": "I taler med dem, der laver arbejdet",
           "lead": "Det er os tre, der går jeres side igennem, laver arbejdet og følger op bagefter. Ingen mellemled og ingen ventekø.",
           "body": "Ring eller skriv, så svarer en af os, og vi stopper ikke, før I er stolte af resultatet.",

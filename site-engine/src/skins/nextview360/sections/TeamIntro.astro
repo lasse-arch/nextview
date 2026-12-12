@@ -1,8 +1,9 @@
 ---
-/** "Bliv valgt, før de står i døren": the three faces and the card beside them. */
+/** "I taler med dem, der laver arbejdet": the team's photos with name and title, and the text beside them. */
 import type { Section } from "./types";
 import Btns from "../Btns.astro";
 import { rich } from "../../../richtext";
 const b = (Astro.props as { block: Section }).block;
+const first = (alt: string) => alt.trim().split(/\s+/)[0] ?? "";
 ---
-<section class="sec iteam2" id={b.anchor}><div class="wrap"><div class="it2-faces">{b.images.map((p) => <img src={p.src} alt={p.alt} width="779" height="973" loading="lazy" />)}</div><div class="it-card it2-card">{b.note && <p class="it2-note">{b.note}</p>}{b.title && <h2>{b.title}</h2>}<div class="body">{b.lead && <p class="lead">{b.lead}</p>}{b.body && <Fragment set:html={rich(b.body)} />}<Btns actions={b.actions} first="btn-navy" /></div></div></div></section>
+<section class="sec iteam3" id={b.anchor}><div class="wrap"><div class="it3-card">{b.images.length > 0 && <div class="it3-ppl">{b.images.map((p) => <figure><img src={p.src} alt={p.alt} width="779" height="973" loading="lazy" /><figcaption><b>{first(p.alt)}</b>{p.caption && <span>{p.caption}</span>}</figcaption></figure>)}</div>}<div class="it3-txt">{b.note && <p class="it2-note">{b.note}</p>}{b.title && <h2>{b.title}</h2>}<div class="body">{b.lead && <p class="lead">{b.lead}</p>}{b.body && <Fragment set:html={rich(b.body)} />}<Btns actions={b.actions} first="btn-navy" /></div></div></div></div></section>
