@@ -1,0 +1,24 @@
+---
+/** The Hjemmeside page's top: the navy band with the text on the left and a fixed drawing (a website, a new enquiry, and where it lands). */
+import type { Section } from "./types";
+import Btns from "../Btns.astro";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class="sq-hero" id={b.anchor}>
+ <div class="wrap sq-hero-in">
+  <div class="sq-hero-txt">
+   {b.eyebrow && <span class="sq-tag sq-tag-l">{b.eyebrow}</span>}
+   {b.title && <h1 set:html={inline(b.title)} />}
+   {b.lead && <p class="sq-lead">{b.lead}</p>}
+   <Btns actions={b.actions} first="btn-white" />
+  </div>
+  <div class="hj-stack" aria-hidden="true">
+   <div class="hj-br"><div class="hj-br-bar"><i></i><i></i><i></i><span>jeres-side.dk</span></div>
+    <div class="hj-br-body"><div class="hj-br-txt"><b class="l1"></b><b class="l2"></b><b class="l3"></b><span class="hj-cta">Book et besøg</span></div><div class="hj-pic"></div></div></div>
+   <div class="hj-note"><span class="hj-bell"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0"/></svg></span><div><small>Ny henvendelse</small><b>Vil gerne komme forbi i næste uge</b></div></div>
+   <div class="hj-flow"><small>Lagt direkte i</small><b>Kalender og kundeliste</b><span class="hj-ok">Ingen tasten om</span></div>
+   <svg class="sq-squig hj-squig" viewBox="0 0 120 60"><path d="M4 50 C 30 10, 60 60, 90 20 S 112 8, 116 6" fill="none" stroke="#AEC6FF" stroke-width="3" stroke-linecap="round"/><path d="M104 4 116 6 110 17" fill="none" stroke="#AEC6FF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+ </div>
+</section>

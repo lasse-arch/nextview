@@ -1,0 +1,10 @@
+---
+/** One big sentence in the middle (*the grey part* in stars). */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b, "hj-say-sec"), ...band(b)]} id={b.anchor}><div class="wrap">
+ {b.title && <p class="hj-say" set:html={inline(b.title)} />}
+</div></section>

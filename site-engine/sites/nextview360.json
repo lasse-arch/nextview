@@ -1386,7 +1386,7 @@
     {
       "slug": "hjemmeside",
       "title": "Hjemmeside til virksomheder | Nextview360",
-      "description": "Nextview360 bygger hjemmesider ud fra, hvad de skal opnå: flere opkald, bookinger og henvendelser. Med jeres egne billeder og ord, synlig på Google og i AI-svar.",
+      "description": "Hjemmesider, der skaffer kunder og letter hverdagen. Vi bygger siden og samler systemerne bagved, så I sparer tid. Synlig på Google og i AI-svar fra start.",
       "nav": {
         "label": "Hjemmeside",
         "order": 21,
@@ -1395,107 +1395,268 @@
       },
       "blocks": [
         {
-          "type": "hero",
-          "title": "En hjemmeside, der får folk til at *handle*",
-          "lead": "Vi bygger jeres hjemmeside ud fra, hvad den skal opnå: flere opkald, bookinger eller henvendelser. Med jeres egne billeder og jeres egne ord, ikke en skabelon.",
+          "type": "section",
+          "template": "hjHero",
+          "eyebrow": "Hjemmeside og processer",
+          "title": "En hjemmeside, der sælger *og letter hverdagen.*",
+          "lead": "Vi bygger hjemmesider, der får folk til at ringe, booke og skrive. Og vi kigger på det, der sker bagved, så I bruger mindre tid på systemer og mere tid på kunderne.",
           "actions": [
             {
-              "label": "Få et uforpligtende tilbud",
+              "label": "Få en uforpligtende snak",
               "href": "/kontakt"
             },
             {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "variant": "page"
-        },
-        {
-          "type": "section",
-          "template": "sell",
-          "title": "Først hvad siden skal kunne. Så hvordan den ser ud.",
-          "items": [
-            {
-              "value": "01",
-              "title": "Strategien først",
-              "text": "Hvem skal siden tale til, hvad skal de gøre, og hvad gør jer anderledes end de andre? Det aftaler vi, før der bliver skrevet eller designet noget."
-            },
-            {
-              "value": "02",
-              "title": "Jeres design",
-              "text": "Jeres farver, skrift og logo. Vi tjekker hver side for de typiske AI- og skabelontræk, så den ligner jer og ikke alle andre."
-            },
-            {
-              "value": "03",
-              "title": "Jeres egne billeder og ord",
-              "text": "Ingen stockfotos og ingen tomme vendinger. Tal, steder og fakta, som kun I har, er det, der får kunderne til at vælge jer."
-            },
-            {
-              "value": "04",
-              "title": "Bygget til mobilen",
-              "text": "De fleste besøg kommer fra en telefon. Telefonnummer og hovedknap er altid ét tryk væk."
+              "label": "Se hvad vi rydder op i",
+              "href": "#processer"
             }
           ]
         },
         {
           "type": "section",
-          "template": "solution",
-          "tone": "soft",
-          "title": "Mere end en flot side",
+          "template": "hjSay",
+          "title": "En pæn hjemmeside er en god start. *Vi bygger den, så den også giver jer kunder og sparer jer tid.*"
+        },
+        {
+          "type": "section",
+          "template": "hjTwo",
+          "title": "To slags hjemmesider. *Tit bliver det begge dele.*",
           "items": [
             {
-              "icon": "globe",
-              "title": "Synlig på Google og i AI-svar",
-              "text": "Titler, beskrivelser, struktureret data, sitemap og en fil til AI-tjenesterne er bygget ind fra start, så Google, ChatGPT og de andre forstår, hvem I er."
+              "title": "Siden, der skal sælge",
+              "text": "Den skal give flere opkald, bookinger og henvendelser. Så den bliver bygget til det fra første linje.",
+              "list": [
+                "Hurtig på telefonen",
+                "Synlig på Google og i AI-svar",
+                "Knapper og kontakt der, hvor folk beslutter sig"
+              ]
             },
             {
-              "icon": "mail",
-              "title": "Henvendelser direkte til jer",
-              "text": "Kontaktformularen sender beskeden til jer med det samme, og I kan se alle henvendelser i kundeportalen."
+              "title": "Siden, der også er en proces",
+              "text": "Den hænger sammen med det, der sker bagved, så en henvendelse ikke bare lander i en indbakke.",
+              "list": [
+                "Henvendelser lander det rigtige sted",
+                "Systemer, der taler sammen",
+                "Mindre dobbeltarbejde for jer"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "hjProc",
+          "variant": "lilla",
+          "anchor": "processer",
+          "eyebrow": "Processer",
+          "title": "Færre systemer. *Mere tid til kunderne.*",
+          "lead": "Vi kigger på, hvad der sker, når en kunde har trykket på knappen. Hvor lander beskeden, hvem taster den ind, og hvor mange systemer skal den igennem? Så samler vi det.",
+          "note": "Eksempler",
+          "items": [
+            {
+              "label": "Efterskole",
+              "title": "Ny hjemmeside",
+              "kicker": "Ansøgninger, besøg og venteliste samlet ét sted",
+              "text": "En efterskole får ny hjemmeside. Samtidig bliver ansøgninger, besøg og venteliste samlet ét sted i stedet for i mails, kalender og regneark.",
+              "list": [
+                "Ansøgninger på mail",
+                "Besøg i kalenderen",
+                "Venteliste i regneark",
+                "Spørgsmål på telefon",
+                "Gammel hjemmeside"
+              ],
+              "meta": [
+                {
+                  "label": "Ny hjemmeside",
+                  "value": "Ønsk et besøg og søg om plads direkte"
+                },
+                {
+                  "label": "Ét overblik",
+                  "value": "Ansøgninger, besøg og venteliste"
+                }
+              ]
             },
             {
-              "icon": "chart",
+              "label": "Butik",
+              "title": "8 systemer til 2",
+              "kicker": "Færre abonnementer og ingen tasten om",
+              "text": "En butik med kasse, webshop, booking, lager, nyhedsbrev, regneark, faktura og kalender, der ikke taler sammen. Samlet til to, så der bliver sparet tid og penge, og der er plads til at vokse.",
+              "list": [
+                "Kasse",
+                "Webshop",
+                "Booking",
+                "Lager",
+                "Nyhedsbrev",
+                "Regneark",
+                "Faktura",
+                "Kalender"
+              ],
+              "meta": [
+                {
+                  "label": "Hjemmeside og booking",
+                  "value": "Webshop, kalender og nyhedsbrev"
+                },
+                {
+                  "label": "Butik og regnskab",
+                  "value": "Kasse, lager og faktura"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "hjGrid",
+          "title": "Det gør forskellen",
+          "items": [
+            {
+              "title": "Bygget til at handle",
+              "text": "Budskab, knapper og kontakt står der, hvor folk beslutter sig."
+            },
+            {
+              "title": "Hurtig på telefonen",
+              "text": "Let kode og billeder i den rigtige størrelse. Hver side bliver tjekket på telefon, før den går live."
+            },
+            {
+              "title": "Synlig fra første dag",
+              "text": "Titler, struktureret data, sitemap og en fil til AI-tjenesterne er med fra start."
+            },
+            {
               "title": "Tal uden cookie-banner",
-              "text": "Vi tæller besøg, klik og formularer uden cookies. Google Analytics og Meta kan sættes på og bliver først indlæst, når den besøgende har sagt ja."
+              "text": "Vi tæller besøg, klik og henvendelser uden cookies, så I kan se, hvad der virker."
             },
             {
-              "icon": "star",
-              "title": "Vi gør den bedre",
-              "text": "Tallene viser, hvor folk stopper, og hvilke knapper ingen bruger. Det retter vi løbende, så siden giver flere henvendelser over tid."
+              "title": "I retter selv",
+              "text": "Tekster, billeder, åbningstider og kontakt retter I selv på jeres egen kundeside."
             },
             {
-              "icon": "shield",
-              "title": "Sikker og hurtig",
-              "text": "Siden ligger på et hurtigt netværk med servere over hele verden og er beskyttet mod de typiske angreb."
-            },
-            {
-              "icon": "camera",
-              "title": "Rundvisning og drone",
-              "text": "Har I en virtuel rundvisning eller droneoptagelser fra os, får de en plads på siden, hvor de gør mest gavn."
+              "title": "Sikker og passet på",
+              "text": "Spam-beskyttelse på formularer og en alarm til os, hvis siden går ned."
             }
           ]
         },
         {
-          "type": "steps",
-          "title": "Fra første snak til en side, der virker",
+          "type": "section",
+          "template": "hjSteps",
+          "variant": "blaa",
+          "title": "Sådan bliver den til",
           "items": [
             {
-              "title": "Uforpligtende snak",
-              "text": "Vi tager et møde, gerne hos jer, og finder ud af, hvad siden skal opnå."
+              "title": "Afklaring",
+              "text": "Vi starter med jeres forretning og hverdagen bag den. Ikke med farver."
             },
             {
-              "title": "Tilbud og plan",
-              "text": "Du får en fast pris og en tidsplan, før vi går i gang."
+              "title": "Struktur",
+              "text": "Vi tegner sidens skelet, og hvor kunden skal hen bagefter. I godkender, før der bliver designet noget."
             },
             {
-              "title": "Vi bygger, I retter",
-              "text": "Vi skriver, designer og bygger. I ser siden undervejs og giver rettelser, før den går live."
+              "title": "Design",
+              "text": "Jeres farver, skrift og egne billeder. I ser det på computer og telefon og godkender det."
+            },
+            {
+              "title": "Udvikling",
+              "text": "Vi bygger siden og kobler den sammen med de systemer, den skal tale med."
             },
             {
               "title": "Live og opfølgning",
-              "text": "Siden går live, og vi følger tallene og gør den bedre."
+              "text": "Siden går live, og I får tallene hver måned, så vi kan gøre den bedre."
             }
           ]
+        },
+        {
+          "type": "section",
+          "template": "hjSeo",
+          "eyebrow": "Hjemmeside og SEO",
+          "title": "Siden er fundamentet. *SEO får folk ind ad døren.*",
+          "lead": "Når vi bygger jeres side, er det bygget ind, at Google og AI kan læse den. Vil I højere op, tager vi SEO-arbejdet videre og følger op hver måned.",
+          "actions": [
+            {
+              "label": "Læs om SEO og AI-synlighed",
+              "href": "/seo"
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "hjSys",
+          "variant": "lilla",
+          "title": "Fra hjemmeside til system",
+          "lead": "Vokser forretningen, kan hjemmesiden blive til rigtig software. Bygget af os, til den måde, I arbejder på.",
+          "items": [
+            {
+              "title": "Kundeportaler og booking",
+              "text": "Kundeportaler, bookingsystemer og interne værktøjer, bygget til jeres hverdag."
+            },
+            {
+              "title": "Systemer, der taler sammen",
+              "text": "Hjemmeside, kalender, kundeliste og regnskab deler det samme, så I kun taster én gang."
+            },
+            {
+              "title": "Vi bygger videre",
+              "text": "Når I vokser, bygger vi videre på det, I har, i stedet for at starte forfra."
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "teamIntro",
+          "images": [
+            {
+              "src": "/site/img/gustav.webp",
+              "alt": "Gustav Enström"
+            },
+            {
+              "src": "/site/img/victor.webp",
+              "alt": "Victor Emil Rasmussen"
+            },
+            {
+              "src": "/site/img/lasse.webp",
+              "alt": "Lasse Sander Larsen"
+            }
+          ],
+          "note": "Gustav, Victor og Lasse er klar til at hjælpe dig.",
+          "title": "I taler med dem, der laver arbejdet",
+          "lead": "Det er os tre, der kigger på jeres hverdag, bygger siden og følger op bagefter. Ingen mellemled og ingen ventekø.",
+          "body": "Ring eller skriv, så svarer en af os, og vi stopper ikke, før I er stolte af resultatet.",
+          "actions": [
+            {
+              "label": "Book en uforpligtende snak",
+              "href": "/kontakt"
+            },
+            {
+              "label": "Mød holdet",
+              "href": "/om-os"
+            }
+          ]
+        },
+        {
+          "type": "section",
+          "template": "seoTour",
+          "variant": "fersken",
+          "eyebrow": "Har I en Nextview360 Tour?",
+          "title": "Touren får sin egen plads på siden",
+          "lead": "Folk kan gå rundt hos jer direkte fra hjemmesiden. Og knapperne i touren fører tilbage til booking og kontakt.",
+          "list": [
+            "Touren ligger på de sider, hvor den gør mest",
+            "Rød tråd mellem touren og siden",
+            "Vi følger hele vejen fra besøg til henvendelse"
+          ],
+          "actions": [
+            {
+              "label": "Se Nextview360 Tour",
+              "href": "/virtuel-rundvisning"
+            }
+          ],
+          "image": {
+            "src": "/site/img/st-lounge.webp",
+            "alt": ""
+          },
+          "items": [
+            {
+              "label": "jeres-side.dk",
+              "title": "Gå rundt hos os",
+              "text": "Se det hele, før I kommer"
+            }
+          ],
+          "note": "Book et besøg"
         },
         {
           "type": "faq",

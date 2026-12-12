@@ -1,0 +1,11 @@
+---
+/** "Fra hjemmeside til system": the heading, a line under it and up to three numbered cards. */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b, "hj-sys-sec"), ...band(b)]} id={b.anchor}><div class="wrap">
+ <div class="head center-head">{b.title && <h2 set:html={inline(b.title)} />}{b.lead && <p class="lead">{b.lead}</p>}</div>
+ <div class="hj-sys">{b.items.slice(0, 3).map((i, n) => <div><span class="sq-ico">{i.value ?? String(n + 1).padStart(2, "0")}</span>{i.title && <b>{i.title}</b>}{i.text && <p>{i.text}</p>}</div>)}</div>
+</div></section>
