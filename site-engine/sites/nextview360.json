@@ -85,15 +85,11 @@
   "header": {
     "cta": {
       "label": "Book et møde",
-      "href": "/kontakt"
+      "href": "#kontakt"
     }
   },
   "footer": {
     "tagline": "Vi viser jeres verden frem. Online.",
-    "cta": {
-      "label": "Få et uforpligtende tilbud",
-      "href": "/kontakt"
-    },
     "columns": [
       {
         "title": "Løsninger",
@@ -191,7 +187,7 @@
           },
           {
             "label": "Kontakt",
-            "href": "/kontakt"
+            "href": "#kontakt"
           },
           {
             "label": "LinkedIn",
@@ -224,7 +220,7 @@
           "actions": [
             {
               "label": "Book et møde",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Se hvordan andre bruger den",
@@ -405,7 +401,7 @@
               "actions": [
                 {
                   "label": "Hør hvordan det virker hos jer",
-                  "href": "/kontakt"
+                  "href": "#kontakt"
                 }
               ],
               "visual": "tryghed",
@@ -635,7 +631,7 @@
               "actions": [
                 {
                   "label": "Book et møde",
-                  "href": "/kontakt"
+                  "href": "#kontakt"
                 },
                 {
                   "label": "Se alle cases",
@@ -690,7 +686,7 @@
           "actions": [
             {
               "label": "Book en uforpligtende snak",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Mød holdet",
@@ -747,7 +743,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -792,36 +788,6 @@
               "a": "Vi flyver efter de danske droneregler og tjekker altid området på forhånd. Enkelte zoner kræver tilladelse, som vi søger om."
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "nav": {
@@ -851,7 +817,7 @@
           "actions": [
             {
               "label": "Få en uforpligtende snak",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Se hvad vi rydder op i",
@@ -1067,7 +1033,7 @@
           "actions": [
             {
               "label": "Book en uforpligtende snak",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Mød holdet",
@@ -1124,36 +1090,6 @@
               "a": "En skabelon ser ud som tusindvis af andre sider. Jeres kunder skal kunne se, hvorfor de skal vælge netop jer, og det kræver jeres egne ord, billeder og fakta."
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -1177,7 +1113,7 @@
           "actions": [
             {
               "label": "Få en gratis analyse",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Sådan virker det",
@@ -1330,7 +1266,7 @@
           "actions": [
             {
               "label": "Book en uforpligtende snak",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Mød holdet",
@@ -1507,7 +1443,7 @@
             {
               "title": "Står din branche ikke her?",
               "text": "Vi laver rundvisninger til alle brancher. Kontakt os, så hjælper vi dig.",
-              "href": "/kontakt",
+              "href": "#kontakt",
               "tags": "cta",
               "linkLabel": "Kontakt os"
             }
@@ -1527,36 +1463,6 @@
               "href": "/cases"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Brancher"
@@ -1574,7 +1480,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -1740,36 +1646,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Bilforhandlere og værksteder"
@@ -1787,7 +1663,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -1957,36 +1833,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -2003,7 +1849,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -2168,36 +2014,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Caféer og bagerier"
@@ -2215,7 +2031,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -2385,36 +2201,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Campingpladser og feriecentre"
@@ -2432,7 +2218,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -2598,36 +2384,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -2644,7 +2400,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -2810,36 +2566,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Ejendomsmæglere og udlejere"
@@ -2857,7 +2583,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -3023,36 +2749,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Erhvervslokaler og kontorer"
@@ -3070,7 +2766,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -3240,36 +2936,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -3286,7 +2952,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -3448,36 +3114,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Frisører, saloner og klinikker"
@@ -3495,7 +3131,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -3657,36 +3293,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Håndværkere og byggefirmaer"
@@ -3704,7 +3310,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -3870,36 +3476,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -3916,7 +3492,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -4082,36 +3658,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Hundepensioner og dyreklinikker"
@@ -4129,7 +3675,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -4295,36 +3841,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -4341,7 +3857,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -4507,36 +4023,6 @@
               "href": "/brancher/haandvaerkere"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Tandlæger og sundhedsklinikker"
@@ -4554,7 +4040,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -4720,36 +4206,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Opbevaring og depotrum"
@@ -4767,7 +4223,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -4937,36 +4393,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -4983,7 +4409,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -5153,36 +4579,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Padel og tennis"
@@ -5200,7 +4596,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -5365,36 +4761,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ]
     },
@@ -5411,7 +4777,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -5577,36 +4943,6 @@
               "href": "/brancher/klinikker"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Selskabslokaler og festlokaler"
@@ -5624,7 +4960,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -5792,36 +5128,6 @@
             {
               "title": "Tandlæger og sundhedsklinikker",
               "href": "/brancher/klinikker"
-            }
-          ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
             }
           ]
         }
@@ -6072,36 +5378,6 @@
               ]
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "nav": {
@@ -6123,7 +5399,7 @@
           "actions": [
             {
               "label": "Få en lignende løsning",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Gå rundt i touren",
@@ -6378,7 +5654,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Rundvisning til efterskoler",
@@ -6403,7 +5679,7 @@
           "actions": [
             {
               "label": "Book et møde",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Mød holdet",
@@ -6479,7 +5755,7 @@
           "actions": [
             {
               "label": "Fortæl os din historie",
-              "href": "/kontakt"
+              "href": "#kontakt"
             }
           ],
           "variant": "big"
@@ -6488,123 +5764,6 @@
       "nav": {
         "label": "Om os",
         "order": 31
-      }
-    },
-    {
-      "slug": "kontakt",
-      "title": "Kontakt Nextview360 – ring +45 20 91 02 94",
-      "description": "Fortæl os kort om jeres virksomhed, så vender vi tilbage samme dag på hverdage. Danmarksgade 23, st., 9000 Aalborg.",
-      "blocks": [
-        {
-          "type": "contact",
-          "variant": "page",
-          "title": "Lad os tage en snak",
-          "lead": "Fortæl os kort om jeres virksomhed. Du behøver ikke vide præcis, hvad touren skal kunne. Det finder vi ud af sammen.",
-          "answerTime": "Samme dag på hverdage",
-          "fields": [
-            "company",
-            "phone",
-            "message"
-          ],
-          "interests": [
-            "Virtuel rundvisning",
-            "Droneoptagelser",
-            "Ved ikke endnu"
-          ],
-          "note": "Vi vender tilbage samme dag på hverdage.",
-          "thanks": "Tak! Vi har modtaget din besked og vender tilbage hurtigst muligt.",
-          "submitLabel": "Send"
-        },
-        {
-          "type": "section",
-          "template": "cards",
-          "items": [
-            {
-              "title": "Kig forbi kontoret",
-              "text": "Vi sidder på Danmarksgade midt i Aalborg. Ring gerne i forvejen, så vi er sikre på at være hjemme og ikke ude at optage.",
-              "href": "https://www.google.com/maps/search/?api=1&query=Danmarksgade+23,+9000+Aalborg",
-              "linkLabel": "Find vej på Google Maps"
-            },
-            {
-              "title": "Har I materiale klar?",
-              "text": "Logo eller billeder, vi skal bruge i touren? Skriv i formularen, så sender vi et link, hvor I kan dele filerne med os.",
-              "href": "#k-besked",
-              "linkLabel": "Skriv til os"
-            },
-            {
-              "title": "Allerede kunde?",
-              "text": "Skal touren opdateres, eller har I et spørgsmål? Ring direkte til din kontaktperson herunder, så hjælper vi med det samme.",
-              "href": "#ring",
-              "linkLabel": "Se kontaktpersoner"
-            }
-          ]
-        },
-        {
-          "type": "team",
-          "anchor": "ring",
-          "tone": "soft",
-          "variant": "cards",
-          "title": "Ring direkte til os",
-          "intro": "Ingen omstilling. Du taler med dem, der optager, designer og følger op.",
-          "people": [
-            {
-              "name": "Gustav",
-              "role": "Sales Manager",
-              "phone": "+45 29 89 95 55",
-              "email": "gustav@nextview360.dk",
-              "photo": {
-                "src": "/site/img/gustav.webp",
-                "alt": "Gustav Enström"
-              }
-            },
-            {
-              "name": "Victor",
-              "role": "Sales & Tech Manager",
-              "phone": "+45 20 91 02 94",
-              "email": "victor@nextview360.dk",
-              "photo": {
-                "src": "/site/img/victor.webp",
-                "alt": "Victor Emil Rasmussen"
-              }
-            },
-            {
-              "name": "Lasse",
-              "role": "Sales & Account Manager",
-              "phone": "+45 23 27 07 86",
-              "email": "lasse@nextview360.dk",
-              "photo": {
-                "src": "/site/img/lasse.webp",
-                "alt": "Lasse Sander Larsen"
-              }
-            }
-          ]
-        },
-        {
-          "type": "steps",
-          "title": "Hvad sker der, når du har skrevet?",
-          "items": [
-            {
-              "title": "Uforpligtende snak",
-              "text": "Vi tager et møde, gerne hos jer, og finder ud af, hvad der giver mening."
-            },
-            {
-              "title": "Tilbud og plan",
-              "text": "Du får en fast pris og en tidsplan, før vi går i gang."
-            },
-            {
-              "title": "Vi bygger det",
-              "text": "Vi optager, designer og bygger. I ser det, før det går live, og giver feedback undervejs."
-            },
-            {
-              "title": "Live og opfølgning",
-              "text": "Vi lægger det online, sætter det op på Google og hjælper, når I har brug for det."
-            }
-          ]
-        }
-      ],
-      "nav": {
-        "label": "Kontakt",
-        "order": 32
       }
     },
     {
@@ -6620,7 +5779,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -6738,36 +5897,6 @@
               "href": "/danmark"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Aalborg"
@@ -6785,7 +5914,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -6903,36 +6032,6 @@
               "href": "/danmark"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Nordjylland"
@@ -6950,7 +6049,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -7068,36 +6167,6 @@
               "href": "/danmark"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Hjørring"
@@ -7115,7 +6184,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -7233,36 +6302,6 @@
               "href": "/danmark"
             }
           ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
-            }
-          ]
         }
       ],
       "crumb": "Frederikshavn"
@@ -7280,7 +6319,7 @@
           "actions": [
             {
               "label": "Få et uforpligtende tilbud",
-              "href": "/kontakt"
+              "href": "#kontakt"
             },
             {
               "label": "Ring +45 20 91 02 94",
@@ -7396,36 +6435,6 @@
             {
               "title": "Frederikshavn",
               "href": "/frederikshavn"
-            }
-          ]
-        },
-        {
-          "type": "cta",
-          "variant": "band",
-          "title": "Skal vi tage en uforpligtende snak?",
-          "text": "Ring eller skriv, så vender vi tilbage samme dag. Vi kommer gerne forbi og viser, hvordan det kunne se ud for jer.",
-          "actions": [
-            {
-              "label": "Book et gratis møde",
-              "href": "/kontakt"
-            },
-            {
-              "label": "Ring +45 20 91 02 94",
-              "href": "tel:+4520910294"
-            }
-          ],
-          "people": [
-            {
-              "src": "/site/img/gustav.webp",
-              "alt": "Gustav Enström, Sales Manager"
-            },
-            {
-              "src": "/site/img/victor.webp",
-              "alt": "Victor Emil Rasmussen, Sales & Tech Manager"
-            },
-            {
-              "src": "/site/img/lasse.webp",
-              "alt": "Lasse Sander Larsen, Sales & Account Manager"
             }
           ]
         }
@@ -7766,8 +6775,7 @@
                 "/ | Forside",
                 "/droneoptagelser | Droneoptagelser",
                 "/cases | Cases",
-                "/om-os | Om os",
-                "/kontakt | Kontakt"
+                "/om-os | Om os"
               ]
             },
             {
@@ -8031,6 +7039,10 @@
     {
       "from": "/virtuel-rundvisning",
       "to": "/"
+    },
+    {
+      "from": "/kontakt",
+      "to": "/#kontakt"
     }
   ]
 }

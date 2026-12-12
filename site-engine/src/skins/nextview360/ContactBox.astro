@@ -1,0 +1,50 @@
+---
+/*
+ * nextview360.dk's "Kontakt os" box (the skin): three tabs, plain radio buttons and CSS so it works without script.
+ * Bliv ringet op = name and phone (data-callback, slags ring); Ring selv = the person who has the site's number, big;
+ * Skriv kort = name, phone or e-mail in one field, and a line (data-short, slags kort). Sent like every form on the
+ * site (src/scripts/site.ts) to the site's Arpo, with the hidden field for bots and Turnstile when it is on.
+ * Used in the "Kontakt os" button's panel (ContactDock.astro) and at the top of the footer (Footer.astro).
+ */
+import { ctx, telHref } from "../../site";
+import type { Block } from "../../schema";
+interface Props { id: string }
+const { id } = Astro.props;
+const { site, formAction: action } = ctx(Astro);
+type Team = Extract<Block, { type: "team" }>;
+const digits = (s?: string) => (s ?? "").replace(/\D/g, "");
+const main = digits(site.business.phone);
+const person = site.pages.flatMap((p) => p.blocks).filter((b): b is Team => b.type === "team").flatMap((b) => b.people).find((x) => main && digits(x.phone) === main);
+const phone = site.business.phone;
+const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` : "Beskeden kunne ikke sendes. Prøv igen om lidt.";
+---
+<div class="nx-box" data-nx-box>
+  <input class="nx-r1" type="radio" name={`${id}-fane`} id={`${id}-f1`} checked />
+  <input class="nx-r2" type="radio" name={`${id}-fane`} id={`${id}-f2`} disabled={!phone} />
+  <input class="nx-r3" type="radio" name={`${id}-fane`} id={`${id}-f3`} />
+  <div class="nx-tabs"><label for={`${id}-f1`}>Bliv ringet op</label>{phone && <label for={`${id}-f2`}>Ring selv</label>}<label for={`${id}-f3`}>Skriv kort</label></div>
+  <form class="nx-p nx-p1" data-form data-callback data-action={action} data-fallback={fallback} novalidate>
+    <label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <input type="hidden" name="slags" value="ring" />
+    <p class="nx-intro">Skriv navn og nummer. Vi ringer dig op samme dag.</p>
+    <label for={`${id}-navn`}><span class="sr">Navn</span><input id={`${id}-navn`} name="navn" autocomplete="name" required maxlength="120" placeholder="Navn" /></label>
+    <label for={`${id}-tlf`}><span class="sr">Telefonnummer</span><input id={`${id}-tlf`} type="tel" name="telefon" autocomplete="tel" inputmode="tel" required maxlength="40" placeholder="Telefonnummer" /></label>
+    <button class="nx-go" type="submit">Ring mig op</button>
+    <p class="err" role="alert" hidden></p><p class="ok" role="status" hidden>Tak! Vi ringer dig op samme dag.</p>
+  </form>
+  {phone && (
+    <div class="nx-p nx-p2">
+      <div class="nx-call">{person?.photo && <img src={person.photo.src} alt="" width="60" height="60" loading="lazy" />}<div>{person && <small>{person.name.split(" ")[0]} tager telefonen</small>}<b>{phone}</b></div></div>
+      <a class="nx-go nx-ring" href={telHref(phone)}>Ring nu</a>
+    </div>
+  )}
+  <form class="nx-p nx-p3" data-form data-short data-action={action} data-fallback={fallback} novalidate>
+    <label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+    <input type="hidden" name="slags" value="kort" />
+    <label for={`${id}-knavn`}><span class="sr">Navn</span><input id={`${id}-knavn`} name="navn" autocomplete="name" required maxlength="120" placeholder="Navn" /></label>
+    <label for={`${id}-kon`}><span class="sr">Telefon eller e-mail</span><input id={`${id}-kon`} name="kontakt" required maxlength="200" placeholder="Telefon eller e-mail" /></label>
+    <label for={`${id}-besked`}><span class="sr">Hvad drejer det sig om?</span><textarea id={`${id}-besked`} name="besked" rows="3" maxlength="2000" placeholder="Hvad drejer det sig om? En linje er nok"></textarea></label>
+    <button class="nx-go" type="submit">Send</button>
+    <p class="err" role="alert" hidden></p><p class="ok" role="status" hidden>Tak! Vi vender tilbage samme dag.</p>
+  </form>
+</div>

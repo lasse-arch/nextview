@@ -399,7 +399,36 @@ const omOs2026c: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c];
+/** Every link to the old contact page goes to the Kontakt os box instead (#kontakt: the button's box, or the footer's). */
+const toBox = (v: unknown): unknown => {
+  if (v === "/kontakt" || v === "/kontakt/") return "#kontakt";
+  if (Array.isArray(v)) return v.map(toBox).filter((x) => x !== "/kontakt | Kontakt");
+  if (isObj(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "redirects" ? x : toBox(x)]));
+  return v;
+};
+const kontakt2026: OwnPatch = {
+  tag: "kontakt-2026-12",
+  title: "Kontakt os på alle sider",
+  changes: [
+    "Kontaktsiden er taget af, og /kontakt sender videre til Kontakt os nederst på forsiden",
+    "Alle knapper til kontaktsiden (fx Book et møde) åbner Kontakt os: Bliv ringet op, Ring selv eller Skriv kort",
+    "De mørkeblå bånd med \"Skal vi tage en uforpligtende snak?\" nederst på siderne er taget af, for Kontakt os står nu i bunden af alle sider",
+    "Knappen \"Få et uforpligtende tilbud\" i bunden er taget af",
+  ],
+  apply(input) {
+    const c = toBox(structuredClone(input)) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    c.pages = pages
+      .filter((p) => p.slug !== "kontakt")
+      .map((p) => (Array.isArray(p.blocks) ? { ...p, blocks: (p.blocks as Json[]).filter((b) => b.type !== "cta") } : p));
+    if (isObj(c.footer)) delete (c.footer as Json).cta;
+    const redirects = Array.isArray(c.redirects) ? (c.redirects as Json[]) : [];
+    if (!redirects.some((r) => String(r.from).replace(/\/+$/, "") === "/kontakt")) c.redirects = [...redirects, { from: "/kontakt", to: "/#kontakt" }];
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
