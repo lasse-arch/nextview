@@ -5206,17 +5206,8 @@
           "type": "section",
           "template": "workAll",
           "anchor": "arbejde",
-          "note": "Find steder som jeres",
           "title": "Se et udvalg af vores arbejde",
-          "list": [
-            "Efterskoler",
-            "Fitness",
-            "Oplevelser",
-            "Butikker og showrooms",
-            "Restauranter",
-            "Mindesteder",
-            "Opbevaring"
-          ],
+          "list": [],
           "items": [
             {
               "title": "Stidsholt Efterskole",

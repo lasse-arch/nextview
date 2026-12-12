@@ -5,10 +5,20 @@
  * places (in the page, nothing is fetched). An item: title = the name, label = where, kicker = what the tour is
  * used for, text = a line about it (on the large tiles), tags = its kind (one of the list), value = a badge ("Drone"),
  * href = its tour on tour.nextview360.dk (opened in a layer over the page) or a page of the site (its case).
- * Without either it is shown without a button.
+ * Without either it is shown without a button. Under an open tour: the person who has the site's number (the team
+ * block) with "Bliv ringet op" and "Skriv" (they open the Kontakt os window, ContactDock.astro) and "Ring til <name>".
  */
 import { sec, type Section } from "./types";
+import { ctx, telHref } from "../../../site";
+import type { Block } from "../../../schema";
 const b = (Astro.props as { block: Section }).block;
+const { site } = ctx(Astro);
+type Team = Extract<Block, { type: "team" }>;
+const digits = (s?: string) => (s ?? "").replace(/\D/g, "");
+const main = digits(site.business.phone);
+const person = site.pages.flatMap((p) => p.blocks).filter((x): x is Team => x.type === "team").flatMap((x) => x.people).find((x) => main && digits(x.phone) === main);
+const first = person?.name.split(" ")[0];
+const talk = site.callButton && site.business.phone && person;
 const TOUR = /^https:\/\/tour\.nextview360\.dk\/[a-z0-9-]+\/?$/;
 const SIZE = ["big", "tall", "", "tall", "wide", "", "", "", "", "wide", "", "wide"];
 const slug = (s: string) => s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -57,6 +67,17 @@ const tours = b.items.map((i) => (i.href && TOUR.test(i.href) ? { n: i.title ?? 
     <div class="ts-cta"><button type="button" class="ts-x" data-ts-x aria-label="Luk touren"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
    </div>
    <div class="ts-stage" data-ts-stage></div>
+   {talk && (
+    <div class="wa-talk">
+     {person.photo && <img src={person.photo.src} alt="" width="64" height="64" loading="lazy" />}
+     <p class="wa-tt"><b>Skal vi finde en løsning til jer?</b><span>Snak med {first} om, hvordan en Nextview360 tour kan hjælpe jer.</span></p>
+     <div class="wa-tb2">
+      <a class="wa-k1" href="#kontakt" data-wa-k="ringop" data-fane="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/><path d="M15 3v5h5M15 8l6-6"/></svg>Bliv ringet op</a>
+      <a href={telHref(site.business.phone!)} data-wa-k="ring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2"/></svg>Ring til {first}</a>
+      <a href="#kontakt" data-wa-k="skriv" data-fane="3"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Skriv</a>
+     </div>
+    </div>
+   )}
   </div>
  </dialog>
 )}
