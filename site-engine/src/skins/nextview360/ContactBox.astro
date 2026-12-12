@@ -43,7 +43,7 @@ const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` 
     <input type="hidden" name="slags" value="kort" />
     <label for={`${id}-knavn`}><span class="sr">Navn</span><input id={`${id}-knavn`} name="navn" autocomplete="name" required maxlength="120" placeholder="Navn" /></label>
     <label for={`${id}-kon`}><span class="sr">E-mail eller telefon</span><input id={`${id}-kon`} name="kontakt" required maxlength="200" placeholder="E-mail eller telefon" /></label>
-    <label for={`${id}-besked`}><span class="sr">Hvad drejer det sig om?</span><textarea id={`${id}-besked`} name="besked" rows="3" maxlength="2000" placeholder="Hvad drejer det sig om? En linje er nok"></textarea></label>
+    <label for={`${id}-besked`}><span class="sr">Hvad drejer det sig om?</span><textarea id={`${id}-besked`} name="besked" rows="3" maxlength="2000" placeholder="Hvad drejer det sig om?"></textarea></label>
     <button class="nx-go" type="submit">Send</button>
     <p class="err" role="alert" hidden></p><p class="ok" role="status" hidden>Tak! Vi vender tilbage samme dag.</p>
   </form>
