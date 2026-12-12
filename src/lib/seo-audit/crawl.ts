@@ -248,34 +248,90 @@ export async function crawlSite(address: string, maxPages = MAX_PAGES, browser: 
   };
 }
 
-export type PageSpeed = { score: number; lcpMs: number | null; cls: number | null; inpMs: number | null; field: boolean };
+/** Lighthouse's four scores (0-100). */
+export type LighthouseScores = { performance: number | null; accessibility: number | null; bestPractices: number | null; seo: number | null };
+/** What Lighthouse says would make the page faster, as Google words it in Danish, with the time it would save. */
+export type LighthouseFix = { title: string; savingsMs: number };
 
-/** Google PageSpeed (mobile) for the front page - with PAGESPEED_API_KEY when set; null when Google doesn't answer. */
-export async function pageSpeed(url: string): Promise<PageSpeed | null> {
-  const q = new URLSearchParams({ url, strategy: "mobile", category: "performance" });
+export type PageSpeed = {
+  /** The performance score on mobile (what the score cards and issues use). */
+  score: number;
+  lcpMs: number | null;
+  cls: number | null;
+  inpMs: number | null;
+  /** The numbers are from real Chrome visitors (else from the test). */
+  field: boolean;
+  /** Google Lighthouse in full: the four scores on mobile and on a computer, the test's own times, and the biggest fixes. */
+  mobile?: LighthouseScores;
+  desktop?: LighthouseScores | null;
+  fcpMs?: number | null;
+  tbtMs?: number | null;
+  speedIndexMs?: number | null;
+  fixes?: LighthouseFix[];
+};
+
+type PsiJson = {
+  lighthouseResult?: {
+    categories?: Record<string, { score?: number | null }>;
+    audits?: Record<string, { title?: string; numericValue?: number; score?: number | null; metricSavings?: Record<string, number>; details?: { type?: string; overallSavingsMs?: number } }>;
+  };
+  loadingExperience?: { metrics?: Record<string, { percentile?: number }> };
+};
+
+/** One Lighthouse run at Google (PageSpeed Insights, in Danish). */
+async function lighthouse(url: string, strategy: "mobile" | "desktop"): Promise<PsiJson | null> {
+  const q = new URLSearchParams({ url, strategy, locale: "da" });
+  for (const c of ["performance", "accessibility", "best-practices", "seo"]) q.append("category", c);
   if (process.env.PAGESPEED_API_KEY) q.set("key", process.env.PAGESPEED_API_KEY);
   try {
     const res = await fetch(`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?${q}`, { signal: AbortSignal.timeout(90_000) });
-    if (!res.ok) return null;
-    const j = (await res.json()) as {
-      lighthouseResult?: { categories?: { performance?: { score?: number } }; audits?: Record<string, { numericValue?: number }> };
-      loadingExperience?: { metrics?: Record<string, { percentile?: number }> };
-    };
-    const score = j.lighthouseResult?.categories?.performance?.score;
-    if (typeof score !== "number") return null;
-    const f = j.loadingExperience?.metrics;
-    const field = Boolean(f?.LARGEST_CONTENTFUL_PAINT_MS?.percentile);
-    const a = j.lighthouseResult?.audits ?? {};
-    return {
-      score: Math.round(score * 100),
-      field,
-      lcpMs: f?.LARGEST_CONTENTFUL_PAINT_MS?.percentile ?? a["largest-contentful-paint"]?.numericValue ?? null,
-      cls: f?.CUMULATIVE_LAYOUT_SHIFT_SCORE?.percentile != null ? f.CUMULATIVE_LAYOUT_SHIFT_SCORE.percentile / 100 : (a["cumulative-layout-shift"]?.numericValue ?? null),
-      inpMs: f?.INTERACTION_TO_NEXT_PAINT?.percentile ?? null,
-    };
+    return res.ok ? ((await res.json()) as PsiJson) : null;
   } catch {
     return null;
   }
+}
+
+const pct = (v: number | null | undefined) => (typeof v === "number" ? Math.round(v * 100) : null);
+const scoresOf = (j: PsiJson | null): LighthouseScores | null => {
+  const c = j?.lighthouseResult?.categories;
+  if (!c) return null;
+  return { performance: pct(c.performance?.score), accessibility: pct(c.accessibility?.score), bestPractices: pct(c["best-practices"]?.score), seo: pct(c.seo?.score) };
+};
+
+/**
+ * Google Lighthouse (PageSpeed Insights) for the front page on mobile and on a computer - with PAGESPEED_API_KEY when
+ * set; null when Google doesn't answer on mobile.
+ */
+export async function pageSpeed(url: string): Promise<PageSpeed | null> {
+  const [j, d] = await Promise.all([lighthouse(url, "mobile"), lighthouse(url, "desktop")]);
+  const score = j?.lighthouseResult?.categories?.performance?.score;
+  if (!j || typeof score !== "number") return null;
+  const f = j.loadingExperience?.metrics;
+  const field = Boolean(f?.LARGEST_CONTENTFUL_PAINT_MS?.percentile);
+  const a = j.lighthouseResult?.audits ?? {};
+  const num = (k: string) => (typeof a[k]?.numericValue === "number" ? Math.round(a[k].numericValue!) : null);
+  // The time a fix would save: the older Lighthouse says it as overallSavingsMs on an "opportunity", the newer as
+  // metricSavings (LCP or FCP) on its insights - whichever is there.
+  const saves = (x: (typeof a)[string]) => Math.max(x.details?.overallSavingsMs ?? 0, x.metricSavings?.LCP ?? 0, x.metricSavings?.FCP ?? 0);
+  const fixes = Object.values(a)
+    .filter((x) => x.title && typeof x.score === "number" && x.score < 0.9 && saves(x) >= 100)
+    .map((x) => ({ title: x.title!.replace(/`/g, "").slice(0, 160), savingsMs: Math.round(saves(x)) }))
+    .sort((x, y) => y.savingsMs - x.savingsMs)
+    .filter((x, n, all) => all.findIndex((y) => y.title === x.title) === n)
+    .slice(0, 6);
+  return {
+    score: Math.round(score * 100),
+    field,
+    lcpMs: f?.LARGEST_CONTENTFUL_PAINT_MS?.percentile ?? a["largest-contentful-paint"]?.numericValue ?? null,
+    cls: f?.CUMULATIVE_LAYOUT_SHIFT_SCORE?.percentile != null ? f.CUMULATIVE_LAYOUT_SHIFT_SCORE.percentile / 100 : (a["cumulative-layout-shift"]?.numericValue ?? null),
+    inpMs: f?.INTERACTION_TO_NEXT_PAINT?.percentile ?? null,
+    mobile: scoresOf(j)!,
+    desktop: scoresOf(d),
+    fcpMs: num("first-contentful-paint"),
+    tbtMs: num("total-blocking-time"),
+    speedIndexMs: num("speed-index"),
+    fixes,
+  };
 }
 
 /** One page read the same way as the site's own (a competitor's front page in the extended analysis); null when it can't be read. */
