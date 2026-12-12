@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { blockName } from "@/lib/sites/distinct";
-import type { SiteResults } from "@/lib/sites/results";
+import { TIME_STEPS, type SiteResults } from "@/lib/sites/results";
 import type { Go } from "./stages";
 import { Group, smallBtn } from "./ui";
 
@@ -39,6 +39,7 @@ export function ResultsView({ r, leads, live, goal, go, openLeads }: { r: SiteRe
         <Tile title="Henvendelser" n={r.leads} prev={r.prevLeads} />
       </div>
       <Daily r={r} />
+      <Use r={r} />
       <Group title="Forslag ud fra tallene">
         {r.insights.length === 0 ? (
           <p className="text-[14px] text-[#6e6e73]">Intet at bemærke lige nu.</p>
@@ -112,6 +113,55 @@ function Daily({ r }: { r: SiteResults }) {
   );
 }
 
+const STEP_LABEL: Record<string, string> = { "0-10": "Under 10 sek.", "10-30": "10-30 sek.", "30-60": "30-60 sek.", "60-180": "1-3 min.", "180-600": "3-10 min.", "600+": "Over 10 min." };
+
+/** Counts per rough time step as small bars (the steps are all that is kept of a time). */
+function Steps({ of }: { of: Record<string, number> }) {
+  const total = TIME_STEPS.reduce((n, k) => n + (of[k] ?? 0), 0);
+  if (!total) return <p className="text-[12px] text-[#8e8e93]">Ingen endnu.</p>;
+  return (
+    <div className="space-y-1">
+      {TIME_STEPS.map((k) => (
+        <div key={k} className="flex items-center gap-2">
+          <span className="w-24 text-[12px] text-[#3a3a3c]">{STEP_LABEL[k]}</span>
+          <span className="h-2 flex-1 overflow-hidden rounded-full bg-[#e9e9eb]">
+            <span className="block h-full rounded-full bg-[#0071e3]" style={{ width: `${pct(of[k] ?? 0, total)}%` }} />
+          </span>
+          <span className="w-9 text-right text-[12px] tabular-nums text-[#6e6e73]">{pct(of[k] ?? 0, total)}%</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** How the visits go: pages per visit, time on a page before going on, and how long films are watched. */
+function Use({ r }: { r: SiteResults }) {
+  const time: Record<string, number> = {};
+  for (const p of r.pages) for (const k of TIME_STEPS) time[k] = (time[k] ?? 0) + (p.time[k] ?? 0);
+  return (
+    <Group title="Sådan bruger de siden" hint="Tider gemmes kun i grove trin, uden cookies. Sider pr. besøg: alle sidevisninger delt med de besøg, der startede udefra.">
+      <div className="flex items-baseline gap-6">
+        <div>
+          <div className="text-[12px] text-[#6e6e73]">Sider pr. besøg</div>
+          <div className="text-[22px] font-semibold tabular-nums">{r.pagesPerVisit ? r.pagesPerVisit.toLocaleString("da-DK") : "-"}</div>
+        </div>
+        <div>
+          <div className="text-[12px] text-[#6e6e73]">Besøg udefra</div>
+          <div className="text-[22px] font-semibold tabular-nums">{r.visits.toLocaleString("da-DK")}</div>
+        </div>
+      </div>
+      <div>
+        <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Tid på en side, før de går videre</div>
+        <Steps of={time} />
+      </div>
+      <div>
+        <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Hvor længe en film bliver set med lyd</div>
+        <Steps of={r.films} />
+      </div>
+    </Group>
+  );
+}
+
 function PageRow({ p, go }: { p: SiteResults["pages"][number]; go: Go }) {
   const [open, setOpen] = useState(false);
   const reached50 = p.depth["50"] + p.depth["75"] + p.depth["100"];
@@ -145,6 +195,42 @@ function PageRow({ p, go }: { p: SiteResults["pages"][number]; go: Go }) {
               ))}
             </div>
           </div>
+          <div>
+            <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Tid på siden, før de går videre{p.entries ? ` (${p.entries} besøg startede her)` : ""}</div>
+            <Steps of={p.time} />
+          </div>
+          {p.filters.length > 0 && (
+            <div>
+              <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Valgt i oversigten</div>
+              <ul className="space-y-0.5 text-[13px]">
+                {p.filters.map((f) => (
+                  <li key={f.label} className="flex justify-between gap-2">
+                    <span className="truncate">{f.label}</span>
+                    <span className="tabular-nums">{f.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {p.tours.length > 0 && (
+            <div>
+              <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Tours åbnet fra siden, og hvor længe de går rundt</div>
+              <ul className="space-y-1 text-[13px]">
+                {p.tours.map((t) => {
+                  const shown = TIME_STEPS.filter((k) => t.time[k]);
+                  return (
+                    <li key={t.name}>
+                      <div className="flex justify-between gap-2">
+                        <span className="truncate font-medium">{t.name}</span>
+                        <span className="tabular-nums">{t.opened} åbnet</span>
+                      </div>
+                      {shown.length > 0 && <div className="text-[12px] text-[#6e6e73]">{shown.map((k) => `${STEP_LABEL[k]}: ${t.time[k]}`).join(", ")}</div>}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           {p.clicks.length > 0 && (
             <div>
               <div className="mb-1 text-[12px] font-medium text-[#6e6e73]">Det, der bliver trykket på</div>
