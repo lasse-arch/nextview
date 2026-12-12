@@ -2589,14 +2589,14 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 
 /* Vores arbejde (sections/WorkHero, WorkAll, WorkMap) */
 .wh-in{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.wh-pile{position:relative;height:440px;margin-top:24px}
+.wh-pile{position:relative;width:100%;max-width:640px;aspect-ratio:640/450;margin:24px 0 0 auto}
 .wh-f{position:absolute;width:44%;background:#fff;border-radius:16px;padding:7px;box-shadow:0 24px 50px -24px rgba(0,0,0,.6);text-decoration:none;transition:transform .3s}
 .wh-f img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:11px}
 .wh-f span{display:block;font-size:12.5px;font-weight:700;color:var(--ink);padding:7px 4px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wh-f:hover,.wh-f:focus-visible{transform:rotate(0) translateY(-6px)!important;z-index:5}
-.wh-f1{left:0;top:0;transform:rotate(-4deg);z-index:2}.wh-f2{left:30%;top:24px;transform:rotate(3deg);z-index:3;width:48%}.wh-f3{right:0;top:-10px;transform:rotate(-2deg);width:36%}
-.wh-f4{left:4%;top:215px;transform:rotate(2deg);width:38%;z-index:4}.wh-f5{left:40%;top:230px;transform:rotate(-3deg);width:34%;z-index:4}.wh-f6{right:-2%;top:190px;transform:rotate(4deg);width:32%;z-index:3}
-@media(max-width:860px){.wh-in{grid-template-columns:1fr}.wh-pile{height:300px;margin-top:10px}.wh-f span{font-size:11px}}
+.wh-f1{left:0;top:0;transform:rotate(-4deg);z-index:2}.wh-f2{left:30%;top:5.5%;transform:rotate(3deg);z-index:3;width:48%}.wh-f3{right:0;top:-2%;transform:rotate(-2deg);width:36%}
+.wh-f4{left:4%;top:48%;transform:rotate(2deg);width:38%;z-index:4}.wh-f5{left:40%;top:51%;transform:rotate(-3deg);width:34%;z-index:4}.wh-f6{right:-2%;top:42%;transform:rotate(4deg);width:32%;z-index:3}
+@media(max-width:860px){.wh-in{grid-template-columns:1fr}.wh-pile{margin:10px auto 0}.wh-f span{font-size:11px}}
 .wa-kinds{background:#EFEBFD}
 .wa-cg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .wa-c{font:inherit;text-align:left;cursor:pointer;border:0;background:#fff;border-radius:18px;padding:18px 20px;display:grid;align-content:start;gap:4px;color:inherit;box-shadow:0 12px 30px -24px rgba(18,29,59,.5);transition:transform .25s,background .2s}
