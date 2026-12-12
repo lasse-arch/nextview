@@ -1,0 +1,14 @@
+---
+/**
+ * "Her har vi været": Denmark drawn by us (no map service, nothing fetched) with a dot for each place we have worked.
+ * The dots are put in by Arpo when the page is published (src/lib/site-customer-map.ts fills data-kundekort): every
+ * customer with a known address, rounded to the town, without names. Until then the map stands without dots.
+ */
+import { sec, type Section } from "./types";
+import { DK_H, DK_PATH, DK_W } from "./dk-map";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b, "wm")} id={b.anchor}><div class="wrap">
+ {b.title && <div class="head wm-head"><h2>{b.title}</h2>{b.lead && <p>{b.lead}</p>}</div>}
+ <div class="wm-card"><div class="wm-map"><svg viewBox={`0 0 ${DK_W} ${DK_H}`} role="img" aria-label={b.note ?? "Danmarkskort med de steder, vi har arbejdet"}><path d={DK_PATH} /><g data-kundekort></g></svg></div></div>
+</div></section>

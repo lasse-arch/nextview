@@ -111,7 +111,7 @@
             "href": "/seo"
           },
           {
-            "label": "Cases",
+            "label": "Vores arbejde",
             "href": "/cases"
           }
         ]
@@ -5142,252 +5142,234 @@
     },
     {
       "slug": "cases",
-      "title": "Cases: virtuelle rundvisninger i Aalborg og Danmark",
-      "description": "Se virtuelle rundvisninger fra Nextview360: Stidsholt Efterskole, Fitness United, Fun Art Blokhus, Mik Mik, Yumi Sushi og flere.",
+      "title": "Vores arbejde: virtuelle rundvisninger i hele Danmark",
+      "description": "Se et udvalg af de steder, vi har lavet Nextview360 tour til: efterskoler, fitnesscentre, oplevelsessteder, butikker og restauranter. Gå selv rundt.",
       "blocks": [
         {
-          "type": "hero",
-          "variant": "work",
-          "title": "Virtuelle rundvisninger, vi har lavet",
-          "lead": "Se eksempler på vores arbejde for efterskoler, fitnesscentre, restauranter, oplevelsessteder og butikker i Aalborg, Nordjylland og resten af Danmark. Gå selv rundt i touren, og læs hele historien, hvor vi har skrevet en case."
+          "type": "section",
+          "template": "workHero",
+          "eyebrow": "Vores arbejde",
+          "title": "Se, hvad vi har lavet.",
+          "lead": "Et udvalg af de steder, vi har lavet Nextview360 tour til. Efterskoler, fitnesscentre, oplevelsessteder, butikker og restauranter. Tryk på et sted, og gå rundt med det samme.",
+          "items": [
+            {
+              "title": "Stidsholt Efterskole",
+              "image": {
+                "src": "/site/img/st-drone.webp",
+                "alt": "Nextview360 tour hos Stidsholt Efterskole"
+              },
+              "href": "#t-stidsholt-efterskole"
+            },
+            {
+              "title": "Halvorsminde Efterskole",
+              "image": {
+                "src": "/site/img/t-halvorsminde.webp",
+                "alt": "Nextview360 tour hos Halvorsminde Efterskole"
+              },
+              "href": "#t-halvorsminde-efterskole"
+            },
+            {
+              "title": "Mik Mik",
+              "image": {
+                "src": "/site/img/t-mikmik.webp",
+                "alt": "Nextview360 tour hos Mik Mik"
+              },
+              "href": "#t-mik-mik"
+            },
+            {
+              "title": "Skovbegravelse Stensballegaard",
+              "image": {
+                "src": "/site/img/case-skov-clean.webp",
+                "alt": "Nextview360 tour hos Skovbegravelse Stensballegaard"
+              },
+              "href": "#t-skovbegravelse-stensballegaard"
+            },
+            {
+              "title": "Fun Art Blokhus",
+              "image": {
+                "src": "/site/img/case-funart-clean.webp",
+                "alt": "Nextview360 tour hos Fun Art Blokhus"
+              },
+              "href": "#t-fun-art-blokhus"
+            },
+            {
+              "title": "Boxdepotet Horsens",
+              "image": {
+                "src": "/site/img/t-boxdepotet.webp",
+                "alt": "Nextview360 tour hos Boxdepotet Horsens"
+              },
+              "href": "#t-boxdepotet-horsens"
+            }
+          ]
         },
         {
           "type": "section",
-          "template": "workGrid",
-          "variant": "pts",
+          "template": "workAll",
+          "anchor": "arbejde",
+          "note": "Find steder som jeres",
+          "title": "Se vores arbejde og bliv inspireret",
+          "list": [
+            "Efterskoler",
+            "Fitness",
+            "Oplevelser",
+            "Butikker og showrooms",
+            "Restauranter",
+            "Mindesteder",
+            "Opbevaring"
+          ],
           "items": [
             {
-              "tags": "tour",
-              "image": {
-                "src": "/site/img/t-halvorsminde.webp",
-                "alt": "Nextview360 tour for Halvorsminde Efterskole"
-              },
-              "kicker": "Virtuel rundvisning",
-              "value": "Ny",
-              "title": "Halvorsminde Efterskole",
-              "label": "Efterskole og fri fagskole",
-              "list": [
-                "Skolen fra luften med klikbare steder",
-                "\"Vis mig rundt\" med speak",
-                "Find dit værksted og dit værelse"
-              ],
-              "actions": [],
-              "text": "Lanceres snart"
-            },
-            {
-              "tags": "tour",
-              "image": {
-                "src": "/site/img/t-tolne.webp",
-                "alt": "Nextview360 tour for Tolne Efterskole"
-              },
-              "kicker": "Virtuel rundvisning",
-              "value": "Ny",
-              "title": "Tolne Efterskole",
-              "label": "Efterskole, Tolne",
-              "list": [
-                "Helt enkel og rolig, bygget til eleverne",
-                "\"Se en dag på skolen\" time for time",
-                "Forældre og elever ser skolen hjemmefra"
-              ],
-              "actions": [],
-              "text": "Lanceres snart"
-            },
-            {
-              "tags": "tour",
-              "image": {
-                "src": "/site/img/t-decoflame.webp",
-                "alt": "Nextview360 tour for Decoflame"
-              },
-              "kicker": "Virtuel rundvisning",
-              "value": "Ny",
-              "title": "Decoflame",
-              "label": "Showroom for biopejse",
-              "list": [
-                "Drone-intro og velkomst i brandets design",
-                "Hop direkte til den pejsetype, man drømmer om",
-                "Book et besøg i showroomet"
-              ],
-              "actions": [],
-              "text": "Lanceres snart"
-            },
-            {
-              "tags": "tour",
-              "image": {
-                "src": "/site/img/t-stidsholt.webp",
-                "alt": "Virtuel rundvisning for Stidsholt Efterskole"
-              },
-              "kicker": "Virtuel rundvisning",
-              "value": "Case",
               "title": "Stidsholt Efterskole",
               "label": "Efterskole, Sæby",
-              "list": [
-                "Gør forældre trygge, før de har besøgt skolen",
-                "Flere elever klikker videre til Bliv elev",
-                "Bruges fra første klik til første skoledag"
-              ],
-              "actions": [
-                {
-                  "label": "Læs case",
-                  "href": "/cases/stidsholt-efterskole"
-                },
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://explore.nextview360.dk/da/tour/stidsholtefterskole"
-                }
-              ]
+              "kicker": "Tryghed",
+              "tags": "Efterskoler",
+              "text": "Forældre bliver trygge, før de har besøgt skolen",
+              "image": {
+                "src": "/site/img/st-drone.webp",
+                "alt": "Nextview360 tour hos Stidsholt Efterskole"
+              },
+              "href": "/cases/stidsholt-efterskole",
+              "value": "Drone"
             },
             {
-              "tags": "tour",
+              "title": "Tolne Efterskole",
+              "label": "Efterskole, Tolne",
+              "kicker": "Tryghed",
+              "tags": "Efterskoler",
+              "text": "Ro og tryghed for nye elever og forældre",
               "image": {
-                "src": "/site/img/case-fitness-clean.webp",
-                "alt": "Virtuel rundvisning for Fitness United Aalborg"
-              },
-              "kicker": "Virtuel rundvisning",
-              "title": "Fitness United Aalborg",
-              "label": "Fitnesscenter, Aalborg",
-              "list": [
-                "Nye medlemmer ser centret, før de melder sig ind",
-                "Færre spørgsmål om udstyr og omklædning",
-                "Åben for besøg døgnet rundt"
-              ],
-              "actions": [
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://explore.nextview360.dk/da/tour/fitnessunitedaalborg"
-                }
-              ]
+                "src": "/site/img/t-tolne.webp",
+                "alt": "Nextview360 tour hos Tolne Efterskole"
+              }
             },
             {
-              "tags": "tour",
+              "title": "Skyum Idrætsefterskole",
+              "label": "Idrætsefterskole",
+              "kicker": "Flere elever",
+              "tags": "Efterskoler",
+              "text": "Næste rundvisningsaften ligger lige i touren",
               "image": {
-                "src": "/site/img/case-funart-clean.webp",
-                "alt": "Virtuel rundvisning for Fun Art Blokhus"
+                "src": "/site/img/ft-skyum.webp",
+                "alt": "Nextview360 tour hos Skyum Idrætsefterskole"
               },
-              "kicker": "Virtuel rundvisning",
-              "title": "Fun Art Blokhus",
-              "label": "Oplevelsescenter, Blokhus",
-              "list": [
-                "Familier planlægger dagen hjemmefra",
-                "Viser hele parken, også fra luften",
-                "Flere vælger jer frem for alternativet"
-              ],
-              "actions": [
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://explore.nextview360.dk/da/tour/funartblokhus"
-                }
-              ]
+              "href": "https://tour.nextview360.dk/skyum-idraetsefterskole"
             },
             {
-              "tags": "tour",
+              "title": "Halvorsminde Efterskole",
+              "label": "Efterskole og fri fagskole",
+              "kicker": "Flere elever",
+              "tags": "Efterskoler",
+              "text": "Kommende elever finder deres værksted og værelse",
               "image": {
-                "src": "/site/img/case-skov-clean.webp",
-                "alt": "Virtuel rundvisning for Skovbegravelse Stensballegaard"
+                "src": "/site/img/t-halvorsminde.webp",
+                "alt": "Nextview360 tour hos Halvorsminde Efterskole"
               },
-              "kicker": "Virtuel rundvisning",
+              "href": "https://tour.nextview360.dk/halvorsminde-efterskole-og-halvor-fri-fagskole",
+              "value": "Drone"
+            },
+            {
               "title": "Skovbegravelse Stensballegaard",
               "label": "Skovbegravelsesplads, Horsens",
-              "list": [
-                "Pårørende ser stedet i ro og mag",
-                "Skaber tryghed i et svært valg",
-                "Færre spørgsmål før første besøg"
-              ],
-              "actions": [
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://explore.nextview360.dk/da/tour/stensballegaardskovbegravelsesplads"
-                }
-              ]
-            },
-            {
-              "tags": "tour",
+              "kicker": "Tryghed",
+              "tags": "Mindesteder",
+              "text": "Pårørende ser stedet i ro og mag",
               "image": {
-                "src": "/site/img/t-mikmik.webp",
-                "alt": "Virtuel rundvisning for Mik Mik"
-              },
-              "kicker": "Virtuel rundvisning",
-              "title": "Mik Mik",
-              "label": "Thai restaurant, Aalborg",
-              "list": [
-                "Gæsterne ser restauranten, før de booker",
-                "Viser stemningen bedre end billeder",
-                "Hjælper selskaber med at vælge jer"
-              ],
-              "actions": [
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps"
-                }
-              ]
+                "src": "/site/img/case-skov-clean.webp",
+                "alt": "Nextview360 tour hos Skovbegravelse Stensballegaard"
+              }
             },
             {
-              "tags": "tour",
+              "title": "Boxdepotet Horsens",
+              "label": "Opbevaring, Horsens",
+              "kicker": "Salg og booking",
+              "tags": "Opbevaring",
+              "text": "Kunderne vælger rumstørrelse hjemmefra",
               "image": {
                 "src": "/site/img/t-boxdepotet.webp",
-                "alt": "Virtuel rundvisning for Boxdepotet Horsens"
-              },
-              "kicker": "Virtuel rundvisning",
-              "title": "Boxdepotet Horsens",
-              "label": "Opbevaring og depotrum, Horsens",
-              "list": [
-                "Kunderne vælger rumstørrelse hjemmefra",
-                "Færre fremvisninger, flere bookinger",
-                "Viser adgang og sikkerhed med det samme"
-              ],
-              "actions": [
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://explore.nextview360.dk/da/tour/boxdepotet-horsens"
-                }
-              ]
+                "alt": "Nextview360 tour hos Boxdepotet Horsens"
+              }
             },
             {
-              "tags": "tour",
+              "title": "Decoflame",
+              "label": "Showroom for biopejse",
+              "kicker": "Salg og booking",
+              "tags": "Butikker og showrooms",
+              "text": "Fra drømmepejs til besøg i showroomet",
               "image": {
-                "src": "/site/img/t-fu-risskov.webp",
-                "alt": "Virtuel rundvisning for Fitness United Risskov"
+                "src": "/site/img/t-decoflame.webp",
+                "alt": "Nextview360 tour hos Decoflame"
               },
-              "kicker": "Virtuel rundvisning",
+              "value": "Drone"
+            },
+            {
+              "title": "Fitness United Aalborg",
+              "label": "Fitnesscenter, Aalborg",
+              "kicker": "Flere medlemmer",
+              "tags": "Fitness",
+              "text": "Nye medlemmer ser centret, før de melder sig ind",
+              "image": {
+                "src": "/site/img/case-fitness-clean.webp",
+                "alt": "Nextview360 tour hos Fitness United Aalborg"
+              }
+            },
+            {
+              "title": "Fun Art Blokhus",
+              "label": "Oplevelsescenter, Blokhus",
+              "kicker": "Salg og booking",
+              "tags": "Oplevelser",
+              "text": "Familier planlægger dagen hjemmefra",
+              "image": {
+                "src": "/site/img/case-funart-clean.webp",
+                "alt": "Nextview360 tour hos Fun Art Blokhus"
+              },
+              "value": "Drone"
+            },
+            {
+              "title": "Mik Mik",
+              "label": "Thai restaurant, Aalborg",
+              "kicker": "Salg og booking",
+              "tags": "Restauranter",
+              "text": "Gæsterne ser stemningen, før de booker",
+              "image": {
+                "src": "/site/img/t-mikmik.webp",
+                "alt": "Nextview360 tour hos Mik Mik"
+              },
+              "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps"
+            },
+            {
               "title": "Fitness United Risskov",
               "label": "Fitnesscenter, Risskov",
-              "list": [
-                "Nye medlemmer ser centret, før de melder sig ind",
-                "Samme oplevelse på tværs af centre",
-                "Flere klik videre til indmeldelse"
-              ],
-              "actions": [
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://tour.nextview360.dk/fitness-united-risskov"
-                }
-              ]
+              "kicker": "Flere medlemmer",
+              "tags": "Fitness",
+              "text": "Samme oplevelse på tværs af centrene",
+              "image": {
+                "src": "/site/img/t-fu-risskov.webp",
+                "alt": "Nextview360 tour hos Fitness United Risskov"
+              },
+              "href": "https://tour.nextview360.dk/fitness-united-risskov"
             },
             {
-              "tags": "tour",
-              "image": {
-                "src": "/site/img/t-yumi.webp",
-                "alt": "Virtuel rundvisning for Yumi Sushi"
-              },
-              "kicker": "Virtuel rundvisning",
               "title": "Yumi Sushi",
               "label": "Sushirestaurant, Aalborg",
-              "list": [
-                "Gæsterne ser restauranten, før de kommer",
-                "Kan deles på sociale medier",
-                "Bruges i kampagner med QR-kode"
-              ],
-              "actions": [
-                {
-                  "label": "Se Nextview360 tour",
-                  "href": "https://explore.nextview360.dk/da/tour/yumisushi"
-                }
-              ]
+              "kicker": "Salg og booking",
+              "tags": "Restauranter",
+              "text": "Gæsterne ser restauranten, før de kommer",
+              "image": {
+                "src": "/site/img/t-yumi.webp",
+                "alt": "Nextview360 tour hos Yumi Sushi"
+              }
             }
           ]
+        },
+        {
+          "type": "section",
+          "template": "workMap",
+          "title": "Her har vi været",
+          "note": "Danmarkskort med en prik for hvert sted, vi har arbejdet"
         }
       ],
       "nav": {
-        "label": "Cases",
+        "label": "Vores arbejde",
         "order": 30
       }
     },

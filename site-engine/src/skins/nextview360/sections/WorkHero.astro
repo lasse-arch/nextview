@@ -1,0 +1,26 @@
+---
+/**
+ * "Vores arbejde"'s top: the navy band with the heading and the lead on the left, and on the right a loose pile of six
+ * of the places (the items: picture, name, and a link to the place in the overview below). Nothing to count, no numbers.
+ */
+import type { Section } from "./types";
+import Btns from "../Btns.astro";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+const pile = b.items.filter((i) => i.image).slice(0, 6);
+---
+<section class="sq-hero wh-hero" id={b.anchor}>
+ <div class="wrap sq-hero-in wh-in">
+  <div class="sq-hero-txt">
+   {b.eyebrow && <span class="sq-tag sq-tag-l">{b.eyebrow}</span>}
+   {b.title && <h1 set:html={inline(b.title)} />}
+   {b.lead && <p class="sq-lead">{b.lead}</p>}
+   <Btns actions={b.actions} first="btn-white" />
+  </div>
+  {pile.length > 0 && (
+   <div class="wh-pile">{pile.map((i, n) => (
+    <a class={`wh-f wh-f${n + 1}`} href={i.href ?? "#arbejde"}><img src={i.image!.src} alt="" width="640" height="480" loading={n < 3 ? "eager" : "lazy"} /><span>{i.title}</span></a>
+   ))}</div>
+  )}
+ </div>
+</section>

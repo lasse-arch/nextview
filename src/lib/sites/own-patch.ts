@@ -496,7 +496,80 @@ const cofounder2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026];
+/** "Vores arbejde" (/cases): the places as a varied grid to pick a kind in, tours opened over the page, and a map. */
+const WORK_KINDS = ["Efterskoler", "Fitness", "Oplevelser", "Butikker og showrooms", "Restauranter", "Mindesteder", "Opbevaring"];
+const workItem = (title: string, label: string, kicker: string, tags: string, text: string, src: string, href?: string, drone = false): Json => ({
+  title,
+  label,
+  kicker,
+  tags,
+  text,
+  image: { src, alt: `Nextview360 tour hos ${title}` },
+  ...(href ? { href } : {}),
+  ...(drone ? { value: "Drone" } : {}),
+});
+const WORK_ITEMS: Json[] = [
+  workItem("Stidsholt Efterskole", "Efterskole, Sæby", "Tryghed", "Efterskoler", "Forældre bliver trygge, før de har besøgt skolen", "/site/img/st-drone.webp", "/cases/stidsholt-efterskole", true),
+  workItem("Tolne Efterskole", "Efterskole, Tolne", "Tryghed", "Efterskoler", "Ro og tryghed for nye elever og forældre", "/site/img/t-tolne.webp"),
+  workItem("Skyum Idrætsefterskole", "Idrætsefterskole", "Flere elever", "Efterskoler", "Næste rundvisningsaften ligger lige i touren", "/site/img/ft-skyum.webp", "https://tour.nextview360.dk/skyum-idraetsefterskole"),
+  workItem("Halvorsminde Efterskole", "Efterskole og fri fagskole", "Flere elever", "Efterskoler", "Kommende elever finder deres værksted og værelse", "/site/img/t-halvorsminde.webp", "https://tour.nextview360.dk/halvorsminde-efterskole-og-halvor-fri-fagskole", true),
+  workItem("Skovbegravelse Stensballegaard", "Skovbegravelsesplads, Horsens", "Tryghed", "Mindesteder", "Pårørende ser stedet i ro og mag", "/site/img/case-skov-clean.webp"),
+  workItem("Boxdepotet Horsens", "Opbevaring, Horsens", "Salg og booking", "Opbevaring", "Kunderne vælger rumstørrelse hjemmefra", "/site/img/t-boxdepotet.webp"),
+  workItem("Decoflame", "Showroom for biopejse", "Salg og booking", "Butikker og showrooms", "Fra drømmepejs til besøg i showroomet", "/site/img/t-decoflame.webp", undefined, true),
+  workItem("Fitness United Aalborg", "Fitnesscenter, Aalborg", "Flere medlemmer", "Fitness", "Nye medlemmer ser centret, før de melder sig ind", "/site/img/case-fitness-clean.webp"),
+  workItem("Fun Art Blokhus", "Oplevelsescenter, Blokhus", "Salg og booking", "Oplevelser", "Familier planlægger dagen hjemmefra", "/site/img/case-funart-clean.webp", undefined, true),
+  workItem("Mik Mik", "Thai restaurant, Aalborg", "Salg og booking", "Restauranter", "Gæsterne ser stemningen, før de booker", "/site/img/t-mikmik.webp", "https://tour.nextview360.dk/mik-mik-thai-food-aps"),
+  workItem("Fitness United Risskov", "Fitnesscenter, Risskov", "Flere medlemmer", "Fitness", "Samme oplevelse på tværs af centrene", "/site/img/t-fu-risskov.webp", "https://tour.nextview360.dk/fitness-united-risskov"),
+  workItem("Yumi Sushi", "Sushirestaurant, Aalborg", "Salg og booking", "Restauranter", "Gæsterne ser restauranten, før de kommer", "/site/img/t-yumi.webp"),
+];
+const workSlug = (s: string) => s.toLowerCase().replace(/æ/g, "ae").replace(/ø/g, "oe").replace(/å/g, "aa").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const WORK_BLOCKS: Json[] = [
+  {
+    type: "section",
+    template: "workHero",
+    eyebrow: "Vores arbejde",
+    title: "Se, hvad vi har lavet.",
+    lead: "Et udvalg af de steder, vi har lavet Nextview360 tour til. Efterskoler, fitnesscentre, oplevelsessteder, butikker og restauranter. Tryk på et sted, og gå rundt med det samme.",
+    items: [0, 3, 9, 4, 8, 5].map((n) => WORK_ITEMS[n]).map((i) => ({ title: i.title, image: i.image, href: `#t-${workSlug(String(i.title))}` })),
+  },
+  { type: "section", template: "workAll", anchor: "arbejde", note: "Find steder som jeres", title: "Se vores arbejde og bliv inspireret", list: WORK_KINDS, items: WORK_ITEMS },
+  { type: "section", template: "workMap", title: "Her har vi været", note: "Danmarkskort med en prik for hvert sted, vi har arbejdet" },
+];
+const ourWork2026: OwnPatch = {
+  tag: "vores-arbejde-2026-12",
+  title: "Vores arbejde",
+  changes: [
+    "Cases hedder Vores arbejde i menuen og i bunden (adressen er stadig /cases)",
+    "Øverst: Se, hvad vi har lavet, med billeder af seks af stederne",
+    "Find steder som jeres: vælg en slags sted, og oversigten viser kun dem",
+    "Se vores arbejde og bliv inspireret: alle stederne, og touren åbner oven på siden",
+    "Her har vi været: et kort over Danmark med en prik for hvert sted, uden navne",
+  ],
+  apply(input) {
+    const c = structuredClone(input);
+    const page = (c.pages as Json[] | undefined)?.find((p) => p.slug === "cases");
+    if (page) {
+      if (!(page.blocks as Json[]).some((b) => b.type === "section" && b.template === "workAll")) page.blocks = structuredClone(WORK_BLOCKS);
+      if (page.nav && typeof page.nav === "object") (page.nav as Json).label = "Vores arbejde";
+      page.title = "Vores arbejde: virtuelle rundvisninger i hele Danmark";
+      page.description = "Se et udvalg af de steder, vi har lavet Nextview360 tour til: efterskoler, fitnesscentre, oplevelsessteder, butikker og restauranter. Gå selv rundt.";
+    }
+    // The footer's and the sitemap's link to the page get the same name.
+    const rename = (o: unknown): void => {
+      if (Array.isArray(o)) return o.forEach(rename);
+      if (!o || typeof o !== "object") return;
+      const j = o as Json;
+      if (j.label === "Cases" && j.href === "/cases") j.label = "Vores arbejde";
+      if (j.title === "Cases" && j.href === "/cases") j.title = "Vores arbejde";
+      Object.values(j).forEach(rename);
+    };
+    rename(c.footer);
+    rename(c.pages);
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
