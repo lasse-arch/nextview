@@ -4,6 +4,7 @@ import type { SiteContent } from "@/lib/sites/content";
 import { DESC_GOOD, headingOf, keywordCoverage, SCHEMA_KINDS, TAGS, TITLE_GOOD, type SeoFinding } from "@/lib/sites/seo";
 import type { Strategy } from "@/lib/sites/strategy";
 import { NewAudit } from "../../seo/new-audit";
+import { BacklinksView } from "./backlinks";
 import type { Edit } from "./stages";
 import { Intro } from "./stages";
 import { Area, Field, Fold, Group, input, Lines, smallBtn } from "./ui";
@@ -180,6 +181,8 @@ export function SeoStage({ c, edit, s, findings, liveUrl }: { c: SiteContent; ed
           </label>
         )}
       </Group>
+
+      <BacklinksView />
 
       <Group title="SEO-analysen" hint="Den samme analyse, Arpo laver af alle sider: hastighed, mobil, indhold og hvad AI-tjenester ser.">
         {liveUrl ? <NewAudit initialUrl={liveUrl} compact label="Analysér den udgivne side" /> : <p className="text-[14px] text-[#8e8e93]">Kan køres, når siden er udgivet.</p>}

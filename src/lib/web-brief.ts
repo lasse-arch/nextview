@@ -79,6 +79,8 @@ export async function writeWebBrief(opts: {
   maxSources?: number;
   /** An answer in plain text (a follow-up question) - not "## " sections. */
   freeform?: boolean;
+  /** The answer after the last search exactly as written (no [n] marks), e.g. JSON the caller parses itself. */
+  plain?: boolean;
 }): Promise<BriefResult> {
   const key = await apiKey();
   if (!key) return { ok: false, error: "nextviewAI er ikke sat op endnu - en admin indsætter nøglen i tour-editoren under fanen nextviewAI." };
@@ -131,6 +133,12 @@ export async function writeWebBrief(opts: {
       .catch(() => {});
   }
   if (stop === "refusal") return { ok: false, error: "nextviewAI ville ikke lave den." };
+  if (opts.plain) {
+    const lastTool = content.findLastIndex((b) => b.type !== "text" && b.type !== "thinking" && b.type !== "redacted_thinking");
+    const text = content.slice(lastTool + 1).filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("").trim();
+    if (!text) return { ok: false, error: stop === "max_tokens" ? "Den blev for lang - prøv igen." : "nextviewAI svarede ikke - prøv igen." };
+    return { ok: true, body: text, sources: sourcesOf(content, opts.maxSources ?? 14) };
+  }
   const out = briefFromContent(content, { maxSources: opts.maxSources ?? 14, freeform: opts.freeform });
   if (!out.body) return { ok: false, error: stop === "max_tokens" ? "Den blev for lang - prøv igen." : "nextviewAI svarede ikke - prøv igen." };
   return { ok: true, body: out.body, sources: out.sources };
