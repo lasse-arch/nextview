@@ -2429,17 +2429,17 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 .hs-step small{font-weight:800;font-size:14px;color:#F08A5D}
 .hs-step h3{font-size:clamp(28px,3vw,40px);margin-top:6px}
 .hs-step p{font-size:18px;line-height:1.6;color:var(--ink-2);max-width:30em;margin:12px 0 0}
-/* Trinene står på en tynd linje med en prik hver (i stedet for tal); prikken bliver blå, når trinnet er det, man er ved. */
+/* Trinene står på en tynd linje med en prik hver (i stedet for tal); prikken bliver mørkeblå, når trinnet er det, man er ved. */
 @media (min-width:901px){
  .hs-step{position:relative;padding-left:44px}
  .hs-step::after{content:"";position:absolute;left:7px;top:0;bottom:0;width:2px;background:var(--line)}
  .hs-step:first-of-type::after{top:50%}.hs-step:last-of-type::after{bottom:50%}
  .hs-step h3{position:relative}
  .hs-step h3::before{content:"";position:absolute;left:-44px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#fff;border:2px solid #C9CFE0;box-sizing:border-box;z-index:1;transition:background .3s,border-color .3s}
- .hs-step.on h3::before{background:#2C47C4;border-color:#2C47C4;box-shadow:0 0 0 6px rgba(44,71,196,.14)}
- .hs-step.done h3::before{background:#2C47C4;border-color:#2C47C4}
- .hs-step.done::after{background:#2C47C4}
- .hs-step.on:not(:first-of-type)::after{background:linear-gradient(#2C47C4 50%,var(--line) 50%)}
+ .hs-step.on h3::before{background:var(--navy);border-color:var(--navy);box-shadow:0 0 0 6px rgba(18,29,59,.12)}
+ .hs-step.done h3::before{background:var(--navy);border-color:var(--navy)}
+ .hs-step.done::after{background:var(--navy)}
+ .hs-step.on:not(:first-of-type)::after{background:linear-gradient(var(--navy) 50%,var(--line) 50%)}
 }
 .hs-vm{display:none}
 .hs-stick{position:sticky;top:calc(50vh - 220px)}
@@ -2487,7 +2487,7 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
  .hs-vm .hs-s3{grid-template-columns:1fr;gap:14px}.hs-vm .hs-s3 .sw{justify-self:start;max-width:200px}
  .hs-s1 span{max-width:85%}
 }
-.hs-step small{color:#2C47C4;letter-spacing:.04em}
+.hs-step small{color:var(--navy);letter-spacing:.04em}
 .hs-s1{gap:10px}
 .hs-s1 .r{display:flex;align-items:flex-end;gap:8px}.hs-s1 .them{justify-content:flex-end}
 .hs-s1 .r span:not(.hs-av){max-width:none;align-self:auto}
