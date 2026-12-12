@@ -425,7 +425,7 @@ const kontakt2026: OwnPatch = {
   title: "Kontakt os på alle sider",
   changes: [
     "Kontaktsiden er taget af, og /kontakt sender videre til forsiden, hvor Kontakt os åbner",
-    "Alle knapper til kontaktsiden (fx Book et møde) åbner Kontakt os i et vindue på siden: Bliv ringet op eller Ring selv",
+    "Alle knapper til kontaktsiden (fx Book et møde) åbner Kontakt os i et vindue på siden: Bliv ringet op, Ring selv eller Skriv til os",
     "De mørkeblå bånd med \"Skal vi tage en uforpligtende snak?\" nederst på siderne er taget af, for Kontakt os er altid én knap væk",
     "Knappen \"Få et uforpligtende tilbud\" i bunden er taget af",
   ],
