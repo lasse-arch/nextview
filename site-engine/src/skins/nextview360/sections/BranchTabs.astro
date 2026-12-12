@@ -4,6 +4,7 @@
  * uses it (kicker), the heading, the text, the examples (list, **fed** allowed), buttons and the drawing of their
  * tour (visual, with the item's picture; "jeres" = the empty phone for "your branch?", whose tab is drawn dashed), or real pictures from customers' tours in phones (images) where it has them - with taps, one phone where a finger presses
  * the features the text names (TapPhone). The tabs change by themselves until the visitor picks one (skin.js).
+ * On a phone the tabs give way to the panels as cards side by side to swipe, each with its branch on top, dots and a hint under them.
  */
 import type { Section } from "./types";
 import Head from "../Head.astro";
@@ -22,12 +23,17 @@ const bold = (l: string) => inline(l).replace(/<(\/?)strong>/g, "<$1b>");
 <div class="bt" role="tablist" aria-label={b.note || "Vælg branche"}>
 {b.items.map((i, n) => <button role="tab" id={`bt-${key(n)}`} aria-controls={`bp-${key(n)}`} aria-selected={n === 0 ? "true" : "false"} tabindex={n === 0 ? undefined : "-1"}>{i.icon && <svg viewBox="0 0 24 24" aria-hidden="true" set:html={ICON_PATHS[i.icon]} />}<span>{i.title}</span>{i.label && <small>{i.label}</small>}</button>)}
 </div>
+<div class="bp-track">
 {b.items.map((i, n) => (
-<div class="bp" id={`bp-${key(n)}`} role="tabpanel" aria-labelledby={`bt-${key(n)}`} hidden={n > 0}>
+<div class={n === 0 ? "bp cur" : "bp"} id={`bp-${key(n)}`} role="tabpanel" aria-labelledby={`bt-${key(n)}`} hidden={n > 0}>
+<div class="bp-lab" aria-hidden="true"><span>{i.icon && <svg viewBox="0 0 24 24" set:html={ICON_PATHS[i.icon]} />}{i.title}</span><small>{n + 1} af {b.items.length}</small></div>
 <div class="bp-txt">{i.kicker && <p class="bp-who">{i.kicker}</p>}{i.heading && <h3>{i.heading}</h3>}{i.text && <p>{i.text}</p>}
 {i.list.length > 0 && <ul class="bp-ex">{i.list.map((l) => <li set:html={bold(l)} />)}</ul>}
 <Btns actions={i.actions} first="btn-navy" /></div>
 {i.taps.length > 0 && i.images.length > 0 ? <TapPhone pics={i.images} taps={i.taps} /> : i.images.length > 0 ? <Phones pics={i.images} /> : i.visual && <Visual visual={i.visual} image={i.image} />}
 </div>
 ))}
+</div>
+<div class="bp-dots">{b.items.map((i, n) => <button type="button" aria-label={`Vis ${i.title}`} class={n === 0 ? "on" : undefined} />)}</div>
+<p class="bp-hint">Stryg for at se de andre brancher</p>
 </div></section>

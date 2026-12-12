@@ -135,12 +135,14 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
   // Branchefanerne: skifter selv hvert 11,5. sekund (en hel fingertur, se TapPhone nederst), indtil man selv vælger (eller holder musen over).
   var bar = document.querySelector('.bt');
   if (bar) {
-    var tabs = [].slice.call(bar.querySelectorAll('[role=tab]')), timer = null, stopped = reduce;
+    // On a phone the panels are cards to swipe (skin.css), so nothing changes by itself there.
+    var phone = window.matchMedia && matchMedia('(max-width: 760px)').matches;
+    var tabs = [].slice.call(bar.querySelectorAll('[role=tab]')), timer = null, stopped = reduce || phone;
     var show = function (t, focus) {
       tabs.forEach(function (x) {
         var on = x === t, pn = document.getElementById(x.getAttribute('aria-controls'));
         x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1;
-        if (pn) pn.hidden = !on;
+        if (pn) { pn.hidden = !on; pn.classList.toggle('cur', on); }
       });
       if (focus) t.focus();
       if (!stopped) { bar.classList.remove('stopped'); void t.offsetWidth; }
@@ -155,6 +157,19 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       });
     });
     var sec = document.getElementById('brancher');
+    // Swiping the cards: the dots follow the card in the middle, a dot scrolls to its card.
+    var track = sec.querySelector('.bp-track'), dots = [].slice.call(sec.querySelectorAll('.bp-dots button'));
+    if (track && dots.length) {
+      var cards = [].slice.call(track.children), raf = 0;
+      var mark = function () {
+        raf = 0; var mid = track.scrollLeft + track.clientWidth / 2, best = 0;
+        cards.forEach(function (c, i) { if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(cards[best].offsetLeft + cards[best].offsetWidth / 2 - mid)) best = i; });
+        cards.forEach(function (c, i) { c.classList.toggle('cur', i === best); });
+        dots.forEach(function (d, i) { d.classList.toggle('on', i === best); });
+      };
+      track.addEventListener('scroll', function () { if (!raf) raf = requestAnimationFrame(mark); }, { passive: true });
+      dots.forEach(function (d, i) { d.addEventListener('click', function () { track.scrollTo({ left: cards[i].offsetLeft - (track.clientWidth - cards[i].offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' }); }); });
+    }
     sec.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') stop(); });
     var next = function () { var i = tabs.findIndex(function (x) { return x.getAttribute('aria-selected') === 'true'; }); show(tabs[(i + 1) % tabs.length]); };
     if (!stopped && 'IntersectionObserver' in window) {
@@ -285,9 +300,9 @@ async function play(tp,alive){
 async function loop(){
  if(running)return;running=true;
  try{while(visible){
-  var panel=[].slice.call(sec.querySelectorAll('[role=tabpanel]')).filter(function(p){return !p.hidden;})[0],tp=panel&&panel.querySelector('.fgp');
+  var panel=sec.querySelector('[role=tabpanel].cur'),tp=panel&&panel.querySelector('.fgp');
   if(!tp){await wait(500);continue;}
-  await play(tp,function(){return visible&&!panel.hidden;});
+  await play(tp,function(){return visible&&panel.classList.contains('cur');});
  }}catch(e){}
  running=false;
 }

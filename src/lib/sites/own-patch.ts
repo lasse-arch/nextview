@@ -214,8 +214,23 @@ const seoNoExample2026: OwnPatch = {
   },
 };
 
+const BRANCH_LINE = "Her er 5 eksempler på brancher.";
+const branchLine2026: OwnPatch = {
+  tag: "brancher-linje-2026-12",
+  title: "Ny linje over brancherne",
+  changes: [`Under "Én tour bygget til jeres hverdag" står der nu "${BRANCH_LINE}" i stedet for "Fem eksempler ud af mange. Vi laver løsninger til alle brancher."`],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const home = pages.find((p) => p.slug === "");
+    const tabs = home && Array.isArray(home.blocks) ? (home.blocks as Json[]).find((b) => b.type === "section" && b.template === "branchTabs") : undefined;
+    if (tabs && (!tabs.lead || tabs.lead === BRANCH_PILL)) tabs.lead = BRANCH_LINE;
+    return c;
+  },
+};
+
 /** Newest last. */
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
