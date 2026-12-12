@@ -1,35 +1,28 @@
 ---
 /**
- * nextview360.dk's "Kontakt os" (the skin): a button at the bottom right that shows up once you scroll, and opens to
- * one person to ring - the one whose number is the site's own (business.phone), found in the site's team blocks
- * (the owner's choice: one number, not three) - and a link to write instead. Hidden on the contact page
- * itself and while a form is in view (skin.js). Off when the site's call button is off.
+ * nextview360.dk's "Kontakt os" (the skin): a button at the bottom right that shows up once you scroll and opens the
+ * Kontakt os box (ContactBox.astro: Bliv ringet op, Ring selv, Skriv kort). Links to #kontakt (the menu's "Book et
+ * møde" and the like) open it too (skin.js). It steps aside while a form or the footer is in view. Off when the site's
+ * call button is off.
  */
-import { ctx, telHref } from "../../site";
+import { ctx } from "../../site";
 import type { Block } from "../../schema";
-interface Props { current: string }
-const { current } = Astro.props;
+import ContactBox from "./ContactBox.astro";
 const { site } = ctx(Astro);
 type Team = Extract<Block, { type: "team" }>;
 const digits = (s?: string) => (s ?? "").replace(/\D/g, "");
 const main = digits(site.business.phone);
 const person = site.pages.flatMap((p) => p.blocks).filter((b): b is Team => b.type === "team").flatMap((b) => b.people).find((x) => main && digits(x.phone) === main);
-const people = person ? [person] : [];
-const contact = site.pages.find((p) => p.slug === "kontakt");
-const show = site.callButton && people.length > 0 && current !== "kontakt";
+const show = site.callButton;
 ---
 {show && (
   <aside class="kd" data-kd aria-label="Kontakt os">
-    <div class="kd-panel" id="kd-panel" hidden>
-      <ul class="kd-list">
-        {people.map((p) => (
-          <li><a class="kd-p" href={telHref(p.phone!)}>{p.photo && <img src={p.photo.src} alt="" width="44" height="44" loading="lazy" />}<span><b>Ring til {p.name}</b><small>{p.phone}</small></span></a></li>
-        ))}
-      </ul>
-      {contact && <a class="kd-write" href="/kontakt">Skriv til os i stedet</a>}
+    <div class="kd-panel nx-panel" id="kd-panel" role="dialog" aria-label="Kontakt os" hidden>
+      <div class="nx-ph"><b>Kontakt os</b><small>Vi er et opkald væk</small><button type="button" class="kd-x" aria-label="Luk">×</button></div>
+      <ContactBox id="kd" />
     </div>
     <button class="kd-btn" type="button" aria-expanded="false" aria-controls="kd-panel">
-      <span class="kd-faces" aria-hidden="true">{people.slice(0, 3).map((p) => p.photo && <img src={p.photo.src} alt="" width="30" height="30" loading="lazy" />)}</span>
+      {person?.photo && <span class="kd-faces" aria-hidden="true"><img src={person.photo.src} alt="" width="30" height="30" loading="lazy" /></span>}
       <span>Kontakt os</span>
     </button>
   </aside>

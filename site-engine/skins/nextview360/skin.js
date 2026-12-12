@@ -192,11 +192,16 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
 
 /* "Kontakt os" (ContactDock.astro): shows after the first screen, opens and closes, and steps aside while a form or the footer is in view. */
 (function(){var kd=document.querySelector('[data-kd]');if(!kd)return;var bt=kd.querySelector('.kd-btn'),pn=kd.querySelector('.kd-panel'),busy=0;
-function set(open){pn.hidden=!open;bt.setAttribute('aria-expanded',open?'true':'false');}
-function upd(){var on=window.scrollY>window.innerHeight*0.6&&!busy;kd.classList.toggle('on',on);if(!on)set(false);}
+var forced=0;
+function set(open){pn.hidden=!open;bt.setAttribute('aria-expanded',open?'true':'false');if(!open)forced=0;}
+function upd(){var on=forced||(window.scrollY>window.innerHeight*0.6&&!busy);kd.classList.toggle('on',!!on);if(!on)set(false);}
+/* Links to #kontakt (Book et møde, Kontakt) open the box here - unless the box in the footer is already in view. */
+document.querySelectorAll('a[href="#kontakt"],a[href="/#kontakt"]').forEach(function(a){a.addEventListener('click',function(e){if(busy&&document.getElementById('kontakt'))return;e.preventDefault();e.stopPropagation();forced=1;kd.classList.add('on');set(true);var f=pn.querySelector('.nx-p1 input[name=navn]');if(f)f.focus({preventScroll:true});});});
+var x=kd.querySelector('.kd-x');if(x)x.addEventListener('click',function(){set(false);upd();bt.focus();});
+if(location.hash==='#kontakt'&&document.getElementById('kontakt'))setTimeout(function(){var el=document.getElementById('kontakt');if(el)el.scrollIntoView();},50);
 bt.addEventListener('click',function(){set(pn.hidden);});
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pn.hidden){set(false);bt.focus();}});
-document.addEventListener('click',function(e){if(!pn.hidden&&!kd.contains(e.target))set(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!pn.hidden){set(false);upd();bt.focus();}});
+document.addEventListener('click',function(e){if(!pn.hidden&&!kd.contains(e.target)){set(false);upd();}});
 if('IntersectionObserver' in window){var seen=new Set();var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)seen.add(e.target);else seen.delete(e.target);});busy=seen.size;upd();});document.querySelectorAll('main form, footer.foot').forEach(function(el){io.observe(el);});}
 window.addEventListener('scroll',upd,{passive:true});upd();})();
 

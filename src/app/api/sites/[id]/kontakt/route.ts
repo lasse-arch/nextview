@@ -61,11 +61,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const name = text(data.navn, 120);
   // "Bliv ringet op" (an ad's landing page) asks for name and phone only; every other form for an e-mail.
   const callback = data.slags === "ring";
+  // "Skriv kort" (nextview360.dk's Kontakt os): a name, a line and a phone number or an e-mail - one of the two is enough.
+  const short = data.slags === "kort";
   const email = callback ? "" : text(data.email, 200);
   const phone = text(data.telefon, 40);
+  const digits = phone.replace(/\D/g, "");
+  const phoneOk = /^\+?[\d\s().-]{8,40}$/.test(phone) && digits.length >= 8 && digits.length <= 15;
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   if (callback) {
-    const digits = phone.replace(/\D/g, "");
-    if (!name || !/^\+?[\d\s().-]{8,40}$/.test(phone) || digits.length < 8 || digits.length > 15) return NextResponse.json({ error: "Skriv dit navn og dit telefonnummer." }, { status: 400, headers });
+    if (!name || !phoneOk) return NextResponse.json({ error: "Skriv dit navn og dit telefonnummer." }, { status: 400, headers });
+  } else if (short) {
+    if (!name || !(emailOk || (!email && phoneOk))) return NextResponse.json({ error: "Skriv dit navn og et telefonnummer eller en e-mail." }, { status: 400, headers });
   } else if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Skriv dit navn og en gyldig e-mail." }, { status: 400, headers });
   const human = await checkHuman(data.cf, ipOf(request));
   if (human === "missing" || human === "failed") return NextResponse.json({ error: HUMAN_CHECK_ERROR }, { status: 400, headers });

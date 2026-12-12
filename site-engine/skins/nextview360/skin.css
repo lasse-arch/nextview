@@ -2514,3 +2514,43 @@ main:has(> [data-b="0"] > :is(.sq-hero, .khero, .rhero2)) > .crumbs a:hover { co
 @media (max-width:560px){.ox-shop{min-height:360px}.ox-card b{font-size:16px}.ox-team{grid-template-columns:1fr}.ox-shop.no-pic .ox-card.c2{justify-self:stretch}.ox-shop.no-pic .ox-card{min-width:0}}
 
 .split-big .body .lead{font-family:var(--font-head);font-weight:700;color:var(--ink);font-size:clamp(22px,2.2vw,28px);line-height:1.35;letter-spacing:-.015em}
+
+/* Kontakt os (ContactBox.astro): tre faner, Bliv ringet op, Ring selv og Skriv kort. I knappens panel og øverst i bunden. */
+.nx-box{position:relative;background:#fff;color:var(--ink);border-radius:16px;padding:clamp(18px,2.4vw,28px)}
+.nx-box>input{position:absolute;opacity:0;pointer-events:none}
+.nx-tabs{display:flex;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:16px}
+.nx-tabs label{flex:1;text-align:center;padding:10px 6px;border-radius:9px;font-weight:700;font-size:14px;cursor:pointer;color:var(--ink-2);white-space:nowrap}
+.nx-r1:checked~.nx-tabs label:nth-child(1),.nx-r2:checked~.nx-tabs label[for$="-f2"],.nx-r3:checked~.nx-tabs label[for$="-f3"]{background:#fff;color:var(--ink);box-shadow:0 2px 8px -2px rgba(18,29,59,.2)}
+.nx-box>input:focus-visible~.nx-tabs{outline:3px solid #AEB8D3;outline-offset:2px}
+.nx-p{display:none}
+.nx-r1:checked~.nx-p1,.nx-r2:checked~.nx-p2,.nx-r3:checked~.nx-p3{display:block}
+.nx-intro{margin:0 0 14px;color:var(--ink-2);font-size:15px}
+.nx-p label{display:block}
+.nx-p input:not([type=hidden]),.nx-p textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:13px 14px;font:inherit;font-size:16px;margin-bottom:10px;background:#fff;color:var(--ink)}
+.nx-p textarea{min-height:76px;resize:vertical}
+.nx-p input:focus,.nx-p textarea:focus{outline:2px solid var(--navy);outline-offset:0;border-color:var(--navy)}
+.nx-go{width:100%;height:52px;border:0;border-radius:12px;background:var(--navy);color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.nx-go:hover{background:#2C47C4}.nx-go:disabled{opacity:.6;cursor:default}
+.nx-ring{background:#F08A5D;color:var(--navy)}.nx-ring:hover{background:#F4A07B}
+.nx-call{display:flex;align-items:center;gap:14px;margin:4px 0 18px}.nx-call img{width:60px;height:60px;border-radius:50%;object-fit:cover;margin:0}
+.nx-call small{display:block;color:var(--ink-2);font-size:14px}.nx-call b{font-family:var(--font-head);font-size:26px;letter-spacing:-.01em}
+.nx-p .err{color:#B42318;font-size:14px;margin:10px 0 0}.nx-p .ok{color:#15803D;font-weight:700;font-size:15px;margin:10px 0 0}
+.nx-p .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+/* Øverst i bunden på alle sider */
+.nx-end{border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:clamp(40px,5vw,64px);scroll-margin-top:90px}
+.nx-end-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:clamp(28px,5vw,80px);align-items:start;padding:clamp(40px,6vw,88px) 0 clamp(48px,6vw,88px)}
+.nx-tag{display:inline-block;background:#F08A5D;color:var(--navy);font-weight:800;font-size:13px;padding:6px 12px;border-radius:8px;transform:rotate(-2deg)}
+.foot .nx-end h2{color:#fff;font-size:clamp(34px,4.4vw,60px);line-height:1;letter-spacing:-.03em;text-transform:none;font-weight:800;margin:22px 0 0}
+.nx-end h2 em{font-style:normal;color:#AEC6FF}
+.nx-steps{list-style:none;margin:32px 0 0;padding:0;border-top:1px solid rgba(255,255,255,.14);max-width:520px}
+.nx-steps li{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:15px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:17px;color:rgba(255,255,255,.86)}
+.nx-steps b{font-family:var(--font-head);color:#AEC6FF;font-size:15px}
+/* Knappen der følger med: panelet er boksen */
+.kd-panel.nx-panel{width:min(400px,calc(100vw - 32px));padding:0;overflow:hidden}
+.nx-ph{display:grid;grid-template-columns:1fr auto;padding:18px 20px 0}.nx-ph b{font-family:var(--font-head);font-size:20px;color:var(--ink)}.nx-ph small{grid-column:1;color:var(--ink-2);font-size:14px}
+.nx-ph button{grid-row:1/3;grid-column:2;width:36px;height:36px;border:0;border-radius:50%;background:var(--soft);font-size:22px;line-height:1;cursor:pointer;color:var(--ink)}
+.nx-panel .nx-box{padding:14px 20px 20px;border-radius:0}
+.nx-panel .nx-call b{font-size:24px}
+.kd-btn[aria-expanded=true]{background:#F08A5D;color:var(--navy)}
+@media (max-width:900px){.nx-end-in{grid-template-columns:1fr}}
+@media (max-width:560px){.kd{left:16px;right:16px;justify-items:center}.kd-panel.nx-panel{width:100%}.nx-tabs label{font-size:13px;padding:10px 4px}}

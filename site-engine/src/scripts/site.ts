@@ -203,9 +203,14 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
     const name = f.querySelector<HTMLInputElement>("[name=navn]")!;
     if (!name.value.trim()) return name.focus();
     // "Bliv ringet op" (data-callback) needs a phone number; every other form an e-mail.
+    // "Skriv kort" (data-short, the skin's Kontakt os): one field that takes a phone number or an e-mail.
+    const short = "short" in f.dataset ? f.querySelector<HTMLInputElement>("[name=kontakt]") : null;
+    const reach = short?.value.trim() ?? "";
     if ("callback" in f.dataset) {
       const tel = f.querySelector<HTMLInputElement>("[name=telefon]")!;
       if (tel.value.replace(/\D/g, "").length < 8) return tel.focus();
+    } else if (short) {
+      if (reach.includes("@") ? !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(reach) : reach.replace(/\D/g, "").length < 8) return short.focus();
     } else {
       const mail = f.querySelector<HTMLInputElement>("[name=email]")!;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail.value)) return mail.focus();
@@ -220,6 +225,10 @@ document.querySelectorAll<HTMLFormElement>("form[data-form]").forEach((f) => {
         if (String(v)) data[k] = [...((data[k] as string[] | undefined) ?? []), String(v)];
       } else data[k] = String(v);
     });
+    if (short) {
+      delete data.kontakt;
+      data[reach.includes("@") ? "email" : "telefon"] = reach;
+    }
     data.kilde = visitSource();
     const tsId = tsIds.get(f);
     if (tsId) data.cf = (await turnstile())?.getResponse(tsId) ?? "";
