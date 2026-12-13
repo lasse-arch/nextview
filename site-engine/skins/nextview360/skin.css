@@ -937,6 +937,8 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .foot .f-contact { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
 .foot .f-contact li { display: grid; gap: 1px; font-size: 15px; color: #fff; }
 .foot .f-contact span { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8C96B3; }
+.foot .f-contact a { color: #fff; }
+.foot .f-contact a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .foot .f-btn { margin-top: 22px; font-size: 14px; padding: 11px 16px; }
 /* Værdier (Om os) */
 .values-sec { background: var(--navy); color: #fff; border-radius: 20px; margin: 0 14px; }

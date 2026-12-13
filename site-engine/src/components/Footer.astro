@@ -1,5 +1,5 @@
 ---
-import { ctx, telHref, pathOf } from "../site";
+import { ctx, telHref, pathOf, routeHref } from "../site";
 import { privacyPage } from "../schema";
 const { menu, site, ext, t } = ctx(Astro);
 const { business, footer, tags } = site;
@@ -16,7 +16,7 @@ const columns = footer.columns.map((c) => ({ ...c, links: c.links.filter((l) => 
       <div class="brand">
         {business.logoLight ? <img src={business.logoLight.src} alt={business.logoLight.alt || business.name} width="160" height="32" loading="lazy" /> : <b>{business.name}</b>}
         {footer.tagline && <p>{footer.tagline}</p>}
-        {business.address && <p>{business.address.street}<br />{business.address.zip} {business.address.city}</p>}
+        {business.address && <p><a href={routeHref(business.name, business.address)} target="_blank" rel="noopener">{business.address.street}<br />{business.address.zip} {business.address.city}</a></p>}
       </div>
       {menu.length > 0 && (
         <nav aria-label={t("Sider")}><h2>{t("Sider")}</h2><ul>{menu.map((p) => <li><a href={pathOf(p)}>{p.nav!.label}</a></li>)}</ul></nav>

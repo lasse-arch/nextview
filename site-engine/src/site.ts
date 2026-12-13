@@ -61,3 +61,6 @@ export function ctx(astro: { locals: App.Locals }) {
 /** "/" for the front page, "/priser" for the rest. */
 export const pathOf = (p: Pick<Page, "slug">) => (p.slug ? `/${p.slug}` : "/");
 export const telHref = (phone: string) => `tel:${phone.replace(/\s+/g, "")}`;
+/** Google Maps route to the business (opens the Maps app on phones). */
+export const routeHref = (name: string, a: { street: string; zip: string; city: string }) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${name}, ${a.street}, ${a.zip} ${a.city}`)}`;

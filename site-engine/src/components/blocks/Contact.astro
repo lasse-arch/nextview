@@ -7,7 +7,7 @@
 import type { Block } from "../../schema";
 import Icon from "../Icon.astro";
 import CallbackSection from "../lead/CallbackSection.astro";
-import { ctx, telHref } from "../../site";
+import { ctx, routeHref, telHref } from "../../site";
 type B = Extract<Block, { type: "contact" }>;
 const b = (Astro.props as { block: B }).block;
 const { site, formAction: action, t } = ctx(Astro);
@@ -24,7 +24,7 @@ const id = b.anchor || b.id || "kontakt";
       <div class="contact-list">
         {business.phone && <a href={telHref(business.phone)}><i><Icon name="phone" /></i>{business.phone}</a>}
         {business.email && <a href={`mailto:${business.email}`}><i><Icon name="mail" /></i>{business.email}</a>}
-        {business.address && <span><i><Icon name="map" /></i>{business.address.street}, {business.address.zip} {business.address.city}</span>}
+        {business.address && <a href={routeHref(business.name, business.address)} target="_blank" rel="noopener"><i><Icon name="map" /></i>{business.address.street}, {business.address.zip} {business.address.city}</a>}
       </div>
     </div>
     {b.variant === "form" && (
