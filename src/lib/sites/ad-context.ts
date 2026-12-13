@@ -1,11 +1,11 @@
 import type { SiteContent } from "@/lib/sites/content";
-import { MAIN_ACTIONS, type Strategy } from "@/lib/sites/strategy";
+import { actionText, type Strategy } from "@/lib/sites/strategy";
 
 /* What nextviewAI is told about the customer when it works on ads (the ad plan, and writing an ad from a picture or film). */
 
 /** The customer and the strategy as lines for nextviewAI's message. */
 export function aboutCustomer(content: SiteContent, name: string, s: Strategy): string[] {
-  const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1] ?? "";
+  const action = actionText(s);
   return [
     `Kunden: ${content.business?.name || name}${content.business?.kind ? ` (${content.business.kind})` : ""}`,
     content.business?.about ? `Om dem: ${content.business.about.slice(0, 1200)}` : "",

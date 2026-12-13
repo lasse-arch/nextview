@@ -14,7 +14,7 @@ import { ringBell } from "@/lib/team-notifications";
 import type { SiteContent } from "./content";
 import { dataForSeoReady, storedVolumes } from "@/lib/dataforseo";
 import { latestRanks, rankSite } from "./site-ranks";
-import { strategyOf, MAIN_ACTIONS, type Strategy } from "./strategy";
+import { strategyOf, actionText, type Strategy } from "./strategy";
 import { RED_PHRASES } from "./distinct";
 import { searchConsoleReport } from "./search-console";
 import { judgeChanges, learningOf, restOf, changesOf } from "./seo-changes-run";
@@ -257,12 +257,12 @@ type OldCard = { id: string; title: string; status: string; doneAt: Date | null;
 
 function agentData(o: { c: SiteContent; s: Strategy; url: string; r: Omit<SeoCheckResult, "notes" | "rivalsSeen"> & { rivalsSeen: SeoCheckResult["rivalsSeen"] }; prev: SeoCheckResult | null; prevAt: Date | null; cards: OldCard[]; changes: SiteChangeView[]; rest: PageRest[]; learning: LearningRow[]; volumes: Record<string, number | null> }): string {
   const { c, s, r, prev } = o;
-  const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1];
+  const action = actionText(s);
   const prevRank = new Map((prev?.ranks ?? []).map((x) => [x.query.toLowerCase(), x.position]));
   return [
     "<data>",
     `Virksomheden: ${c.business.name}${c.business.address?.city ? `, ${c.business.address.city}` : ""}. Hjemmeside: ${o.url}`,
-    `Mål: ${s.goal || "ikke udfyldt"}. Målgruppe: ${s.audience || "ikke udfyldt"}. Hovedhandling: ${action ?? "ikke valgt"}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}.`,
+    `Mål: ${s.goal || "ikke udfyldt"}. Målgruppe: ${s.audience || "ikke udfyldt"}. Hovedhandling: ${action || "ikke valgt"}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}.`,
     `Det særlige: ${s.special.join("; ") || "ikke udfyldt"}`,
     `Søgeord (søgninger om måneden i Danmark, når vi kender dem): ${s.keywords.map((k) => (o.volumes[k.trim().toLowerCase()] != null ? `${k} (${o.volumes[k.trim().toLowerCase()]})` : k)).join(", ") || "ingen"}. Konkurrenter: ${s.watch.rivals.join(", ") || s.competitors || "ikke udfyldt"}.`,
     "",

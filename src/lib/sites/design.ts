@@ -1,6 +1,6 @@
 import type { SiteContent } from "./content";
 import { pageLabel } from "./content";
-import { MAIN_ACTIONS, type Strategy } from "./strategy";
+import { actionText, type Strategy } from "./strategy";
 
 /*
  * Designudkast: the design is agreed with the customer in rounds, each sent
@@ -43,7 +43,7 @@ const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("da-
 
 /** The one-page brief: what the strategy and the brief's own fields say, in the customer's words where we have them. */
 export function briefRows(s: Strategy, c: SiteContent): BriefRow[] {
-  const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1];
+  const action = actionText(s);
   const nav = (c.pages ?? []).filter((p) => p.nav || p.slug === "").map(pageLabel);
   const rows: BriefRow[] = [
     { label: "Målet med siden", text: s.goal },
@@ -64,7 +64,7 @@ export function briefRows(s: Strategy, c: SiteContent): BriefRow[] {
 
 /** What the brief still lacks before it is worth sending. */
 export function briefGaps(s: Strategy): string[] {
-  return [!s.goal.trim() && "målet", !s.audience.trim() && "målgruppen", !s.mainAction && "hovedhandlingen", !s.brief.feel.trim() && "følelsen (tre ord)"].filter((x): x is string => Boolean(x));
+  return [!s.goal.trim() && "målet", !s.audience.trim() && "målgruppen", !s.mainAction && !s.visitorAction.trim() && "hvad den besøgende skal gøre", !s.brief.feel.trim() && "følelsen (tre ord)"].filter((x): x is string => Boolean(x));
 }
 
 /** Enough of a round to tell where the design is (a database row will do). */
