@@ -744,7 +744,6 @@ export default async function CustomerPage({ searchParams }: { searchParams: Pro
                 <SiteBackup
                   key={`b-${site.id}`}
                   name={sites.length > 1 ? site.domain || site.name : null}
-                  href={who.preview ? `/api/sites/${site.id}/udtraek` : `/api/kunde/hjemmeside/${site.id}/kopi`}
                   last={lastBackup}
                   offsite={offsiteOk}
                   lang={lang}

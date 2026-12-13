@@ -3,9 +3,9 @@ import { TEXT, type Lang } from "./text";
 /*
  * The backup card in /kunde: that the site is backed up every night (lib/backup.ts takes all of Arpo, the sites'
  * content, versions and files included; lib/offsite-files.ts and offsite-backup.ts copy them to another provider),
- * when the latest was, and a copy of the published site to download (api/kunde/hjemmeside/[id]/kopi).
+ * and when the latest was.
  */
-export function SiteBackup({ name, href, last, offsite, lang }: { name: string | null; href: string; last: Date | null; offsite: boolean; lang: Lang }) {
+export function SiteBackup({ name, last, offsite, lang }: { name: string | null; last: Date | null; offsite: boolean; lang: Lang }) {
   const t = TEXT[lang].backup;
   const when = last?.toLocaleString(lang === "en" ? "en-GB" : "da-DK", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" });
   return (
@@ -23,12 +23,6 @@ export function SiteBackup({ name, href, last, offsite, lang }: { name: string |
             {t.lead} {offsite ? t.offsite : ""}
           </p>
           {when && <p className="mt-1.5 text-[13px] font-medium text-[#248a3d]">{t.last(when)}</p>}
-          <div className="mt-3 flex flex-wrap items-center gap-3">
-            <a href={href} className="rounded-full bg-[#1d1d1f] px-3.5 py-1.5 text-[14px] font-semibold text-white">
-              {t.copy}
-            </a>
-            <span className="text-[12px] text-[#8e8e93]">{t.copyNote}</span>
-          </div>
         </div>
       </div>
     </section>
