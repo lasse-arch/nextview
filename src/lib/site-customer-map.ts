@@ -5,7 +5,7 @@ import { geocodeAddress } from "@/lib/geocode";
 /*
  * The dots on "Her har vi været" (nextview360.dk/cases, site-engine skins/nextview360/sections/WorkMap.astro): one for
  * each place we have worked - every customer who has signed a contract (also those who have stopped since), unless the
- * contract says we may not use them as a reference (section 7) or they were taken off the website on request. An
+ * contract says we may not use them as a reference (section 7) (Jalsa and Is Kompagniet, hidden from the logo band, may be dots). An
  * address not yet geocoded is placed by its postal code here (lib/geocode.ts, our own table, nothing sent anywhere - as the team's customer map does) and
  * saved on the deal. No names, and never the address: each position is rounded to about 5 km (the town), and every
  * customer is a dot of its own - several in the same town lie in a small cluster around it (a sunflower spiral), so
@@ -16,8 +16,8 @@ import { geocodeAddress } from "@/lib/geocode";
 const STAGES = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"] as const;
 /** The same as lib/site-customers.ts: section 7 "Brug som reference" is on unless switched off. */
 const mayRefer = (products: unknown) => !(products && typeof products === "object" && (products as { referenceUse?: unknown }).referenceUse === false);
-/** Taken off the website on the owner's request (lib/site-customers.ts). */
-const HIDDEN = ["jalsa", "is kompagniet"];
+/** Taken off the website on request - none for the map (Jalsa and Is Kompagniet may be dots, only not in the logo band). */
+const HIDDEN: string[] = [];
 /** About 5 km - a town, never a street. */
 const GRID = 0.05;
 /** The projection the outline was drawn with (site-engine skins/nextview360/sections/dk-map.ts). */
