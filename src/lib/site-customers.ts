@@ -77,7 +77,13 @@ export async function siteCustomers(): Promise<SiteCustomer[]> {
   const seen = new Set<string>();
   const add = (c: SiteCustomer) => {
     const name = c.name.trim().toLowerCase();
-    if (!name || HIDDEN.some((h) => name.includes(h)) || seen.has(c.key)) return;
+    if (!name || HIDDEN.some((h) => name.includes(h))) return;
+    if (seen.has(c.key)) {
+      // The same logo again: a chain ("Fitness United Risskov", "Fitness United Aalborg") - shown once, by the words they share.
+      const first = out.find((x) => x.key === c.key);
+      if (first) first.name = chainName(first.name, c.name);
+      return;
+    }
     seen.add(c.key);
     out.push(c);
   };
@@ -247,6 +253,15 @@ async function logoKind(bytes: Buffer): Promise<{ tone: LogoTone; hash: string }
  * The name people know them by on the band: the deal's kaldenavn when set, else the company name without the legal
  * form at the end (ApS, A/S, S/I ...) - "Sabrinas Blomster ApS" is shown as "Sabrinas Blomster".
  */
+/** The words two names of one chain begin with ("Fitness United Risskov" + "Fitness United Aalborg" = "Fitness United"); the first name when they share none. */
+export function chainName(a: string, b: string): string {
+  const x = a.trim().split(/\s+/), y = b.trim().split(/\s+/);
+  let n = 0;
+  while (n < x.length && n < y.length && x[n].toLowerCase() === y[n].toLowerCase()) n++;
+  const shared = x.slice(0, n).join(" ").replace(/[\s,.-]+$/, "");
+  return shared.length >= 3 ? shared : a.trim();
+}
+
 export function brandName(name: string): string {
   const short = name.replace(/[\s,.-]+(ApS|A\/S|I\/S|K\/S|P\/S|S\/I|F\.m\.b\.a\.?|IVS|SMBA|AMBA|Aps|aps|A\.m\.b\.a\.?)\.?\s*$/i, "").trim();
   return short || name.trim();
