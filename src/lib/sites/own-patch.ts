@@ -642,7 +642,45 @@ const logos2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026];
+/** No prices anywhere on the site (December 2026): every price question leads to the offer instead. */
+const PRICE = /\d[\d.]*\s*kr\b/i;
+const TOUR_PRICE = "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang.";
+const DRONE_PRICE = "Det afhænger af stedet, og hvad I skal bruge optagelserne til. Skriv eller ring, så giver vi jer et uforpligtende tilbud.";
+const noPrices2026: OwnPatch = {
+  tag: "uden-priser-2026-12",
+  title: "Ingen priser på siden",
+  changes: [
+    "Spørgsmålene om pris svarer nu, at prisen afhænger af stedet, og at man får et uforpligtende tilbud (forsiden, droneoptagelser og alle branche- og bysider)",
+    "\"Fra 500 kr./md.\" fjernes fra kortene om virtuel rundvisning",
+    "Prisen fjernes fra droneoptagelsers titel og beskrivelse til Google",
+    "Svaret til caféer nævner ikke længere prisen",
+    "Prisen fjernes fra fakta om firmaet (det, AI-tjenester læser)",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const biz = c.business;
+    if (isObj(biz) && Array.isArray(biz.facts)) biz.facts = (biz.facts as unknown[]).filter((f) => !(typeof f === "string" && PRICE.test(f)));
+    const fix = (o: unknown): void => {
+      if (Array.isArray(o)) return o.forEach(fix);
+      if (!isObj(o)) return;
+      if (typeof o.q === "string" && typeof o.a === "string" && PRICE.test(o.a)) {
+        if (/koster/i.test(o.q)) o.a = /drone/i.test(o.q) ? DRONE_PRICE : TOUR_PRICE;
+        else o.a = o.a.replace(/\s*og koster fra [^.]*kr\.? om måneden/i, "").replace(/(optages på få timer)\. Den/i, "$1, og den");
+      }
+      if (typeof o.value === "string" && PRICE.test(o.value)) delete o.value;
+      Object.values(o).forEach(fix);
+    };
+    fix(c.pages);
+    const drone = (c.pages as Json[] | undefined)?.find((p) => p.slug === "droneoptagelser");
+    if (drone) {
+      if (typeof drone.title === "string") drone.title = drone.title.replace(/\s*[–-]\s*fra [\d.]+ kr\.?/i, "");
+      if (typeof drone.description === "string") drone.description = drone.description.replace(/\s*Fra [\d.]+ kr\.?/i, "");
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

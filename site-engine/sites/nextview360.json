@@ -27,7 +27,6 @@
     "shareImage": "/site/img/padel.webp",
     "facts": [
       "Over 50 virtuelle rundvisninger leveret, fra fitnesscentre til skove og padelhaller",
-      "Fra 500 kr. om måneden plus opstart, på et abonnement over 36 måneder (ekskl. moms)",
       "Optaget i 4K og bygget af holdet selv, fra optagelse til lancering",
       "Kontor på Danmarksgade 23 i Aalborg"
     ]
@@ -706,7 +705,7 @@
             },
             {
               "q": "Hvad koster det?",
-              "a": "Fra 500 kr. om måneden plus et opstartsgebyr, på et abonnement over 36 måneder. Prisen afhænger af stedets størrelse, og I får altid en fast pris, før vi går i gang. Alle priser er ekskl. moms."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Kan touren ligge på vores hjemmeside?",
@@ -734,8 +733,8 @@
     },
     {
       "slug": "droneoptagelser",
-      "title": "Droneoptagelser og luftfoto – fra 2.500 kr. | Nextview360",
-      "description": "Droneoptagelser og luftfoto til virksomheder, oplevelsessteder og ejendomme. Kan bygges ind i jeres virtuelle rundvisning. Fra 2.500 kr. Aalborg og hele Danmark.",
+      "title": "Droneoptagelser og luftfoto | Nextview360",
+      "description": "Droneoptagelser og luftfoto til virksomheder, oplevelsessteder og ejendomme. Kan bygges ind i jeres virtuelle rundvisning. Aalborg og hele Danmark.",
       "blocks": [
         {
           "type": "hero",
@@ -783,7 +782,7 @@
           "items": [
             {
               "q": "Hvad koster droneoptagelser?",
-              "a": "Droneoptagelser starter fra 2.500 kr. og kan lægges sammen med en rundvisning."
+              "a": "Det afhænger af stedet, og hvad I skal bruge optagelserne til. Skriv eller ring, så giver vi jer et uforpligtende tilbud."
             },
             {
               "q": "Må I flyve over alle områder?",
@@ -1562,7 +1561,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for bilforhandlere og værksteder?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -1749,7 +1748,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for butikker og showrooms?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -1926,11 +1925,11 @@
           "items": [
             {
               "q": "Er en rundvisning ikke for meget for en lille café?",
-              "a": "Nej. Touren optages på få timer og koster fra 500 kr. om måneden. Den arbejder for jer på hjemmesiden døgnet rundt."
+              "a": "Nej. Touren optages på få timer, og den arbejder for jer på hjemmesiden døgnet rundt."
             },
             {
               "q": "Hvad koster en virtuel rundvisning for caféer og bagerier?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -2117,7 +2116,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for campingpladser og feriecentre?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -2300,7 +2299,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for efterskoler og højskoler?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -2482,7 +2481,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for ejendomsmæglere og udlejere?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -2665,7 +2664,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for erhvervslokaler og kontorer?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -2852,7 +2851,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for fitness og wellness?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -3030,7 +3029,7 @@
           "items": [
             {
               "q": "Hvad koster en virtuel rundvisning for frisører, saloner og klinikker?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -3209,7 +3208,7 @@
           "items": [
             {
               "q": "Hvad koster en virtuel rundvisning for håndværkere og byggefirmaer?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -3392,7 +3391,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for hoteller og kroer?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -3574,7 +3573,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for hundepensioner og dyreklinikker?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -3757,7 +3756,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for idrætscentre og træningslejre?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -3939,7 +3938,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for tandlæger og sundhedsklinikker?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -4122,7 +4121,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for opbevaring og depotrum?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -4309,7 +4308,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for oplevelsessteder og parker?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -4495,7 +4494,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for padel og tennis?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -4677,7 +4676,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for restauranter?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -4859,7 +4858,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for selskabslokaler og festlokaler?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -5046,7 +5045,7 @@
             },
             {
               "q": "Hvad koster en virtuel rundvisning for skovbegravelse og mindesteder?",
-              "a": "Fra 500 kr. om måneden plus 5.000 kr. i opstart, på 36 måneder. Prisen afhænger af størrelsen på jeres lokaler."
+              "a": "Det afhænger af jeres sted, og hvad touren skal kunne. Skriv eller ring, så giver vi jer et uforpligtende tilbud, og I kender prisen, før vi går i gang."
             },
             {
               "q": "Hvor holder I til?",
@@ -5859,7 +5858,6 @@
                 "Klikbare punkter til booking og webshop",
                 "Mål besøgene med GA4"
               ],
-              "value": "Fra 500 kr./md.",
               "actions": [
                 {
                   "label": "Læs om rundvisning",
@@ -5994,7 +5992,6 @@
                 "Klikbare punkter til booking og webshop",
                 "Mål besøgene med GA4"
               ],
-              "value": "Fra 500 kr./md.",
               "actions": [
                 {
                   "label": "Læs om rundvisning",
@@ -6129,7 +6126,6 @@
                 "Klikbare punkter til booking og webshop",
                 "Mål besøgene med GA4"
               ],
-              "value": "Fra 500 kr./md.",
               "actions": [
                 {
                   "label": "Læs om rundvisning",
@@ -6264,7 +6260,6 @@
                 "Klikbare punkter til booking og webshop",
                 "Mål besøgene med GA4"
               ],
-              "value": "Fra 500 kr./md.",
               "actions": [
                 {
                   "label": "Læs om rundvisning",
@@ -6399,7 +6394,6 @@
                 "Klikbare punkter til booking og webshop",
                 "Mål besøgene med GA4"
               ],
-              "value": "Fra 500 kr./md.",
               "actions": [
                 {
                   "label": "Læs om rundvisning",
