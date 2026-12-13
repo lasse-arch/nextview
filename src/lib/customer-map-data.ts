@@ -4,8 +4,8 @@ import { dealName } from "@/lib/labels";
 
 export type CustomerMapPoint = { id: string; name: string; lat: number; lon: number };
 
-/** Only geocode this many new addresses per page load, so a large backlog can't stall the dashboard. */
-const MAX_GEOCODES_PER_LOAD = 8;
+/** At most this many new positions saved per page load (the lookup itself is local, lib/geocode.ts). */
+const MAX_GEOCODES_PER_LOAD = 200;
 
 export async function getCustomerMapPoints(): Promise<CustomerMapPoint[]> {
   const signedDeals = await prisma.deal.findMany({
