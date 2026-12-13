@@ -359,11 +359,22 @@ new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)lo
   });
 })();
 
-/* Hjemmeside "Sådan bliver den til": the window beside the steps shows the drawing of the step in the middle of the screen. */
+/* Hjemmeside "Sådan bliver den til": the step nearest the middle of the screen is the one you are at (above the first
+   it is the first, below the last the last), and the window beside the steps shows its drawing. */
 document.querySelectorAll(".hs").forEach((r) => {
   const st = [...r.querySelectorAll(".hs-step")], sc = [...r.querySelectorAll(".hs-view .hs-sc")];
-  if (!st.length || !("IntersectionObserver" in window)) return;
-  const set = (n) => { st.forEach((s, i) => { s.classList.toggle("on", i === n); s.classList.toggle("done", i < n); }); sc.forEach((s, i) => s.classList.toggle("on", i === n)); };
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) set(+e.target.dataset.n); }), { rootMargin: "-45% 0px -45% 0px" });
-  st.forEach((s) => io.observe(s));
+  if (!st.length) return;
+  let cur = -1, queued = false;
+  const set = (n) => { if (n === cur) return; cur = n; st.forEach((s, i) => { s.classList.toggle("on", i === n); s.classList.toggle("done", i < n); }); sc.forEach((s, i) => s.classList.toggle("on", i === n)); };
+  const pick = () => {
+    queued = false;
+    const mid = innerHeight / 2;
+    let best = 0, gap = Infinity;
+    st.forEach((s, i) => { const b = s.getBoundingClientRect(), d = Math.abs((b.top + b.bottom) / 2 - mid); if (d < gap) { gap = d; best = i; } });
+    set(best);
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(pick); } };
+  addEventListener("scroll", ask, { passive: true });
+  addEventListener("resize", ask);
+  pick();
 });
