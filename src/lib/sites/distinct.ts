@@ -55,7 +55,7 @@ export const RULES = [
   { id: "kontakt", level: "yellow", area: "Virksomhed", stage: "indhold", title: "Telefon eller e-mail", why: "En besøgende, der er klar, skal kunne komme i kontakt uden at lede." },
   { id: "hovedknap", level: "yellow", area: "Virksomhed", stage: "struktur", title: "En hovedknap i toppen", why: "Knappen i toppen er sidens vigtigste handling - den skal passe til strategien." },
   { id: "strategi", level: "yellow", area: "Strategi", stage: "strategi", title: "Strategien er udfyldt", why: "Uden mål, målgruppe, hovedhandling og det, der gør dem særlige, er der intet at bygge en særegen side på." },
-  { id: "handling", level: "yellow", area: "Strategi", stage: "struktur", title: "Hovedhandlingen findes på siden", why: "Skal folk ringe, skrive, booke eller købe, skal det være den nemmeste ting på siden." },
+  { id: "handling", level: "yellow", area: "Strategi", stage: "struktur", title: "Det, den besøgende skal gøre, findes på siden", why: "Skal folk ringe, skrive eller tilmelde sig, skal det kunne lade sig gøre på siden. Resten vurderer et menneske under de menneskelige tjek." },
   { id: "saerpraeg", level: "yellow", area: "Strategi", stage: "indhold", title: "Det særlige står på forsiden", why: "Det, der gør kunden anderledes (fra strategien), skal stå, hvor alle ser det." },
   { id: "soegeord", level: "yellow", area: "Strategi", stage: "struktur", title: "Søgeordene står i titler og overskrifter", why: "Det, kunderne søger på, skal stå i sidetitler og overskrifter - ellers finder Google og AI dem ikke." },
   { id: "manuelt", level: "yellow", area: "Strategi", stage: "strategi", title: "De menneskelige tjek er gjort", why: "Byttetesten og de andre tjek kan kun et menneske lave - og de fanger det, maskinen ikke kan." },
@@ -90,6 +90,15 @@ const short = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` :
 export function isAiColour(hex: string) {
   const { h, s, l } = hsl(hex);
   return h >= 220 && h <= 290 && s >= 0.55 && l >= 0.35 && l <= 0.72;
+}
+
+/** What kind of action the strategy's words ask for, when the machine can tell: phoning, writing or signing up. */
+function actionKind(words: string): "ring" | "formular" | "tilmeld" | "" {
+  const w = words.toLowerCase();
+  if (/\bring(e|er)?\b|\bopkald/.test(w)) return "ring";
+  if (/\bskriv(e|er)?\b|formular|\bmail(e)?\b/.test(w)) return "formular";
+  if (/tilmeld|melde sig/.test(w)) return "tilmeld";
+  return "";
 }
 
 /** Every finding for a site and its strategy, red first. */
@@ -223,17 +232,19 @@ export function distinctCheck(site: SiteContent, strategy: Strategy): Finding[] 
   // The strategy
   const gaps = strategyGaps(strategy);
   if (gaps.length) add("strategi", `Mangler ${gaps.join(", ")}`);
-  if (strategy.mainAction) {
+  // What the visitor should do: looked for only when the machine can tell what to look for (a phone, a form, a
+  // sign-up) - from the quick choice, else from the words. Anything else (book, buy, come by, see the tour…) is for a
+  // person to judge (MANUAL_CHECKS "handling"), so nothing is reported.
+  const want = strategy.mainAction || actionKind(strategy.visitorAction);
+  if (want === "ring" || want === "formular" || want === "tilmeld") {
     const blocks = pages.flatMap((p) => p.blocks);
     const ok =
-      strategy.mainAction === "ring"
+      want === "ring"
         ? Boolean(site.business?.phone) && site.callButton !== false
-        : strategy.mainAction === "formular"
+        : want === "formular"
           ? blocks.some((b) => b.type === "contact" && b.variant !== "info")
-          : strategy.mainAction === "tilmeld"
-            ? blocks.some((b) => b.type === "signup" || b.type === "visit")
-            : Boolean(site.header?.cta) || (front?.blocks.some((b) => linksOf(b).length > 0) ?? false);
-    if (!ok) add("handling", strategy.mainAction === "ring" ? "Ingen telefon eller ring-knap" : strategy.mainAction === "formular" ? "Ingen kontaktformular" : strategy.mainAction === "tilmeld" ? "Ingen tilmelding" : "Ingen knap til hovedhandlingen");
+          : blocks.some((b) => b.type === "signup" || b.type === "visit");
+    if (!ok) add("handling", want === "ring" ? "Ingen telefon eller ring-knap" : want === "formular" ? "Ingen kontaktformular" : "Ingen tilmelding");
   }
   if (strategy.keywords.length) {
     const headings = low(pages.flatMap((p) => [p.title, p.description, ...p.blocks.map((b) => (typeof b.title === "string" ? b.title : ""))]).join(" "));

@@ -42,7 +42,7 @@ export const FONT_CSS = FONTS.map((f) => `@font-face{font-family:"nv ${f}";font-
 export function StrategyStage({ s, set, domain = "" }: { s: Strategy; set: EditStrategy; domain?: string }) {
   return (
     <>
-      <Intro>Først hvad siden skal kunne - ikke hvordan den ser ud. Det, der står her, holder særpræg-tjekket siden op imod: hovedhandlingen skal findes, det særlige skal stå på forsiden, og de fravalgte ord må ikke bruges.</Intro>
+      <Intro>Først hvad siden skal kunne - ikke hvordan den ser ud. Det, der står her, holder særpræg-tjekket siden op imod: det, den besøgende skal gøre, skal kunne lade sig gøre, det særlige skal stå på forsiden, og de fravalgte ord må ikke bruges.</Intro>
       <DraftWithAi s={s} set={set} />
       <FromWebsite s={s} set={set} domain={domain} />
       <Group title="Formål">
@@ -53,8 +53,17 @@ export function StrategyStage({ s, set, domain = "" }: { s: Strategy; set: EditS
           <Area value={s.audience} onChange={(v) => set((d) => void (d.audience = v))} />
         </Field>
       </Group>
-      <Group title="Hovedhandling" hint="Den ene ting, en besøgende skal gøre. Den bliver sidens vigtigste knap.">
-        <Choice value={s.mainAction || ("" as never)} options={MAIN_ACTIONS} onChange={(v) => set((d) => void (d.mainAction = v))} />
+      <Group title="Hvad skal den besøgende helst gøre?" hint="Med jeres egne ord - det behøver ikke være en knap. Fx &quot;komme forbi og spise&quot;, &quot;se touren og ringe&quot; eller &quot;få lyst til at søge ind&quot;.">
+        <Area value={s.visitorAction} onChange={(v) => set((d) => void (d.visitorAction = v))} rows={2} />
+        <Field title="Hurtigvalg (valgfrit)" hint="Vælger I ringe, skrive eller tilmelde sig, ser tjekket efter det på siden. Tryk igen for at fjerne valget.">
+          <div className="flex flex-wrap gap-1.5">
+            {MAIN_ACTIONS.map(([k, label]) => (
+              <button key={k} type="button" aria-pressed={s.mainAction === k} className={`rounded-full px-3 py-1 text-[13px] font-medium ${s.mainAction === k ? "bg-[#0a84ff] text-white" : "bg-[#f2f2f7] text-[#1d1d1f] hover:bg-[#e9e9eb]"}`} onClick={() => set((d) => void (d.mainAction = d.mainAction === k ? "" : k))}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </Field>
         <Field title="Detaljer" hint="Telefonnummeret, bookingsiden eller hvad knappen skal sige.">
           <input className={input} value={s.mainActionNote} onChange={(e) => set((d) => void (d.mainActionNote = e.target.value))} />
         </Field>
@@ -824,8 +833,9 @@ type DraftKey = Exclude<keyof StrategyDraft, "questions">;
 const DRAFT_FIELDS: [DraftKey, string][] = [
   ["goal", "Formål"],
   ["audience", "Målgruppe"],
-  ["mainAction", "Hovedhandling"],
-  ["mainActionNote", "Detaljer om hovedhandlingen"],
+  ["visitorAction", "Hvad den besøgende skal gøre"],
+  ["mainAction", "Hurtigvalg"],
+  ["mainActionNote", "Detaljer"],
   ["special", "Det særlige"],
   ["proof", "Beviser"],
   ["voice", "Stemme"],
@@ -930,7 +940,8 @@ function FromWebsite({ s, set, domain }: { s: Strategy; set: EditStrategy; domai
     // Only fields still empty, and only what nextviewAI actually found. (Decided from what is shown now: the update itself runs later.)
     const fills: [string, (d: Strategy) => boolean, (d: Strategy) => void, boolean][] = [
       ["målgruppe", (d) => !d.audience.trim(), (d) => (d.audience = g.audience), Boolean(g.audience.trim())],
-      ["hovedhandling", (d) => !d.mainAction, (d) => (d.mainAction = g.mainAction), Boolean(g.mainAction)],
+      ["hvad den besøgende skal gøre", (d) => !d.visitorAction.trim(), (d) => (d.visitorAction = g.visitorAction), Boolean(g.visitorAction.trim())],
+      ["hurtigvalg", (d) => !d.mainAction, (d) => (d.mainAction = g.mainAction), Boolean(g.mainAction)],
       ["detaljer", (d) => !d.mainActionNote.trim(), (d) => (d.mainActionNote = g.mainActionNote), Boolean(g.mainActionNote.trim())],
       ["det særlige", (d) => !d.special.some((x) => x.trim()), (d) => (d.special = g.special), g.special.length > 0],
       ["beviser", (d) => !d.proof.trim(), (d) => (d.proof = g.proof), Boolean(g.proof.trim())],

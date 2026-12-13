@@ -167,6 +167,7 @@ export async function writeSiteBlock(
 
 const StrategyOut = z.object({
   audience: z.string(),
+  visitorAction: z.string(),
   mainAction: z.enum(["ring", "formular", "book", "koeb", "tilmeld", "besoeg", ""]),
   mainActionNote: z.string(),
   special: z.array(z.string()),
@@ -181,7 +182,8 @@ const STRATEGY_SYSTEM = `Du hjælper Nextview360 med at lave strategien for en n
 
 Udfyld ud fra det, der faktisk står på siden:
 - audience: hvem siden er til, og hvad de leder efter (1-2 sætninger).
-- mainAction: den ene ting, en besøgende skal gøre - ring, formular (skrive), book, koeb (købe), tilmeld eller besoeg (komme forbi). Tom hvis det ikke er tydeligt.
+- visitorAction: med egne ord, hvad en besøgende helst skal gøre (fx "komme forbi og spise", "se touren og ringe", "få lyst til at søge ind"). Det behøver ikke være en knap. Kort, højst én sætning.
+- mainAction: kun hvis én af de faste typer tydeligt passer - ring, formular (skrive), book, koeb (købe), tilmeld eller besoeg (komme forbi). Ellers tom.
 - mainActionNote: telefonnummeret, bookingsiden eller hvad knappen skal sige - kun hvis det står på siden.
 - special: hvad der gør dem anderledes - sande, konkrete ting fra siden (sted, år, eget værksted, specialer, navne på ydelser). Højst 6. Ikke "kvalitet og service".
 - proof: kunder, tal, priser, anmeldelser og certificeringer, der står på siden - ordret med tallene. Tom hvis der ingen er.
@@ -249,7 +251,7 @@ export async function suggestStrategy(siteId: string, address: string): Promise<
     // The same caps as a saved strategy (strategyOf), so nothing oversized reaches the editor.
     const capped = strategyOf({ ...o });
     const keywords = await byVolume(capped.keywords);
-    return { ok: true, strategy: { ...o, audience: capped.audience, mainAction: capped.mainAction, mainActionNote: capped.mainActionNote, special: capped.special.slice(0, 6), proof: capped.proof, voice: capped.voice, keywords, questions: o.questions.slice(0, 6).map((q) => q.slice(0, 200)) } };
+    return { ok: true, strategy: { ...o, audience: capped.audience, visitorAction: capped.visitorAction, mainAction: capped.mainAction, mainActionNote: capped.mainActionNote, special: capped.special.slice(0, 6), proof: capped.proof, voice: capped.voice, keywords, questions: o.questions.slice(0, 6).map((q) => q.slice(0, 200)) } };
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "nextviewAI-nøglen virker ikke længere." };
     return { ok: false, error: `Kunne ikke få fat i nextviewAI (${err instanceof Error ? err.message : err}).` };
@@ -259,6 +261,7 @@ export async function suggestStrategy(siteId: string, address: string): Promise<
 const DraftOut = z.object({
   goal: z.string(),
   audience: z.string(),
+  visitorAction: z.string(),
   mainAction: z.enum(["ring", "formular", "book", "koeb", "tilmeld", "besoeg", ""]),
   mainActionNote: z.string(),
   special: z.array(z.string()),
@@ -277,7 +280,8 @@ const DRAFT_SYSTEM = `Du hjælper Nextview360's team med at skrive strategien fo
 Du får det, vi ved: virksomheden, strategien som den står nu, noter fra opstarten, teamets noter, indholdet på den nye side i Arpo og evt. teksten fra kundens nuværende hjemmeside. Skriv et samlet forslag til hele strategien:
 - goal: hvad siden skal opnå for kunden, gerne målbart. Er der intet tal i materialet, så skriv målet uden tal og spørg kunden om tallet. Opfind aldrig et tal.
 - audience: hvem siden er til, og hvad de leder efter (1-2 sætninger).
-- mainAction: ring, formular (skrive), book, koeb (købe), tilmeld eller besoeg (komme forbi). Tom hvis det ikke kan afgøres.
+- visitorAction: med egne ord, hvad en besøgende helst skal gøre (fx "komme forbi og spise", "se touren og ringe", "få lyst til at søge ind"). Det behøver ikke være en knap. Kort, højst én sætning.
+- mainAction: kun hvis én af de faste typer tydeligt passer - ring, formular (skrive), book, koeb (købe), tilmeld eller besoeg (komme forbi). Ellers tom.
 - mainActionNote: telefonnummeret, bookingsiden eller hvad knappen skal sige - kun hvis det står i materialet.
 - special: hvad der gør dem anderledes - sande, konkrete ting (sted, år, specialer, navne på ydelser). Højst 6, én pr. punkt. Ikke "kvalitet og service".
 - proof: kunder, tal, anmeldelser og certificeringer, der står i materialet - ordret med tallene. Tom hvis der ingen er.
@@ -348,7 +352,7 @@ export async function draftStrategy(siteId: string, notes: string): Promise<{ ok
   const context = [
     memory,
     `<virksomhed>${[deal?.displayName || deal?.companyName || site.name, deal?.industry && `Branche: ${deal.industry}`, s.profile && `Brancheprofil: ${branchOf(draft, s)}`, deal?.address && `Adresse: ${deal.address}`].filter(Boolean).join("\n")}</virksomhed>`,
-    `<strategi>\n${[draftLine("Mål", s.goal), draftLine("Målgruppe", s.audience), draftLine("Hovedhandling", s.mainAction), draftLine("Detaljer om hovedhandlingen", s.mainActionNote), draftLine("Det særlige", s.special), draftLine("Beviser", s.proof), draftLine("Stemme", s.voice), draftLine("Undgå", s.avoid), draftLine("Konkurrenter", s.competitors), draftLine("Søgeord", s.keywords), draftLine("Ønsker", s.wishes), draftLine("Sider de kan lide", s.references)].filter(Boolean).join("\n") || "(ikke udfyldt)"}\n</strategi>`,
+    `<strategi>\n${[draftLine("Mål", s.goal), draftLine("Målgruppe", s.audience), draftLine("Hvad den besøgende skal gøre", s.visitorAction), draftLine("Hurtigvalg", s.mainAction), draftLine("Detaljer om hovedhandlingen", s.mainActionNote), draftLine("Det særlige", s.special), draftLine("Beviser", s.proof), draftLine("Stemme", s.voice), draftLine("Undgå", s.avoid), draftLine("Konkurrenter", s.competitors), draftLine("Søgeord", s.keywords), draftLine("Ønsker", s.wishes), draftLine("Sider de kan lide", s.references)].filter(Boolean).join("\n") || "(ikke udfyldt)"}\n</strategi>`,
     kickoff.length ? `<opstart>\n${kickoff.join("\n")}\n</opstart>` : "",
     own ? `<noter>\n${own}\n</noter>` : "",
     content.trim() ? `<indhold>\n${content}\n</indhold>` : "",
@@ -376,7 +380,7 @@ export async function draftStrategy(siteId: string, notes: string): Promise<{ ok
     const keywords = await byVolume(c.keywords);
     return {
       ok: true,
-      strategy: { goal: c.goal, audience: c.audience, mainAction: c.mainAction, mainActionNote: c.mainActionNote, special: c.special.slice(0, 6), proof: c.proof, voice: c.voice, avoid: c.avoid.slice(0, 8), competitors: c.competitors, keywords, questions: o.questions.slice(0, 6).map((q) => q.slice(0, 200)) },
+      strategy: { goal: c.goal, audience: c.audience, visitorAction: c.visitorAction, mainAction: c.mainAction, mainActionNote: c.mainActionNote, special: c.special.slice(0, 6), proof: c.proof, voice: c.voice, avoid: c.avoid.slice(0, 8), competitors: c.competitors, keywords, questions: o.questions.slice(0, 6).map((q) => q.slice(0, 200)) },
     };
   } catch (err) {
     if (err instanceof Anthropic.AuthenticationError) return { ok: false, error: "nextviewAI-nøglen virker ikke længere." };

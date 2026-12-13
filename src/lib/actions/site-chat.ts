@@ -8,7 +8,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { claudeCostUsd } from "@/lib/claude-cost";
 import { guardSiteAdmin } from "@/lib/sites/access";
-import { strategyOf, MAIN_ACTIONS } from "@/lib/sites/strategy";
+import { strategyOf, actionText } from "@/lib/sites/strategy";
 import { RED_PHRASES, WEAK_PHRASES } from "@/lib/sites/distinct";
 import { checkPruned } from "@/lib/sites/preview";
 import { memoryFor } from "@/lib/sites/ai-memory";
@@ -163,7 +163,7 @@ export async function siteChat(siteId: string, input: { content: string; history
     return { ok: true, reply: `Landingssiden ligger i kladden på /${r.page.slug}: uden menu, med "Bliv ringet op" i toppen, tryghed og beviser fra jeres egne sider og formularen til sidst. Den er lukket for Google. Knyt den til en kampagne under Annoncer, så henvendelserne tælles.${todo}`, content: JSON.stringify(content), changed: 1, askRemember: [] };
   }
   const s = strategyOf(site.strategy);
-  const action = MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1];
+  const action = actionText(s);
   const memory = await memoryFor(String(siteId)).catch(() => "");
   const history = (Array.isArray(input.history) ? input.history : [])
     .filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.text === "string" && t.text.trim())

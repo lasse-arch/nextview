@@ -21,6 +21,14 @@ export const MAIN_ACTIONS = [
 ] as const;
 export type MainAction = (typeof MAIN_ACTIONS)[number][0];
 
+/**
+ * What the visitor should do, in words: the strategy's own words ("komme forbi og spise", "se touren og ringe"), else
+ * the quick choice's label - "" when neither is there. What nextviewAI, the brief and the ads are told.
+ */
+export function actionText(s: Pick<Strategy, "visitorAction" | "mainAction">): string {
+  return s.visitorAction.trim() || (MAIN_ACTIONS.find(([k]) => k === s.mainAction)?.[1] ?? "");
+}
+
 /** What the engine can do today - the site's strategy picks among these. */
 export const MODULES = [
   ["kontakt", "Kontaktformular", "Henvendelser lander i Arpo under Henvendelser"],
@@ -47,6 +55,7 @@ export const MANUAL_CHECKS = [
   ["stemme", "Teksterne lyder som kunden, når de selv forklarer det - ikke som en brochure"],
   ["modigt", "Designet har én bevidst ting, der skiller sig ud (en farve, en skrift, et layout)"],
   ["kunden", "Kunden har set siden og genkender sig selv i den"],
+  ["handling", "Man kan nemt gøre det, vi skrev, den besøgende helst skal (det behøver ikke være en knap - fx touren eller et galleri)"],
 ] as const;
 export type ManualCheck = (typeof MANUAL_CHECKS)[number][0];
 
@@ -204,6 +213,9 @@ export type Strategy = {
   goal: string;
   /** Who it is for, and what they come looking for. */
   audience: string;
+  /** What the visitor should do above all, in the team's own words - it doesn't have to be a button ("komme forbi og spise"). */
+  visitorAction: string;
+  /** A quick choice (optional): when set, the check looks for it on the site (a phone, a form, a sign-up). */
   mainAction: MainAction | "";
   /** The number, the address or what the button says. */
   mainActionNote: string;
@@ -290,6 +302,7 @@ export type DesignBrief = {
 export const EMPTY_STRATEGY: Strategy = {
   goal: "",
   audience: "",
+  visitorAction: "",
   mainAction: "",
   mainActionNote: "",
   special: [],
@@ -331,6 +344,7 @@ export function strategyOf(raw: unknown): Strategy {
   return {
     goal: str(o.goal, 600),
     audience: str(o.audience, 600),
+    visitorAction: str(o.visitorAction, 300),
     mainAction: oneOf(o.mainAction, MAIN_ACTIONS.map(([k]) => k)),
     mainActionNote: str(o.mainActionNote, 200),
     special: list(o.special, 12, 200),
@@ -408,7 +422,7 @@ export function strategyGaps(s: Strategy): string[] {
   return [
     !s.goal.trim() && "målet",
     !s.audience.trim() && "målgruppen",
-    !s.mainAction && "hovedhandlingen",
+    !s.mainAction && !s.visitorAction.trim() && "hvad den besøgende skal gøre",
     !s.special.some((x) => x.trim()) && "hvad der gør dem særlige",
   ].filter((x): x is string => Boolean(x));
 }
