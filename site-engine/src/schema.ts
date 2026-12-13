@@ -158,6 +158,8 @@ const sectionItem = z.object({
   visual: z.enum(SECTION_VISUALS).optional(),
   /** Words the branch search matches, or the kind a filter shows. */
   tags: text(200).optional(),
+  /** "Vores arbejde": the logo (images[0]) straight on the picture, made white with a soft shadow - instead of on a white plate. */
+  logoFree: z.boolean().optional(),
   /** Where a finger presses on the item's first two pictures (branch tabs): x and y in % of the screen, screen 0 or 1. */
   taps: z.array(z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100), screen: z.number().int().min(0).max(1).default(0) })).max(8).default([]),
 });

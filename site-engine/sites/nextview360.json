@@ -5220,7 +5220,14 @@
                 "alt": "Nextview360 tour hos Stidsholt Efterskole"
               },
               "href": "/cases/stidsholt-efterskole",
-              "value": "Drone"
+              "value": "Drone",
+              "images": [
+                {
+                  "src": "/site/img/lg-stidsholt.webp",
+                  "alt": "Stidsholt Efterskoles logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Tolne Efterskole",
@@ -5231,7 +5238,14 @@
               "image": {
                 "src": "/site/img/t-tolne.webp",
                 "alt": "Nextview360 tour hos Tolne Efterskole"
-              }
+              },
+              "images": [
+                {
+                  "src": "/site/img/lg-tolne.webp",
+                  "alt": "Tolne Efterskoles logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Skyum Idrætsefterskole",
@@ -5243,7 +5257,14 @@
                 "src": "/site/img/ft-skyum.webp",
                 "alt": "Nextview360 tour hos Skyum Idrætsefterskole"
               },
-              "href": "https://tour.nextview360.dk/skyum-idraetsefterskole"
+              "href": "https://tour.nextview360.dk/skyum-idraetsefterskole",
+              "images": [
+                {
+                  "src": "/site/img/lg-skyum.webp",
+                  "alt": "Skyum Idrætsefterskoles logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Halvorsminde Efterskole",
@@ -5256,7 +5277,14 @@
                 "alt": "Nextview360 tour hos Halvorsminde Efterskole"
               },
               "href": "https://tour.nextview360.dk/halvorsminde-efterskole-og-halvor-fri-fagskole",
-              "value": "Drone"
+              "value": "Drone",
+              "images": [
+                {
+                  "src": "/site/img/lg-halvorsminde.webp",
+                  "alt": "Halvorsminde Efterskoles logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Skovbegravelse Stensballegaard",
@@ -5278,7 +5306,14 @@
               "image": {
                 "src": "/site/img/t-boxdepotet.webp",
                 "alt": "Nextview360 tour hos Boxdepotet Horsens"
-              }
+              },
+              "images": [
+                {
+                  "src": "/site/img/lg-boxdepotet.svg",
+                  "alt": "Boxdepotets logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Decoflame",
@@ -5290,7 +5325,14 @@
                 "src": "/site/img/t-decoflame.webp",
                 "alt": "Nextview360 tour hos Decoflame"
               },
-              "value": "Drone"
+              "value": "Drone",
+              "images": [
+                {
+                  "src": "/site/img/lg-decoflame.webp",
+                  "alt": "Decoflames logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Fitness United Aalborg",
@@ -5301,7 +5343,14 @@
               "image": {
                 "src": "/site/img/case-fitness-clean.webp",
                 "alt": "Nextview360 tour hos Fitness United Aalborg"
-              }
+              },
+              "images": [
+                {
+                  "src": "/site/img/lg-fitness-united.webp",
+                  "alt": "Fitness Uniteds logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Fun Art Blokhus",
@@ -5325,7 +5374,14 @@
                 "src": "/site/img/t-mikmik.webp",
                 "alt": "Nextview360 tour hos Mik Mik"
               },
-              "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps"
+              "href": "https://tour.nextview360.dk/mik-mik-thai-food-aps",
+              "images": [
+                {
+                  "src": "/site/img/lg-mikmik.webp",
+                  "alt": "Mik Miks logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Fitness United Risskov",
@@ -5337,7 +5393,14 @@
                 "src": "/site/img/t-fu-risskov.webp",
                 "alt": "Nextview360 tour hos Fitness United Risskov"
               },
-              "href": "https://tour.nextview360.dk/fitness-united-risskov"
+              "href": "https://tour.nextview360.dk/fitness-united-risskov",
+              "images": [
+                {
+                  "src": "/site/img/lg-fitness-united.webp",
+                  "alt": "Fitness Uniteds logo"
+                }
+              ],
+              "logoFree": false
             },
             {
               "title": "Yumi Sushi",
