@@ -1038,11 +1038,9 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .film .f-circle::after { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-36%, -50%); border-style: solid; border-width: 15px 0 15px 24px; border-color: transparent transparent transparent var(--navy); }
 .film .f-play:hover .f-circle { transform: scale(1.07); }
 .film.spiller .f-play { display: none; }
-/* Undertekster er brændt ind i filmen: mens den spiller, får billedet en mørk kant under sig, så afspillerens knapper ligger dér og ikke oven på teksten. */
+/* Mens filmen spiller, ligger afspillerens knapper oven på billedet (ingen sort kant under det); browseren skjuler dem selv, når musen holder stille, så underteksterne, der er brændt ind, kun dækkes kort. */
 .film { container-type: inline-size; }
-.film.spiller { aspect-ratio: auto; }
-.film.spiller video { height: calc(100cqw * 9 / 16 + 56px); object-fit: contain; object-position: 50% 0; background: #000; }
-.film.spiller video:fullscreen { height: 100%; object-position: 50% 50%; }
+.film.spiller video:fullscreen { object-fit: contain; background: #000; }
 .film .f-end { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; padding: 24px; background: rgba(18,29,59,.9); color: #fff; text-align: center; }
 .film .f-end[hidden] { display: none; }
 .film .f-end p { color: #fff; font-size: clamp(20px, 2.6vw, 30px); font-weight: 800; letter-spacing: -0.02em; max-width: 560px; margin: 0; }
@@ -1370,10 +1368,8 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .hf video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .hf:not(.fh-full) video { cursor: pointer; }
 .hf { container-type: inline-size; }
-.hf.fh-full { aspect-ratio: auto; background: #000; }
-/* Undertekster er brændt ind i filmen: mens den spiller med lyd, får billedet en sort kant under sig, så afspillerens knapper ligger dér og ikke oven på teksten. */
-.hf.fh-full video { object-fit: contain; object-position: 50% 0; background: #000; height: calc(100cqw * 9 / 16 + 56px); }
-.hf.fh-full video:fullscreen { height: 100%; object-position: 50% 50%; }
+/* Mens filmen spiller med lyd, ligger knapperne oven på billedet - ingen sort kant under det. */
+.hf.fh-full video:fullscreen { object-fit: contain; background: #000; }
 .fh-sound[hidden] { display: none; }
 .hf-cap { text-align: center; margin-top: 16px; font-size: 14.5px; color: var(--muted); }
 .fh-sound { position: absolute; right: clamp(12px, 2.4vw, 24px); bottom: clamp(12px, 2.4vw, 24px); display: inline-flex; align-items: center; gap: 10px; padding: 10px 18px 10px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.35); background: rgba(18,29,59,.6); color: #fff; font: 700 14px/1 var(--font); cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: background .2s; }
