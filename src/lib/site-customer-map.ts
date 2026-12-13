@@ -7,8 +7,9 @@ import { geocodeAddress } from "@/lib/geocode";
  * each place we have worked - every customer who has signed a contract (also those who have stopped since), unless the
  * contract says we may not use them as a reference (section 7) or they were taken off the website on request. An
  * address not yet geocoded is looked up with DAWA here (as the team's customer map does, lib/customer-map-data.ts) and
- * saved on the deal. No names, and never the address: each position is rounded
- * to about 5 km (the town), and places in the same rounded spot become one dot. Put into the page when it is
+ * saved on the deal. No names, and never the address: each position is rounded to about 5 km (the town), and every
+ * customer is a dot of its own - several in the same town lie in a small cluster around it (a sunflower spiral), so
+ * the map shows how many we have worked for without showing where any of them is. Put into the page when it is
  * published or previewed - nothing is fetched by the visitor's browser.
  */
 
@@ -21,6 +22,9 @@ const HIDDEN = ["jalsa", "is kompagniet"];
 const GRID = 0.05;
 /** The projection the outline was drawn with (site-engine skins/nextview360/sections/dk-map.ts). */
 const L0 = 7.9, L1 = 12.85, B0 = 54.52, B1 = 57.8, W = 1000, H = 1185;
+
+/** How far apart the dots of one town lie on the drawing (a dot is 8 wide in radius). */
+const SPREAD = 17;
 
 /** At most this many addresses are looked up per publish or preview; the rest follow at the next. */
 const MAX_LOOKUPS = 40;
@@ -49,16 +53,27 @@ export async function customerMapDots(): Promise<{ x: number; y: number }[]> {
     d.longitude = at.lon;
     await prisma.deal.update({ where: { id: d.id }, data: { latitude: at.lat, longitude: at.lon } });
   }
-  const spots = new Map<string, { x: number; y: number }>();
+  // How many customers in each rounded spot (the town).
+  const spots = new Map<string, { x: number; y: number; n: number }>();
   for (const d of shown) {
     if (d.latitude == null || d.longitude == null) continue;
     const lat = Math.round(d.latitude / GRID) * GRID;
     const lon = Math.round(d.longitude / GRID) * GRID;
     if (lat < B0 || lat > B1 || lon < L0 || lon > L1) continue;
     const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
-    if (!spots.has(key)) spots.set(key, { x: ((lon - L0) / (L1 - L0)) * W, y: ((B1 - lat) / (B1 - B0)) * H });
+    const at = spots.get(key);
+    if (at) at.n++;
+    else spots.set(key, { x: ((lon - L0) / (L1 - L0)) * W, y: ((B1 - lat) / (B1 - B0)) * H, n: 1 });
   }
-  return [...spots.values()];
+  // One dot per customer: the first on the town, the rest around it in a sunflower spiral (golden angle).
+  const dots: { x: number; y: number }[] = [];
+  for (const s of spots.values()) {
+    for (let k = 0; k < s.n; k++) {
+      const r = SPREAD * Math.sqrt(k), a = k * 2.39996;
+      dots.push({ x: s.x + r * Math.cos(a), y: s.y + r * Math.sin(a) });
+    }
+  }
+  return dots;
 }
 
 /** The page with the map's dots put in (a page without the map is returned as it is). */
