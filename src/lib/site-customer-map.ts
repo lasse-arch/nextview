@@ -6,7 +6,7 @@ import { geocodeAddress } from "@/lib/geocode";
  * The dots on "Her har vi været" (nextview360.dk/cases, site-engine skins/nextview360/sections/WorkMap.astro): one for
  * each place we have worked - every customer who has signed a contract (also those who have stopped since), unless the
  * contract says we may not use them as a reference (section 7) or they were taken off the website on request. An
- * address not yet geocoded is looked up with DAWA here (as the team's customer map does, lib/customer-map-data.ts) and
+ * address not yet geocoded is placed by its postal code here (lib/geocode.ts, our own table, nothing sent anywhere - as the team's customer map does) and
  * saved on the deal. No names, and never the address: each position is rounded to about 5 km (the town), and every
  * customer is a dot of its own - several in the same town lie in a small cluster around it (a sunflower spiral), so
  * the map shows how many we have worked for without showing where any of them is. Put into the page when it is
@@ -26,8 +26,8 @@ const L0 = 7.9, L1 = 12.85, B0 = 54.52, B1 = 57.8, W = 1000, H = 1185;
 /** How far apart the dots of one town lie on the drawing (a dot is 8 wide in radius). */
 const SPREAD = 17;
 
-/** At most this many addresses are looked up per publish or preview; the rest follow at the next. */
-const MAX_LOOKUPS = 40;
+/** At most this many new positions saved per publish or preview; the rest follow at the next. */
+const MAX_LOOKUPS = 300;
 
 const MARK = "<g data-kundekort></g>";
 
