@@ -1,0 +1,22 @@
+---
+/** The Droneoptagelser page's top: the navy band with the text on the left and a fixed drawing (the aerial photo with a point to go inside, the tour indoors, and a phone with a reel). */
+import type { Section } from "./types";
+import Btns from "../Btns.astro";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class="sq-hero" id={b.anchor}>
+ <div class="wrap sq-hero-in">
+  <div class="sq-hero-txt">
+   {b.eyebrow && <span class="sq-tag sq-tag-l">{b.eyebrow}</span>}
+   {b.title && <h1 set:html={inline(b.title)} />}
+   {b.lead && <p class="sq-lead">{b.lead}</p>}
+   <Btns actions={b.actions} first="btn-white" />
+  </div>
+  <div class="dr-stack" aria-hidden="true">
+   <div class="dr-air"><img src="/site/img/st-drone.webp" alt="" /><span class="dr-pin"><i></i></span><span class="dr-go">Gå indenfor</span></div>
+   <div class="dr-in"><img src="/site/img/st-lounge.webp" alt="" /><small>Indenfor i touren</small></div>
+   <div class="dr-ph"><i></i><i></i><i></i><em>Reel</em><b>Hele stedet fra luften</b></div>
+  </div>
+ </div>
+</section>

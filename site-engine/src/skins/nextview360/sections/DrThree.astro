@@ -1,0 +1,22 @@
+---
+/** "Fra luften og ind ad døren": three tilted, numbered cards, each with its own fixed picture (the aerial photo, a room in the tour, a phone and a film). */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap">
+  {b.title && <div class="head center-head"><h2>{b.title}</h2></div>}
+  <div class="sq-three">
+   {b.items.slice(0, 3).map((i, n) => (
+    <div class="sq-q3">
+     {n === 0 && <div class="dr-v" aria-hidden="true"><img src="/site/img/st-drone.webp" alt="" loading="lazy" /><span class="dr-pin"><i></i></span></div>}
+     {n === 1 && <div class="dr-v" aria-hidden="true"><img src="/site/img/st-gang.webp" alt="" loading="lazy" /></div>}
+     {n === 2 && <div class="dr-v dr-v-ph" aria-hidden="true"><span></span><span></span></div>}
+     <span class="sq-num">{n + 1}</span><h3>{i.title}</h3><p>{i.text}</p>
+    </div>
+   ))}
+  </div>
+  {b.note && <p class="sq-note">{b.note}</p>}
+ </div>
+</section>

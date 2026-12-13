@@ -1,0 +1,23 @@
+---
+/** Drone footage on the website and in the tour: the tag, heading, text, checks and buttons beside a fixed drawing (a website whose top is the aerial footage, and a phone with a tour that starts from the air). */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+import Btns from "../Btns.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap sq-syn">
+  <div class="sq-txt">
+   {b.eyebrow && <span class="sq-tag">{b.eyebrow}</span>}
+   {b.title && <h2>{b.title}</h2>}
+   {b.lead && <p>{b.lead}</p>}
+   {b.list.length > 0 && <ul class="sq-checks">{b.list.map((l) => <li>{l}</li>)}</ul>}
+   <Btns actions={b.actions} first="btn-navy" />
+  </div>
+  <div class="sy" aria-hidden="true">
+   <div class="sy-web"><div class="sy-bar"><i></i><i></i><i></i><span>jeres-side.dk</span></div><div class="sy-hero"><img class="h1" src="/site/img/hals-luft.webp" alt="" loading="lazy" /><img class="h2" src="/site/img/drone.webp" alt="" loading="lazy" /><div class="sy-nav"><b></b><span></span><span></span><span></span></div><div class="sy-copy"><b>Oplev stedet fra luften</b><em>Gå rundt</em></div></div></div>
+   <div class="sy-phone"><div class="sy-scr"><img src="/site/img/ft-luften.webp" alt="" loading="lazy" /></div><span class="sy-tag sy-t2">Nextview360 tour</span></div>
+   <span class="sy-tag sy-t1">Hjemmeside</span>
+  </div>
+ </div>
+</section>
