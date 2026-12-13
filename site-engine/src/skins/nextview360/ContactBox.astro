@@ -6,6 +6,8 @@
  * site (src/scripts/site.ts) to the site's Arpo, with the hidden field for bots and Turnstile when it is on.
  * Used in the "Kontakt os" window (ContactDock.astro).
  */
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { ctx, telHref } from "../../site";
 import type { Block } from "../../schema";
 interface Props { id: string }
@@ -16,6 +18,15 @@ const digits = (s?: string) => (s ?? "").replace(/\D/g, "");
 const main = digits(site.business.phone);
 const person = site.pages.flatMap((p) => p.blocks).filter((b): b is Team => b.type === "team").flatMap((b) => b.people).find((x) => main && digits(x.phone) === main);
 const phone = site.business.phone;
+// The photo is a big portrait; scaled down to 60 px by the browser it turns grainy (teeth, eyes). A small copy made
+// beforehand ("victor.webp" -> "victor-lille.webp", 240 px square) is used when there is one.
+const small = (src: string) => {
+  const s = src.replace(/\.(webp|jpe?g|png)$/i, "-lille.webp");
+  if (s === src || !s.startsWith("/site/")) return src;
+  // Built here (public/ is filled by scripts/prepare.mjs) or by Arpo's renderer (the site's pictures are in website/public).
+  const at = [path.join(process.cwd(), "public", s), ...["website/public", "../website/public"].map((d) => path.join(process.cwd(), d, s.slice("/site".length)))];
+  return at.some((f) => existsSync(f)) ? s : src;
+};
 const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` : "Beskeden kunne ikke sendes. Prøv igen om lidt.";
 ---
 <div class="nx-box" data-nx-box>
@@ -34,7 +45,7 @@ const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` 
   </form>
   {phone && (
     <div class="nx-p nx-p2">
-      <div class="nx-call">{person?.photo && <img src={person.photo.src} alt="" width="60" height="60" loading="lazy" />}<div>{person && <small>{person.name.split(" ")[0]} tager telefonen</small>}<a class="nx-num" href={telHref(phone)}>{phone}</a></div></div>
+      <div class="nx-call">{person?.photo && <img src={small(person.photo.src)} alt="" width="60" height="60" loading="lazy" />}<div>{person && <small>{person.name.split(" ")[0]} tager telefonen</small>}<a class="nx-num" href={telHref(phone)}>{phone}</a></div></div>
       <a class="nx-go nx-ring" href={telHref(phone)}>Ring nu</a>
     </div>
   )}

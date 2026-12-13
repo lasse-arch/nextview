@@ -609,7 +609,40 @@ const noKinds2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026];
+/** "Vores arbejde": each place's logo in the middle of its picture (the small "Tryghed" / "Salg og booking" labels are no longer shown). */
+const LOGOS: Record<string, [string, string]> = {
+  "Stidsholt Efterskole": ["/site/img/lg-stidsholt.webp", "Stidsholt Efterskole"],
+  "Tolne Efterskole": ["/site/img/lg-tolne.webp", "Tolne Efterskole"],
+  "Skyum Idrætsefterskole": ["/site/img/lg-skyum.webp", "Skyum Idrætsefterskole"],
+  "Halvorsminde Efterskole": ["/site/img/lg-halvorsminde.webp", "Halvorsminde Efterskole"],
+  "Boxdepotet Horsens": ["/site/img/lg-boxdepotet.svg", "Boxdepotet"],
+  Decoflame: ["/site/img/lg-decoflame.webp", "Decoflame"],
+  "Fitness United Aalborg": ["/site/img/lg-fitness-united.webp", "Fitness United"],
+  "Fitness United Risskov": ["/site/img/lg-fitness-united.webp", "Fitness United"],
+  "Mik Mik": ["/site/img/lg-mikmik.webp", "Mik Mik"],
+};
+const logos2026: OwnPatch = {
+  tag: "logoer-2026-12",
+  title: "Vores arbejde med kundernes logoer",
+  changes: ["Hvert sted på Vores arbejde viser sit logo midt på billedet (9 af 12 - Skovbegravelse Stensballegaard, Fun Art Blokhus og Yumi Sushi mangler logo)", "De små overtitler som Tryghed og Salg og booking vises ikke længere", "Pr. sted kan man vælge, om logoet står på en hvid plade eller direkte på billedet"],
+  apply(input) {
+    const c = structuredClone(input);
+    const page = (c.pages as Json[] | undefined)?.find((p) => p.slug === "cases");
+    for (const b of (page?.blocks as Json[] | undefined) ?? []) {
+      if (b.type !== "section" || b.template !== "workAll") continue;
+      for (const i of (b.items as Json[] | undefined) ?? []) {
+        const lg = LOGOS[String(i.title ?? "")];
+        if (!lg) continue;
+        i.images = [{ src: lg[0], alt: `${lg[1]}s logo` }];
+        // So "Logo direkte på billedet" shows as a choice in Arpo (off = the white plate).
+        if (i.logoFree === undefined) i.logoFree = false;
+      }
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
