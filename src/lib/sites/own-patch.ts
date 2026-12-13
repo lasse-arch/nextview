@@ -7,6 +7,7 @@
 
 import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
 import { HJ_BLOCKS, HJ_DESCRIPTION } from "./own-patch-hjemmeside";
+import { DRONE_BLOCKS, DRONE_DESCRIPTION, DRONE_TITLE } from "./own-patch-drone";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -680,7 +681,28 @@ const noPrices2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026];
+/** The approved Droneoptagelser page (December 2026). */
+const drone2026: OwnPatch = {
+  tag: "drone-2026-12",
+  title: "Den nye side om droneoptagelser",
+  changes: [
+    "Siden Droneoptagelser får det nye design: toppen \"Vis hele stedet, før de går ind.\", fra luften og ind ad døren, animationen, det får I ud af dronen, holdet og dronen på hjemmesiden og i touren",
+    "Sidens gamle blokke (også spørgsmålene) erstattes af de nye, uden priser",
+    "Titlen og beskrivelsen til Google opdateres",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const page = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "droneoptagelser");
+    if (page) {
+      page.blocks = structuredClone(DRONE_BLOCKS);
+      page.title = DRONE_TITLE;
+      page.description = DRONE_DESCRIPTION;
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

@@ -1,0 +1,23 @@
+---
+/** "Se, hvordan det hænger sammen": the text beside a fixed animation (from the air, in through the door, on to film) with its steps under it (list, up to three). */
+import { sec, type Section } from "./types";
+import { band } from "./seo";
+const b = (Astro.props as { block: Section }).block;
+const steps = b.list.length ? b.list.slice(0, 3) : ["Fra luften", "Ind ad døren", "Til film"];
+---
+<section class:list={[...sec(b), ...band(b)]} id={b.anchor}>
+ <div class="wrap sq-split">
+  <div class="sq-txt">
+   {b.title && <h2>{b.title}</h2>}
+   {b.lead && <p>{b.lead}</p>}
+  </div>
+  <div>
+   <div class="dr-stage" aria-hidden="true">
+    <div class="dr-sc dr-s1"><img src="/site/img/st-drone.webp" alt="" loading="lazy" /><span class="dr-pin"><i></i></span><span class="dr-go">Gå indenfor</span></div>
+    <div class="dr-sc dr-s2"><img src="/site/img/st-lounge.webp" alt="" loading="lazy" /><div class="dr-mini"><img src="/site/img/st-drone.webp" alt="" loading="lazy" /><small>Tilbage til luften</small></div><div class="dr-card"><b>Fællesrummet</b>Man går selv rundt i 360° og kan altid hoppe op i luften igen.</div></div>
+    <div class="dr-sc dr-s3"><div class="wall"></div><div class="dr-ph"><i></i><i></i><i></i><em>Reel</em><b>Hele stedet fra luften</b></div><div class="dr-tl"><span>Drone</span><span>Tour</span><span>Tour</span><span>Drone</span></div></div>
+   </div>
+   <div class="dr-steps">{steps.map((s, n) => <span>{n + 1} {s}</span>)}</div>
+  </div>
+ </div>
+</section>
