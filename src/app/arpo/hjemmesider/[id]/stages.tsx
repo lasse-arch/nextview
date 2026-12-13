@@ -12,7 +12,7 @@ import { DesignImport } from "./design-import";
 import { KodePanel, type KodeAsk } from "./kode-panel";
 import { KeywordPlanView } from "./keyword-plan";
 import { fontLine, OwnFonts, ownFontCss, PremiumFonts } from "./own-fonts";
-import { suggestStrategy, writeSiteBlock } from "@/lib/actions/site-ai";
+import { draftStrategy, suggestStrategy, writeSiteBlock, type StrategyDraft } from "@/lib/actions/site-ai";
 import { suggestDirections } from "@/lib/actions/site-directions";
 import { Area, blueBtn, Choice, Field, Fold, Group, IconBtn, ICONS, input, Lines, smallBtn, Toggle } from "./ui";
 
@@ -43,6 +43,7 @@ export function StrategyStage({ s, set, domain = "" }: { s: Strategy; set: EditS
   return (
     <>
       <Intro>Først hvad siden skal kunne - ikke hvordan den ser ud. Det, der står her, holder særpræg-tjekket siden op imod: hovedhandlingen skal findes, det særlige skal stå på forsiden, og de fravalgte ord må ikke bruges.</Intro>
+      <DraftWithAi s={s} set={set} />
       <FromWebsite s={s} set={set} domain={domain} />
       <Group title="Formål">
         <Field title="Hvad skal siden opnå for kunden?" hint="Gerne målbart: &quot;10 fremvisninger om måneden&quot;, &quot;færre opkald om åbningstider&quot;.">
@@ -816,6 +817,97 @@ function WriteWithAi({ c, page, block, initialAsk = "", onWritten }: { c: SiteCo
         </div>
       )}
     </div>
+  );
+}
+
+type DraftKey = Exclude<keyof StrategyDraft, "questions">;
+const DRAFT_FIELDS: [DraftKey, string][] = [
+  ["goal", "Formål"],
+  ["audience", "Målgruppe"],
+  ["mainAction", "Hovedhandling"],
+  ["mainActionNote", "Detaljer om hovedhandlingen"],
+  ["special", "Det særlige"],
+  ["proof", "Beviser"],
+  ["voice", "Stemme"],
+  ["avoid", "Undgå"],
+  ["competitors", "Konkurrenter"],
+  ["keywords", "Søgeord"],
+];
+const draftShown = (k: DraftKey, v: string | string[]) =>
+  Array.isArray(v) ? v.filter((x) => x.trim()).join(k === "keywords" || k === "avoid" ? ", " : "\n") : k === "mainAction" ? MAIN_ACTIONS.find(([id]) => id === v)?.[1] ?? v : v;
+const draftEmpty = (v: string | string[]) => (Array.isArray(v) ? !v.some((x) => x.trim()) : !v.trim());
+
+/**
+ * "Skriv strategien med nextviewAI": one suggestion for the whole strategy from everything Arpo knows (the deal,
+ * the strategy now, the kick-off notes, the memory, the site's content, the customer's current site) plus the
+ * team's notes from the meeting. Empty fields are filled; for fields already written the suggestion is shown
+ * with "Brug", so nothing written by hand is lost without a click.
+ */
+function DraftWithAi({ s, set }: { s: Strategy; set: EditStrategy }) {
+  const { siteId } = useContext(MediaContext);
+  const [notes, setNotes] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ filled: string[]; offers: DraftKey[]; draft: StrategyDraft } | { error: string } | null>(null);
+  async function run() {
+    setBusy(true);
+    setRes(null);
+    const r = await draftStrategy(siteId, notes).catch(() => ({ ok: false as const, error: "Kunne ikke få fat i nextviewAI." }));
+    setBusy(false);
+    if (!r.ok) return setRes({ error: r.error });
+    const g = r.strategy;
+    const found = DRAFT_FIELDS.filter(([k]) => !draftEmpty(g[k]));
+    const fill = found.filter(([k]) => draftEmpty(s[k]));
+    const offers = found.filter(([k]) => !draftEmpty(s[k]) && draftShown(k, s[k]).trim() !== draftShown(k, g[k]).trim()).map(([k]) => k);
+    set((d) => fill.forEach(([k]) => draftEmpty(d[k]) && put(d, k, g)));
+    setRes({ filled: fill.map(([, l]) => l.toLowerCase()), offers, draft: g });
+  }
+  function put(d: Strategy, k: DraftKey, g: StrategyDraft) {
+    if (k === "mainAction") d.mainAction = g.mainAction;
+    else if (k === "special" || k === "avoid" || k === "keywords") d[k] = [...g[k]];
+    else d[k] = g[k];
+  }
+  function use(k: DraftKey) {
+    if (!res || !("draft" in res)) return;
+    const g = res.draft;
+    set((d) => put(d, k, g));
+    setRes({ ...res, offers: res.offers.filter((x) => x !== k) });
+  }
+  return (
+    <Group title="Skriv strategien med nextviewAI" hint="nextviewAI skriver et forslag til hele strategien ud fra det, Arpo ved: aftalen, opstartens noter, teamets noter, indholdet på siden og kundens nuværende hjemmeside. Tomme felter bliver udfyldt, og til de udfyldte får du et forslag, du selv vælger. Den finder aldrig på tal eller fakta.">
+      <Field title="Noter fra mødet med kunden" hint="Valgfrit. Skriv eller sæt ind, hvad kunden sagde. Det bliver ikke gemt.">
+        <Area value={notes} onChange={setNotes} />
+      </Field>
+      <button type="button" className={blueBtn} disabled={busy} onClick={run}>
+        {busy ? "Skriver…" : "Skriv forslag"}
+      </button>
+      {res && "error" in res && <p className="text-[12px] text-[#b3261e]">{res.error}</p>}
+      {res && "draft" in res && (
+        <div className="space-y-2 text-[13px] leading-snug text-[#3a3a3c]">
+          <p>{res.filled.length ? `Udfyldt: ${res.filled.join(", ")}.` : "Ingen tomme felter blev udfyldt."}</p>
+          {res.offers.map((k) => (
+            <div key={k} className="rounded-lg bg-[#f9f9fb] p-2 ring-1 ring-black/[.05]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{DRAFT_FIELDS.find(([x]) => x === k)?.[1]}</span>
+                <button type="button" className={smallBtn} onClick={() => use(k)}>
+                  Brug
+                </button>
+              </div>
+              <p className="mt-1 whitespace-pre-line">{draftShown(k, res.draft[k])}</p>
+            </div>
+          ))}
+          {res.draft.questions.length > 0 && (
+            <div className="rounded-lg bg-[#f9f9fb] p-2 ring-1 ring-black/[.05]">
+              <span className="font-medium">Spørg kunden:</span>
+              <ul className="ml-4 list-disc">
+                {res.draft.questions.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+    </Group>
   );
 }
 
