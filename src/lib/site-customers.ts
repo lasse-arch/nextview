@@ -347,7 +347,9 @@ export function logoBandHtml(all: SiteCustomer[], picked: Picked[] | "auto", med
         });
   if (!shown.length) return "";
   const li = (x: Shown, copy: boolean) => {
-    const inner = `${x.logo ? `<img src="${esc(x.logo)}" alt="${copy ? "" : esc(x.name)}" loading="eager" class="t-${x.tone}">` : `<span class="lb-n">${esc(x.name)}</span>`}${x.isCase ? `<span class="lb-case">Case</span>` : ""}`;
+    // The name over the logo while the mouse is on it (the logo's alt text already says it to screen readers).
+    const tip = x.logo && x.name ? `<span class="lb-tip" aria-hidden="true">${esc(x.name)}</span>` : "";
+    const inner = `${x.logo ? `<img src="${esc(x.logo)}" alt="${copy ? "" : esc(x.name)}" loading="eager" class="t-${x.tone}">` : `<span class="lb-n">${esc(x.name)}</span>`}${x.isCase ? `<span class="lb-case">Case</span>` : ""}${tip}`;
     const ext = x.href?.startsWith("https://") ? ' rel="noopener" target="_blank"' : "";
     return `<li${copy ? ' aria-hidden="true"' : ""}>${x.href ? `<a class="lb-i" href="${esc(x.href)}"${ext}${copy ? ' tabindex="-1"' : ""}>${inner}</a>` : `<span class="lb-i">${inner}</span>`}</li>`;
   };

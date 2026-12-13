@@ -2068,6 +2068,16 @@ main:has(.hx) .sec .head h2 em { display: block; font-style: normal; color: #8A9
 .lb-n { height: 64px; font-size: 28px; }
 .lb-case { font-size: 12px; font-weight: 600; color: #5B74E8; background: #EEF1FC; border: 1px solid #D6DEFA; border-radius: 4px; padding: 4px 9px; }
 .lb-i:hover .lb-case { background: #5B74E8; color: #fff; border-color: #5B74E8; }
+/* The customer's name over the logo while the mouse is on it (room for it above the logos, only where there is a mouse). */
+.lb-i { position: relative; }
+.lb-tip { display: none; }
+@media (hover: hover) {
+  .lb { padding-top: 6px; }
+  .lb-view { padding-top: 34px; }
+  .lb-tip { display: block; position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1; white-space: nowrap; padding: 7px 10px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .lb-tip::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink); }
+  .lb-i:hover .lb-tip, .lb-i:focus-visible .lb-tip { opacity: 1; }
+}
 @media (max-width: 760px) { .lb { padding: 28px 0 22px; } .lb-i img { height: 44px; max-width: 150px; } .lb-n { height: 44px; font-size: 20px; } .lb-track li { padding-inline: 22px; } }
 /* The front page has no small lines or leads over and under its headings (approved draft). */
 main:has(.hx) .sec .head .eyebrow, main:has(.hx) .sec .head .lead { display: none; }
