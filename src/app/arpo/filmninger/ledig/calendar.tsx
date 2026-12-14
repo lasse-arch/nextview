@@ -24,7 +24,8 @@ function weekNo(s: string) {
  * The filmer's 14 weeks: tap days, drag over them with the mouse, pick a week (its number), a weekday's heading or
  * "Alle / Hverdage / Weekender" - then say when you can: all day, morning, afternoon, your own hours, or not. Or write
  * it in one line ("uge 44 kun 11-20, ikke lørdag og søndag") and it's worked out (lib/availability-parse.ts). Days
- * you're booked show the filming.
+ * you're booked show the filming. Every open day says Ledig (with its hours) or Ikke ledig. The columns are
+ * minmax(0,1fr): with plain 1fr a long filming name widened its column and pushed days out of line on phones.
  */
 export function AvailabilityCalendar({ start, today, last, saved: initial, booked }: { start: string; today: string; last: string; saved: Record<string, Span>; booked: Record<string, string[]> }) {
   const [saved, setSaved] = useState(initial);
@@ -192,9 +193,14 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
         </div>
       )}
 
-      <style>{`@keyframes savedFlash{0%{background:#34c759;transform:scale(.96)}60%{background:#bdf0c9;transform:scale(1.02)}100%{background:#e8f8ec;transform:scale(1)}}.saved-flash{animation:savedFlash 1.2s ease-out}`}</style>
+      <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[12px] text-[#6e6e73]">
+        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded bg-[#c9f0d3] ring-1 ring-[#34c759]/60" /> Ledig (med tid)</span>
+        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded bg-[#f2f2f7] ring-1 ring-black/10" /> Ikke ledig</span>
+        <span className="flex items-center gap-1.5"><i className="inline-block h-3 w-3 rounded bg-[#0071e3]" /> Filmning du er sat på</span>
+      </div>
+      <style>{`@keyframes savedFlash{0%{background:#34c759;transform:scale(.96)}60%{background:#bdf0c9;transform:scale(1.02)}100%{background:#c9f0d3;transform:scale(1)}}.saved-flash{animation:savedFlash 1.2s ease-out}`}</style>
       <div className={`overflow-hidden rounded-2xl bg-white ring-1 ring-black/[.06] ${picked.length > 0 || note ? "mb-36 md:mb-0" : ""}`}>
-        <div className="grid grid-cols-[52px_repeat(7,1fr)] border-b border-black/[.06] bg-[#f9f9fb]">
+        <div className="grid grid-cols-[44px_repeat(7,minmax(0,1fr))] md:grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-black/[.06] bg-[#f9f9fb]">
           <span />
           {DAYS.map((d, i) => (
             <button key={d} type="button" onClick={() => pickWeekday(i)} className="py-2 text-center text-[12px] font-semibold text-[#6e6e73] hover:text-[#0071e3]" title={`Vælg alle ${d.toLowerCase()}dage`}>
@@ -203,9 +209,10 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
           ))}
         </div>
         {weeks.map((w) => (
-          <div key={w[0]} className="grid grid-cols-[52px_repeat(7,1fr)] border-b border-black/[.04] last:border-0">
-            <button type="button" onClick={() => pickWeek(w)} className="flex items-center justify-center text-[11px] text-[#8e8e93] hover:text-[#0071e3]" title={`Vælg uge ${weekNo(w[0])}`}>
-              uge {weekNo(w[0])}
+          <div key={w[0]} className="grid grid-cols-[44px_repeat(7,minmax(0,1fr))] md:grid-cols-[52px_repeat(7,minmax(0,1fr))] border-b border-black/[.04] last:border-0">
+            <button type="button" onClick={() => pickWeek(w)} className="flex flex-col items-center justify-center text-[11px] leading-tight text-[#8e8e93] hover:text-[#0071e3]" title={`Vælg uge ${weekNo(w[0])}`}>
+              <span>uge</span>
+              <span className="font-semibold">{weekNo(w[0])}</span>
             </button>
             {w.map((d) => {
               const s = saved[d];
@@ -233,16 +240,23 @@ export function AvailabilityCalendar({ start, today, last, saved: initial, booke
                     pressed.current = null;
                     toggle(d);
                   }}
-                  className={`relative m-0.5 flex min-h-[64px] select-none flex-col items-start rounded-lg p-1.5 text-left transition ${!open(d) ? "opacity-35" : "hover:ring-1 hover:ring-[#0071e3]/40"} ${s ? "bg-[#e8f8ec]" : "bg-transparent"} ${sel ? "ring-2 ring-[#0071e3]" : ""} ${sel && pending ? "animate-pulse" : ""} ${flash ? "saved-flash" : ""}`}
+                  className={`relative m-0.5 flex min-h-[64px] min-w-0 select-none flex-col items-start overflow-hidden rounded-lg p-1 text-left transition md:p-1.5 ${!open(d) ? "opacity-35" : "hover:ring-1 hover:ring-[#0071e3]/40"} ${s ? "bg-[#c9f0d3] ring-1 ring-inset ring-[#34c759]/50" : open(d) ? "bg-[#f7f7f9]" : "bg-transparent"} ${sel ? "ring-2 ring-[#0071e3]" : ""} ${sel && pending ? "animate-pulse" : ""} ${flash ? "saved-flash" : ""}`}
                 >
                   <span className={`text-[12px] font-semibold ${d === today ? "text-[#0071e3]" : "text-[#1d1d1f]"}`}>
                     {n}
                     {n === 1 || d === w[0] ? <span className="ml-0.5 font-normal text-[#8e8e93]">{MONTHS[Number(d.slice(5, 7)) - 1]}</span> : null}
                   </span>
                   {flash && <span className="absolute bottom-1 right-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#34c759] text-[10px] font-bold text-white" aria-hidden>✓</span>}
-                  {s && <span className="mt-0.5 text-[11px] font-medium text-[#1b7a35]">{`${clock(s.fromMin)}-${clock(s.toMin)}`}</span>}
+                  {s ? (
+                    <span className="mt-0.5 w-full text-[10.5px] font-semibold leading-tight text-[#1b7a35] md:text-[11px]">
+                      <span className="hidden md:inline">Ledig </span>
+                      {`${clock(s.fromMin)}-${clock(s.toMin)}`}
+                    </span>
+                  ) : (
+                    open(d) && <span className="mt-0.5 w-full text-[10px] leading-tight text-[#8e8e93] md:text-[11px]">Ikke ledig</span>
+                  )}
                   {b?.map((x) => (
-                    <span key={x} className="mt-0.5 w-full truncate rounded bg-[#0071e3] px-1 text-[10.5px] font-medium text-white" title={x}>
+                    <span key={x} className="mt-0.5 block w-full min-w-0 truncate rounded bg-[#0071e3] px-1 text-[10px] font-medium text-white md:text-[10.5px]" title={x}>
                       🎬 {x}
                     </span>
                   ))}
