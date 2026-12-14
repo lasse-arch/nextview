@@ -3,21 +3,24 @@ import { prisma } from "@/lib/db";
 import { placeAddress } from "@/lib/geocode";
 import { OFFICE } from "@/lib/office";
 import { mileageRate } from "@/lib/hr";
+import { roadKmRoundTrip } from "@/lib/road-distance";
 
 /*
  * "Kørsel til møder": an estimate of what a seller drives to meetings in their own car, from the meetings booked in
  * Arpo - the deal's first meeting and its follow-ups, held (in the past, not cancelled) and not online, where the
  * seller sent the invitation (else owns the deal). Each counts as a round trip from the office to the customer's
- * town: the straight line between the office and the middle of the customer's postal code (our own table, nothing
- * is sent anywhere) times ROAD_FACTOR. An overview for an admin, not a kørselsregnskab: the approved trips are
+ * address: by road, the shortest route each way (Google's Routes API, lib/road-distance.ts). Without a Google key, or
+ * when Google can't find the address, it falls back to an estimate: the straight line to the middle of the customer's
+ * postal code (our own table) times ROAD_FACTOR - marked as an estimate. An overview for an admin, not a kørselsregnskab: the approved trips are
  * what is paid. The caller has checked the viewer is an HR admin.
  */
 
 /** Roads are longer than the straight line - about a third in Danish countryside. */
 const ROAD_FACTOR = 1.3;
 
-export type MeetingDrive = { date: string; company: string; town: string | null; km: number | null; followUp: boolean };
-export type DriveMonth = { ym: string; meetings: MeetingDrive[]; km: number; kr: number; noPlace: number; registeredKm: number };
+/** `exact`: km by road (Google); otherwise the straight-line estimate. */
+export type MeetingDrive = { date: string; company: string; town: string | null; km: number | null; exact: boolean; followUp: boolean };
+export type DriveMonth = { ym: string; meetings: MeetingDrive[]; km: number; kr: number; noPlace: number; estimated: number; registeredKm: number };
 
 function crowKm(lat: number, lon: number): number {
   const r = Math.PI / 180;
@@ -44,9 +47,21 @@ export async function meetingDrives(userId: string, months = 6): Promise<DriveMo
     prisma.trip.findMany({ where: { employee: { userId }, status: "APPROVED", date: { gte: since } }, select: { date: true, km: true } }),
   ]);
 
-  const drive = (at: Date, d: { companyName: string; address: string | null; latitude: number | null; longitude: number | null }, followUp: boolean): MeetingDrive => {
+  // By road: each address once (cached for months), a few at a time.
+  type D = { companyName: string; address: string | null; latitude: number | null; longitude: number | null };
+  const addresses = [...new Set([...firsts.map((f) => f.address), ...followUps.map((f) => f.deal.address)].filter((a): a is string => Boolean(a?.trim())))];
+  const road = new Map<string, number | null>();
+  for (let i = 0; i < addresses.length; i += 5) {
+    const part = addresses.slice(i, i + 5);
+    const kms = await Promise.all(part.map((a) => roadKmRoundTrip(a)));
+    part.forEach((a, j) => road.set(a, kms[j]));
+  }
+  const drive = (at: Date, d: D, followUp: boolean): MeetingDrive => {
+    const base = { date: dkDay(at), company: d.companyName, town: townOf(d.address), followUp };
+    const exact = d.address ? road.get(d.address) : null;
+    if (exact != null) return { ...base, km: Math.round(exact), exact: true };
     const spot = d.latitude != null && d.longitude != null ? { lat: d.latitude, lon: d.longitude } : d.address ? placeAddress(d.address) : null;
-    return { date: dkDay(at), company: d.companyName, town: townOf(d.address), km: spot ? Math.round(crowKm(spot.lat, spot.lon) * ROAD_FACTOR * 2) : null, followUp };
+    return { ...base, km: spot ? Math.round(crowKm(spot.lat, spot.lon) * ROAD_FACTOR * 2) : null, exact: false };
   };
   const all = [...firsts.map((f) => drive(f.meetingDate!, f, false)), ...followUps.map((f) => drive(f.at, f.deal, true))].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -63,6 +78,7 @@ export async function meetingDrives(userId: string, months = 6): Promise<DriveMo
       km,
       kr: Math.round(km * rate),
       noPlace: meetings.filter((x) => x.km == null).length,
+      estimated: meetings.filter((x) => x.km != null && !x.exact).length,
       registeredKm: Math.round(trips.filter((t) => t.date.toISOString().slice(0, 7) === ym).reduce((n, t) => n + t.km, 0)),
     });
   }
