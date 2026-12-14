@@ -18,6 +18,8 @@ import { createCallList } from "@/lib/actions/call-lists";
 import { stageLabels, telHref } from "@/lib/labels";
 import { useToast } from "@/components/toast";
 import Link from "next/link";
+import type { TourCheck } from "@/lib/tour-scan/scan";
+import { TourBadge, tourSummary, useTourScan } from "./tour-check-ui";
 
 function alreadyExistsWarning(stage?: string): string | null {
   if (!stage) return null;
@@ -55,6 +57,8 @@ export type LeadCandidateData = {
    * ones actually loaded, since each group only loads its newest finds. */
   groupTotal: number;
   createdAt: string;
+  /** The website's last "virtuel rundvisning" check (SiteTourCheck), when it has been checked. */
+  tourCheck?: TourCheck | null;
 };
 
 export type RenameTarget =
@@ -124,11 +128,15 @@ function CandidateCard({
   candidate,
   targetListId,
   onHidden,
+  check,
 }: {
   candidate: LeadCandidateData;
   targetListId: string | null;
   onHidden: () => void;
+  /** A check just made on this page - else the kept one. */
+  check?: TourCheck;
 }) {
+  const tourCheck = check ?? candidate.tourCheck ?? null;
   const [pending, startTransition] = useTransition();
   const [hidden, setHidden] = useState(false);
   const showToast = useToast();
@@ -274,6 +282,7 @@ function CandidateCard({
               .filter(Boolean)
               .flatMap((part, i) => (i === 0 ? [part] : [" · ", part]))}
           </p>
+          {tourCheck && <TourBadge check={tourCheck} />}
           {/* A CSV import rarely carries a founding date - only shown when known. */}
           {!candidate.pNumber && (candidate.cvrNumber || candidate.foundedDate) && (
             <p className="mt-0.5 text-xs text-slate-400">Stiftet {formatDate(candidate.foundedDate)}</p>
@@ -389,6 +398,10 @@ function CandidateGroup({
   const router = useRouter();
   const showToast = useToast();
   const visible = candidates.filter((c) => !hiddenIds.has(c.id));
+  const scan = useTourScan();
+  const withSite = visible.filter((c) => c.website);
+  const unchecked = withSite.filter((c) => !scan.checks[c.id] && !c.tourCheck);
+  const summary = tourSummary(visible.map((c) => scan.checks[c.id] ?? c.tourCheck));
   const total = (candidates[0]?.groupTotal ?? candidates.length) - (candidates.length - visible.length);
   const notLoaded = total - visible.length;
 
@@ -550,6 +563,20 @@ function CandidateGroup({
               Omdøb
             </button>
           )}
+          {withSite.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setExpanded(true);
+                void scan.run((unchecked.length ? unchecked : withSite).map((c) => c.id), !unchecked.length);
+              }}
+              disabled={Boolean(scan.progress)}
+              title="Læs hjemmesiderne og se, om de har en virtuel rundvisning, en video-rundvisning eller skriver om en"
+              className="rounded-md border border-emerald-300 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+            >
+              {scan.progress ? `Tjekker ${scan.progress[0]} af ${scan.progress[1]}…` : unchecked.length ? `Tjek for virtuel rundvisning (${unchecked.length})` : "Tjek igen for virtuel rundvisning"}
+            </button>
+          )}
           <button
             type="button"
             onClick={deleteList}
@@ -570,6 +597,9 @@ function CandidateGroup({
           </button>
         </div>
       </div>
+      {(summary || scan.error) && (
+        <p className={`mt-1.5 px-1 text-xs ${scan.error ? "text-red-600" : "text-slate-500"}`}>{scan.error ?? summary}</p>
+      )}
       {movePrompt.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
           <span>
@@ -605,6 +635,7 @@ function CandidateGroup({
                   candidate={c}
                   targetListId={targetListId}
                   onHidden={() => setHiddenIds((prev) => new Set(prev).add(c.id))}
+                  check={scan.checks[c.id]}
                 />
               ))}
             </div>

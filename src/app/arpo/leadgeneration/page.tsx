@@ -4,6 +4,9 @@ import { LeadFilterSection } from "./lead-filter-section";
 import { UrlScanSection } from "./url-scan-section";
 import { LeadCandidateSection, type KnownLeadStatus } from "./lead-candidate-section";
 import { MAX_LEAD_FILTER_RESULTS } from "@/lib/cvr-search";
+import { checksFor } from "@/lib/tour-scan/scan";
+import { domainOf } from "@/lib/tour-scan/detect";
+import { TourDiscoverSection } from "./tour-discover-section";
 
 export const maxDuration = 300;
 
@@ -166,6 +169,7 @@ export default async function LeadGenerationPage() {
         })
       : Promise.resolve([]),
   ]);
+  const tourChecks = await checksFor(candidates.map((r) => r.candidate.website));
   const addedSinceLastByFilter = new Map(addedSinceLast.map((g) => [g.filterId, g._count._all]));
 
   const watchedUrlSet = new Set(watchedUrls.map((w) => w.url));
@@ -220,6 +224,8 @@ export default async function LeadGenerationPage() {
         }))}
       />
 
+      <TourDiscoverSection />
+
       <LeadCandidateSection
         candidates={candidates.map(({ candidate: c, listFilterId, listFilterName, importList, sourceUrl, listedAt, groupTotal, known }) => {
           const watchedLabel = sourceUrl ? watchedLabels.get(sourceUrl) : undefined;
@@ -258,6 +264,7 @@ export default async function LeadGenerationPage() {
                 ? { kind: "url" as const, url: sourceUrl }
                 : null,
             createdAt: listedAt.toISOString(),
+            tourCheck: tourChecks.get(domainOf(c.website) ?? "") ?? null,
           };
         })}
         callLists={callLists}
