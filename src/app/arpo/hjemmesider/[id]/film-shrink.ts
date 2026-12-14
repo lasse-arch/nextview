@@ -8,12 +8,16 @@
  * has to transcode. A film that is already small and an .mp4 is left as it is.
  */
 
-export type FilmSize = "web" | "hd";
+export type FilmSize = "web" | "hd" | "loop";
 
-/** "web": the film that plays by itself (muted, looping) - light. "hd": the one played with sound on big screens. */
-const SIZES: Record<FilmSize, { width: number; bitrate: number; leaveUnder: number }> = {
+/**
+ * "web": the film that plays by itself (muted, looping) - light. "hd": the one played with sound on big screens.
+ * "loop": a film that only ever runs without sound behind something (a tour's cover) - 720p, no sound, as light as it gets.
+ */
+const SIZES: Record<FilmSize, { width: number; bitrate: number; leaveUnder: number; silent?: boolean }> = {
   web: { width: 1280, bitrate: 2_500_000, leaveUnder: 15_000_000 },
   hd: { width: 1920, bitrate: 6_000_000, leaveUnder: 40_000_000 },
+  loop: { width: 1280, bitrate: 1_800_000, leaveUnder: 8_000_000, silent: true },
 };
 
 export async function shrinkFilm(file: File, size: FilmSize, onProgress: (share: number) => void): Promise<File> {
@@ -30,7 +34,7 @@ export async function shrinkFilm(file: File, size: FilmSize, onProgress: (share:
   const h = Math.round((track.displayHeight * w) / width / 2) * 2;
   const codec = await m.getFirstEncodableVideoCodec(["avc"], { width: w, height: h, bitrate: target.bitrate });
   if (!codec) throw new Error("Browseren kan ikke gøre filmen mindre. Prøv i Chrome, eller gem den som .mp4 i 1080p først.");
-  const audio = await m.getFirstEncodableAudioCodec(["aac"], { bitrate: 128_000 });
+  const audio = target.silent ? null : await m.getFirstEncodableAudioCodec(["aac"], { bitrate: 128_000 });
 
   const output = new m.Output({ format: new m.Mp4OutputFormat({ fastStart: "in-memory" }), target: new m.BufferTarget() });
   const conversion = await m.Conversion.init({
