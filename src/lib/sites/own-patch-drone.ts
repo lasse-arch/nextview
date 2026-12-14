@@ -132,3 +132,32 @@ export const DRONE_BLOCKS_C: Record<string, unknown>[] = DRONE_BLOCKS.map((b) =>
   }
   return c;
 });
+
+/**
+ * Tightened (14 Dec 2026, Lasse: "det forklarer alt for mange gange det samme"): without "Se, hvordan det hænger
+ * sammen" and "Én optagelse. Vist frem på hjemmesiden og i touren.", and shorter texts so each section says one thing:
+ * the top, where the footage can be used, what you get, the team, the questions. Own patch "drone-2026-12d".
+ */
+export const DRONE_BLOCKS_D: Record<string, unknown>[] = DRONE_BLOCKS_C.filter((b) => b.template !== "drSplit" && b.template !== "drSyn").map((b) => {
+  const c = structuredClone(b);
+  if (c.template === "drThree") {
+    c.items = [
+      { title: "Kun droneoptagelser", text: "Luftfotos og film, I selv bruger, hvor I vil." },
+      { title: "I jeres Nextview360 tour", text: "Luftfotoet bliver forsiden. Tryk på et sted, og man står indenfor." },
+      { title: "På hjemmesiden og i opslag", text: "Store billeder øverst på hjemmesiden og korte klip til opslag og annoncer." },
+    ];
+    c.note = "Samme optagelser, alle tre steder.";
+  }
+  if (c.template === "seoDo") {
+    c.title = "Det får I";
+    c.items = [
+      { title: "Luftfotos", text: "Skarpe billeder til forsiden, Google og opslag." },
+      { title: "Korte film", text: "Klip af stedet og området til annoncer og reels." },
+      { title: "Panorama fra luften", text: "Et 360° billede fra luften, man selv drejer rundt i." },
+      { title: "Beliggenheden", text: "Vandet, skoven, byen og parkeringen omkring jer." },
+      { title: "Én flyvning", text: "Billeder og film fra samme tur i luften." },
+      { title: "Efter reglerne", text: "Vi tjekker området og søger tilladelse, hvor det kræves." },
+    ];
+  }
+  return c;
+});
