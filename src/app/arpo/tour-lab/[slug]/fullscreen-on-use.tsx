@@ -118,21 +118,35 @@ export function FullscreenButton({ onToggle }: { onToggle?: (on: boolean) => voi
   }, [canFull]);
 
   // Placed again when the window changes and every so often (menus, chips and switches come and go).
+  // It only shows once its place is the same twice in a row: just after a menu closes, the menu is still fading out
+  // and in the way, so the first place found is too far left - shown then, it jumped across a moment later.
   useEffect(() => {
     if (!el) return;
-    let last = "";
+    let last: string | null = null;
+    let shown = "";
     const measure = () => {
       const p = placeFor(el);
       const key = p ? `${Math.round(p.top)},${Math.round(p.left)},${p.size},${p.bg},${p.fg}` : "";
-      if (key !== last) {
-        last = key;
+      const steady = key === last;
+      last = key;
+      if (steady && key !== shown) {
+        shown = key;
         setPlace(p);
+      } else if (!steady && !key && shown) {
+        // Something opened on top: away at once.
+        shown = "";
+        setPlace(null);
       }
     };
     measure();
+    // Often at first (settles within a fraction of a second), then every so often.
+    const quick = window.setInterval(measure, 150);
+    const stopQuick = window.setTimeout(() => window.clearInterval(quick), 1500);
     const t = window.setInterval(measure, 800);
     window.addEventListener("resize", measure);
     return () => {
+      window.clearInterval(quick);
+      window.clearTimeout(stopQuick);
       window.clearInterval(t);
       window.removeEventListener("resize", measure);
     };

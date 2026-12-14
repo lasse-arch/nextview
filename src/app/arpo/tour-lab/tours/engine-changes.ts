@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-14", kind: "rettelse", text: "Velkomsten: krydset i hjørnet ligger ikke længere oven på det øverste felt til højre. Fuldskærmsknappen hopper ikke længere fra venstre ind på plads, når menuen lukkes - den vises først, når dens plads ligger fast." },
   { date: "2026-12-14", kind: "rettelse", text: "Virtual staging: når man trykker på selve filmen for at få lyd, skifter knappen under den nu også til \"Slå lyd fra\" (og tilbage)." },
   { date: "2026-12-11", kind: "rettelse", text: "Let tilstand slår kun til for langsom grafik, når en person bruger touren, og den er på skærmen - en tour længere nede på kundens side, som browseren selv sætter farten ned på, tæller ikke længere. Maskiner (linkforhåndsvisninger, annoncegennemgang, søgemaskiner, automatiske browsere) tælles ikke med i tourens tal." },
   { date: "2026-12-09", kind: "rettelse", text: "Mens et stedkort står fremme, vises stedets navn kun på kortet, ikke også som et andet navn midt i touren." },
