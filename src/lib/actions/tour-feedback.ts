@@ -1,5 +1,6 @@
 "use server";
 
+import { peopleReviewProblem } from "@/lib/tour-people-gate";
 import { noteTokenOf } from "@/lib/review-tokens";
 import { teamCan } from "@/lib/team-roles";
 import type { Role } from "@prisma/client";
@@ -126,6 +127,8 @@ export type ReviewStatus = {
   /** The deal, and whether its filming time is still missing (needed before the review mail: approving makes it Live). */
   dealId: string | null;
   filmingMissing: boolean;
+  /** What "Personer i scans" still needs before the review mail may go (null = done) - only while it isn't sent. */
+  peopleMissing: string | null;
   sentAt: string | null;
   remindedAt: string | null;
   reminders: number;
@@ -157,6 +160,7 @@ export async function reviewStatus(slug: string): Promise<ReviewStatus> {
     contact: t?.deal?.contactEmail ?? null,
     dealId: t?.deal?.id ?? null,
     filmingMissing: t?.deal ? (await filmingTime(t.deal)).minutes == null : false,
+    peopleMissing: !t?.reviewSentAt || t.reviewApprovedAt ? await peopleReviewProblem(slug) : null,
     sentAt: t?.reviewSentAt?.toISOString() ?? null,
     remindedAt: t?.reviewRemindedAt?.toISOString() ?? null,
     reminders: t?.reviewReminders ?? 0,

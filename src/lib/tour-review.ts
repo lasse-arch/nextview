@@ -1,4 +1,5 @@
 import "server-only";
+import { peopleReviewProblem } from "@/lib/tour-people-gate";
 import { after } from "next/server";
 import { filmingTime } from "@/lib/filming-time";
 import { goLiveAfterApproval } from "@/lib/auto-live";
@@ -447,6 +448,11 @@ export async function sendReviewMail(
   if (!tour || !deal) throw new Error("Touren er ikke koblet til en kunde i Arpo.");
   // When the customer approves, the tour goes live by itself - and Live needs the filming time.
   if (!reminder && (await filmingTime(deal)).minutes == null) throw new Error("Udfyld filmtiden først - så kan touren gå live af sig selv, når kunden godkender.");
+  // Nobody may be standing in a scan when the customer sees the tour: "Personer i scans" first.
+  if (!reminder) {
+    const people = await peopleReviewProblem(slug);
+    if (people) throw new Error(people);
+  }
   // A chosen recipient: their own e-mail (none = the deal's contact again) - saved with the tour once the mail is sent.
   const chosen = recipient
     ? recipient.email.trim() && normalizeEmail(recipient.email) !== normalizeEmail(deal.contactEmail ?? "")
@@ -635,6 +641,10 @@ export async function sendBatchReviewMail(slugs: string[], actor: { id: string; 
     const live = tours.find((t) => t.liveVersion != null);
     if (live) throw new Error(`"${live.name}" er allerede live.`);
     for (const t of tours) if ((await filmingTime(t.deal!)).minutes == null) throw new Error(`Udfyld filmtiden for ${dealName(t.deal!)} først - så kan touren gå live af sig selv, når kunden godkender.`);
+    for (const t of tours) {
+      const people = await peopleReviewProblem(t.slug, t.name);
+      if (people) throw new Error(people);
+    }
   }
   // One person gets the one mail: every tour must go to the same e-mail.
   const whos = tours.map((t) => ({ t, who: reviewRecipient(t, t.deal!) }));

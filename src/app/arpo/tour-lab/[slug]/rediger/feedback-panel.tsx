@@ -1,6 +1,7 @@
 "use client";
 
 import { reviewUrl } from "@/lib/public-urls";
+import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { setReviewRecipient, setReviewRecipient2, checkTourForReview, lastTourCheck, setTourCheckDone, type SavedCheck, deleteFeedback, reviewStatus, sendFixesDone, sendForReview, setFeedbackAnswer, setFeedbackStatus, setTourApproved, setTourReview, tourFeedback, type Feedback, type ReviewStatus } from "@/lib/actions/tour-feedback";
 import { askClaudeForTour, type AiEditResult } from "@/lib/actions/tour-ai";
@@ -167,15 +168,24 @@ export function FeedbackPanel({
             Send touren til kunden: de får én mail med touren, hvor de kan gå rundt, skrive rettelser der, hvor de står, og trykke Godkend - og deres kundeside åbnes (kontakt-e-mailen får adgang til denne kunde), med en login-knap i samme mail.
           </p>
         )}
+        {status?.peopleMissing && (!status.sentAt || status.approvedAt) && (
+          <div className="rounded-xl bg-[#ff3b30]/10 px-3 py-2.5">
+            <p className="text-[14px] font-semibold text-[#b3261e]">Gennemgå personer i scans først</p>
+            <p className="text-[12px] text-[#7a2a25]">{status.peopleMissing}</p>
+            <Link href="/arpo/tour-lab/personer" target="_blank" className="mt-1.5 inline-block text-[13px] font-medium text-[#0071e3]">
+              Åbn Personer i scans
+            </Link>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           {!status?.sentAt || status.approvedAt ? (
             <>
-            <button type="button" disabled={pending || checking || !(status?.to || who?.email.trim()) || Boolean(status?.filmingMissing)} onClick={() => void runCheck()} className="flex-1 rounded-xl bg-[#0071e3] py-2 text-[14px] font-medium text-white disabled:opacity-40">
+            <button type="button" disabled={pending || checking || !(status?.to || who?.email.trim()) || Boolean(status?.filmingMissing) || Boolean(status?.peopleMissing)} onClick={() => void runCheck()} className="flex-1 rounded-xl bg-[#0071e3] py-2 text-[14px] font-medium text-white disabled:opacity-40">
               {checking ? "nextviewAI tjekker touren …" : status?.approvedAt ? "Tjek og send til ny gennemgang" : "Tjek og send til gennemgang"}
             </button>
             <button
               type="button"
-              disabled={pending || checking || !(status?.to || who?.email.trim()) || Boolean(status?.filmingMissing)}
+              disabled={pending || checking || !(status?.to || who?.email.trim()) || Boolean(status?.filmingMissing) || Boolean(status?.peopleMissing)}
               onClick={() => confirm(`Send touren til gennemgang uden tjek - til ${[who?.email.trim() || status?.to, status?.to2].filter(Boolean).join(" og ")}?`) && send(false)}
               className="w-full rounded-xl bg-white py-2 text-[14px] font-medium text-[#0071e3] ring-1 ring-black/[.08] disabled:opacity-40"
             >
