@@ -292,17 +292,17 @@ export function StagingSound({ sdk, items, currentSs, frame }: { sdk: MpSdk | nu
     document.addEventListener("visibilitychange", hidden);
     // A voice starts (a place card read aloud, the guide speaking): the films' sound goes, at once.
     window.addEventListener("hv-voice", muteAll);
-    // The film's own sound turned on or off (a tap on the wall does that too): the button says so.
-    const vs = films.map((f) => stagingVideo(f.id)).filter((v): v is HTMLVideoElement => Boolean(v));
+    // The film's own sound turned on or off (a tap on the wall does that too): the button says so. Each film tells it
+    // itself (staging-3d.ts) - the films are made after this runs, and made anew when the setup changes.
     const changed = () => setTick((t) => t + 1);
-    vs.forEach((v) => v.addEventListener("volumechange", changed));
+    window.addEventListener("hv-staging-sound", changed);
     return () => {
       sub.cancel();
       away.forEach((t) => clearTimeout(t));
       document.removeEventListener("visibilitychange", hidden);
       window.removeEventListener("hv-voice", muteAll);
       muteAll();
-      vs.forEach((v) => v.removeEventListener("volumechange", changed));
+      window.removeEventListener("hv-staging-sound", changed);
     };
     // `films` is named by `key`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
