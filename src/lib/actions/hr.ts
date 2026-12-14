@@ -120,6 +120,8 @@ function payFrom(f: FormData, kind: EmploymentKind) {
     monthlyOre: model === "MONTHLY" || model === "MONTHLY_COMMISSION" ? monthlyOre : null,
     hourlyOre: model === "HOURLY" ? hourlyOre : null,
     commissionPct: model === "MONTHLY_COMMISSION" || model === "COMMISSION_ONLY" || model === "INVOICE" ? pct(str(f, "commissionPct")) : null,
+    perMeetingOre: model === "MONTHLY_COMMISSION" || model === "COMMISSION_ONLY" || model === "INVOICE" ? kronerToOre(str(f, "perMeeting")) : null,
+    perSaleOre: model === "MONTHLY_COMMISSION" || model === "COMMISSION_ONLY" || model === "INVOICE" ? kronerToOre(str(f, "perSale")) : null,
     pensionEmployeePct: kind === "FREELANCE" ? null : pct(str(f, "pensionEmployeePct")),
     pensionEmployerPct: kind === "FREELANCE" ? null : pct(str(f, "pensionEmployerPct")),
     note: str(f, "payNote", 500) || null,

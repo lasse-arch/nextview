@@ -2351,6 +2351,10 @@ model PayTerms {
   hourlyOre          Int?
   /// Commission in percent (shown with Arpo's commission).
   commissionPct      Float?
+  /// Fixed provision per held meeting the employee booked (a deal's first meeting, over and not cancelled), in øre.
+  perMeetingOre      Int?
+  /// Fixed provision per signed contract on a deal the employee owns (Deal.contractSignedAt), in øre.
+  perSaleOre         Int?
   pensionEmployeePct Float?
   pensionEmployerPct Float?
   note               String?

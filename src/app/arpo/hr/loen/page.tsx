@@ -95,7 +95,16 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
                     {r.commissionKr ? kr(r.commissionKr) : "-"}
-                    {r.commissionKr ? <div className="text-xs text-slate-500">via {r.commissionHow}</div> : null}
+                    {r.bonusPeriod && (
+                      <div className="mt-1 text-xs text-slate-500">
+                        {r.meetingsHeld} afholdte møder {kr(r.meetingsKr)}
+                        <br />
+                        {r.contractsSigned} kontrakter {kr(r.contractsKr)}
+                        <br />
+                        periode {r.bonusPeriod}
+                      </div>
+                    )}
+                    {r.commissionHow ? <div className="text-xs text-slate-500">via {r.commissionHow}</div> : null}
                   </td>
                   <td className="px-3 py-2.5 text-right tabular-nums text-slate-700">
                     {r.tripKr ? kr(r.tripKr) : "-"}
