@@ -735,7 +735,39 @@ const drone2026d: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d];
+/** "Her har vi været" on the front page too (after the branches), and Tilvalg in the order Hjemmeside, SEO, Droneoptagelser without the lines under the names (14 Dec 2026). */
+const mapAndOrder2026: OwnPatch = {
+  tag: "forside-kort-2026-12",
+  title: "Kortet på forsiden og rækkefølgen i Tilvalg",
+  changes: [
+    "\"Her har vi været\" med Danmarkskortet kommer på forsiden, under \"Én tour bygget til jeres hverdag\"",
+    "Tilvalg står i rækkefølgen Hjemmeside, SEO og AI-synlighed, Droneoptagelser, uden undertitler",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const pages = Array.isArray(c.pages) ? (c.pages as Json[]) : [];
+    const front = pages.find((p) => p.slug === "");
+    const cases = pages.find((p) => p.slug === "cases");
+    const blocks = front && Array.isArray(front.blocks) ? (front.blocks as Json[]) : null;
+    const map = (Array.isArray(cases?.blocks) ? (cases.blocks as Json[]) : []).find((b) => b.template === "workMap");
+    if (blocks && !blocks.some((b) => b.template === "workMap")) {
+      const after = blocks.findIndex((b) => b.template === "branchTabs");
+      const block = map ? structuredClone(map) : { type: "section", template: "workMap", title: "Her har vi været", lead: "Hver prik er et sted, hvor vi har lavet en Nextview360 tour.", note: "Et sted med Nextview360 tour", actions: [{ label: "Book et møde", href: "#kontakt" }] };
+      blocks.splice(after >= 0 ? after + 1 : blocks.length - 1, 0, block);
+    }
+    const order: Record<string, number> = { hjemmeside: 20, seo: 21, droneoptagelser: 22 };
+    for (const p of pages) {
+      const n = order[String(p.slug)];
+      if (n != null && p.nav && typeof p.nav === "object") {
+        (p.nav as Json).order = n;
+        delete (p.nav as Json).note;
+      }
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

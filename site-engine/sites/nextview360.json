@@ -644,6 +644,19 @@
         },
         {
           "type": "section",
+          "template": "workMap",
+          "title": "Her har vi været",
+          "lead": "Hver prik er et sted, hvor vi har lavet en Nextview360 tour.",
+          "note": "Et sted med Nextview360 tour",
+          "actions": [
+            {
+              "label": "Book et møde",
+              "href": "#kontakt"
+            }
+          ]
+        },
+        {
+          "type": "section",
           "template": "links",
           "title": "Vi laver også",
           "items": [
@@ -864,9 +877,8 @@
       ],
       "nav": {
         "label": "Droneoptagelser",
-        "order": 20,
-        "group": "Tilvalg",
-        "note": "Luftfoto og kort fra luften til jeres tour"
+        "order": 22,
+        "group": "Tilvalg"
       }
     },
     {
@@ -875,9 +887,8 @@
       "description": "Hjemmesider, der skaffer kunder og letter hverdagen. Vi bygger siden og samler systemerne bagved, så I sparer tid. Synlig på Google og i AI-svar fra start.",
       "nav": {
         "label": "Hjemmeside",
-        "order": 21,
-        "group": "Tilvalg",
-        "note": "En hjemmeside bygget rundt om touren"
+        "order": 20,
+        "group": "Tilvalg"
       },
       "blocks": [
         {
@@ -1173,9 +1184,8 @@
       "description": "Bliv fundet på Google og i AI-svar fra ChatGPT, Gemini og Claude. Vi gennemgår jeres side, laver arbejdet og følger op hver måned.",
       "nav": {
         "label": "SEO og AI-synlighed",
-        "order": 22,
-        "group": "Tilvalg",
-        "note": "Så I og touren bliver fundet"
+        "order": 21,
+        "group": "Tilvalg"
       },
       "blocks": [
         {
