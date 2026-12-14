@@ -1,4 +1,7 @@
 import { getCalendarWeek, getMeetingStats, getMeetingsPerClose, getMeetingsPerMonth } from "@/lib/calendar-page-data";
+import Link from "next/link";
+import { getTeamUser } from "@/lib/auth";
+import { teamCan } from "@/lib/team-roles";
 import { StatTile } from "../stat-tile";
 import { WeekCalendarSection } from "./week-calendar-section";
 
@@ -8,6 +11,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const weekOffset = Number.isFinite(Number(params.week)) ? Math.trunc(Number(params.week)) : 0;
 
+  const viewer = await getTeamUser();
   const week = await getCalendarWeek(weekOffset);
   const [stats, monthlyMeetings, perClose] = await Promise.all([
     getMeetingStats(weekOffset === 0 ? week : undefined),
@@ -18,11 +22,18 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Kalender</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Kalenderen viser også det, I har direkte i Google Kalender, men tallene tæller kun møder booket i Arpo.
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Kalender</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Kalenderen viser også det, I har direkte i Google Kalender, men tallene tæller kun møder booket i Arpo.
+          </p>
+        </div>
+        {viewer && teamCan(viewer, "admin") && (
+          <Link href="/arpo/kalender/koersel" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
+            Kørsel til møder
+          </Link>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
