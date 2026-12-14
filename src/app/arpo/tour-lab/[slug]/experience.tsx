@@ -4700,7 +4700,8 @@ function TourExperience({
           {tx("Gør touren klar …")}
         </div>
       )}
-      {T.invite && !inviteDone && phase === "tour" && !cover && !welcome && !intro && sdk && guideAt == null && !pano && !guideImage && guideStops(T, T.invite.guide ?? null).length > 0 && (
+      {/* Never on top of a place card (or the menu, or the contact sheet): it waits until that is closed. */}
+      {T.invite && !inviteDone && phase === "tour" && !cover && !welcome && !intro && sdk && guideAt == null && !pano && !guideImage && showCard == null && !menuOpen && !contactOpen && guideStops(T, T.invite.guide ?? null).length > 0 && (
         <InviteCard
           T={T}
           stops={guideStops(T, T.invite.guide ?? null).length}
