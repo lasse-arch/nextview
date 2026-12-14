@@ -2,7 +2,7 @@
 
 import { isAutomatedBrowser } from "@/lib/bots";
 import { RICH_TEXT_CSS } from "./rich-text";
-import { textOn } from "../tours/contrast";
+import { darker, textOn } from "../tours/contrast";
 import { TourLogo, TOUR_LOGO_CSS } from "./tour-logo";
 import { LANG_CSS, Flag, LangSwitch } from "./lang-switch";
 import { danishOf, LANGUAGES, localize, makeT, tourLanguages } from "../tours/i18n";
@@ -3747,8 +3747,11 @@ function TourExperience({
           </>
         )}
 
-        <div className={`hv-intro ${T.logoOnLight ? "" : "hv-intro-moerk"} ${T.overviewUi?.barMobile ? `hv-bar-m-${T.overviewUi.barMobile}` : ""} ${introButtonLight ? "hv-intro-knap-lys" : ""}`}>
-          <div className="hv-intro-head" style={{ background: T.colors.main }}>
+        <div
+          className={`hv-intro ${T.logoBgDrone === "light" || (T.logoOnLight && T.logoBgDrone !== "dark") ? "" : "hv-intro-moerk"} ${T.logoBgDrone ? `hv-intro-${T.logoBgDrone}` : ""} ${T.overviewUi?.barMobile ? `hv-bar-m-${T.overviewUi.barMobile}` : ""} ${introButtonLight ? "hv-intro-knap-lys" : ""}`}
+          style={{ "--intro-logo-bg": T.logoBgDrone === "light" ? "#fff" : T.logoBgDrone === "dark" ? darker(T.colors.main, 0.62) : T.colors.main } as React.CSSProperties}
+        >
+          <div className="hv-intro-head" style={{ background: "var(--intro-logo-bg)" }}>
             <TourLogo T={T} />
             <div className="hv-sub">{T.subtitle}</div>
           </div>
@@ -5263,6 +5266,9 @@ html:has(.hv.fixed),html:has(.hv.fixed) body{overflow:hidden;overscroll-behavior
 .hv-intro-head{padding:18px 18px 14px;text-align:center}
 .hv-intro-head img{height:54px;display:block;margin:0 auto 8px}
 .hv-sub{font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#9fb3ba}
+.hv-intro-light .hv-sub{color:#7a8a90}
+/* A logo's own card would sit inside the box's own colour - not twice. */
+.hv-intro-light .hv-intro-head .hv-logo,.hv-intro-dark .hv-intro-head .hv-logo{background:none;box-shadow:none}
 .hv-intro-body{padding:14px 18px 16px}
 .hv-intro-body h1{margin:0 0 4px;font-size:19px;font-weight:900;color:var(--c-main)}
 .hv-intro-body p{margin:0 0 12px;font-size:14px;line-height:1.45;color:#5c6b72}
@@ -5529,6 +5535,7 @@ html.hv-sover .hv{display:none!important}
   /* One box on phones: the logo stands straight on it (no box of its own) - on the tour's colour when the logo is light. */
   .hv-intro-head{background:transparent!important}
   .hv-intro-moerk{background:var(--c-main)}
+  .hv-intro-moerk.hv-intro-dark{background:var(--intro-logo-bg)}
   .hv-intro-moerk .hv-intro-body h1{color:#fff}
   .hv-intro .hv-sub{display:none}
   /* The logo and the button only (the logo says the name) - the title only when chosen (titleMobile) and there's room for it. */
