@@ -1,0 +1,17 @@
+---
+/** "Set fra luften": real aerial photos from customers - one big field and up to two smaller beside it, each with the customer's name on a small white label. Only items with a picture are shown. */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+const b = (Astro.props as { block: Section }).block;
+const shown = b.items.filter((i) => i.image).slice(0, 3);
+---
+{shown.length > 0 && (
+<section class:list={sec(b)} id={b.anchor}>
+ <div class="wrap">
+  <Head eyebrow={b.eyebrow} title={b.title} />
+  <div class:list={["dr-cases", `dr-cases-${shown.length}`]}>
+   {shown.map((i) => <figure><img src={i.image!.src} alt={i.image!.alt} width="1200" height="750" loading="lazy" />{i.title && <figcaption>{i.title}</figcaption>}</figure>)}
+  </div>
+ </div>
+</section>
+)}

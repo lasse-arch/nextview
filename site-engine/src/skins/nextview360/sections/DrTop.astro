@@ -1,0 +1,20 @@
+---
+/** The Droneoptagelser page's top (2026-12b): the aerial photo full width behind the text (a dark fade from the left), the buttons and the small checks (list). */
+import type { Section } from "./types";
+import Btns from "../Btns.astro";
+import { inline } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+const img = b.image ?? { src: "/site/img/hals-luft.webp", alt: "" };
+---
+<section class="sq-hero dr-top" id={b.anchor}>
+ <div class="wrap sq-hero-in">
+  <img class="dr-top-bg" src={img.src} alt={img.alt} width="1600" height="1000" fetchpriority="high" />
+  <div class="sq-hero-txt">
+   {b.eyebrow && <span class="sq-tag sq-tag-l">{b.eyebrow}</span>}
+   {b.title && <h1 set:html={inline(b.title)} />}
+   {b.lead && <p class="sq-lead">{b.lead}</p>}
+   <Btns actions={b.actions} first="btn-white" />
+   {b.list.length > 0 && <ul class="dr-top-checks">{b.list.map((l) => <li>{l}</li>)}</ul>}
+  </div>
+ </div>
+</section>
