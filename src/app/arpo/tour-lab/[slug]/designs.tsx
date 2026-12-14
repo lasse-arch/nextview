@@ -218,6 +218,13 @@ export function WelcomeFilm({ film, lite, onWeak }: { film: { src: string; srcMo
   return <BgFilm film={film} className="wel-film" lite={lite} onWeak={onWeak} />;
 }
 
+/** The cover's buttons in their order (cover.buttons, else: into the tour, Vis mig rundt, the tour's own) - only those it has. */
+export function coverButtons(C: NonNullable<TourConfig["cover"]>, guide: boolean): ("enter" | "guide" | "cta")[] {
+  const order = C.buttons?.length ? C.buttons : (["enter", "guide", "cta"] as const);
+  const all = [...new Set([...order, "enter", "guide", "cta"] as const)];
+  return all.filter((b) => b !== "guide" || guide);
+}
+
 /** The cover welcome: the place's own photo (or film), its name, and where you'd like to sit. */
 export function CoverWelcome({
   T,
@@ -260,19 +267,26 @@ export function CoverWelcome({
         <h1>{C.title}</h1>
         <p>{C.lead}</p>
         <div className="dz-cover-actions">
-          <button type="button" className={`dz-btn dz-gold ${waiting ? "dz-venter" : ""}`} onClick={onEnter} disabled={waiting}>
-            {waiting ? "Åbner…" : C.enter} <span aria-hidden>{waiting ? "" : "→"}</span>
-          </button>
-          {onGuide && (
-            <button type="button" className="dz-btn dz-line" onClick={onGuide}>
-              ▶ {tr("Vis mig rundt")}
-            </button>
-          )}
-          {T.cta.map((c) => (
-            <TourLink key={c.label} className="dz-btn dz-line" href={c.href} label={c.label} onClick={() => onCta(c.label, c.href)}>
-              {c.label}
-            </TourLink>
-          ))}
+          {coverButtons(C, Boolean(onGuide)).map((b, i) => {
+            const style = i === 0 ? "dz-gold" : "dz-line";
+            if (b === "enter")
+              return (
+                <button key="enter" type="button" className={`dz-btn ${style} ${waiting ? "dz-venter" : ""}`} onClick={onEnter} disabled={waiting}>
+                  {waiting ? "Åbner…" : C.enter} <span aria-hidden>{waiting ? "" : "→"}</span>
+                </button>
+              );
+            if (b === "guide")
+              return (
+                <button key="guide" type="button" className={`dz-btn ${style}`} onClick={onGuide}>
+                  ▶ {tr("Vis mig rundt")}
+                </button>
+              );
+            return T.cta.map((c, j) => (
+              <TourLink key={`cta-${c.label}`} className={`dz-btn ${i === 0 && j === 0 ? "dz-gold" : "dz-line"}`} href={c.href} label={c.label} onClick={() => onCta(c.label, c.href)}>
+                {c.label}
+              </TourLink>
+            ));
+          })}
         </div>
       </div>
       {T.places && T.places.length > 0 && (

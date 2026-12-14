@@ -734,6 +734,13 @@ export type TourConfig = {
     enter: string;
     placesTitle: string;
     /**
+     * The cover's buttons, top first: "enter" (into the tour - `enter`, e.g. "Se skolen fra luften"), "guide"
+     * ("Vis mig rundt", when the tour has a guided tour) and "cta" (the tour's own buttons, `cta`, e.g. "Book et
+     * besøg"). The first is the big main button in the accent colour, the rest are white with a border. Left out:
+     * enter, guide, cta. One left out of the list comes last.
+     */
+    buttons?: ("enter" | "guide" | "cta")[];
+    /**
      * "Forside med film": a film (e.g. the drone flying in) runs silently in a
      * loop behind the cover instead of the still photo - the photo is shown
      * while it loads, and instead of it for visitors who have turned motion

@@ -4,7 +4,8 @@ import { PersonPicker } from "./people-editor";
 import { LinkInput } from "./links-open";
 import { CardVoices, cardVoiceState, StopVoice, VoiceGroup } from "./voice-editor";
 import { startStyleOf } from "../../tours/presets";
-import { cardPeopleAt, guideExit, IMAGE_HREF, imageOfHref, isPlaceHref, PANO_HFOV, placeHref, startPlaces } from "../../tours/places";
+import { coverButtons } from "../designs";
+import { cardPeopleAt, guideExit, guideStops, IMAGE_HREF, imageOfHref, isPlaceHref, PANO_HFOV, placeHref, startPlaces } from "../../tours/places";
 import { AiImageButton, AiImageList } from "./ai-image";
 import { writePlaceCards, type CardDraft } from "@/lib/actions/tour-cards";
 import { paragraphTexts } from "@/lib/actions/tour-paragraphs";
@@ -522,6 +523,7 @@ export function StartEditor({ config, edit, slug, preview }: Props) {
           <Field title="Knappen ind i touren">
             <input className={input} value={cover.enter} onChange={(e) => edit((d) => void (d.cover!.enter = e.target.value))} />
           </Field>
+          <CoverButtonOrder config={config} edit={edit} />
           {style === "hero" && <p className={small}>Fotoet vises, mens filmen henter - og i stedet for den, når gæsten har slået bevægelse fra eller sparer på data. Brug gerne filmens første billede.</p>}
           <PhotoPicker image={cover.image} slug={slug} photoKey="forside" preview={preview} onChange={(src) => edit((d) => void (d.cover!.image = src))} />
           {style === "hero" && cover.video?.src && <FilmFrameButton src={cover.video.src} onDone={(src) => edit((d) => void (d.cover!.image = src))} />}
@@ -2576,5 +2578,40 @@ function TilesAiButton({ config, edit, slug }: { config: TourConfig; edit: (fn: 
       </button>
       {note && <p className={`px-1 text-[12px] leading-snug ${note.error ? "text-[#ff3b30]" : "text-[#1f7a35]"}`}>{note.text}</p>}
     </div>
+  );
+}
+
+/** "Knapperne på forsiden": their order - the top one is the main button (the accent colour), the rest white with a border. */
+function CoverButtonOrder({ config, edit }: { config: TourConfig; edit: (fn: (d: TourConfig) => void) => void }) {
+  const C = config.cover!;
+  const hasGuide = guideStops(config).length > 0;
+  const order = coverButtons(C, hasGuide);
+  const name = (b: "enter" | "guide" | "cta") => (b === "enter" ? C.enter || "Ind i touren" : b === "guide" ? "Vis mig rundt" : config.cta.map((c) => c.label).filter(Boolean).join(" + ") || "Jeres egne knapper");
+  const move = (i: number, by: number) =>
+    edit((d) => {
+      const next = [...order];
+      [next[i], next[i + by]] = [next[i + by], next[i]];
+      // Default order = nothing saved.
+      d.cover!.buttons = next.join() === coverButtons({ ...d.cover!, buttons: undefined }, hasGuide).join() ? undefined : next;
+    });
+  if (order.length < 2) return null;
+  return (
+    <Field title="Knapperne på forsiden" hint="Den øverste er den store hovedknap i tourens farve. De andre er hvide med kant.">
+      <ol className="flex flex-col gap-1">
+        {order.map((b, i) => (
+          <li key={b} className="flex items-center gap-2 rounded-[10px] bg-white px-2.5 py-1.5 text-[13px] ring-1 ring-black/[.06]">
+            <span className={`h-3 w-3 flex-none rounded-full ${i === 0 ? "" : "ring-1 ring-[#c7c7cc]"}`} style={i === 0 ? { background: config.colors.accent } : undefined} aria-hidden />
+            <span className="min-w-0 flex-1 truncate">{name(b)}</span>
+            {i === 0 && <span className="text-[11px] text-[#8e8e93]">Hovedknap</span>}
+            <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="rounded px-1.5 text-[#0071e3] disabled:opacity-25" aria-label="Flyt op">
+              ↑
+            </button>
+            <button type="button" disabled={i === order.length - 1} onClick={() => move(i, 1)} className="rounded px-1.5 text-[#0071e3] disabled:opacity-25" aria-label="Flyt ned">
+              ↓
+            </button>
+          </li>
+        ))}
+      </ol>
+    </Field>
   );
 }
