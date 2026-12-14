@@ -3273,7 +3273,11 @@ function TourExperience({
         const v = openPanoViewer ?? drone.current;
         if (!v || (!openPanoViewer && bridge.current.phase !== "drone")) return reply({ type: "tour-drone-view", id: e.data.id, error: "Gå til luftfotoet i forhåndsvisningen først." });
         const r = (n: number) => Math.round(n * 10) / 10;
-        return reply({ type: "tour-drone-view", id: e.data.id, yaw: r(v.getYaw()), pitch: r(v.getPitch()), hfov: r(v.getHfov()), phone: window.innerWidth <= 760 });
+        // vfov: how tall the view is (degrees) - "Kig op/ned højst her" in the editor turns the top/bottom edge into the limit.
+        const box = droneEl.current;
+        const aspect = box ? box.clientWidth / Math.max(1, box.clientHeight) : window.innerWidth / Math.max(1, window.innerHeight);
+        const vfov = (2 * Math.atan(Math.tan((v.getHfov() * Math.PI) / 360) / aspect) * 180) / Math.PI;
+        return reply({ type: "tour-drone-view", id: e.data.id, yaw: r(v.getYaw()), pitch: r(v.getPitch()), hfov: r(v.getHfov()), vfov: r(vfov), phone: window.innerWidth <= 760 });
       }
       if (e.data.type === "tour-drone-pick") {
         // "Vælg sted": the next tap on the drone picture (or the 360° picture open on it) - where it is, as yaw/pitch.
