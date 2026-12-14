@@ -342,7 +342,17 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             return (
               <div>
                 <EmploymentContractSend employeeId={e.id} defaultSickTo={CONTRACT_SIGNER.name} sent={Boolean(e.contractSentAt)} send={sendEmploymentContract.bind(null, e.id)} />
-                {(e.pay[0]?.model === "MONTHLY_COMMISSION" || e.pay[0]?.model === "COMMISSION_ONLY") && <p className="mt-2 w-full text-xs text-amber-800">Kontrakten henviser til en vedlagt provisionsaftale - send den med.</p>}
+                {(() => {
+                  // Per meeting / per contract is written into the contract itself (afsnittet Provision); a percentage still needs its own agreement.
+                  const p = e.pay[0];
+                  if (!p) return null;
+                  const perPiece = p.perMeetingOre != null || p.perSaleOre != null;
+                  const pct = (p.commissionPct ?? 0) > 0;
+                  if (pct) return <p className="mt-2 w-full text-xs text-amber-800">Kontrakten henviser til en vedlagt provisionsaftale for provisionen i procent - send den med.</p>;
+                  if (perPiece) return <p className="mt-2 w-full text-xs text-emerald-700">Provisionen pr. afholdt møde og pr. underskrevet kontrakt står i selve kontrakten (afsnittet Provision). Der skal ikke sendes en aftale med.</p>;
+                  if (p.model === "MONTHLY_COMMISSION" || p.model === "COMMISSION_ONLY") return <p className="mt-2 w-full text-xs text-amber-800">Lønnen er sat til provision, men der står ingen provision på lønnen. Ret lønnen (pr. afholdt møde, pr. underskrevet kontrakt eller i procent), før kontrakten sendes.</p>;
+                  return null;
+                })()}
               </div>
             );
           })()}
