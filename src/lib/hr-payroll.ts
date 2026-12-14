@@ -75,7 +75,8 @@ function danishNow(): Date {
 const dkDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Copenhagen" }).format(d);
 
 /**
- * Per user in the period: held meetings they booked and signed contracts on deals they own.
+ * Per user in the period: held meetings they booked, and signed contracts on deals they own or whose first meeting
+ * they booked (counted once per person - the seller and the booker can both get it).
  * A held meeting is a deal's first meeting (a follow-up isn't a new meeting) whose time is over and that wasn't
  * cancelled - the one who booked it is whoever logged "bookede møde" last before it (else who sent the invitation,
  * else the deal's owner). A signed contract is a main deal (not a branch) whose contract was signed in the period.
@@ -91,14 +92,19 @@ export async function meetingsAndContracts(userIds: string[], period: { from: Ym
     // A held first meeting moved here when the customer later got a new first meeting.
     prisma.followUpMeeting.findMany({ where: { wasFirst: true, cancelledAt: null, at: { gte: start, lt: end } }, select: { dealId: true, at: true, durationMinutes: true, organizerId: true, deal: { select: { ownerId: true } } } }),
     // Signed times are real instants: a day's margin each side, then the Danish day decides.
-    prisma.deal.findMany({ where: { parentDealId: null, ownerId: { in: userIds }, contractSignedAt: { gte: new Date(start.getTime() - 864e5), lt: new Date(end.getTime() + 864e5) } }, select: { ownerId: true, contractSignedAt: true } }),
+    prisma.deal.findMany({ where: { parentDealId: null, contractSignedAt: { gte: new Date(start.getTime() - 864e5), lt: new Date(end.getTime() + 864e5) } }, select: { id: true, ownerId: true, meetingInviterId: true, contractSignedAt: true } }),
   ]);
   const held = [
     ...first.map((d) => ({ dealId: d.id, at: d.meetingDate!, minutes: d.meetingDurationMinutes, fallback: d.meetingInviterId ?? d.ownerId })),
     ...kept.map((f) => ({ dealId: f.dealId, at: f.at, minutes: f.durationMinutes, fallback: f.organizerId ?? f.deal.ownerId })),
   ].filter((m) => m.at.getTime() + m.minutes * 60_000 <= now.getTime());
-  const booked = held.length
-    ? await prisma.activityEvent.findMany({ where: { type: "DEAL_STAGE_MEETING_BOOKED", dealId: { in: [...new Set(held.map((m) => m.dealId))] } }, select: { dealId: true, actorId: true, createdAt: true }, orderBy: { createdAt: "desc" } })
+  const signedIn = signed.filter((d) => {
+    const day = dkDay(d.contractSignedAt!);
+    return day >= period.from && day <= period.to;
+  });
+  const dealIds = [...new Set([...held.map((m) => m.dealId), ...signedIn.map((d) => d.id)])];
+  const booked = dealIds.length
+    ? await prisma.activityEvent.findMany({ where: { type: "DEAL_STAGE_MEETING_BOOKED", dealId: { in: dealIds } }, select: { dealId: true, actorId: true, createdAt: true }, orderBy: { createdAt: "desc" } })
     : [];
   const bump = (id: string | null, k: "meetings" | "contracts") => {
     if (!id || !userIds.includes(id)) return;
@@ -111,9 +117,11 @@ export async function meetingsAndContracts(userIds: string[], period: { from: Ym
     const ev = booked.find((e) => e.dealId === m.dealId && e.actorId && e.createdAt.getTime() <= m.at.getTime());
     bump(ev?.actorId ?? m.fallback, "meetings");
   }
-  for (const d of signed) {
-    const day = dkDay(d.contractSignedAt!);
-    if (day >= period.from && day <= period.to) bump(d.ownerId, "contracts");
+  for (const d of signedIn) {
+    // Who booked the meeting that led to it: the last "bookede møde" before the signing, else who sent the invitation.
+    const booker = booked.find((e) => e.dealId === d.id && e.actorId && e.createdAt.getTime() <= d.contractSignedAt!.getTime())?.actorId ?? d.meetingInviterId;
+    bump(d.ownerId, "contracts");
+    if (booker && booker !== d.ownerId) bump(booker, "contracts");
   }
   return out;
 }
