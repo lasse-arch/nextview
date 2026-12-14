@@ -9,7 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
-  { date: "2026-12-14", kind: "ny", text: "En tour kan åbne en anden af vores tours inde i sig selv (links \"#tour:<tour>?ss=…\"), under sin egen menu og logo - som MPSkins' master. Fx Boxdepotets facilitets-tour, der viser rummene fra rum-touren. Næste rum er et skift inde i den, ikke en ny indlæsning; alt andet i menuen og Tilbage til touren fører tilbage." },
+  { date: "2026-12-14", kind: "ny", text: "En tour kan åbne en anden af vores tours inde i sig selv (links \"#tour:<tour>?ss=…\"), under sin egen menu og logo. Fx Boxdepotets facilitets-tour, der viser rummene fra rum-touren. Næste rum er et skift inde i den, ikke en ny indlæsning; alt andet i menuen og Tilbage til touren fører tilbage." },
   { date: "2026-12-14", kind: "ny", text: "Logoet på luftfotoet kan stå på lys eller mørk baggrund i stedet for tourens farve (Design → Logoet på luftfotoet), så et logo i samme farve som touren kan ses." },
   { date: "2026-12-14", kind: "rettelse", text: "\"Skal jeg vise dig rundt?\" lægger sig ikke længere oven på et åbent stedkort (eller menuen og kontakt) - den kommer, når kortet er lukket. Og knappen Til luftfotoet kigger ikke længere frem under den." },
   { date: "2026-12-14", kind: "rettelse", text: "Velkomsten: krydset i hjørnet ligger ikke længere oven på det øverste felt til højre. Fuldskærmsknappen hopper ikke længere fra venstre ind på plads, når menuen lukkes - den vises først, når dens plads ligger fast." },

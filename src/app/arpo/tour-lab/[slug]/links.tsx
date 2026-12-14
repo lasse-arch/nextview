@@ -251,7 +251,7 @@ function goesInTour(href: string, label: string): boolean {
 
 /**
  * "#tour:<slug>?ss=N&rot=…" (or "?rum=<place>"): another of our tours, opened inside this one - over the 3D model,
- * under this tour's own menu and logo (like MPSkins' "master"). E.g. Boxdepotet's facilities tour opening the rooms
+ * under this tour's own menu and logo. E.g. Boxdepotet's facilities tour opening the rooms
  * tour at the 14 m³ room. The engine shows it (experience.tsx, "hv-indre-tour").
  */
 export const INNER_TOUR = /^#tour:([a-z0-9][a-z0-9-]{0,80})(?:\?([^#\s]*))?$/i;
