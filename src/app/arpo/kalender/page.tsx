@@ -21,7 +21,7 @@ export default async function KalenderPage({ searchParams }: { searchParams: Pro
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Kalender</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Møder booket i CRM'en, samlet med det I har liggende direkte i Google Kalender.
+          Kalenderen viser også det, I har direkte i Google Kalender, men tallene tæller kun møder booket i Arpo.
         </p>
       </div>
 

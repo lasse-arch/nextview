@@ -107,6 +107,12 @@ function countsAsMeeting(m: CalendarMeeting): boolean {
   return !m.isInternal && !m.isFilming;
 }
 
+/** The meeting figures (week, month, per month, per seller) count only meetings booked in Arpo - Google Calendar
+ * events still show on the grid but no longer count. */
+function countsInStats(m: CalendarMeeting): boolean {
+  return m.source === "crm" && countsAsMeeting(m);
+}
+
 function ownerNameOf(account: { user: { name: string; lastName: string | null } }): string {
   return [account.user.name, account.user.lastName].filter(Boolean).join(" ");
 }
@@ -461,8 +467,8 @@ export type MonthBar = { label: string; value: number };
 
 /**
  * Meetings actually booked per month, for the last `monthsBack` months
- * including the current one - CRM + Google, Out-of-Office/internal
- * excluded, same as everything else on this page. Fetched as a single
+ * including the current one - booked in Arpo only (Google Calendar events
+ * don't count), internal/filming excluded. Fetched as a single
  * merged range covering the whole window rather than one call per month:
  * Google's events.list already covers an arbitrary date span in one request
  * per connected account, so there's no need to repeat that per month.
@@ -473,7 +479,7 @@ export async function getMeetingsPerMonth(monthsBack = 6): Promise<MonthBar[]> {
   const rangeStart = new Date(Date.UTC(currentMonthStart.getUTCFullYear(), currentMonthStart.getUTCMonth() - (monthsBack - 1), 1));
   const rangeEnd = new Date(Date.UTC(currentMonthStart.getUTCFullYear(), currentMonthStart.getUTCMonth() + 1, 1));
 
-  const meetings = (await fetchMergedMeetings(rangeStart, rangeEnd)).filter(countsAsMeeting);
+  const meetings = (await fetchMergedMeetings(rangeStart, rangeEnd)).filter(countsInStats);
 
   const bars: MonthBar[] = [];
   for (let i = monthsBack - 1; i >= 0; i--) {
@@ -504,12 +510,10 @@ function round1(n: number): number {
 /**
  * Meeting counts/hours for the current real week/month (independent of
  * which week the calendar grid above is currently showing). Both the weekly
- * and the monthly figures are read from the same merged CRM+Google,
- * Out-of-Office/internal-filtered calendar the grid renders - fetched
+ * and the monthly figures count only meetings booked in Arpo (countsInStats -
+ * Google Calendar events show on the grid but don't count) - fetched
  * separately for the week and for the month (a month can't just reuse the
- * week's data, since it covers more than the week), so "denne uge" can never
- * come out larger than "denne måned" the way it did when the monthly number
- * was CRM-only and the weekly one already included Google Calendar meetings.
+ * week's data, since it covers more than the week).
  */
 export async function getMeetingStats(currentWeek?: CalendarWeek): Promise<{
   thisWeekTotal: number;
@@ -538,8 +542,8 @@ export async function getMeetingStats(currentWeek?: CalendarWeek): Promise<{
     prisma.user.findMany({ select: { id: true, name: true, lastName: true }, orderBy: { name: "asc" } }),
   ]);
 
-  const externalWeekMeetings = thisWeek.meetings.filter(countsAsMeeting);
-  const externalMonthMeetings = monthMeetings.filter(countsAsMeeting);
+  const externalWeekMeetings = thisWeek.meetings.filter(countsInStats);
+  const externalMonthMeetings = monthMeetings.filter(countsInStats);
   const timedWeekMeetings = externalWeekMeetings.filter((m) => m.hour !== -1);
   const timedMonthMeetings = externalMonthMeetings.filter((m) => m.hour !== -1);
 
