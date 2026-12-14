@@ -7,7 +7,7 @@
 
 import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
 import { HJ_BLOCKS, HJ_DESCRIPTION } from "./own-patch-hjemmeside";
-import { DRONE_BLOCKS, DRONE_BLOCKS_B, DRONE_DESCRIPTION, DRONE_TITLE } from "./own-patch-drone";
+import { DRONE_BLOCKS, DRONE_BLOCKS_C, DRONE_DESCRIPTION, DRONE_TITLE } from "./own-patch-drone";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -702,24 +702,24 @@ const drone2026: OwnPatch = {
   },
 };
 
-/** The shorter Droneoptagelser page (14 Dec 2026): six sections, the drone first. */
-const drone2026b: OwnPatch = {
-  tag: "drone-2026-12b",
-  title: "Kortere side om droneoptagelser",
+/** The Droneoptagelser page built like the other pages again (14 Dec 2026), replacing the short one if it was laid on. */
+const drone2026c: OwnPatch = {
+  tag: "drone-2026-12c",
+  title: "Droneoptagelser bygget som de andre sider",
   changes: [
-    "Siden Droneoptagelser bliver kortere og handler om dronen: toppen med luftfotoet bag teksten, det får I, fra luften og ind ad døren (demoen med trin, man kan trykke på), eksempler set fra luften, holdet og spørgsmålene",
-    "Collagen i toppen, de tre nummererede kort, hjemmeside- og telefon-tegningen, de seks kort og den store holdsektion fjernes",
+    "Siden Droneoptagelser får samme opbygning som Hjemmeside og SEO igen: toppen, alene eller sammen med resten, fra luften og ind ad døren, det får I ud af dronen, holdet, dronen på hjemmesiden og i touren og spørgsmålene",
+    "Det står tydeligt, at dronen kan bestilles alene, med en Nextview360 tour og med en ny hjemmeside",
     "Spørgsmålene bliver fire, med det nye \"Kan vi få droneoptagelser uden en tour?\"",
   ],
   apply(input) {
     const c = structuredClone(input) as Json;
     const page = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "droneoptagelser");
-    if (page) page.blocks = structuredClone(DRONE_BLOCKS_B);
+    if (page) page.blocks = structuredClone(DRONE_BLOCKS_C);
     return c;
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026b];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
