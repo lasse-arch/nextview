@@ -28,7 +28,7 @@ function crowKm(lat: number, lon: number): number {
 const townOf = (address: string | null) => address?.match(/\d{4}\s+([^,\n]+)/)?.[1]?.trim() ?? null;
 const dkDay = (d: Date) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Copenhagen" }).format(d);
 
-export async function meetingDrives(userId: string, employeeId: string, months = 6): Promise<DriveMonth[]> {
+export async function meetingDrives(userId: string, months = 6): Promise<DriveMonth[]> {
   const now = new Date();
   const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1), 1) - 2 * 3_600_000);
   const dealSelect = { companyName: true, address: true, latitude: true, longitude: true } as const;
@@ -41,7 +41,7 @@ export async function meetingDrives(userId: string, employeeId: string, months =
       where: { at: { gte: since, lte: now }, online: false, cancelledAt: null, OR: [{ organizerId: userId }, { organizerId: null, createdById: userId }] },
       select: { at: true, deal: { select: dealSelect } },
     }),
-    prisma.trip.findMany({ where: { employeeId, status: "APPROVED", date: { gte: since } }, select: { date: true, km: true } }),
+    prisma.trip.findMany({ where: { employee: { userId }, status: "APPROVED", date: { gte: since } }, select: { date: true, km: true } }),
   ]);
 
   const drive = (at: Date, d: { companyName: string; address: string | null; latitude: number | null; longitude: number | null }, followUp: boolean): MeetingDrive => {

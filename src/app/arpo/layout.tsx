@@ -89,6 +89,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/arpo/leadgeneration", label: "Leadgeneration", icon: "radar" },
         { href: "/arpo/ringeliste", label: "Ringeliste", icon: "phone" },
         { href: "/arpo/kalender", label: "Kalender", icon: "calendar" },
+        // Filming (an admin lands on Planlægning: every filmer's free days and bookings).
+        ...(filming ? [{ href: admin ? "/arpo/filmninger/plan" : "/arpo/filmninger", label: "Filmninger", icon: "calendar" as const }] : []),
         { href: "/arpo/opgaver", label: "Opgaver", icon: "tasks" },
         { href: "/arpo/online-kunder", label: "Online kunder", icon: "tour" },
         { href: "/arpo/generator", label: "Generator", icon: "mail" },
