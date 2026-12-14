@@ -446,6 +446,12 @@ export type TourConfig = {
   menuName?: false | "subtitle";
   /** What's behind the logo (the welcome box, the logo in the tour): left out = automatic (a light card behind a dark logo, the main colour behind a light one); "none" = transparent; "light" = white; "main" = the main colour. */
   logoBg?: "none" | "light" | "main";
+  /**
+   * Behind the logo in the box on the aerial photo / map (the top of "Nørbæk fra luften" with the button): left out =
+   * the main colour; "light" = white (a logo made for light backgrounds); "dark" = a much darker shade of the main
+   * colour (a light or green logo that would drown in the main colour).
+   */
+  logoBgDrone?: "light" | "dark";
   /** The same for the logo on the welcome tiles' box (left out: as logoBg). */
   logoBgTiles?: "none" | "light" | "main";
   /** Where the logo sits in the welcome tiles' box (left out: in the middle). */

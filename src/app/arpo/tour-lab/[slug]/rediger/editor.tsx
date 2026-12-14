@@ -935,6 +935,17 @@ export function TourEditor({
                     }}
                   />
                 </Field>
+                <Field title="Logoet på luftfotoet" hint="Baggrunden bag logoet i boksen på luftfotoet og kortet. Mørk er god, når logoet har samme farve som touren (fx et grønt logo på grønt).">
+                  <Choice<"main" | "light" | "dark">
+                    value={config.logoBgDrone ?? "main"}
+                    options={[
+                      ["main", "Farve"],
+                      ["light", "Lys"],
+                      ["dark", "Mørk"],
+                    ]}
+                    onChange={(v) => edit((d) => void (d.logoBgDrone = v === "main" ? undefined : v))}
+                  />
+                </Field>
                 <Field title="Logoet på fliserne (velkomsten)" hint="Baggrund og placering i boksen med overskriften.">
                   <Choice<"same" | "auto" | "none" | "light" | "main">
                     value={config.logoBgTiles ?? "same"}
