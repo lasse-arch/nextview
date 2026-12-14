@@ -52,13 +52,13 @@ export function monthBounds(ym: string): { from: Ymd; to: Ymd } {
 }
 
 /**
- * The provision period paid with a month's salary: the 26th of the month before to the 25th of the month - so
- * the payroll can be run right after the 25th and paid on the last bank day.
+ * The provision period paid with a month's salary: the 25th of the month before to the 24th of the month - so
+ * the payroll can be run right after the 24th and paid on the last bank day.
  */
 export function bonusBounds(ym: string): { from: Ymd; to: Ymd } {
   const [y, m] = ym.split("-").map(Number);
-  const prev = new Date(Date.UTC(y, m - 2, 26)).toISOString().slice(0, 10);
-  return { from: prev, to: `${ym}-25` };
+  const prev = new Date(Date.UTC(y, m - 2, 25)).toISOString().slice(0, 10);
+  return { from: prev, to: `${ym}-24` };
 }
 
 const shiftMonth = (ym: string, n: number) => {
