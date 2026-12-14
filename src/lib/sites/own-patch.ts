@@ -7,7 +7,7 @@
 
 import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
 import { HJ_BLOCKS, HJ_DESCRIPTION } from "./own-patch-hjemmeside";
-import { DRONE_BLOCKS, DRONE_BLOCKS_C, DRONE_DESCRIPTION, DRONE_TITLE } from "./own-patch-drone";
+import { DRONE_BLOCKS, DRONE_BLOCKS_C, DRONE_BLOCKS_D, DRONE_DESCRIPTION, DRONE_TITLE } from "./own-patch-drone";
 
 type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => Boolean(v) && typeof v === "object" && !Array.isArray(v);
@@ -719,7 +719,23 @@ const drone2026c: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c];
+/** The Droneoptagelser page tightened (14 Dec 2026): two sections out, shorter texts. */
+const drone2026d: OwnPatch = {
+  tag: "drone-2026-12d",
+  title: "Strammere side om droneoptagelser",
+  changes: [
+    "\"Se, hvordan det hænger sammen\" og \"Én optagelse. Vist frem på hjemmesiden og i touren.\" fjernes fra siden Droneoptagelser",
+    "Alene eller sammen med resten og Det får I får kortere tekster, så de ikke siger det samme",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const page = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "droneoptagelser");
+    if (page) page.blocks = structuredClone(DRONE_BLOCKS_D);
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

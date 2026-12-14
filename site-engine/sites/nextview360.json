@@ -761,56 +761,44 @@
           "items": [
             {
               "title": "Kun droneoptagelser",
-              "text": "Vi flyver og leverer luftfotos og film, I selv bruger, hvor I vil. Det kræver ikke en tour."
+              "text": "Luftfotos og film, I selv bruger, hvor I vil."
             },
             {
               "title": "I jeres Nextview360 tour",
-              "text": "Luftfotoet bliver forsiden af touren. Man ser hele stedet oppefra og trykker sig ind ad døren."
+              "text": "Luftfotoet bliver forsiden. Tryk på et sted, og man står indenfor."
             },
             {
               "title": "På hjemmesiden og i opslag",
-              "text": "De store billeder og film øverst på hjemmesiden, og korte klip til opslag, annoncer og Google-profilen."
+              "text": "Store billeder øverst på hjemmesiden og korte klip til opslag og annoncer."
             }
           ],
-          "note": "Det er de samme optagelser alle tre steder."
-        },
-        {
-          "type": "section",
-          "template": "drSplit",
-          "variant": "blaa",
-          "title": "Se, hvordan det hænger sammen",
-          "lead": "Luftfotoet bliver forsiden af touren. Folk vælger det sted, de vil se, og står indenfor. De kan altid hoppe op i luften igen og vælge et nyt sted. Bagefter klipper vi de samme optagelser til korte film.",
-          "list": [
-            "Fra luften",
-            "Ind ad døren",
-            "Til film"
-          ]
+          "note": "Samme optagelser, alle tre steder."
         },
         {
           "type": "section",
           "template": "seoDo",
           "variant": "lilla",
-          "title": "Det får I ud af dronen",
+          "title": "Det får I",
           "items": [
             {
-              "title": "Luftfoto",
-              "text": "Skarpe billeder fra luften til forsiden, Google og opslag."
-            },
-            {
-              "title": "Kort i touren",
-              "text": "Luftfotoet med punkter, man trykker sig ind fra."
-            },
-            {
-              "title": "Panorama fra luften",
-              "text": "Et billede fra luften, man selv kan dreje rundt i."
+              "title": "Luftfotos",
+              "text": "Skarpe billeder til forsiden, Google og opslag."
             },
             {
               "title": "Korte film",
-              "text": "Klip af området til annoncer, opslag og hjemmesiden."
+              "text": "Klip af stedet og området til annoncer og reels."
+            },
+            {
+              "title": "Panorama fra luften",
+              "text": "Et 360° billede fra luften, man selv drejer rundt i."
             },
             {
               "title": "Beliggenheden",
-              "text": "Vis vandet, skoven, byen og parkeringen omkring jer."
+              "text": "Vandet, skoven, byen og parkeringen omkring jer."
+            },
+            {
+              "title": "Én flyvning",
+              "text": "Billeder og film fra samme tur i luften."
             },
             {
               "title": "Efter reglerne",
@@ -847,29 +835,6 @@
             {
               "label": "Mød holdet",
               "href": "/om-os"
-            }
-          ]
-        },
-        {
-          "type": "section",
-          "template": "drSyn",
-          "variant": "fersken",
-          "eyebrow": "Det hænger sammen",
-          "title": "Én optagelse. Vist frem på hjemmesiden og i touren.",
-          "lead": "Dronen fanger hele jeres verden: stedet, området og det, der ligger rundt om. Optagelserne bliver toppen af jeres hjemmeside og kortet, man går ind fra i jeres Nextview360 tour.",
-          "list": [
-            "På hjemmesiden: luftfoto og film, der viser stedet fra første sekund",
-            "I touren: luftfotoet som kort, man trykker sig ind fra",
-            "Det samme udtryk overalt, fordi det er de samme optagelser"
-          ],
-          "actions": [
-            {
-              "label": "Se Nextview360 tour",
-              "href": "/"
-            },
-            {
-              "label": "Se hjemmesider",
-              "href": "/hjemmeside"
             }
           ]
         },
