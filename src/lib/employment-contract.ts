@@ -213,8 +213,8 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   .party-grid{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
   .party-col{flex:1 1 0;min-width:220px;padding:16px 18px}.party-col+.party-col{border-left:1px solid var(--line)}
   .party-name{font-weight:700;font-size:15px;margin:0 0 2px}.party-role{font-size:12px;margin:0 0 10px}
-  .field-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:13px}
-  .field-value{background:var(--fill);border:1px solid var(--fill-border);border-radius:6px;padding:2px 8px;font-weight:500;text-align:right}
+  .field-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:3px 0;font-size:13px}
+  .field-value{min-width:0;white-space:pre-line;overflow-wrap:anywhere;background:var(--fill);border:1px solid var(--fill-border);border-radius:6px;padding:2px 8px;font-weight:500;text-align:right}
   .field-value.one-line{white-space:nowrap}
   .overview{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:14px 0 6px}
   .overview .field-row{font-size:13.5px;padding:4px 0}.overview .field-row:not(:last-child){border-bottom:1px solid #ECEFF3}.overview .field-label{font-weight:600}
@@ -239,7 +239,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
       <p class="party-name">Nextview360 ApS</p>
       <p class="party-role">Arbejdsgiver (herefter "Nextview360")</p>
       ${field("CVR", "46452445")}
-      ${field("Adresse", "Danmarksgade 23, st., 9000 Aalborg", true)}
+      ${field("Adresse", "Danmarksgade 23, st.\n9000 Aalborg")}
       ${coSignerName ? field("Underskrivere", `${CONTRACT_SIGNER.name} og ${coSignerName}`) : field("Underskriver", CONTRACT_SIGNER.name)}
     </div>
     <div class="party-col">
