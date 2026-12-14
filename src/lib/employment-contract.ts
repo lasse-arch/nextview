@@ -72,7 +72,10 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   const weekly = e.weeklyMinutes / 60;
   const hourly = pay.model === "HOURLY";
   const commissionOnly = pay.model === "COMMISSION_ONLY";
-  const commission = pay.model === "MONTHLY_COMMISSION" || commissionOnly || (pay.commissionPct ?? 0) > 0;
+  const perPiece = pay.perMeetingOre != null || pay.perSaleOre != null;
+  const commission = pay.model === "MONTHLY_COMMISSION" || commissionOnly || (pay.commissionPct ?? 0) > 0 || perPiece;
+  // A percentage commission is in an attached agreement; per meeting/contract is the "Provision" section below.
+  const attached = (pay.commissionPct ?? 0) > 0 || !perPiece;
   const fixed = !hourly && !commissionOnly;
   const manager = e.manager ? `${e.manager.name}${e.manager.lastName ? ` ${e.manager.lastName}` : ""}` : null;
   const h = (title: string) => `<p class="section-title">${title}</p>`;
@@ -86,7 +89,7 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
   const pay7 = hourly
     ? `Lønnen er ved tiltrædelse aftalt til <b>brutto ${kr(pay.hourlyOre ?? 0)} kr. pr. time</b> for de timer, Medarbejderen arbejder og registrerer i ${arpo()}.`
     : commissionOnly
-      ? `Lønnen er provision efter den vedlagte provisionsaftale.`
+      ? `Lønnen er provision efter ${attached ? "den vedlagte provisionsaftale" : "afsnittet Provision nedenfor"}.`
       : `Lønnen er ved tiltrædelse aftalt til <b>brutto ${kr(pay.monthlyOre ?? 0)} kr. pr. måned</b>.`;
 
   const body = [
@@ -101,10 +104,23 @@ export function employmentContractHtml(e: ContractEmployee, pay: PayTerms, sickT
     h("Aflønning"),
     P(
       pay7,
-      commission && !commissionOnly ? `Derudover får Medarbejderen provision efter den vedlagte provisionsaftale.` : "",
+      commission && !commissionOnly ? `Derudover får Medarbejderen provision efter ${attached ? "den vedlagte provisionsaftale" : "afsnittet Provision nedenfor"}.` : "",
       `Lønnen${commission ? " og provisionen" : ""} udbetales bagud senest den sidste bankdag i måneden til Medarbejderens NemKonto${commission ? ". Provisionen beskattes som A-indkomst" : ""}.`,
       `Lønnen tages op til forhandling én gang om året. Der er ikke en pensionsordning knyttet til ansættelsen.`
     ),
+    // Approved by Lasse on 14 Dec 2026 (the booker version) - changes need his approval again.
+    perPiece ? h("Provision") : "",
+    perPiece
+      ? P(`${commissionOnly ? "Medarbejderen" : "Ud over den faste løn får Medarbejderen"} ${commissionOnly ? "får " : ""}provision:`) +
+        `<ul>${pay.perMeetingOre != null ? `<li><b>${kr(pay.perMeetingOre)} kr. pr. afholdt møde.</b> Et afholdt møde er det første møde med en kunde, som Medarbejderen har booket, og som er gennemført. Opfølgningsmøder med samme kunde giver ikke provision. Et møde, der aflyses, eller hvor kunden ikke kommer, giver ikke provision.</li>` : ""}${pay.perSaleOre != null ? `<li><b>${kr(pay.perSaleOre)} kr. pr. underskrevet kontrakt.</b> Medarbejderen får provisionen, når en kunde, som Medarbejderen har booket det første møde med, underskriver en aftale med Nextview360, uanset hvem der er ansvarlig sælger. Er Medarbejderen også ansvarlig sælger, udbetales provisionen én gang pr. kontrakt.</li>` : ""}</ul>` +
+        P(
+          `Det er Nextview360's registreringer i ${arpo()}, der afgør, hvem der har booket mødet, og hvem der er ansvarlig sælger. Der er ikke noget loft over provisionen.`,
+          `Provisionen opgøres for perioden fra den 26. i en måned til og med den 25. i den følgende måned og udbetales med lønnen for den måned, perioden slutter i. Provisionen beskattes som A-indkomst.`,
+          `Møder, der er booket, og kontrakter, der er underskrevet af kunden, før fratrædelsesdagen, giver provision efter samme regler, også når mødet holdes eller kontrakten underskrives efter fratrædelsen. Provisionen udbetales så med den løbende lønkørsel.`,
+          `Under sygdom med løn får Medarbejderen ud over den faste løn et beløb svarende til den gennemsnitlige provision pr. måned i de 3 hele provisionsperioder før sygdommen.`,
+          `Af provisionen betales feriegodtgørelse på 12,5 %.`
+        )
+      : "",
     h("Arbejdstid"),
     // "Efter behov" (hourly paid, no fixed hours): the minimum, any day of the week, and how work is given out
     // (ansættelsesbevisloven § 4, stk. 2, nr. 16 - unpredictable work patterns).
