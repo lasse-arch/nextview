@@ -1,3 +1,4 @@
+import { PRIVACY_NOTICE_UPDATED } from "@/lib/privacy-notice";
 import { redirect } from "next/navigation";
 import { estimatedPay, payrollMonth } from "@/lib/hr-payroll";
 import { prisma } from "@/lib/db";
@@ -106,7 +107,10 @@ export default async function MigPage({ searchParams }: { searchParams: Promise<
             </li>
           )}
           <li className="flex items-center justify-between gap-2 py-2">
-            <span className="text-slate-900">Sådan behandler vi dine personoplysninger</span>
+            <span className="text-slate-900">
+              Sådan behandler vi dine personoplysninger
+              {(!e.privacyReadAt || e.privacyReadAt < PRIVACY_NOTICE_UPDATED) && <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">Opdateret {PRIVACY_NOTICE_UPDATED.toLocaleDateString("da-DK", { timeZone: "UTC" })}</span>}
+            </span>
             <a href="/arpo/mig/privatliv" className="font-medium text-[#0071e3] hover:underline">
               Læs
             </a>

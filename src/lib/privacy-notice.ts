@@ -1,9 +1,12 @@
 /*
  * The privacy notice for employees ("Sådan behandler Nextview360 dine personoplysninger som medarbejder") - approved by
- * Lasse 30 Nov 2026. Changes need his approval again. Shown under Mig → Privatliv; the employment contract refers to it.
+ * Lasse 30 Nov 2026, Zenegy as the payroll system approved 14 Dec 2026. Changes need his approval again. Shown under Mig → Privatliv; the employment contract refers to it.
  */
 
 export type PrivacySection = { title: string; paragraphs?: string[]; bullets?: string[]; after?: string[] };
+
+/** When the notice last changed: employees who haven't opened it since see "opdateret" under Mig. */
+export const PRIVACY_NOTICE_UPDATED = new Date("2026-12-14T00:00:00Z");
 
 export const PRIVACY_NOTICE_TITLE = "Sådan behandler Nextview360 dine personoplysninger som medarbejder";
 
@@ -21,7 +24,7 @@ export const PRIVACY_NOTICE: PrivacySection[] = [
       "Hvis du filmer: de dage og tidsrum, du har meldt dig ledig, og de opgaver, du er booket på.",
       "Hvad du arbejder med i Arpo, fx kunder, deals, mails til kunder og timer på kunder.",
       "Log over, hvornår du logger ind i Arpo.",
-      "CPR-nummer og bankkonto ligger kun i vores lønsystem, ikke i Arpo.",
+      "CPR-nummer og bankkonto ligger kun i vores lønsystem, Zenegy, ikke i Arpo.",
     ],
   },
   {
@@ -36,7 +39,7 @@ export const PRIVACY_NOTICE: PrivacySection[] = [
   {
     title: "Hvem får oplysningerne",
     bullets: [
-      "Vores lønsystem, pensionsselskab, Skattestyrelsen og vores revisor.",
+      "Vores lønsystem Zenegy, som behandler oplysningerne for os efter en databehandleraftale. Arpo sender selv dine stamdata (uden CPR-nummer og bankkonto), godkendt fravær, godkendt kørsel, timer og provision til Zenegy, så lønnen kan beregnes. Herudover får vores pensionsselskab, Skattestyrelsen og vores revisor oplysningerne.",
       "Vores IT-leverandører, som behandler oplysningerne for os efter en databehandleraftale: Vercel (drift af Arpo), Neon (database i EU, Frankfurt), Google Workspace (din arbejdskonto, e-mail, kalender og Drev, hvor din kontrakt også gemmes), DocuSeal (underskrift af kontrakter), Resend (mails fra Arpo) og Dinero (bogføring af kørepenge).",
       "Vercel og Google kan behandle oplysninger i USA. Det sker under EU-US Data Privacy Framework.",
     ],
@@ -47,7 +50,7 @@ export const PRIVACY_NOTICE: PrivacySection[] = [
       "Din adgang til Arpo og din arbejdskonto hos Google lukkes, når din sidste arbejdsdag er slut. Mails og filer på kontoen bevares hos os.",
       "Oplysninger om din ansættelse gemmer vi i 5 år efter, at den er ophørt. Derefter sletter Arpo automatisk løn, fravær, kørsel, noter, tjeklister og dokumenter. Kun navn, stilling og datoer bevares.",
       "Registreret arbejdstid gemmes i 5 år, som arbejdstidsloven kræver, og slettes derefter.",
-      "Lønbilag gemmes i lønsystemet efter bogføringslovens regler (5 år).",
+      "Lønbilag gemmes i Zenegy efter bogføringslovens regler (5 år).",
     ],
   },
   {
