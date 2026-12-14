@@ -159,7 +159,7 @@ export function LinkInput({ value, onChange, onBlur, className = "", placeholder
         if (ours)
           return (
             <button type="button" className="mt-1 px-1 text-left text-[12px] font-medium text-[#0071e3]" onClick={() => change(`#tour:${ours[1].toLowerCase()}${ours[2] ?? ""}`)}>
-              Åbn touren inde i denne tour i stedet (som MPSkins&apos; master)
+              Åbn touren inde i denne tour i stedet
             </button>
           );
         if (inside)
