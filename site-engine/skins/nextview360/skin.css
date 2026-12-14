@@ -2102,9 +2102,12 @@ body:has(.hx) .foot { margin-top: 0; }
 @keyframes bjPulse { 50% { box-shadow: 0 0 0 18px rgba(44,71,196,.14), 0 0 0 38px rgba(44,71,196,.05); } }
 
 /* The light bands: each its own colour from the palette, no pattern - light blue, lavender and a warm light tone for the questions. */
-main:has(.hx) :is(.scn, .links-sec, .fq3-sec)::before, main:has(.hx) :is(.scn, .links-sec, .fq3-sec)::after { content: none; }
+main:has(.hx) :is(.scn, .links-sec, .fq3-sec, .wm)::before, main:has(.hx) :is(.scn, .links-sec, .fq3-sec, .wm)::after { content: none; }
 main:has(.hx) .scn { background: #E9EEFF; border-color: #D3DCFB; }
-main:has(.hx) .links-sec { background: #F1ECFF; border-color: #E0D7FB; }
+/* "Her har vi været" (the map) takes the lavender band, and "Vi laver også" under it is white, so white and colour still take turns. */
+main:has(.hx) .wm { background: #F1ECFF; border-block: 1px solid #E0D7FB; }
+main:has(.hx) .wm-t h2 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; letter-spacing: -.03em; }
+main:has(.hx) .links-sec { background: #fff; border-color: transparent; }
 main:has(.hx) .fq3-sec { background: #FFF3EA; border-color: #F6E2D2; }
 main:has(.hx) .fq3-sec .fq3-list details { border-color: #F0DCCB; }
 

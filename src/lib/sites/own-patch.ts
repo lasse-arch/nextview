@@ -786,7 +786,22 @@ const workTours2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026];
+/** "Vi laver også" on the front page in the same order as Tilvalg: Hjemmesider, SEO og AI-synlighed, Droneoptagelser (14 Dec 2026). */
+const linksOrder2026: OwnPatch = {
+  tag: "forside-vi-laver-2026-12",
+  title: "Vi laver også i samme rækkefølge som Tilvalg",
+  changes: ["\"Vi laver også\" på forsiden står i rækkefølgen Hjemmesider, SEO og AI-synlighed, Droneoptagelser"],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const front = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "");
+    const rank = (h: unknown) => ["/hjemmeside", "/seo", "/droneoptagelser"].indexOf(String(h));
+    for (const b of Array.isArray(front?.blocks) ? (front.blocks as Json[]) : [])
+      if (b.template === "links" && Array.isArray(b.items)) (b.items as Json[]).sort((x, y) => (rank(x.href) < 0 ? 99 : rank(x.href)) - (rank(y.href) < 0 ? 99 : rank(y.href)));
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
