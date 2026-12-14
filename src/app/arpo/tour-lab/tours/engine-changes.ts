@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-14", kind: "ny", text: "Logoet på forsiden kan stå på en lys eller mørk plade eller blive hvidt (Start → Forsiden → Logoet på forsiden), så et logo i tourens farve kan ses på en mørk film. nextviewAI kan kigge på forsiden og vælge det pæneste." },
   { date: "2026-12-14", kind: "ny", text: "Forsidens knapper kan stå i den rækkefølge, man vælger (Start → Forsiden → Knapperne på forsiden). Den øverste er den store hovedknap i tourens farve, de andre er hvide med kant, fx \"Vis mig rundt\" øverst og \"Se skolen fra luften\" nederst." },
   { date: "2026-12-14", kind: "rettelse", text: "\"Skal jeg vise dig rundt?\" kommer ikke længere igen og igen: kommer et stedkort, mens den står fremme, er den besøgende på vej selv, og den forsvinder for godt i stedet for at poppe op igen, når kortet lukkes. Det kort, der kommer af sig selv, venter, til invitationen er væk, så de ikke ligger oven i hinanden." },
   { date: "2026-12-14", kind: "ny", text: "En tour kan åbne en anden af vores tours inde i sig selv (links \"#tour:<tour>?ss=…\"), under sin egen menu og logo. Fx Boxdepotets facilitets-tour, der viser rummene fra rum-touren. Næste rum er et skift inde i den, ikke en ny indlæsning; alt andet i menuen og Tilbage til touren fører tilbage." },

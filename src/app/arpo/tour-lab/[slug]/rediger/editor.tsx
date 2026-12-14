@@ -30,7 +30,7 @@ import type { ScanMap } from "@/lib/matterport-graph";
 import { EconomyPanel, type TourEconomy } from "./economy";
 import { AssignmentGroup, type Assignment } from "./assignment";
 import { DEFAULT_EMBED, SharePanel, SitePreview, type EmbedSize } from "./share";
-import { Choice, Field, FilesContext, Group, Icon, input, logoTone, outsideFiles, PanoZoom, shrinkPhoto, Toggle, UploadButton, uploadToTour, withProtocol, type PreviewApi } from "./ui";
+import { AskAiContext, Choice, Field, FilesContext, Group, Icon, input, logoTone, outsideFiles, PanoZoom, shrinkPhoto, Toggle, UploadButton, uploadToTour, withProtocol, type PreviewApi } from "./ui";
 import { cleanFaviconAction, fetchSiteFavicon, hostTourFiles } from "@/lib/actions/tour-files";
 import { placeLogo, type LogoFix } from "../../tours/logo-place";
 import { AiMemoryPanel } from "./memory";
@@ -279,7 +279,7 @@ export function TourEditor({
   }, []);
 
   /** A request for nextviewAI from elsewhere in the editor (a suggestion from Resultater). */
-  const [aiAsk, setAiAsk] = useState<{ request: string; at: number } | null>(null);
+  const [aiAsk, setAiAsk] = useState<{ request: string; at: number; images?: string[] } | null>(null);
   // A tour Claude just built (see new-tour.tsx): its account of what it did starts the chat.
   const [chat, setChat] = useState<ChatMsg[]>(() => {
     try {
@@ -577,7 +577,13 @@ export function TourEditor({
     setLogoNote(tone === "dark" ? "Mørkt logo fundet - det får en lys baggrund." : "Lyst logo fundet - det får hovedfarven bag sig.");
   }
 
+  const askAi = (request: string, images?: string[]) => {
+    setTab("claude");
+    setAiAsk({ request, at: Date.now(), images });
+  };
+
   return (
+    <AskAiContext.Provider value={askAi}>
     <FilesContext.Provider value={{ slug, blob }}>
     <LinkOpenContext.Provider value={linkCtx}>
     {/* Arpo's own menu and top bar folded away, so the editor and its preview get the whole screen. */}
@@ -1838,6 +1844,7 @@ export function TourEditor({
     </div>
     </LinkOpenContext.Provider>
     </FilesContext.Provider>
+    </AskAiContext.Provider>
   );
 }
 
@@ -2008,7 +2015,7 @@ function ClaudePanel({
   /** The preview: where it stands is sent along with each message ("som er i forhåndsvisningen nu"). */
   preview?: PreviewApi;
   /** A request from elsewhere in the editor (a suggestion from Resultater) - sent as if typed. */
-  ask?: { request: string; at: number } | null;
+  ask?: { request: string; at: number; images?: string[] } | null;
   config: TourConfig;
   chat: ChatMsg[];
   setChat: React.Dispatch<React.SetStateAction<ChatMsg[]>>;
@@ -2081,8 +2088,8 @@ function ClaudePanel({
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [chat.length, pending]);
 
-  function send(request: string) {
-    const pics = images;
+  function send(request: string, extraPics?: string[]) {
+    const pics = extraPics ?? images;
     const sentDocs = docs;
     const ask = request.trim() || (sentDocs.length ? "Lav rettelserne fra PDF'en" : pics.length ? (pics.length === 1 ? "Se billedet" : "Se billederne") : "");
     if (!ask || pending || uploading) return;
@@ -2146,7 +2153,7 @@ function ClaudePanel({
   useEffect(() => {
     if (!ask || asked.current === ask.at) return;
     asked.current = ask.at;
-    requestAnimationFrame(() => send(ask.request));
+    requestAnimationFrame(() => send(ask.request, ask.images));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ask]);
 

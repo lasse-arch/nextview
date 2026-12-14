@@ -7,6 +7,7 @@ import { TourLink } from "./links";
 import type { AvailableUnit } from "@/lib/availability/boxdepotet";
 import type { DockIcon, TourConfig, TourPlace } from "../tours/types";
 import { shownGuides, guideStops } from "../tours/places";
+import { darker } from "../tours/contrast";
 
 /*
  * Designs a tour can pick besides the classic ones (tile welcome, side menu):
@@ -256,13 +257,19 @@ export function CoverWelcome({
   // No film for visitors saving data - the photo instead (motion turned off is handled in the CSS).
   const [saveData] = useState(() => typeof navigator !== "undefined" && Boolean((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData));
   return (
-    <div className={`dz-cover ${instant ? "dz-cover-nu" : ""} ${film && !saveData ? "dz-cover-film" : ""} ${T.places?.length ? "" : "dz-cover-ene"}`} style={{ "--cover": `url(${C.image})`, "--cover-m": `url(${C.imageMobile ?? C.image})` } as React.CSSProperties}>
+    <div className={`dz-cover ${C.logoBg ? `dz-logo-${C.logoBg}` : ""} ${instant ? "dz-cover-nu" : ""} ${film && !saveData ? "dz-cover-film" : ""} ${T.places?.length ? "" : "dz-cover-ene"}`} style={{ "--cover": `url(${C.image})`, "--cover-m": `url(${C.imageMobile ?? C.image})`, "--logo-plade": darker(T.colors.main, 0.62) } as React.CSSProperties}>
       {film && !saveData && (
         // Silent, looping, behind everything: it fades in over the photo once it actually plays.
         <BgFilm film={film} className="" lite={lite} onWeak={onWeak} />
       )}
       <div className="dz-cover-text">
-        <TourLogo T={T} className="dz-cover-logo" />
+        {C.logoBg === "light" || C.logoBg === "dark" ? (
+          <span className="dz-cover-plade">
+            <TourLogo T={T} className="dz-cover-logo" />
+          </span>
+        ) : (
+          <TourLogo T={T} className="dz-cover-logo" />
+        )}
         <div className="dz-kicker">{C.kicker}</div>
         <h1>{C.title}</h1>
         <p>{C.lead}</p>
@@ -630,6 +637,14 @@ export const DESIGNS_CSS = `
 }
 .dz-cover-text{max-width:520px;animation:hvUp .8s cubic-bezier(.2,.7,.2,1) both}
 .dz-cover-logo{width:150px;height:auto;margin-bottom:28px;filter:drop-shadow(0 4px 16px rgba(0,0,0,.5))}
+/* The logo on a plate (cover.logoBg): the plate grows round the logo, which keeps its size. */
+.dz-cover-plade{display:block;width:fit-content;padding:10px 14px;border-radius:12px;margin-bottom:24px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
+.dz-cover-plade .dz-cover-logo{display:block;margin:0!important;filter:none}
+.dz-logo-light .dz-cover-plade{background:#fff}
+.dz-logo-dark .dz-cover-plade{background:var(--logo-plade)}
+.dz-logo-dark .dz-cover-plade .dz-cover-logo{filter:brightness(0) invert(1)}
+@media (max-width:760px) and (max-height:600px){.dz-cover-plade{padding:6px 9px;margin-bottom:8px;border-radius:9px}}
+.dz-logo-white .dz-cover-logo{filter:brightness(0) invert(1) drop-shadow(0 3px 10px rgba(0,0,0,.5))}
 .dz-cover h1{margin:12px 0 14px;font-size:68px;line-height:.98;font-weight:500;letter-spacing:-.01em;color:#fff}
 .dz-cover p{margin:0 0 28px;font-size:17px;line-height:1.6;color:rgba(246,239,226,.82);max-width:440px}
 .dz-cover-actions{display:flex;flex-wrap:wrap;gap:10px}
