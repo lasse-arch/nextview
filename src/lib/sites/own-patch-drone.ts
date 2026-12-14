@@ -96,84 +96,39 @@ export const DRONE_BLOCKS: Record<string, unknown>[] = [
 ];
 
 /**
- * The shorter Droneoptagelser page (14 Dec 2026, Lasse's brief): six sections, the drone first and the tour only from the
- * demo on - the texts are his, word for word. Laid on by the own patch "drone-2026-12b". Title and description as before.
+ * The Droneoptagelser page again built like Hjemmeside and SEO (14 Dec 2026, Lasse: "bygget op som alle de andre
+ * sider"): the approved blocks, with the drone alone, in the tour and on the website said plainly, and a fourth question.
+ * Laid on by the own patch "drone-2026-12c". Title and description as before.
  */
-export const DRONE_BLOCKS_B: Record<string, unknown>[] = [
-  {
-    type: "section",
-    template: "drTop",
-    eyebrow: "Droneoptagelser",
-    title: "Vis hele stedet, før de går ind.",
-    lead: "Skarpe luftfotos og korte film, der viser jeres sted og alt det, der ligger rundt om. Til hjemmesiden, Google og jeres opslag.",
-    image: { src: "/site/img/hals-luft.webp", alt: "Luftfoto af Hals Strand Camping" },
-    actions: [
+export const DRONE_BLOCKS_C: Record<string, unknown>[] = DRONE_BLOCKS.map((b) => {
+  const c = structuredClone(b);
+  if (c.template === "drHero") {
+    c.lead = "Luftfotos og korte film af jeres sted og området rundt om. Alene, eller sammen med en Nextview360 tour og en ny hjemmeside.";
+    c.actions = [
       { label: "Få et uforpligtende tilbud", href: "/kontakt" },
-      { label: "Se eksempler ↓", href: "#eksempler" },
-    ],
-    list: ["Vi søger tilladelser", "Billeder og film fra samme flyvning", "Lokalt hold i Aalborg"],
-  },
-  {
-    type: "section",
-    template: "drGet",
-    eyebrow: "Det får I",
-    title: "Én flyvning. Materiale til det hele.",
-    lead: "Vi flyver én gang og leverer billeder og film, I kan bruge alle steder.",
-    items: [
-      { title: "Luftfotos", text: "Skarpe billeder til forsiden, Google-profilen og opslag.", image: { src: "/site/img/hals-luft.webp", alt: "Luftfoto af en campingplads med pool" } },
-      { title: "Korte film", text: "Klip af stedet og området til annoncer, reels og hjemmesiden.", image: { src: "/site/img/drone.webp", alt: "Dronebillede af et oplevelsessted" } },
-      { title: "Panorama fra luften", text: "Et 360° billede fra luften, man selv kan dreje rundt i.", image: { src: "/site/img/ft-luften.webp", alt: "Panorama fra luften med punkter" } },
-      { title: "Kort i jeres tour", text: "Luftfotoet med punkter, man trykker sig ind ad døren fra.", image: { src: "/site/img/st-drone.webp", alt: "Luftfoto med punkter i en tour" } },
-    ],
-  },
-  {
-    type: "section",
-    template: "drDemo",
-    anchor: "sadan",
-    eyebrow: "Med en Nextview360 tour",
-    title: "Fra luften og ind ad døren.",
-    lead: "Luftfotoet bliver forsiden af jeres tour. Man trykker på et sted og står indenfor.",
-    items: [
-      { title: "Overblikket fra luften", text: "Hele området på ét billede" },
-      { title: "Ind ad døren", text: "Tryk på et punkt og gå rundt i 360°" },
-      { title: "Op i luften igen", text: "Vælg et nyt sted når som helst" },
-    ],
-  },
-  {
-    type: "section",
-    template: "drCases",
-    anchor: "eksempler",
-    eyebrow: "Eksempler",
-    title: "Set fra luften",
-    items: [
-      { title: "Hals Strand Camping", image: { src: "/site/img/hals-luft.webp", alt: "Hals Strand Camping set fra luften" } },
-      { title: "Fun Art Blokhus", image: { src: "/site/img/drone.webp", alt: "Fun Art Blokhus set fra luften" } },
-      { title: "Stidsholt Efterskole", image: { src: "/site/img/st-drone.webp", alt: "Stidsholt Efterskole set fra luften" } },
-    ],
-  },
-  {
-    type: "section",
-    template: "drTeam",
-    variant: "lilla",
-    images: [
-      { src: "/site/img/gustav.webp", alt: "Gustav Enström" },
-      { src: "/site/img/victor.webp", alt: "Victor Emil Rasmussen" },
-      { src: "/site/img/lasse.webp", alt: "Lasse Sander Larsen" },
-    ],
-    title: "I taler med dem, der flyver.",
-    lead: "Gustav, Victor og Lasse planlægger, flyver og følger op. Ingen mellemled og ingen ventekø.",
-    actions: [{ label: "Få et uforpligtende tilbud", href: "/kontakt" }],
-    note: "+45 20 91 02 94",
-  },
-  {
-    type: "faq",
-    tone: "soft",
-    title: "Spørgsmål om droneoptagelser",
-    items: [
-      { q: "Hvad koster droneoptagelser?", a: "Det afhænger af stedet, og hvad I skal bruge optagelserne til. Skriv eller ring, så giver vi jer et uforpligtende tilbud." },
-      { q: "Hvad kan vi bruge optagelserne til?", a: "Til touren, hjemmesiden, Google-profilen, opslag og annoncer." },
-      { q: "Må I flyve over alle områder?", a: "Vi tjekker området på forhånd og søger tilladelse der, hvor det kræves. I skal ikke selv gøre noget." },
-      { q: "Kan vi få droneoptagelser uden en tour?", a: "Ja. Dronen kan bestilles alene, og I får luftfotos og film, I kan bruge overalt. Vil I senere have en tour, kan de samme optagelser bruges som kort i den." },
-    ],
-  },
-];
+      { label: "Se, hvad I kan bruge dem til", href: "#sadan" },
+    ];
+  }
+  if (c.template === "drThree") {
+    c.title = "Alene eller sammen med resten";
+    c.items = [
+      { title: "Kun droneoptagelser", text: "Vi flyver og leverer luftfotos og film, I selv bruger, hvor I vil. Det kræver ikke en tour." },
+      { title: "I jeres Nextview360 tour", text: "Luftfotoet bliver forsiden af touren. Man ser hele stedet oppefra og trykker sig ind ad døren." },
+      { title: "På hjemmesiden og i opslag", text: "De store billeder og film øverst på hjemmesiden, og korte klip til opslag, annoncer og Google-profilen." },
+    ];
+    c.note = "Det er de samme optagelser alle tre steder.";
+  }
+  if (c.template === "drSyn") {
+    c.actions = [
+      { label: "Se Nextview360 tour", href: "/" },
+      { label: "Se hjemmesider", href: "/hjemmeside" },
+    ];
+  }
+  if (c.type === "faq") {
+    c.items = [
+      ...(c.items as unknown[]),
+      { q: "Kan vi få droneoptagelser uden en tour?", a: "Ja. Dronen kan bestilles alene, og I får luftfotos og film, I kan bruge overalt. Vil I senere have en tour eller en ny hjemmeside, kan de samme optagelser bruges der." },
+    ];
+  }
+  return c;
+});
