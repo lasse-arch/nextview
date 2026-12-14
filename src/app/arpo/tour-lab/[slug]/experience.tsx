@@ -3731,6 +3731,11 @@ function TourExperience({
     };
   });
 
+  // A side button to the aerial photo only where it takes you somewhere new: not on the aerial photo itself, and not
+  // next to the tour's own "back to the air" button.
+  const droneButtonShown = phase === "tour" && Boolean(OV) && (T.droneStart !== false ? T.droneButton !== false : Boolean(T.droneButton));
+  const sideButtons = sideCtas(T).filter((b) => !(isDroneHref(b.href) && (phase === "drone" || droneButtonShown)));
+
   return (
     <TourLang.Provider value={{ lang, t: tx }}>
     <LinkProvider T={T} popup={popup}>
@@ -4702,9 +4707,9 @@ function TourExperience({
       {T.fullscreenButton !== false && !welcome && !(cover && T.cover) && !menuOpen && <FullscreenButton onToggle={(on) => track("fullscreen", { on: on ? 1 : 0 })} />}
       {T.shareButton !== false && !(cover && T.cover) && !intro && <ShareButton slug={savedTour.slug} title={T.title || T.brand} url={T.shareUrl} onShare={(how) => track("share", { kind: how })} />}
       {/* The fixed button on the right edge (e.g. "Tilmeld dig som elev") - not over the welcome, the menu, a guided tour or En linje på. */}
-      {sideCtas(T).length > 0 && !welcome && !(cover && T.cover) && !menuOpen && guideAt == null && !route && !lineRun && !linePicker && dayAt == null && (
+      {sideButtons.length > 0 && !welcome && !(cover && T.cover) && !menuOpen && guideAt == null && !route && !lineRun && !linePicker && dayAt == null && (
         <div className="hv-sidectas">
-          {sideCtas(T).map((b, i) => (
+          {sideButtons.map((b, i) => (
             <button
               key={b.label + i}
               type="button"
