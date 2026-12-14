@@ -767,7 +767,26 @@ const mapAndOrder2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026];
+/** Vores arbejde: Tolne and Boxdepotet get their published tours, so their tiles get the play button (14 Dec 2026). */
+const workTours2026: OwnPatch = {
+  tag: "arbejde-tours-2026-12",
+  title: "Afspilning på flere steder i Vores arbejde",
+  changes: ["Tolne Efterskole og Boxdepotet Horsens får deres tour i Vores arbejde, så de også får afspilningsknappen"],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const links: Record<string, string> = { "Tolne Efterskole": "https://tour.nextview360.dk/tolne-efterskole", "Boxdepotet Horsens": "https://tour.nextview360.dk/boxdepot" };
+    for (const p of Array.isArray(c.pages) ? (c.pages as Json[]) : [])
+      for (const b of Array.isArray(p.blocks) ? (p.blocks as Json[]) : [])
+        if (b.template === "workAll")
+          for (const i of Array.isArray(b.items) ? (b.items as Json[]) : []) {
+            const u = links[String(i.title)];
+            if (u && !i.href) i.href = u;
+          }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

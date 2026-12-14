@@ -6,8 +6,8 @@
  * used for, text = a line about it (both kept in the content, not shown on the tile), tags = its kind (one of the list), value = an extra said quietly in the line over the name ("Drone": "Efterskole, Sæby, med drone"),
  * images[0] = the place's logo and label/value (where, and "med drone") are kept in the content but not shown on the tile -
  * only the picture and the name (Lasse 14 Dec 2026: no logos on the tiles),
- * href = its tour on tour.nextview360.dk (opened in a layer over the page) or a page of the site (its case).
- * Without either it is shown without a button. Under an open tour: the person who has the site's number (the team
+ * href and actions = its tour on tour.nextview360.dk (the play button, opened in a layer over the page) and/or a page of
+ * the site (its case, "Se casen" - always just left of the play button's corner). Without either it is shown without a button. Under an open tour: the person who has the site's number (the team
  * block) with "Bliv ringet op" and "Skriv" (they open the Kontakt os window, ContactDock.astro) and "Ring til <name>".
  */
 import { sec, type Section } from "./types";
@@ -28,7 +28,10 @@ const kinds = b.list;
 const kindOf = (tags?: string) => kinds.findIndex((k) => k.trim().toLowerCase() === (tags ?? "").trim().toLowerCase());
 const pics = (n: number) => b.items.filter((i) => i.image && (n < 0 || kindOf(i.tags) === n)).slice(0, 3);
 const gridId = b.anchor ?? "arbejde";
-const tours = b.items.map((i) => (i.href && TOUR.test(i.href) ? { n: i.title ?? "", u: i.href } : null));
+// A place's links: href and its actions - a tour on tour.nextview360.dk gets the play button, a page of the site "Se casen".
+const linksOf = (i: (typeof b.items)[number]) => [i.href, ...i.actions.map((a) => a.href)].filter((h): h is string => Boolean(h));
+const tours = b.items.map((i) => { const u = linksOf(i).find((h) => TOUR.test(h)); return u ? { n: i.title ?? "", u } : null; });
+const cases = b.items.map((i) => linksOf(i).find((h) => h.startsWith("/") && !h.startsWith("//")) ?? null);
 ---
 <div class="wa">
 {kinds.length > 0 && (
@@ -43,7 +46,7 @@ const tours = b.items.map((i) => (i.href && TOUR.test(i.href) ? { n: i.title ?? 
 <section class="sec wa-all" id={gridId}><div class="wrap">{b.title && <div class="head"><h2>{b.title}</h2></div>}
  <div class="wa-grid" data-wa-grid>{b.items.map((i, n) => {
   const tour = tours[n];
-  const page = !tour && i.href?.startsWith("/") ? i.href : null;
+  const page = cases[n];
   const inner = (
    <>
     {i.image && <img src={i.image.src} alt={i.image.alt} width="800" height="600" loading="lazy" />}
@@ -53,8 +56,8 @@ const tours = b.items.map((i) => (i.href && TOUR.test(i.href) ? { n: i.title ?? 
   return (
    <article class:list={["wa-t", SIZE[n] ?? ""]} id={i.title ? `t-${slug(i.title)}` : undefined} data-k={kindOf(i.tags)}>
     {inner}
-    {tour ? <button type="button" class="wa-go" data-wt={n} aria-label={`Gå rundt hos ${i.title ?? ""}`}><span class="wa-gl"><span class="wa-play" aria-hidden="true"></span>Gå rundt</span></button>
-     : page ? <a class="wa-go" href={page}><span class="wa-gl">{i.linkLabel ?? "Se casen"}</span></a> : null}
+    {tour && <button type="button" class="wa-go" data-wt={n} aria-label={`Gå rundt hos ${i.title ?? ""}`}><span class="wa-gl"><span class="wa-play" aria-hidden="true"></span>Gå rundt</span></button>}
+    {page && <a class="wa-go wa-case" href={page}><span class="wa-gl">{i.linkLabel ?? "Se casen"}</span></a>}
    </article>
   );
  })}</div>
