@@ -56,7 +56,8 @@ function invoiceNote(inv: { dineroInvoiceNumber: string | null; dueDate: Date | 
   return parts.join(" · ");
 }
 
-export async function getGrowthDashboardData() {
+/** `period`: the months the "Nye kunder i perioden" figures cover (first day of the first and of the last month). */
+export async function getGrowthDashboardData(period?: { from: Date; to: Date }) {
   const [deals, items, invoices, addOns] = await Promise.all([
     prisma.deal.findMany(),
     prisma.dealItem.findMany({ include: { deal: { select: { stage: true, churnedAt: true } } } }),
@@ -174,6 +175,23 @@ export async function getGrowthDashboardData() {
   const ltv = avgMRRPerActive * avgBindingMonths + avgEstablishmentFeeActive;
   const maxMonthlyPrice = activeDeals.reduce((max, d) => Math.max(max, monthlyRate(d)), 0);
   const concentration = activeMRR > 0 ? (maxMonthlyPrice / activeMRR) * 100 : 0;
+
+  // Nøgletal for the customers sold in the chosen period - the same deals (soldAt in the months) as "Solgt" at the
+  // top of the page, those with a monthly price and a binding.
+  const pStart = startOfMonth(period?.from ?? now);
+  const pEnd = endOfMonth(period?.to ?? now);
+  const soldInPeriod = deals.filter((d) => d.soldAt && isWithinInterval(d.soldAt, { start: pStart, end: pEnd }));
+  const billableInPeriod = soldInPeriod.filter(isBillable);
+  const periodValues = billableInPeriod.map((d) => totalContractValue(d));
+  const periodFigures = {
+    soldCount: soldInPeriod.length,
+    count: billableInPeriod.length,
+    avgBindingMonths: billableInPeriod.length ? billableInPeriod.reduce((n, d) => n + (d.bindingMonths ?? 0), 0) / billableInPeriod.length : 0,
+    avgContractValue: periodValues.length ? periodValues.reduce((a, b) => a + b, 0) / periodValues.length : 0,
+    medianContractValue: median(periodValues),
+    avgMonthlyPrice: billableInPeriod.length ? billableInPeriod.reduce((n, d) => n + monthlyRate(d), 0) / billableInPeriod.length : 0,
+    maxMonthlyPrice: billableInPeriod.reduce((max, d) => Math.max(max, monthlyRate(d)), 0),
+  };
 
   /**
    * "Ny kunde" can mean two different moments - when the contract was signed
@@ -378,6 +396,7 @@ export async function getGrowthDashboardData() {
     avgBindingMonths,
     avgContractValue,
     medianContractValue,
+    periodFigures,
     ltv,
     maxMonthlyPrice,
     concentration,

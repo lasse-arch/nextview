@@ -60,56 +60,56 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
     ["I år", `?fra=${now.getFullYear()}-01&til=${thisMonth}`],
   ];
   // The sales figures from the front page (the whole company's - Vækst is admin only).
-  const [d, sales] = await Promise.all([getGrowthDashboardData(), getDashboardData(undefined, period)]);
+  const [d, sales] = await Promise.all([getGrowthDashboardData(period), getDashboardData(undefined, period)]);
   const withFee = sales.soldBreakdown.filter((x) => x.establishmentFee > 0);
   const establishmentAll = withFee.reduce((sum, x) => sum + x.establishmentFee, 0);
   const riskLabelFor = (days: number) => (days === 30 ? "< 30 dage" : days === 60 ? "< 60 dage" : "< 90 dage");
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Vækst</h1>
-        <p className="mt-1 text-sm text-slate-500">Måned-for-måned overblik over MRR, fastholdelse og kontraktværdi</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Vækst</h1>
+          <p className="mt-1 text-sm text-slate-500">Perioden gælder salget og de nye kunder. Kunder, MRR, kontraktværdi og betaling er status i dag.</p>
+        </div>
+        <form className="flex flex-wrap items-center gap-2 text-sm" method="get">
+          {shortcuts.map(([label, href]) => (
+            <Link
+              key={label}
+              href={href}
+              className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${href === `?fra=${fra}&til=${til}` ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"}`}
+            >
+              {label}
+            </Link>
+          ))}
+          <label className="flex items-center gap-1 text-xs text-slate-500">
+            Fra
+            <input type="month" name="fra" defaultValue={fra} className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-800" />
+          </label>
+          <label className="flex items-center gap-1 text-xs text-slate-500">
+            Til
+            <input type="month" name="til" defaultValue={til} className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-800" />
+          </label>
+          <button type="submit" className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800">
+            Vis
+          </button>
+        </form>
       </div>
 
       <div>
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Salg</h2>
-          <form className="flex flex-wrap items-center gap-2 text-sm" method="get">
-            {shortcuts.map(([label, href]) => (
-              <Link
-                key={label}
-                href={href}
-                className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${href === `?fra=${fra}&til=${til}` ? "bg-slate-900 text-white ring-slate-900" : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"}`}
-              >
-                {label}
-              </Link>
-            ))}
-            <label className="flex items-center gap-1 text-xs text-slate-500">
-              Fra
-              <input type="month" name="fra" defaultValue={fra} className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-800" />
-            </label>
-            <label className="flex items-center gap-1 text-xs text-slate-500">
-              Til
-              <input type="month" name="til" defaultValue={til} className="rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-800" />
-            </label>
-            <button type="submit" className="rounded-md bg-slate-900 px-3 py-1 text-xs font-medium text-white hover:bg-slate-800">
-              Vis
-            </button>
-          </form>
-        </div>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Salg</h2>
         <div className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <SaleTile
             label="Solgt i alt"
             value={formatDKK(sales.soldValue)}
-            sub={`MRR + etableringspris · ${sales.soldCount} kunder`}
+            sub={`Siden start, MRR + etablering, ${sales.soldCount} kunder`}
             money
             badge={<SoldTotalReportButton total={sales.soldValue} breakdown={sales.soldBreakdown} />}
           />
           <SaleTile
             label="Etablering i alt"
             value={formatDKK(establishmentAll)}
-            sub={`${withFee.length} kunder`}
+            sub={`Siden start, ${withFee.length} kunder`}
             money
             tooltipRows={withFee.map((x) => ({ label: x.name, value: formatDKK(x.establishmentFee) }))}
           />
@@ -131,7 +131,19 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
       </div>
 
       <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Kunder</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Nye kunder, {periodLabel}</h2>
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <StatTile label="Nye kunder" value={String(d.periodFigures.soldCount)} sub={d.periodFigures.count === d.periodFigures.soldCount ? "Solgt i perioden" : `${d.periodFigures.count} med pris og binding`} />
+          <StatTile label="Gns. bindingsperiode" value={d.periodFigures.count ? `${d.periodFigures.avgBindingMonths.toFixed(1)} mdr` : "-"} />
+          <StatTile label="Gns. månedspris" value={d.periodFigures.count ? formatDKK(d.periodFigures.avgMonthlyPrice) : "-"} money />
+          <StatTile label="Gns. kontraktværdi" value={d.periodFigures.count ? formatDKK(d.periodFigures.avgContractValue) : "-"} sub="Månedspris × binding" money />
+          <StatTile label="Median kontraktværdi" value={d.periodFigures.count ? formatDKK(d.periodFigures.medianContractValue) : "-"} sub="Den midterste kunde" money />
+          <StatTile label="Højeste månedspris" value={d.periodFigures.count ? formatDKK(d.periodFigures.maxMonthlyPrice) : "-"} sub="Enkeltkunde" money />
+        </div>
+      </div>
+
+      <div>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Kunder i dag</h2>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <CustomerStatTile label="Aktive kunder" value={String(d.activeCount)} customers={d.activeCustomers} />
           <CustomerStatTile label="Pipeline (afventer start)" value={String(d.pipelineCount)} customers={d.pipelineCustomers} />
@@ -146,7 +158,7 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
       </div>
 
       <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">MRR</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">MRR i dag</h2>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <StatTile label="Aktiv MRR" value={formatDKK(d.activeMRR)} money />
           <StatTile label="Inaktiv MRR (pipeline)" value={formatDKK(d.pipelineMRR)} money />
@@ -194,8 +206,8 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
       </div>
 
       <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Betaling</h2>
-        <div className="mt-2 grid grid-cols-1 gap-4 lg:grid-cols-4">
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Betaling i dag</h2>
+        <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <CustomerStatTile
             label="Udestående betaling"
             value={formatDKK(d.paymentStatus.outstandingTotal)}
@@ -220,8 +232,9 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
             noteHeader="Solgt og betalt"
             money
           />
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-1">
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-semibold text-slate-900">Solgt, men ikke gået live</h3>
             <p className="mt-1 text-xs text-slate-500">Fakturering starter først fra Live-datoen.</p>
             <div className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto">
@@ -239,7 +252,7 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-1">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <h3 className="text-sm font-semibold text-slate-900">Live, men mangler faktura</h3>
             <p className="mt-1 text-xs text-slate-500">Gået live, men har aldrig fået en etablerings- eller løbende faktura.</p>
             <div className="mt-3 max-h-56 divide-y divide-slate-100 overflow-y-auto">
@@ -260,7 +273,7 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
       </div>
 
       <div>
-        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Nøgletal</h2>
+        <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Nøgletal for alle aktive og pipeline i dag</h2>
         <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <StatTile label="Gns. bindingsperiode" value={`${d.avgBindingMonths.toFixed(1)} mdr`} />
           <StatTile label="Gns. kontraktværdi" value={formatDKK(d.avgContractValue)} money />
