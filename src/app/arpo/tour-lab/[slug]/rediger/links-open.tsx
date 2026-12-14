@@ -4,6 +4,7 @@ import { createContext, useContext, useState } from "react";
 import type { LinkOpen, PopupSize, TourConfig } from "../../tours/types";
 import { Choice, Field, GearButton, input, Toggle } from "./ui";
 import { matchTargets, MentionList, tourTargets, type Target } from "./mentions";
+import { innerTourPlaces } from "@/lib/actions/tours";
 
 /*
  * How the tour's links open (Knapper og kontakt → Åbning): the default, a
@@ -95,7 +96,29 @@ export function LinkInput({ value, onChange, onBlur, className = "", placeholder
   const [open, setOpen] = useState(false);
   // "@": a place, a point, a picture or a feature in the tour - picked, the field gets its link.
   const [active, setActive] = useState(0);
-  const typing = /^@/.test(value) && ctx ? matchTargets(tourTargets(ctx.config), value.slice(1)) : [];
+  // A tour opened inside this one ("#tour:<slug>"): "@" after it lists that tour's places (fetched once per tour).
+  const innerSlug = /^#tour:([a-z0-9][a-z0-9-]*)/i.exec(value.trim())?.[1].toLowerCase() ?? null;
+  const [inner, setInner] = useState<{ slug: string; targets?: Target[]; name?: string; published?: boolean; error?: string } | null>(null);
+  const loadInner = (slug: string) => {
+    if (inner?.slug === slug) return;
+    setInner({ slug });
+    innerTourPlaces(slug)
+      .then((r) =>
+        setInner(
+          r.ok
+            ? { slug, name: r.name, published: r.published, targets: r.places.map((p) => ({ label: p.name, kind: p.group ?? "Sted", href: `#tour:${slug}?rum=${encodeURIComponent(p.key)}` })) }
+            : { slug, error: r.error },
+        ),
+      )
+      .catch(() => setInner({ slug, error: "Kunne ikke hente stederne." }));
+  };
+  const innerAt = innerSlug ? /@([^@]*)$/.exec(value) : null;
+  const typing =
+    /^@/.test(value) && ctx
+      ? matchTargets(tourTargets(ctx.config), value.slice(1))
+      : innerAt && inner?.slug === innerSlug && inner.targets
+        ? matchTargets(inner.targets, innerAt[1]).slice(0, 8)
+        : [];
   const pick = (t: Target) => {
     onChange(t.href);
     setActive(0);
@@ -129,7 +152,13 @@ export function LinkInput({ value, onChange, onBlur, className = "", placeholder
           className={`${input} ${className.includes("bg-white") ? "bg-white" : ""}`}
           value={value}
           placeholder={ctx ? `${placeholder} - eller @ for et sted i touren` : placeholder}
-          onChange={(e) => (change(e.target.value), setActive(0))}
+          onChange={(e) => {
+            const next = e.target.value;
+            change(next);
+            setActive(0);
+            const slug = /^#tour:([a-z0-9][a-z0-9-]*)[^@]*@/i.exec(next.trim())?.[1];
+            if (slug) loadInner(slug.toLowerCase());
+          }}
           onKeyDown={(e) => {
             if (!typing.length) return;
             if (e.key === "ArrowDown") {
@@ -143,7 +172,7 @@ export function LinkInput({ value, onChange, onBlur, className = "", placeholder
               pick(typing[active] ?? typing[0]);
             }
           }}
-          onBlur={onBlur ? (e) => !/^@/.test(e.target.value) && onBlur(e.target.value) : undefined}
+          onBlur={onBlur ? (e) => !/^@|^#tour:[^@]*@/.test(e.target.value) && onBlur(e.target.value) : undefined}
         />
         {typing.length > 0 && (
           <div className="absolute left-0 right-0 top-full">
@@ -162,12 +191,38 @@ export function LinkInput({ value, onChange, onBlur, className = "", placeholder
               Åbn touren inde i denne tour i stedet
             </button>
           );
-        if (inside)
+        if (inside) {
+          const slug = inside[1].toLowerCase();
+          const loaded = inner?.slug === slug ? inner : null;
+          const place = /[?&]rum=([^&#\s]+)/.exec(href)?.[1];
+          const placeName = place && loaded?.targets?.find((t) => t.href.endsWith(`rum=${place}`))?.label;
           return (
-            <p className="mt-1 px-1 text-[12px] leading-snug text-[#8e8e93]">
-              Åbner touren &quot;{inside[1]}&quot; inde i denne tour, under jeres menu og logo. Den skal være udgivet. Brug ?ss=… (scanpunkt) eller ?rum=… for stedet.
-            </p>
+            <div className="mt-1 space-y-1 px-1 text-[12px] leading-snug text-[#8e8e93]">
+              <p>
+                Åbner touren &quot;{loaded?.name ?? slug}&quot; inde i denne tour, under jeres menu og logo
+                {placeName ? <>, i &quot;{placeName}&quot;</> : null}. Den skal være udgivet.
+              </p>
+              {loaded?.published === false && <p className="font-medium text-[#ff9500]">Den tour er ikke udgivet endnu, så den kan ikke vises for de besøgende.</p>}
+              {loaded?.error && <p className="text-[#ff3b30]">{loaded.error}</p>}
+              {loaded?.targets && !loaded.targets.length && <p>Den tour har ingen steder i menuen at vælge imellem. Brug ?ss=… (scanpunkt) i stedet.</p>}
+              {!innerAt && (
+                <button
+                  type="button"
+                  className="font-medium text-[#0071e3]"
+                  onClick={() => {
+                    loadInner(slug);
+                    onChange(`#tour:${slug}@`);
+                    setActive(0);
+                  }}
+                >
+                  {place ? "Vælg et andet sted i touren" : "Vælg hvilket sted den åbner i"}
+                </button>
+              )}
+              {innerAt && loaded && !loaded.targets && !loaded.error && <p>Henter stederne …</p>}
+              {innerAt && <p>Skriv for at søge, eller vælg på listen.</p>}
+            </div>
           );
+        }
         return null;
       })()}
       {ctx && web && open && (

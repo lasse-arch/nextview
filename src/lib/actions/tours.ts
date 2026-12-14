@@ -1,6 +1,6 @@
 "use server";
 
-import { keepVoiceTexts, linkWelcomeTiles } from "@/app/arpo/tour-lab/tours/places";
+import { keepVoiceTexts, linkWelcomeTiles, startPlaces } from "@/app/arpo/tour-lab/tours/places";
 import { nameSlug, slugify } from "@/lib/slug";
 
 import { startStatsIfFirst } from "@/lib/tour-stats";
@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { trashSteps } from "@/lib/tour-trash";
 import { Prisma } from "@prisma/client";
 import { requireTeam, requireTour } from "@/lib/auth";
+import { getTourConfig } from "@/lib/tours";
 import { teamCan } from "@/lib/team-roles";
 import { tourEmbeds, type TourEmbed } from "@/lib/tour-embeds";
 import { prisma } from "@/lib/db";
@@ -352,4 +353,17 @@ export async function setStartVideo(slug: string, url: string, poster?: string):
   if (config.design?.welcome === "cover" && config.cover) config.cover = { ...config.cover, video: { src: url }, ...(poster ? { image: poster } : {}) };
   else config.intro = { ...config.intro, sources: [{ src: url, type }], ...(poster ? { poster } : {}) };
   return saveTour(slug, config, "Dronevideo fra Ny tour");
+}
+
+/**
+ * The places another tour can open in (its menu's places, the `?rum=` keys) - for the editor's "@" when a link opens
+ * that tour inside this one ("#tour:<slug>"). Team members who work on tours only; names and keys, nothing else.
+ */
+export async function innerTourPlaces(slug: string): Promise<Result<{ name: string; published: boolean; places: { key: string; name: string; group: string | null }[] }>> {
+  await requireTeam("tours");
+  const s = String(slug ?? "").toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{0,80}$/.test(s)) return { ok: false, error: "Ukendt tour." };
+  const [config, row] = await Promise.all([getTourConfig(s), prisma.tour.findUnique({ where: { slug: s }, select: { published: true } })]);
+  if (!config) return { ok: false, error: `Touren "${s}" findes ikke.` };
+  return { ok: true, name: config.brand || s, published: row?.published ?? false, places: startPlaces(config).map(({ key, name, group }) => ({ key, name, group })) };
 }
