@@ -261,9 +261,10 @@ export default async function GrowthDashboardPage({ searchParams }: { searchPara
 
       <div>
         <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-400">Nøgletal</h2>
-        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           <StatTile label="Gns. bindingsperiode" value={`${d.avgBindingMonths.toFixed(1)} mdr`} />
           <StatTile label="Gns. kontraktværdi" value={formatDKK(d.avgContractValue)} money />
+          <StatTile label="Median kontraktværdi" value={formatDKK(d.medianContractValue)} sub="Den midterste kunde" money />
           <StatTile label="Gns. kundelevetidsværdi (LTV)" value={formatDKK(d.ltv)} money />
           <StatTile label="Højeste månedspris" value={formatDKK(d.maxMonthlyPrice)} sub="Enkeltkunde" money />
           <StatTile label="Kundekoncentration" value={`${d.concentration.toFixed(1)}%`} sub="Største ÷ aktiv MRR" />
