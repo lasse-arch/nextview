@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 export function StatTile({
   label,
@@ -26,6 +26,16 @@ export function StatTile({
   const valueColor = tone === "good" ? "text-emerald-700" : tone === "critical" ? "text-red-700" : "text-slate-900";
   const hasTooltip = Boolean(tooltipRows && tooltipRows.length > 0);
   const shown = hasTooltip && (hovered || open);
+  // The popup starts at the tile's left edge; on the last tiles of a row it would run off the screen, so it then
+  // lines up with the tile's right edge instead.
+  const popup = useRef<HTMLDivElement>(null);
+  const [alignRight, setAlignRight] = useState(false);
+  useLayoutEffect(() => {
+    if (!shown || !popup.current) return;
+    const tile = popup.current.parentElement?.getBoundingClientRect();
+    if (!tile) return;
+    setAlignRight(tile.left + popup.current.offsetWidth > document.documentElement.clientWidth - 8);
+  }, [shown, tooltipRows]);
 
   return (
     <div
@@ -62,7 +72,10 @@ export function StatTile({
       <div className={`mt-1 truncate text-xl font-semibold sm:text-2xl ${valueColor} ${money ? "money" : ""}`}>{value}</div>
       {sub && <div className="mt-0.5 text-xs text-slate-400">{sub}</div>}
       {shown && (
-        <div className="mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs sm:pointer-events-none sm:absolute sm:left-0 sm:top-full sm:z-10 sm:mt-1 sm:min-w-[12rem] sm:max-w-[min(28rem,calc(100vw-2rem))] sm:space-y-0 sm:rounded-md sm:border-0 sm:bg-slate-900 sm:px-3 sm:py-2 sm:font-medium sm:text-white sm:shadow-lg">
+        <div
+          ref={popup}
+          className={`mt-3 space-y-1 border-t border-slate-100 pt-2 text-xs sm:pointer-events-none sm:absolute ${alignRight ? "sm:right-0" : "sm:left-0"} sm:top-full sm:z-10 sm:mt-1 sm:min-w-[12rem] sm:max-w-[min(28rem,calc(100vw-2rem))] sm:space-y-0 sm:rounded-md sm:border-0 sm:bg-slate-900 sm:px-3 sm:py-2 sm:font-medium sm:text-white sm:shadow-lg`}
+        >
           {tooltipRows!.map((row, i) => (
             <p key={`${i}-${row.label}`} className="flex justify-between gap-4">
               <span className="min-w-0 truncate text-slate-600 sm:text-slate-300">{row.label}</span>
