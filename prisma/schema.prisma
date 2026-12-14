@@ -1215,6 +1215,27 @@ model LeadCandidate {
 
 /// A CSV file imported under "Fundne leads" - its rows become that list's
 /// candidates, reviewed (Tilføj til ringeliste / Afvis) like any filter's.
+/// What a website shows of a virtual tour - Leadgeneration's scanner (lib/tour-scan). One row per domain ("hojskole.dk",
+/// no www), so a found lead and a deal with the same website share it. status: "nextview360" (our own tour),
+/// "tour" (a 360° tour from someone else), "video" (a video tour), "live" (live/online tours or on request),
+/// "mentioned" (talked about, no tour found), "none", "unchecked" (the site couldn't be read - see error).
+model SiteTourCheck {
+  id          String   @id @default(cuid())
+  domain      String   @unique
+  status      String
+  /// Who made it / where it lives: "Matterport", "YouTube", "Egen 360° (WordPress)" ...
+  platform    String?
+  tourUrl     String?
+  /// nextviewAI's short note, like "Knap 'Virtuel rundvisning' linker til YouTube".
+  note        String?
+  pagesRead   Int      @default(0)
+  error       String?
+  checkedAt   DateTime @default(now())
+  checkedById String?
+
+  @@index([status])
+}
+
 model LeadImportList {
   id          String   @id @default(cuid())
   name        String
