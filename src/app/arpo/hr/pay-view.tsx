@@ -10,6 +10,8 @@ export function PayLine({ p }: { p: PayTerms }) {
     p.monthlyOre != null ? `${formatDKK(p.monthlyOre / 100)} om måneden` : null,
     p.hourlyOre != null ? `${formatDKK(p.hourlyOre / 100)} i timen` : null,
     p.commissionPct != null ? `${String(p.commissionPct).replace(".", ",")} % provision` : null,
+    p.perMeetingOre != null ? `${formatDKK(p.perMeetingOre / 100)} pr. afholdt møde` : null,
+    p.perSaleOre != null ? `${formatDKK(p.perSaleOre / 100)} pr. underskrevet kontrakt` : null,
     p.pensionEmployeePct != null || p.pensionEmployerPct != null
       ? `pension ${String(p.pensionEmployeePct ?? 0).replace(".", ",")} % + ${String(p.pensionEmployerPct ?? 0).replace(".", ",")} % fra firmaet`
       : null,

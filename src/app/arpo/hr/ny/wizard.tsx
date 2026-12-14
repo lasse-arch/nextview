@@ -72,7 +72,7 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
       : flex
         ? ([["Arbejdstid", `Efter behov, mindst ${v.flexMinHours || "0"} timer om ${v.flexMinPer === "month" ? "måneden" : "ugen"}, alle ugens dage`]] as [string, string][])
         : ([["Arbejdstid", `${v.weeklyHours} timer om ugen, ${days.map((d) => DAYS[d - 1]).join(", ")}`]] as [string, string][])),
-    ["Løn", `${PAY_NAMES[model as keyof typeof PAY_NAMES]}${v.monthly ? `, ${kr(v.monthly)} om måneden` : ""}${v.hourly ? `, ${kr(v.hourly)} i timen` : ""}${v.commissionPct ? `, ${v.commissionPct} % provision` : ""}${v.guarantee?.trim() && !freelance ? `, garantiløn ${v.guarantee} kr. om måneden fra ${v.guaranteeFrom || v.startDate || "første dag"}` : ""}`],
+    ["Løn", `${PAY_NAMES[model as keyof typeof PAY_NAMES]}${v.monthly ? `, ${kr(v.monthly)} om måneden` : ""}${v.hourly ? `, ${kr(v.hourly)} i timen` : ""}${v.commissionPct ? `, ${v.commissionPct} % provision` : ""}${v.perMeeting ? `, ${kr(v.perMeeting)} pr. afholdt møde` : ""}${v.perSale ? `, ${kr(v.perSale)} pr. underskrevet kontrakt` : ""}${v.guarantee?.trim() && !freelance ? `, garantiløn ${v.guarantee} kr. om måneden fra ${v.guaranteeFrom || v.startDate || "første dag"}` : ""}`],
   ];
 
   return (
@@ -258,6 +258,8 @@ export function NewEmployeeWizard({ roles, existing, leaders }: { roles: { v: st
           {(model === "MONTHLY" || model === "MONTHLY_COMMISSION") && field("monthly", "Månedsløn (kr.)", { name: "monthly", inputMode: "decimal" })}
           {model === "HOURLY" && field("hourly", "Timeløn (kr.)", { name: "hourly", inputMode: "decimal" })}
           {(model === "MONTHLY_COMMISSION" || model === "COMMISSION_ONLY" || model === "INVOICE") && field("commissionPct", "Provision (%)", { name: "commissionPct", inputMode: "decimal" })}
+          {(model === "MONTHLY_COMMISSION" || model === "COMMISSION_ONLY" || model === "INVOICE") && field("perMeeting", "Pr. afholdt møde (kr.), valgfri", { name: "perMeeting", inputMode: "decimal", placeholder: "Fx 150" })}
+          {(model === "MONTHLY_COMMISSION" || model === "COMMISSION_ONLY" || model === "INVOICE") && field("perSale", "Pr. underskrevet kontrakt (kr.), valgfri", { name: "perSale", inputMode: "decimal", placeholder: "Fx 1500" })}
           {!freelance && field("guarantee", "Garantiløn (kr. om måneden), valgfri", { name: "guarantee", inputMode: "decimal", placeholder: "Fx 5000" })}
           {!freelance && v.guarantee?.trim() && field("guaranteeFrom", "Garantilønnen gælder fra", { name: "guaranteeFrom", type: "date", min: v.startDate || undefined })}
           {!freelance && v.guarantee?.trim() && <p className="col-span-2 -mt-1 text-xs text-slate-500">Uden en dato gælder den fra første arbejdsdag. Løn, timer og provision regnes fra garantien, og er de mindre, betales forskellen. Den kan sluttes eller ændres på kortet under Særlige vilkår.</p>}

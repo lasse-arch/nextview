@@ -153,6 +153,14 @@ export function PayFields({ p, withDate }: { p?: PayTerms; withDate?: boolean })
         <input name="commissionPct" inputMode="decimal" defaultValue={p?.commissionPct ?? ""} className={input} />
       </label>
       <label>
+        <span className={label}>Pr. afholdt møde (kr.)</span>
+        <input name="perMeeting" inputMode="decimal" defaultValue={kr(p?.perMeetingOre)} className={input} />
+      </label>
+      <label>
+        <span className={label}>Pr. underskrevet kontrakt (kr.)</span>
+        <input name="perSale" inputMode="decimal" defaultValue={kr(p?.perSaleOre)} className={input} />
+      </label>
+      <label>
         <span className={label}>Pension egen (%)</span>
         <input name="pensionEmployeePct" inputMode="decimal" defaultValue={p?.pensionEmployeePct ?? ""} className={input} />
       </label>

@@ -129,6 +129,8 @@ export default async function MigPage({ searchParams }: { searchParams: Promise<
                   )}
                   {r.monthlyKr != null && <li>Månedsløn {r.monthlyKr.toLocaleString("da-DK")} kr.{r.employedShare < 1 ? ` (${Math.round(r.employedShare * 100)} % af måneden)` : ""}</li>}
                   {r.commissionHow === "løn" && r.commissionKr > 0 && <li>Provision {r.commissionKr.toLocaleString("da-DK")} kr.</li>}
+                  {r.commissionHow === "løn" && r.meetingsHeld > 0 && <li>{r.meetingsHeld} afholdte møder {r.meetingsKr.toLocaleString("da-DK")} kr. (periode {r.bonusPeriod})</li>}
+                  {r.commissionHow === "løn" && r.contractsSigned > 0 && <li>{r.contractsSigned} underskrevne kontrakter {r.contractsKr.toLocaleString("da-DK")} kr. (periode {r.bonusPeriod})</li>}
                   {r.guaranteeTopUpKr > 0 && <li>Tillæg op til garantilønnen {r.guaranteeTopUpKr.toLocaleString("da-DK")} kr.</li>}
                   {est.tripKr > 0 && <li>Plus skattefri kørepenge {est.tripKr.toLocaleString("da-DK")} kr.</li>}
                 </ul>
