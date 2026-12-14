@@ -15,6 +15,16 @@ export type SiteFile = { id: string; url: string; name: string; width: number; h
 /** filmStart: where a hero film starts when it plays by itself without sound (nextview360's skin.js BG_FROM skips the title boxes), so its still is that picture. */
 type Media = { siteId: string; files: SiteFile[]; added: (f: SiteFile) => void; filmStart?: number };
 export const MediaContext = createContext<Media>({ siteId: "", files: [], added: () => {} });
+/** The tour link of the list item a picture belongs to (its href or one of its buttons), for "Hent fra touren". */
+export const TourLinkContext = createContext<string>("");
+const TOUR_LINK = /^https:\/\/tour\.nextview360\.dk\/[a-z0-9-]+/;
+/** An item's tour link on tour.nextview360.dk, if it has one. */
+export function tourLinkOf(item: unknown): string {
+  if (!item || typeof item !== "object") return "";
+  const o = item as { href?: unknown; actions?: unknown };
+  const hrefs = [o.href, ...(Array.isArray(o.actions) ? o.actions.map((a) => (a && typeof a === "object" ? (a as { href?: unknown }).href : undefined)) : [])];
+  return (hrefs.find((h) => typeof h === "string" && TOUR_LINK.test(h)) as string | undefined) ?? "";
+}
 
 /** Where a site's hero film starts playing by itself: nextview360.dk's skin skips its first 4 seconds (skin.js BG_FROM). */
 export const filmStartFor = (skin?: string) => (skin === "nextview360" ? 4 : 0);
@@ -74,9 +84,21 @@ export function useUpload(kind?: "logo") {
 
 /** A picture: the picture itself, upload or pick, its address and what it shows (alt). */
 export function ImageField({ title, value, onChange, onRemove }: { title: string; value: SiteImage; onChange: (v: SiteImage) => void; onRemove?: () => void }) {
-  const { siteId, files: all } = useContext(MediaContext);
+  const { siteId, files: all, added } = useContext(MediaContext);
+  const tourLink = useContext(TourLinkContext);
   const files = all.filter((f) => f.width > 0);
   const { upload, busy, error } = useUpload();
+  const [fromTour, setFromTour] = useState<"" | "busy" | string>("");
+  async function takeFromTour() {
+    setFromTour("busy");
+    const { pictureFromTour } = await import("@/lib/actions/site-tour-picture");
+    const r = await pictureFromTour(siteId, tourLink).catch(() => ({ ok: false as const, error: "Billedet kunne ikke laves." }));
+    if (r.ok) {
+      added(r.file);
+      onChange({ ...value, src: r.file.url });
+      setFromTour("");
+    } else setFromTour(r.error);
+  }
   const pick = useRef<HTMLInputElement>(null);
   const [library, setLibrary] = useState(false);
   const src = shownAt(siteId, value.src ?? "");
@@ -105,6 +127,11 @@ export function ImageField({ title, value, onChange, onRemove }: { title: string
                 Sidens billeder ({files.length})
               </button>
             )}
+            {tourLink && (
+              <button type="button" className={smallBtn} disabled={fromTour === "busy"} onClick={takeFromTour} title="Laver billedet ud fra det, touren viser, når den åbner">
+                {fromTour === "busy" ? "Henter…" : "Hent fra touren"}
+              </button>
+            )}
           </div>
           <input
             ref={pick}
@@ -120,6 +147,7 @@ export function ImageField({ title, value, onChange, onRemove }: { title: string
             }}
           />
           {error && <p className="text-[12px] text-[#ff3b30]">{error}</p>}
+          {fromTour && fromTour !== "busy" && <p className="text-[12px] text-[#ff3b30]">{fromTour}</p>}
           <p className="text-[11px] leading-snug text-[#8e8e93]">Kundens egne billeder. De gøres mindre og gemmes hos os uden GPS og kameradata.</p>
         </div>
       </div>

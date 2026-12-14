@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { SiteBlock, SiteImage } from "@/lib/sites/content";
 import { TEMPLATES } from "@/lib/sites/block-templates";
 import { LogoBandEditor } from "./logo-band";
-import { FileField, HeroFilmField, ImageField, VideoField } from "./media";
+import { FileField, HeroFilmField, ImageField, TourLinkContext, tourLinkOf, VideoField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
 
 /*
@@ -339,9 +339,11 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
               {isImage(item) ? (
                 <ImageField title={nameOf(name)} value={item} onChange={(x) => onChange(value.map((it, j) => (j === i ? x : it)))} />
               ) : item && typeof item === "object" && !Array.isArray(item) ? (
-                Object.entries(item as Record<string, unknown>).sort(([a], [b]) => rank(a) - rank(b)).map(([k, v]) => (
-                  <Value key={k} name={k} value={v} type={type} template={shape && typeof shape === "object" ? (shape as Record<string, unknown>)[k] : undefined} onChange={(x) => onChange(value.map((it, j) => (j === i ? { ...(it as object), [k]: x } : it)))} />
-                ))
+                <TourLinkContext.Provider value={tourLinkOf(item)}>
+                  {Object.entries(item as Record<string, unknown>).sort(([a], [b]) => rank(a) - rank(b)).map(([k, v]) => (
+                    <Value key={k} name={k} value={v} type={type} template={shape && typeof shape === "object" ? (shape as Record<string, unknown>)[k] : undefined} onChange={(x) => onChange(value.map((it, j) => (j === i ? { ...(it as object), [k]: x } : it)))} />
+                  ))}
+                </TourLinkContext.Provider>
               ) : (
                 <input className={input} value={String(item ?? "")} onChange={(e) => onChange(value.map((it, j) => (j === i ? e.target.value : it)))} />
               )}
