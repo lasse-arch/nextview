@@ -11,6 +11,7 @@ import {
 } from "date-fns";
 import { da } from "date-fns/locale";
 import { totalContractValue, contractedContractValue, dealName } from "@/lib/labels";
+import { median } from "@/lib/median";
 import { monthlyPriceOn } from "@/lib/contract-term";
 
 const PIPELINE_STAGES = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW"] as const;
@@ -165,6 +166,7 @@ export async function getGrowthDashboardData() {
     billableCustomers.length > 0
       ? billableCustomers.reduce((sum, d) => sum + totalContractValue(d), 0) / billableCustomers.length
       : 0;
+  const medianContractValue = median(billableCustomers.map((d) => totalContractValue(d)));
   const avgEstablishmentFeeActive =
     activeDeals.length > 0
       ? activeDeals.reduce((sum, d) => sum + (d.establishmentFee ?? 0), 0) / activeDeals.length
@@ -193,6 +195,9 @@ export async function getGrowthDashboardData() {
       series.push({
         label: format(m, "MMM yyyy", { locale: da }),
         count: newDeals.length,
+        // Each new customer's contract value (månedspris × binding) - the same measure as "Gns. kontraktværdi" -
+        // for the month's average and median; deals without a price or binding are left out.
+        contractValues: newDeals.filter(isBillable).map((d) => totalContractValue(d)),
         newMRR:
           newDeals.reduce((sum, d) => sum + monthlyRate(d), 0) +
           addOns.filter((a) => { const date = pickAddOnDate(a); return date && isWithinInterval(date, { start: m, end: mEnd }); }).reduce((sum, a) => sum + a.saleAmount, 0),
@@ -372,6 +377,7 @@ export async function getGrowthDashboardData() {
     totalBookedValue,
     avgBindingMonths,
     avgContractValue,
+    medianContractValue,
     ltv,
     maxMonthlyPrice,
     concentration,

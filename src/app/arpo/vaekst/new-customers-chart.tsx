@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { formatDKK } from "@/lib/labels";
+import { median } from "@/lib/median";
 
-type MonthBar = { label: string; count: number; newMRR: number };
+type MonthBar = { label: string; count: number; newMRR: number; contractValues: number[] };
+
+const avg = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
+const money = (v: number[], f: (v: number[]) => number) => (v.length ? formatDKK(f(v)) : "-");
 
 export function NewCustomersChart({
   bySignedDate,
@@ -15,6 +19,7 @@ export function NewCustomersChart({
   const [basis, setBasis] = useState<"signed" | "live">("signed");
   const data = basis === "signed" ? bySignedDate : byLiveDate;
   const monthlyMax = Math.max(1, ...data.map((m) => m.count));
+  const allValues = data.flatMap((m) => m.contractValues);
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
@@ -44,7 +49,8 @@ export function NewCustomersChart({
       <p className="mt-1 text-xs text-slate-500">
         {basis === "signed"
           ? "Talt efter datoen kontrakten blev underskrevet/solgt."
-          : "Talt efter datoen kunden faktisk blev sat live/afleveret."}
+          : "Talt efter datoen kunden faktisk blev sat live/afleveret."}{" "}
+        Kontraktværdi er månedspris gange binding, som i nøgletallene.
       </p>
       <div className="mt-4 flex h-40 items-end gap-1.5">
         {data.map((m) => (
@@ -66,6 +72,8 @@ export function NewCustomersChart({
             <th className="py-1 font-medium">Måned</th>
             <th className="py-1 text-right font-medium">Nye</th>
             <th className="py-1 text-right font-medium">Ny MRR</th>
+            <th className="py-1 text-right font-medium">Gns. kontrakt</th>
+            <th className="py-1 text-right font-medium">Median</th>
           </tr>
         </thead>
         <tbody>
@@ -74,9 +82,20 @@ export function NewCustomersChart({
               <td className="py-1 capitalize text-slate-700">{m.label}</td>
               <td className="py-1 text-right text-slate-600">{m.count}</td>
               <td className="money py-1 text-right text-slate-600">{formatDKK(m.newMRR)}</td>
+              <td className="money py-1 text-right text-slate-600">{money(m.contractValues, avg)}</td>
+              <td className="money py-1 text-right text-slate-600">{money(m.contractValues, median)}</td>
             </tr>
           ))}
         </tbody>
+        <tfoot>
+          <tr className="border-t border-slate-300 font-medium text-slate-900">
+            <td className="py-1.5">12 mdr i alt</td>
+            <td className="py-1.5 text-right">{data.reduce((n, m) => n + m.count, 0)}</td>
+            <td className="money py-1.5 text-right">{formatDKK(data.reduce((n, m) => n + m.newMRR, 0))}</td>
+            <td className="money py-1.5 text-right">{money(allValues, avg)}</td>
+            <td className="money py-1.5 text-right">{money(allValues, median)}</td>
+          </tr>
+        </tfoot>
       </table>
     </div>
   );
