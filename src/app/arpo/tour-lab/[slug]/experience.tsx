@@ -66,7 +66,7 @@ import { MAP_CSS, MapScene, type MapApi, type MapView } from "./map";
 import { CARDS_CSS, NudgeCard, PlaceCard } from "./cards";
 import { MEASURES_CSS, MeasureShield } from "./measures";
 import { ROUTE_CSS, RouteLine, RouteSheet, RouteStatus, flightMs, routeNetwork, shortestPath, straighten, withoutLinks, withoutSweeps, type Destination, type RouteGraph } from "./wayfinding";
-import { LINKS_CSS, LinkPopup, LinkProvider, MailText, TourLink, openLink, popupSize, prefetchFrames, prefetchLinks, siteOf, type LinkPopupState } from "./links";
+import { INNER_TOUR, LINKS_CSS, LinkPopup, LinkProvider, MailText, TourLink, openLink, popupSize, prefetchFrames, prefetchLinks, siteOf, type LinkPopupState } from "./links";
 import { Stories, STORIES_CSS, storyJpeg, type StoryRoom } from "./stories";
 import { LIGHTBOX_CSS, Lightbox, type LightboxState } from "./lightbox";
 import { rememberAd } from "../tours/link-tag";
@@ -505,7 +505,8 @@ export function Experience(props: ExperienceProps) {
   // The play button (autoplay off): only where the tour sits in someone's page (or the editor's preview) - opened on its own, it just starts.
   const embedded = useSyncExternalStore(
     noop,
-    () => window.parent !== window && !new URLSearchParams(location.search).has("afspil"),
+    // Not as the inner part of another tour (?indre): that one has had its play button already.
+    () => window.parent !== window && !new URLSearchParams(location.search).has("afspil") && !new URLSearchParams(location.search).has("indre"),
     () => true
   );
   const [played, setPlayed] = useState(false);
@@ -608,7 +609,8 @@ function TourExperience({
     tracking.slug = savedTour.slug;
     // The customer's review isn't a visit - nor the team looking at a tour inside Arpo (a seller's "Se touren", the prototype).
     // Nor the showroom window screen (/skaerm shows it with ?skaerm) - passers-by aren't the customer's visitors.
-    tracking.off = Boolean(review) || location.pathname.startsWith("/arpo/") || new URLSearchParams(location.search).has("skaerm");
+    // Nor a tour shown as the inner part of another tour ("#tour:" links, ?indre) - the visit is the outer tour's.
+    tracking.off = Boolean(review) || location.pathname.startsWith("/arpo/") || new URLSearchParams(location.search).has("skaerm") || new URLSearchParams(location.search).has("indre");
     // The showroom window screen has no touch: the buttons nobody can press are hidden - the tour and the guide's card stay.
     if (new URLSearchParams(location.search).has("skaerm") && !document.getElementById("skaerm-css")) {
       const st = document.createElement("style");
@@ -1193,6 +1195,54 @@ function TourExperience({
     track("link_popup", { label, link_url: href });
     setLinkPopup({ href, label });
   };
+  /*
+   * Another of our tours inside this one ("#tour:<slug>?ss=…" links, links.tsx INNER_TOUR) - e.g. Boxdepotet's
+   * facilities tour opening the rooms tour at a room. It is shown over the 3D model and under this tour's own menu and
+   * logo, in a frame of its own (/t/<slug>?indre - only its 3D model, no buttons). Kept loaded once opened: the next
+   * room is a move inside it, not a new load. Anything else picked in the menu hides it again.
+   */
+  const [inner, setInner] = useState<{ slug: string; src: string; shown: boolean } | null>(null);
+  const innerFrame = useRef<HTMLIFrameElement | null>(null);
+  const innerReady = useRef(false);
+  const innerWaiting = useRef<{ query: string; label: string } | null>(null);
+  /** This tour is itself the inner part of another one: only its 3D model shows, the outer tour has the buttons. */
+  const asInner = useSyncExternalStore(noop, () => window.parent !== window && new URLSearchParams(location.search).has("indre"), () => false);
+  useEffect(() => {
+    const open = (e: Event) => {
+      const d = (e as CustomEvent<{ slug: string; query: string; label: string }>).detail;
+      if (!d?.slug || d.slug === savedTour.slug) return;
+      track("menu_click", { item_name: d.label, group: "tour" });
+      if (!(window.innerWidth <= 760 ? T.menuStaysOpen?.mobile : T.menuStaysOpen?.desktop)) setMenuOpen(false);
+      setInner((cur) => {
+        if (cur && cur.slug === d.slug) {
+          // Already loaded: a move inside it (or, while it's still starting, as soon as it says it's ready).
+          if (innerReady.current) innerFrame.current?.contentWindow?.postMessage({ type: "tour-indre-go", query: d.query, name: d.label }, location.origin);
+          else innerWaiting.current = { query: d.query, label: d.label };
+          return { ...cur, shown: true };
+        }
+        innerReady.current = false;
+        innerWaiting.current = null;
+        const q = new URLSearchParams(d.query);
+        q.set("indre", "1");
+        const sprog = new URLSearchParams(location.search).get("sprog");
+        if (sprog) q.set("sprog", sprog);
+        return { slug: d.slug, src: `/t/${encodeURIComponent(d.slug)}?${q.toString()}`, shown: true };
+      });
+    };
+    const said = (e: MessageEvent) => {
+      if (e.origin !== location.origin || !innerFrame.current || e.source !== innerFrame.current.contentWindow || e.data?.type !== "tour-indre-klar") return;
+      innerReady.current = true;
+      const w = innerWaiting.current;
+      innerWaiting.current = null;
+      if (w) innerFrame.current.contentWindow?.postMessage({ type: "tour-indre-go", query: w.query, name: w.label }, location.origin);
+    };
+    window.addEventListener("hv-indre-tour", open);
+    window.addEventListener("message", said);
+    return () => {
+      window.removeEventListener("hv-indre-tour", open);
+      window.removeEventListener("message", said);
+    };
+  }, [savedTour.slug, T.menuStaysOpen]);
   /** The intro film: playing, fading out into the tour, or gone. */
   const [intro, setIntro] = useState<"play" | "fade" | null>(T.intro ? "play" : null);
   /** The intro film's player - started once (not on every redraw: a start cut short by the next one read as "blocked" and skipped the film). */
@@ -2199,6 +2249,8 @@ function TourExperience({
   }
 
   async function menuGo(name: string, group: string, href: string) {
+    // Anything but another inner-tour link takes the visitor back to this tour's own 3D model.
+    if (!INNER_TOUR.test(href)) setInner((cur) => (cur?.shown ? { ...cur, shown: false } : cur));
     // A place in the tour (or a guided tour) before Matterport is ready: kept until it is - the last one asked for.
     if (!tourReady() && phaseRef.current !== "drone" && (isPlaceHref(href) || guideOfHref(href) !== undefined)) {
       const stays = isPlaceHref(href) && Boolean(window.innerWidth <= 760 ? T.menuStaysOpen?.mobile : T.menuStaysOpen?.desktop);
@@ -3194,12 +3246,31 @@ function TourExperience({
   useEffect(() => {
     bridge.current = { sdk, room, menuGo, peek, phase, captureStories, captureGuide, capturePlace };
   });
+  // Shown inside another tour: straight into the 3D model - no front page, welcome or film of our own.
+  useEffect(() => {
+    if (!asInner) return;
+    const f = requestAnimationFrame(() => {
+      setCover(false);
+      setWelcome(false);
+      setIntro(null);
+    });
+    return () => cancelAnimationFrame(f);
+  }, [asInner]);
   useEffect(() => {
     if (window.parent === window) return;
     const reply = (msg: object) => window.parent.postMessage(msg, location.origin);
     async function onMessage(e: MessageEvent) {
       if (e.origin !== location.origin || e.source !== window.parent || !e.data?.type) return;
       const { sdk, room, menuGo, captureStories: capture, captureGuide, capturePlace } = bridge.current;
+      if (e.data.type === "tour-indre-go" && typeof e.data.query === "string") {
+        // Shown inside another tour, which picked one of our places: there, as our own menu would.
+        const q = new URLSearchParams(e.data.query);
+        const rum = q.get("rum");
+        const hit = rum ? startPlaces(savedTour).find((p) => p.key === rum || slug(p.name) === rum) : undefined;
+        if (hit) return void menuGo(hit.name, "tour", hit.href);
+        if (q.get("ss")) return void menuGo(String(e.data.name ?? ""), "tour", savedTour.tourPage ? `${savedTour.tourPage.split("?")[0]}?${q.toString()}` : `https://my.matterport.com/show/?m=${modelId}&${q.toString()}`);
+        return;
+      }
       if (e.data.type === "tour-go") {
         // The editor shows a place (Vis start, a scan point, a menu item): straight there - the front page / welcome mustn't cover it.
         setCover(false);
@@ -3324,8 +3395,10 @@ function TourExperience({
       }
     }
     window.addEventListener("message", onMessage);
+    // Shown inside another tour: it may send us places now.
+    if (new URLSearchParams(location.search).has("indre")) window.parent.postMessage({ type: "tour-indre-klar" }, location.origin);
     return () => window.removeEventListener("message", onMessage);
-  }, [savedTour, sweepBySs]);
+  }, [savedTour, sweepBySs, modelId]);
   // Tell the editor once that the preview is listening (it then sends its draft) - not on every setup change.
   useEffect(() => {
     if (window.parent !== window) window.parent.postMessage({ type: "tour-ready" }, location.origin);
@@ -3661,7 +3734,7 @@ function TourExperience({
   return (
     <TourLang.Provider value={{ lang, t: tx }}>
     <LinkProvider T={T} popup={popup}>
-    <div className={`hv fixed inset-0 z-50 overflow-hidden bg-[#0d1b20] ${lite ? "hv-let" : ""} ${review && fbOpen ? "hv-fb-aaben" : ""} ${selected ? "hv-punkt" : ""} ${zoomed ? "hv-zoom" : ""} ${welcome ? "hv-welcome" : ""} ${phase === "tour" && T.stories?.mobile ? "hv-st-on-m" : ""} ${menuOpen ? "hv-menu-aaben" : ""} ${T.overviewUi?.box?.desktop === false ? "hv-boks-ud-d" : ""} ${T.overviewUi?.box?.mobile === false ? "hv-boks-ud-m" : ""} ${T.overviewUi?.titleMobile ? "hv-titel-m" : ""} ${T.overviewUi?.boxStyle ? "hv-boks-logo" : ""} ${T.overviewUi?.filter?.desktop === false ? "hv-filter-ud-d" : ""} ${T.overviewUi?.filter?.mobile === false ? "hv-filter-ud-m" : ""} ${T.overviewUi?.names?.desktop ? `hv-navne-d-${T.overviewUi.names.desktop}` : ""} ${T.overviewUi?.names?.mobile ? `hv-navne-m-${T.overviewUi.names.mobile}` : ""} ${T.overviewUi?.filterColumns ? `hv-filter-kol hv-filter-kol-${T.overviewUi.filterColumns}` : T.overviewUi?.filterScroll ? "hv-filter-rul" : ""} ${langClasses} ${T.design?.menu === "dock" ? "hv-dock" : ""} ${T.design?.menu === "glass" ? "hv-glas" : ""} ${T.design?.menu === "float" ? "hv-menu-flyd" : ""} ${T.logoSide === "right" ? "hv-logo-h" : ""} ${T.logoBg ? `hv-logobg-${T.logoBg}` : ""} ${T.logoBgTiles ?? T.logoBg ? `hv-tlogobg-${T.logoBgTiles ?? T.logoBg}` : ""} hv-tlogo-${T.logoAlignTiles ?? "midt"} ${guideAt != null || (dayAt != null && !dayOpen) || (lineRun && !lineRun.end) ? "hv-guiding" : ""} ${route ? "hv-routing" : ""} ${phase === "tour" ? "hv-i-tour" : ""} ${T.wayfinding ? "hv-har-rute" : ""} ${findAside.map((a) => `rt-vig-${a}`).join(" ")} ${showCard != null ? "hv-med-stedkort" : ""} ${T.placeCardSide?.desktop === "right" ? "hv-pc-h-d" : ""} ${T.placeCardSide?.mobile === "right" ? "hv-pc-h-m" : ""} ${showCard != null && pano ? "hv-pano-kort" : ""} ${nudgeOn && T.nudge && phase === "tour" ? "hv-med-nudge" : ""} ${T.wayfinding?.button?.desktop ? `rt-d-${T.wayfinding.button.desktop}` : ""} ${T.wayfinding?.button?.mobile ? `rt-m-${T.wayfinding.button.mobile}` : ""} ${showCard != null || (nudgeOn && T.nudge && phase === "tour") ? "hv-med-kort" : ""} ${showMeasures && phase === "tour" ? "hv-maler" : ""} ${phase === "tour" && T.stories?.desktop ? "hv-st-on-d" : ""}`} style={
+    <div className={`hv fixed inset-0 z-50 overflow-hidden bg-[#0d1b20] ${asInner ? "hv-som-indre" : ""} ${inner?.shown ? "hv-indre-vises" : ""} ${lite ? "hv-let" : ""} ${review && fbOpen ? "hv-fb-aaben" : ""} ${selected ? "hv-punkt" : ""} ${zoomed ? "hv-zoom" : ""} ${welcome ? "hv-welcome" : ""} ${phase === "tour" && T.stories?.mobile ? "hv-st-on-m" : ""} ${menuOpen ? "hv-menu-aaben" : ""} ${T.overviewUi?.box?.desktop === false ? "hv-boks-ud-d" : ""} ${T.overviewUi?.box?.mobile === false ? "hv-boks-ud-m" : ""} ${T.overviewUi?.titleMobile ? "hv-titel-m" : ""} ${T.overviewUi?.boxStyle ? "hv-boks-logo" : ""} ${T.overviewUi?.filter?.desktop === false ? "hv-filter-ud-d" : ""} ${T.overviewUi?.filter?.mobile === false ? "hv-filter-ud-m" : ""} ${T.overviewUi?.names?.desktop ? `hv-navne-d-${T.overviewUi.names.desktop}` : ""} ${T.overviewUi?.names?.mobile ? `hv-navne-m-${T.overviewUi.names.mobile}` : ""} ${T.overviewUi?.filterColumns ? `hv-filter-kol hv-filter-kol-${T.overviewUi.filterColumns}` : T.overviewUi?.filterScroll ? "hv-filter-rul" : ""} ${langClasses} ${T.design?.menu === "dock" ? "hv-dock" : ""} ${T.design?.menu === "glass" ? "hv-glas" : ""} ${T.design?.menu === "float" ? "hv-menu-flyd" : ""} ${T.logoSide === "right" ? "hv-logo-h" : ""} ${T.logoBg ? `hv-logobg-${T.logoBg}` : ""} ${T.logoBgTiles ?? T.logoBg ? `hv-tlogobg-${T.logoBgTiles ?? T.logoBg}` : ""} hv-tlogo-${T.logoAlignTiles ?? "midt"} ${guideAt != null || (dayAt != null && !dayOpen) || (lineRun && !lineRun.end) ? "hv-guiding" : ""} ${route ? "hv-routing" : ""} ${phase === "tour" ? "hv-i-tour" : ""} ${T.wayfinding ? "hv-har-rute" : ""} ${findAside.map((a) => `rt-vig-${a}`).join(" ")} ${showCard != null ? "hv-med-stedkort" : ""} ${T.placeCardSide?.desktop === "right" ? "hv-pc-h-d" : ""} ${T.placeCardSide?.mobile === "right" ? "hv-pc-h-m" : ""} ${showCard != null && pano ? "hv-pano-kort" : ""} ${nudgeOn && T.nudge && phase === "tour" ? "hv-med-nudge" : ""} ${T.wayfinding?.button?.desktop ? `rt-d-${T.wayfinding.button.desktop}` : ""} ${T.wayfinding?.button?.mobile ? `rt-m-${T.wayfinding.button.mobile}` : ""} ${showCard != null || (nudgeOn && T.nudge && phase === "tour") ? "hv-med-kort" : ""} ${showMeasures && phase === "tour" ? "hv-maler" : ""} ${phase === "tour" && T.stories?.desktop ? "hv-st-on-d" : ""}`} style={
         {
           fontFamily: `'${T.font}', system-ui, sans-serif`,
           "--c-main": T.colors.main,
@@ -3697,6 +3770,21 @@ function TourExperience({
           allow="fullscreen; xr-spatial-tracking; autoplay"
           style={T.filter ? { filter: cssFilter(T.filter) } : undefined}
         />
+      )}
+      {/* Another of our tours inside this one ("#tour:" links): over the 3D model, under the menu and the logo. */}
+      {inner && (
+        <iframe
+          ref={innerFrame}
+          title="Tour"
+          src={inner.src}
+          className={`hv-indre absolute inset-0 h-full w-full border-0 transition-opacity duration-500 ${inner.shown ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          allow="fullscreen; xr-spatial-tracking; autoplay"
+        />
+      )}
+      {inner?.shown && (
+        <button type="button" className="hv-indre-tilbage" onClick={() => setInner((cur) => (cur ? { ...cur, shown: false } : cur))}>
+          <span aria-hidden>←</span> {tx("Tilbage til touren")}
+        </button>
       )}
       {T.jump === "fade" && (
         // The tour's colour filter on the picture too, so the colours don't jump when it fades.
@@ -5267,6 +5355,13 @@ html:has(.hv.fixed),html:has(.hv.fixed) body{overflow:hidden;overscroll-behavior
 .hv-intro-head img{height:54px;display:block;margin:0 auto 8px}
 .hv-sub{font-size:9.5px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#9fb3ba}
 .hv-intro-light .hv-sub{color:#7a8a90}
+/* Another tour inside this one: over the 3D model (and the aerial photo), under the logo, the menu and its button. */
+.hv-indre{z-index:5;background:#0d1b20}
+.hv-indre-tilbage{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:8px;background:var(--c-main);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:800 14px inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:nowrap}
+/* While it shows, this tour's own things for its own 3D model step aside (cards, the room name, find-the-way, invitations). */
+.hv-indre-vises :is(.pc,.hv-room,.hv-intro,.hv-filtre,.hv-luften,.rt-knap,.iv-kort,.gd-card,.hv-nudge,.hv-stories,.st-bar){visibility:hidden!important}
+/* This tour as the inner part of another: only the 3D model - the outer tour has the buttons. */
+.hv-som-indre>:not(.hv-mp):not(style){display:none!important}
 /* A logo's own card would sit inside the box's own colour - not twice. */
 .hv-intro-light .hv-intro-head .hv-logo,.hv-intro-dark .hv-intro-head .hv-logo{background:none;box-shadow:none}
 .hv-intro-body{padding:14px 18px 16px}

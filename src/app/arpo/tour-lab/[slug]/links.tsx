@@ -249,6 +249,19 @@ function goesInTour(href: string, label: string): boolean {
   return true;
 }
 
+/**
+ * "#tour:<slug>?ss=N&rot=…" (or "?rum=<place>"): another of our tours, opened inside this one - over the 3D model,
+ * under this tour's own menu and logo (like MPSkins' "master"). E.g. Boxdepotet's facilities tour opening the rooms
+ * tour at the 14 m³ room. The engine shows it (experience.tsx, "hv-indre-tour").
+ */
+export const INNER_TOUR = /^#tour:([a-z0-9][a-z0-9-]{0,80})(?:\?([^#\s]*))?$/i;
+function opensInnerTour(href: string, label: string): boolean {
+  const m = INNER_TOUR.exec(href);
+  if (!m) return false;
+  window.dispatchEvent(new CustomEvent("hv-indre-tour", { detail: { slug: m[1].toLowerCase(), query: m[2] ?? "", label } }));
+  return true;
+}
+
 /** Opens a link from code (a button rather than an <a>) the tour's way. */
 export function openLink(T: TourConfig, href: string, label: string, popup: (href: string, label: string) => void) {
   if (IN_TOUR[href]) return void window.dispatchEvent(new Event(IN_TOUR[href]));
@@ -257,6 +270,7 @@ export function openLink(T: TourConfig, href: string, label: string, popup: (hre
   if (opensTeam(href)) return;
   if (opensBox(href)) return;
   if (goesInTour(href, label)) return;
+  if (opensInnerTour(href, label)) return;
   // Never a javascript:/data: link from the setup - it would run in the visitor's page.
   if (!safeHref(href)) return;
   const mode = linkMode(T, href);
@@ -318,6 +332,10 @@ export function TourLink({
           return;
         }
         if (goesInTour(href, label)) {
+          e.preventDefault();
+          return;
+        }
+        if (opensInnerTour(href, label)) {
           e.preventDefault();
           return;
         }

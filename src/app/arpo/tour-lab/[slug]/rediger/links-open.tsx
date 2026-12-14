@@ -152,6 +152,24 @@ export function LinkInput({ value, onChange, onBlur, className = "", placeholder
         )}
         {ctx && web && <GearButton open={open} changed={own != null} onClick={() => setOpen(!open)} title="Hvordan linket åbner" />}
       </div>
+      {(() => {
+        // A link to one of our own tours: it can open inside this one ("#tour:" - the engine shows it over the 3D model).
+        const ours = /^https?:\/\/(?:tour\.nextview360\.dk|[^/\s]+\/t)\/([a-z0-9][a-z0-9-]*)\/?(\?[^#\s]*)?$/i.exec(href);
+        const inside = /^#tour:([a-z0-9-]+)/i.exec(href);
+        if (ours)
+          return (
+            <button type="button" className="mt-1 px-1 text-left text-[12px] font-medium text-[#0071e3]" onClick={() => change(`#tour:${ours[1].toLowerCase()}${ours[2] ?? ""}`)}>
+              Åbn touren inde i denne tour i stedet (som MPSkins&apos; master)
+            </button>
+          );
+        if (inside)
+          return (
+            <p className="mt-1 px-1 text-[12px] leading-snug text-[#8e8e93]">
+              Åbner touren &quot;{inside[1]}&quot; inde i denne tour, under jeres menu og logo. Den skal være udgivet. Brug ?ss=… (scanpunkt) eller ?rum=… for stedet.
+            </p>
+          );
+        return null;
+      })()}
       {ctx && web && open && (
         <div className="mt-1.5 space-y-1.5 rounded-xl bg-[#f2f2f7] p-2">
           <span className="block px-1 text-[12px] font-medium text-[#6e6e73]">Linket åbner som</span>

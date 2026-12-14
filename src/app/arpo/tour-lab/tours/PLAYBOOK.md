@@ -251,6 +251,7 @@ Fx specialefterskoler (ADHD, autisme, nedsat kognitivt funktionsniveau):
 - **Lager/udlejning (fx Boxdepotet):** Størrelser, Adgang og sikkerhed,
   Faciliteter. Rumvælger, skift direkte mellem rum, ledige rum live, "Find vej"
   til boksen. CTA "Lej en boks".
+  Flere tours: rummene i én rum-tour (kun rummene, jump instant), og facilitets-tourene linker ind i den med "#tour:<rum-tour>?ss=N&rot=…" i menuen - den åbner inde i facilitets-touren under dens menu (som MPSkins' master). Rum-touren skal være udgivet.
 - **Campingplads/stort område:** start på dronebilledet (eller tegnet kort),
   ikke i Matterport - scanningerne ligger langt fra hinanden. Menuen og
   punkterne flytter folk rundt: "Til hele familien" (badeland, legeplads,
