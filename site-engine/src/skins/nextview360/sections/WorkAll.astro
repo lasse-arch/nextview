@@ -4,8 +4,8 @@
  * and under them every place as a tile of a varied grid (title = its heading). A kind's card shows only those
  * places (in the page, nothing is fetched). An item: title = the name, label = where, kicker = what the tour is
  * used for, text = a line about it (both kept in the content, not shown on the tile), tags = its kind (one of the list), value = an extra said quietly in the line over the name ("Drone": "Efterskole, Sæby, med drone"),
- * images[0] = the place's logo, shown on a white plate in the middle of the picture (logoFree: straight on the picture, white). label and value (where, and
- * "med drone") are kept in the content but not shown on the tile - only the logo and the name,
+ * images[0] = the place's logo and label/value (where, and "med drone") are kept in the content but not shown on the tile -
+ * only the picture and the name (Lasse 14 Dec 2026: no logos on the tiles),
  * href = its tour on tour.nextview360.dk (opened in a layer over the page) or a page of the site (its case).
  * Without either it is shown without a button. Under an open tour: the person who has the site's number (the team
  * block) with "Bliv ringet op" and "Skriv" (they open the Kontakt os window, ContactDock.astro) and "Ring til <name>".
@@ -47,7 +47,6 @@ const tours = b.items.map((i) => (i.href && TOUR.test(i.href) ? { n: i.title ?? 
   const inner = (
    <>
     {i.image && <img src={i.image.src} alt={i.image.alt} width="800" height="600" loading="lazy" />}
-    {i.images[0] && <span class:list={["wa-lg", { fri: i.logoFree }]}><img src={i.images[0].src} alt={i.images[0].alt} loading="lazy" /></span>}
     <div class="wa-tb"><b>{i.title}</b></div>
    </>
   );
