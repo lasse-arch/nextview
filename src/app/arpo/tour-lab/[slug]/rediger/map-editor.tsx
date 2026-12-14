@@ -1515,6 +1515,22 @@ function DroneLookEditor({ config, edit, panorama, preview }: { config: TourConf
     const t = { ...(config.droneTurn ?? { left: -180, right: 180 }), [side]: at };
     setTurnMsg(t.left >= t.right ? "Venstre grænse skal ligge til venstre for højre grænse - drej og prøv igen (en grænse hen over bagsiden af billedet virker ikke)." : null);
   };
+  /** "Kig op/ned højst her": the top (or bottom) edge of what the preview shows now becomes the limit - for the device the preview shows. */
+  const tilt = async (side: "up" | "down") => {
+    setTurnMsg(null);
+    if (!preview) return setTurnMsg("Forhåndsvisningen er ikke klar.");
+    const v = await preview.droneView();
+    if (v.error || v.pitch == null || v.vfov == null) return setTurnMsg(v.error ?? "Åbn luftfotoet i forhåndsvisningen først.");
+    const dev: Device = v.phone ? "mobile" : "desktop";
+    const at = Math.max(-90, Math.min(90, Math.round(v.pitch + (side === "up" ? v.vfov / 2 : -v.vfov / 2))));
+    const other = config.droneLook?.[dev]?.[side === "up" ? "down" : "up"];
+    if (other != null && (side === "up" ? at <= other : at >= other)) return setTurnMsg("Den øverste grænse skal ligge over den nederste - vip og prøv igen.");
+    edit((d) => {
+      const all = { ...d.droneLook, [dev]: { ...d.droneLook?.[dev], [side]: at } };
+      d.droneLook = all;
+    });
+    setDevice(dev);
+  };
   const L = config.droneLook?.[device] ?? {};
   // What the tour does when nothing is set (the engine's own values).
   const std: Required<Omit<DroneLook, "point">> = { down: -90, up: panorama ? 90 : 25, zoomIn: device === "mobile" ? 22 : 30, zoomOut: device === "mobile" ? 110 : 115 };
@@ -1573,6 +1589,37 @@ function DroneLookEditor({ config, edit, panorama, preview }: { config: TourConf
           )}
         </div>
         {turnMsg && <p className="mt-1 text-[12px] text-[#ff3b30]">{turnMsg}</p>}
+      </Field>
+      <Field
+        title="Kig højst op og ned"
+        hint={`Fx så man ikke kan kigge op i den tomme himmel eller lige ned under dronen. Vip forhåndsvisningen, til kanten ligger, hvor du vil, og tryk. Gælder den skærm, forhåndsvisningen viser (Computer eller Mobil øverst) - ret den anden for sig.`}
+      >
+        <div className="flex flex-wrap gap-1.5">
+          <button type="button" className="flex-1 rounded-lg bg-[#f2f2f7] px-2 py-1.5 text-[13px] font-medium text-[#0071e3]" onClick={() => void tilt("up")}>
+            ↑ Øverste grænse her{L.up !== undefined ? " ✓" : ""}
+          </button>
+          <button type="button" className="flex-1 rounded-lg bg-[#f2f2f7] px-2 py-1.5 text-[13px] font-medium text-[#0071e3]" onClick={() => void tilt("down")}>
+            ↓ Nederste grænse her{L.down !== undefined ? " ✓" : ""}
+          </button>
+          {(L.up !== undefined || L.down !== undefined) && (
+            <button
+              type="button"
+              className="rounded-lg px-2 py-1.5 text-[13px] text-[#ff3b30] hover:bg-[#ff3b30]/10"
+              onClick={() =>
+                edit((d) => {
+                  const next: DroneLook = { ...d.droneLook?.[device] };
+                  delete next.up;
+                  delete next.down;
+                  const all = { ...d.droneLook, [device]: Object.keys(next).length ? next : undefined };
+                  if (!all[device]) delete all[device];
+                  d.droneLook = Object.keys(all).length ? all : undefined;
+                })
+              }
+            >
+              Fjern grænsen
+            </button>
+          )}
+        </div>
       </Field>
       <Choice<Device>
         value={device}
