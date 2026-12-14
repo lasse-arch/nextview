@@ -13,6 +13,7 @@ import { fetchScanImages, fetchSweepGraph, type ScanImages, type SweepGraph } fr
 import { fetchMpskinsCfg, hiddenSweeps, ssOf } from "@/lib/mpskins";
 import { strandedBy } from "@/lib/sweep-reach";
 import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
+import { modelOfTour } from "@/lib/tour-people-gate";
 
 /*
  * People in the scans: we film without people, but on 250 scan points
@@ -23,13 +24,7 @@ import type { TourConfig } from "@/app/arpo/tour-lab/tours/types";
  */
 
 
-async function modelOf(slug: string): Promise<{ modelId: string; config: TourConfig } | null> {
-  const tour = await prisma.tour.findUnique({ where: { slug }, select: { config: true } });
-  if (!tour) return null;
-  const config = tour.config as unknown as TourConfig;
-  const modelId = config.modelId ?? (config.tourPage ? (await fetchMpskinsCfg(config.tourPage).catch(() => null))?.mpModel : null);
-  return modelId ? { modelId, config } : null;
-}
+const modelOf = modelOfTour;
 
 export type ScanPlan = { slug: string; name: string; total: number; todo: string[]; found: number; error?: string };
 
