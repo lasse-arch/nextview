@@ -7,6 +7,7 @@ import { canEmbed } from "@/lib/link-embed";
 import { safeFetchTo } from "@/lib/safe-fetch";
 import { tagged } from "@/app/arpo/tour-lab/tours/link-tag";
 import { fetchLiveUnits } from "@/lib/availability/live";
+import { tourEvents } from "@/lib/availability/page-dates";
 import { tourPanoramas } from "@/lib/tour-pano-copies";
 import { claudeCostUsd } from "@/lib/claude-cost";
 import { loadTour } from "@/app/arpo/tour-lab/[slug]/load";
@@ -195,8 +196,16 @@ export async function checkTour(c: TourConfig, opts: { ai?: boolean } = {}): Pro
   if (c.live) {
     const units = await fetchLiveUnits(c.live).catch(() => null);
     if (!units) add("fejl", "Funktioner", `Live data: siden ${c.live.url} kunne ikke læses.`);
-    else if (!units.length) add("fejl", "Funktioner", "Live data finder ingenting på kundens side lige nu - tjek mønsteret under Live data.");
+    // Nothing can be true (nothing free right now) - a warning to look, not an error.
+    else if (!units.length) add("warn", "Funktioner", "Live data finder ingenting på kundens side lige nu. Er der ledigt på siden, så tjek mønsteret under Live data.");
     else add("ok", "Funktioner", `Live data finder ${units.length} på kundens side (fx "${units[0].name}").`);
+  }
+  // The visit days ("Næste rundvisninger") are read from the school's page when the tour is shown - checked the same way here.
+  if (c.events?.source) {
+    const dates = await tourEvents(c.events.source, c.events.field).catch(() => null);
+    if (!dates) add("warn", "Funktioner", `Besøgsdage: siden ${c.events.source} kunne ikke læses lige nu.`);
+    else if (!dates.length) add("warn", "Funktioner", "Besøgsdage: der står ingen kommende datoer på kundens side lige nu. Så vises boksen ikke i touren.");
+    else add("ok", "Funktioner", `Besøgsdage: ${dates.length} kommende fundet på kundens side (fx "${dates[0].title}").`);
   }
   if (c.contactForm && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.contactForm.to ?? "")) add("fejl", "Funktioner", "Kontaktformularen har ingen gyldig e-mail at sende til.");
   for (const g of allGuides(c)) if (guideStops(c, g.id).length < 2) add("warn", "Indhold", `"${g.title}" har kun ${guideStops(c, g.id).length} stop.`);
@@ -277,7 +286,7 @@ async function aiLook(c: TourConfig, items: CheckItem[]): Promise<AiNote[] | nul
       model: "claude-opus-5-5",
       max_tokens: 3000,
       system:
-        "Du er nextviewAI i Nextview360's CRM. Du tjekker en virtuel tour (en JSON-opsætning) igennem, lige før kunden får den til gennemgang. Mobil først: 90 % ser den på en telefon. Gå det hele igennem, som en kunde og en besøgende ville: teksterne (stavefejl, sprog der ikke lyder som kunden, for lange tekster på mobil, gentagelser, tekster der siger noget forkert om stedet), funktionerne (er der et tydeligt næste skridt, virker rækkefølgen, er der funktioner, der står tomme eller halvt sat op, fx en rundvisning, live data eller stedkort), og om der mangler noget, som denne slags sted normalt bør have (fx book/kontakt, priser, åbningstider, adresse, de vigtigste rum i menuen). Skriv højst 8 punkter på dansk - hvert med hvor det er, en kort overskrift (højst 8 ord) og hvad der skal gøres (én kort sætning). De vigtigste først. Ingen ros, ingen gentagelse af tjeklisten ovenfor, ingen teknisk snak om JSON. Er alt fint, så returnér en tom liste.",
+        "Du er nextviewAI i Nextview360's CRM. Du tjekker en virtuel tour (en JSON-opsætning) igennem, lige før kunden får den til gennemgang. Mobil først: 90 % ser den på en telefon. Gå det hele igennem, som en kunde og en besøgende ville: teksterne (stavefejl, sprog der ikke lyder som kunden, for lange tekster på mobil, gentagelser, tekster der siger noget forkert om stedet), funktionerne (er der et tydeligt næste skridt, virker rækkefølgen, er der funktioner, der står tomme eller halvt sat op, fx en rundvisning, live data eller stedkort), og om der mangler noget, som denne slags sted normalt bør have (fx book/kontakt, priser, åbningstider, adresse, de vigtigste rum i menuen). Skriv højst 8 punkter på dansk - hvert med hvor det er, en kort overskrift (højst 8 ord) og hvad der skal gøres (én kort sætning). De vigtigste først. Ingen ros, ingen gentagelse af tjeklisten ovenfor, ingen teknisk snak om JSON. Live data og besøgsdage står aldrig i opsætningen: de hentes fra kundens side, når touren vises, og tjeklisten har allerede prøvet at hente dem - skriv ikke, at de mangler eller er tomme. Er alt fint, så returnér en tom liste.",
       messages: [{ role: "user", content: `Tjekket har fundet:\n${items.map((i) => `- [${i.level}] ${i.text}`).join("\n")}\n\nOpsætningen:\n\`\`\`json\n${JSON.stringify({ ...c, translations: undefined, panoCopies: undefined, customCss: undefined })}\n\`\`\`` }],
       output_config: { effort: "low", format: zodOutputFormat(Out) },
     })
