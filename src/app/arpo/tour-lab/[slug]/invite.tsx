@@ -138,6 +138,8 @@ export const INVITE_CSS = `
 .iv-start svg{width:13px;height:13px;fill:currentColor}
 .iv-tid{font-size:12.5px;color:#5d7177}
 .iv-selv{align-self:flex-start;border:0;background:none;padding:2px 0;font:inherit;font-size:13.5px;font-weight:700;color:var(--c-main);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* The buttons in the same corner (Til luftfotoet, Find vej) peek out under the card - away while it is up; it has its own ways on. */
+body:has(.iv-kort) .hv-luften,body:has(.iv-kort) .rt-knap{visibility:hidden}
 /* Above the stories when they sit at the bottom. */
 .hv-st-on-d .iv-kort{bottom:calc(var(--st-h,148px) + 12px)}
 @media (max-width:760px){
