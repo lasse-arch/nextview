@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "../tours/i18n-react";
 import type { TourConfig } from "../tours/types";
 
@@ -22,8 +22,15 @@ export function InviteCard({
   onStart,
   onSkip,
   everyTime = false,
+  blocked = false,
 }: {
   T: TourConfig;
+  /**
+   * Something else is on screen (a place card, the menu, the contact sheet). Kept mounted meanwhile: before it has
+   * shown it waits (the delay starts again once free); once shown, a place card coming means the visitor is moving
+   * on their own - it's gone for good (onSkip "self"), never back on top or popping up again afterwards.
+   */
+  blocked?: boolean;
   /** Shown every time (the editor's preview) - not only once a visit. */
   everyTime?: boolean;
   /** How many stops the guided tour has, and seconds per stop - for "10 steder, ca. 2 min". */
@@ -39,6 +46,7 @@ export function InviteCard({
   const [gone, setGone] = useState(false);
 
   useEffect(() => {
+    if (blocked) return;
     // Once a visit - not again after a reload.
     try {
       if (!everyTime && sessionStorage.getItem(seenKey(T.slug))) return;
@@ -50,7 +58,15 @@ export function InviteCard({
       } catch {}
     }, Math.max(0, (inv.delaySeconds ?? 1.5) * 1000));
     return () => window.clearTimeout(t);
-  }, [T.slug, inv.delaySeconds, everyTime]);
+  }, [T.slug, inv.delaySeconds, everyTime, blocked]);
+
+  // Shown, and now something else takes the screen: they're on their way - it doesn't come back.
+  const left = useRef(false);
+  useEffect(() => {
+    if (!blocked || !show || gone || left.current) return;
+    left.current = true;
+    onSkip("self");
+  }, [blocked, show, gone, onSkip]);
 
   useEffect(() => {
     if (!show || gone) return;
@@ -66,7 +82,7 @@ export function InviteCard({
     return () => window.removeEventListener("blur", blurred);
   }, [show, gone, onSkip]);
 
-  if (!show || gone) return null;
+  if (!show || gone || blocked) return null;
   const person = inv.person ? T.team?.people.find((p) => p.id === inv.person && p.image) : undefined;
   const min = Math.max(1, Math.ceil((stops * seconds) / 60));
   const title = inv.title ? tr(inv.title) : tr("Skal jeg vise dig rundt?");
@@ -125,6 +141,7 @@ export function InviteCard({
 }
 
 export const INVITE_CSS = `
+.hv:has(.iv-kort) .hv-dev{visibility:hidden}
 .iv-kort{position:absolute;left:24px;bottom:24px;z-index:12;width:min(380px,calc(100% - 48px));box-sizing:border-box;padding:18px 18px 14px;border-radius:22px;background:#fff;color:#1d2a30;box-shadow:0 18px 48px rgba(0,0,0,.32);display:flex;flex-direction:column;gap:12px;animation:hvUp .45s cubic-bezier(.2,.7,.2,1) both}
 .iv-top{display:flex;align-items:center;gap:12px}
 .iv-foto{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;object-position:50% 20%;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c-accent)}

@@ -4795,10 +4795,11 @@ function TourExperience({
           {tx("Gør touren klar …")}
         </div>
       )}
-      {/* Never on top of a place card (or the menu, or the contact sheet): it waits until that is closed. */}
-      {T.invite && !inviteDone && phase === "tour" && !cover && !welcome && !intro && sdk && guideAt == null && !pano && !guideImage && showCard == null && !menuOpen && !contactOpen && guideStops(T, T.invite.guide ?? null).length > 0 && (
+      {/* Never on top of a place card (or the menu, or the contact sheet): it waits, or - once seen - goes (InviteCard `blocked`). */}
+      {T.invite && !inviteDone && phase === "tour" && !cover && !welcome && !intro && sdk && guideAt == null && !pano && !guideImage && guideStops(T, T.invite.guide ?? null).length > 0 && (
         <InviteCard
           T={T}
+          blocked={showCard != null || menuOpen || contactOpen}
           stops={guideStops(T, T.invite.guide ?? null).length}
           seconds={guideSetup(T, T.invite.guide ?? null)?.seconds ?? 9}
           everyTime={inEditorPreview()}
@@ -4876,7 +4877,7 @@ function TourExperience({
           profileOf={T.team?.people.length && T.team.openFromFaces !== false ? (p) => teamIdOf(T, p) : undefined}
         />
       )}
-      {nudgeOn && showCard == null && !menuOpen && T.nudge && phase === "tour" && (
+      {nudgeOn && showCard == null && !menuOpen && T.nudge && phase === "tour" && (!T.invite || inviteDone) && (
         <NudgeCard
           T={T}
           onClose={() => {
