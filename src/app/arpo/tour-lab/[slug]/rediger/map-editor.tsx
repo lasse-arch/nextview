@@ -10,6 +10,7 @@ import { checkShopProduct } from "@/lib/actions/tour-shop";
 import { ICONS, ICON_NAMES, guessIcon } from "../../tours/icons";
 import { PANO_HFOV, isPlaceHref, panoHfov, pointOfHref } from "../../tours/places";
 import { fitPano } from "../../tours/pano-cover";
+import { darker, textOn } from "../../tours/contrast";
 import "pannellum/build/pannellum.css";
 import type { DroneArrow, DroneLook, TourConfig, TourPoint } from "../../tours/types";
 import { Choice, EnterLabelField, Field, FilesContext, Group, Icon, input, PanoZoom, Toggle, UploadButton, type PreviewApi } from "./ui";
@@ -656,6 +657,7 @@ function Pano360({
         panorama: M.image,
         autoLoad: true,
         showFullscreenCtrl: false,
+        showControls: !phone, // the tour has no zoom buttons on a phone
         ...toDir(s.x, s.y),
         hfov: panoHfov(phone, s.zoom),
         minHfov: 25,
@@ -732,7 +734,10 @@ function Pano360({
   }, [ready, config.points, config.categories, M.spots, selected]);
 
   return (
-    <div className={`relative min-h-0 flex-1 ${picking ? "mk-picking" : ""}`}>
+    <div
+      className={`relative min-h-0 flex-1 ${picking ? "mk-picking" : ""} ${phone ? `mk-mobil mk-navne-${config.overviewUi?.names?.mobile ?? "zoom"}` : ""}`}
+      style={phone ? ({ "--pkt-m": config.overviewUi?.pointSize?.mobile ?? 0.85 } as React.CSSProperties) : undefined}
+    >
       <div ref={el} className="absolute inset-0" />
       {error && <p className="absolute left-4 top-4 rounded-lg bg-white px-3 py-2 text-[13px] text-[#ff3b30] shadow">{error}</p>}
       {!phone && <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-3 py-1 text-[12px] text-white">Træk for at dreje · rul for at zoome · klik på et punkt for at vælge det</p>}
@@ -743,38 +748,81 @@ function Pano360({
 .mk-hs .mk-navn{position:absolute;left:22px;top:-11px;white-space:nowrap;border-radius:999px;background:rgba(255,255,255,.95);padding:2px 8px;font:600 12px/18px system-ui,sans-serif;color:#1d1d1f;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .mk-hs.mk-valgt{z-index:3}
 .mk-hs.mk-valgt .mk-dot{outline:3px solid #0071e3;outline-offset:2px}
+/* The phone: as the tour draws its points there - a smaller icon with its name under it, only shown when chosen or
+   hovered (or always, if the tour says so), scaled by "Punkternes størrelse" on mobile. */
+.mk-mobil .mk-hs .mk-dot{left:-15px;top:-15px;width:30px;height:30px;outline:none;border:2px solid #fff;transform:scale(var(--pkt-m,.85))}
+.mk-mobil .mk-hs .mk-dot svg{width:15px;height:15px}
+.mk-mobil .mk-hs .mk-navn{left:0;top:calc(15px * var(--pkt-m,.85) + 4px);transform:translateX(-50%);padding:1px 8px;font:800 11px/16px system-ui,sans-serif;display:none}
+.mk-mobil.mk-navne-always .mk-hs .mk-navn,.mk-mobil .mk-hs.mk-valgt .mk-navn,.mk-mobil .mk-hs:hover .mk-navn{display:block}
+.mk-mobil .mk-hs.mk-valgt .mk-dot{outline:3px solid #0071e3;outline-offset:2px}
 .mk-picking .pnlm-dragfix,.mk-picking .pnlm-render-container{cursor:crosshair!important}
 `}</style>
     </div>
   );
 }
 
-/** On the phone preview: what lies over the picture in the tour (the box at the top, the menu button, the filter) - roughly as the tour draws it. */
+/**
+ * On the phone preview: what lies over the picture in the tour, drawn by the same rules as the engine on a phone
+ * (experience.tsx, max-width 760px): the bar as wide as the logo and the button (never a long empty bar), its colour
+ * from "Logoet på luftfotoet" and the bar's own colour, the menu button, and the categories as chips (none for one).
+ */
 function PhoneChrome({ config }: { config: TourConfig }) {
   const M = config.map as Map;
-  const box = config.overviewUi?.box?.mobile !== false;
-  const filter = config.overviewUi?.filter?.mobile !== false && Object.keys(config.categories).length > 0;
+  const ui = config.overviewUi;
+  const box = ui?.box?.mobile !== false;
+  const cats = Object.values(config.categories);
+  const filter = ui?.filter?.mobile !== false && cats.length > 1;
+  const C = config.colors;
+  const dark = !(config.logoBgDrone === "light" || (config.logoOnLight && config.logoBgDrone !== "dark"));
+  const logoBg = config.logoBgDrone === "dark" ? darker(C.main, 0.62) : C.main;
+  const bar = ui?.barMobile === "white" ? "#fff" : ui?.barMobile === "glass" ? "rgba(16,20,18,.42)" : dark ? logoBg : C.soft;
+  // On a white or glass bar a logo of its own colour gets a little box, as in the tour.
+  const logoBox = (ui?.barMobile === "white" && dark) || (ui?.barMobile === "glass" && !dark) ? (ui?.barMobile === "white" ? logoBg : "rgba(255,255,255,.94)") : null;
+  const cta = config.cta[0]?.label && config.cta[0].href ? config.cta[0].label : null;
+  const titleColor = ui?.barMobile === "glass" || (dark && ui?.barMobile !== "white") ? "#fff" : C.main;
+  const title = ui?.titleMobile ? (M.intro?.title ?? config.drone?.intro.title ?? config.brand) : null;
   return (
     <div className="pointer-events-none absolute inset-0 z-10 text-[12px]">
       {box && (
-        <div className="absolute left-2.5 right-[88px] top-2.5 flex items-center overflow-hidden rounded-[14px] shadow-lg" style={{ background: config.colors.soft }}>
-          <div className="flex-none px-2.5 py-2" style={{ background: config.colors.main }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {config.logo && <img src={config.logo} alt="" className="h-[30px]" />}
+        <div
+          className={`absolute left-2.5 top-2.5 flex items-center justify-between overflow-hidden rounded-[14px] shadow-lg ${title ? "right-[104px]" : "max-w-[calc(100%-114px)]"}`}
+          style={{ background: bar, backdropFilter: ui?.barMobile === "glass" ? "blur(14px)" : undefined }}
+        >
+          <div className="min-w-0 flex-none" style={logoBox ? { background: logoBox, borderRadius: 10, margin: "5px 0 5px 5px", padding: "5px 8px" } : { padding: "8px 10px" }}>
+            {config.logo ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={config.logo} alt="" className="block h-[30px] w-auto max-w-full object-contain object-left" />
+            ) : (
+              <span className="font-extrabold" style={{ color: titleColor }}>{config.brand}</span>
+            )}
           </div>
-          {config.overviewUi?.titleMobile && (
-            <div className="min-w-0 px-2.5 py-1.5">
-              <div className="truncate font-extrabold" style={{ color: config.colors.main }}>
-                {M.intro?.title ?? config.drone?.intro.title ?? config.brand}
-              </div>
+          {(title || cta) && (
+            <div className={`flex flex-col gap-1 px-2.5 py-1.5 ${title ? "min-w-0 flex-1" : "flex-none"}`}>
+              {title && <div className="line-clamp-2 text-[13px] font-extrabold leading-tight" style={{ color: titleColor }}>{title}</div>}
+              {cta && (
+                <span className="whitespace-nowrap rounded-full px-2.5 py-1.5 text-center text-[12.5px] font-extrabold" style={{ background: C.accent, color: textOn(C.accent, C.main) }}>
+                  {cta}
+                </span>
+              )}
             </div>
           )}
         </div>
       )}
-      <div className="absolute right-2.5 top-2.5 rounded-full px-3.5 py-2 font-extrabold tracking-wider text-white shadow-lg" style={{ background: config.colors.main }}>
-        MENU
+      <div className="absolute right-2.5 top-3 rounded-full px-4 py-2.5 text-[13px] font-extrabold uppercase tracking-[.08em] text-white shadow-lg" style={{ background: C.main }}>
+        Menu
       </div>
-      {filter && <div className="absolute bottom-2.5 left-2.5 right-2.5 rounded-xl bg-white/95 px-3 py-2 font-semibold text-[#1d1d1f] shadow">{M.filterTitle ?? "Vis"} · {Object.values(config.categories).map((c) => c.name).join(" · ")}</div>}
+      {filter && (
+        <div className="absolute bottom-2.5 left-2.5 right-2.5 rounded-[14px] bg-white px-2 py-[7px] shadow-[0_8px_24px_rgba(0,0,0,.25)]">
+          <div className={ui?.filterColumns ? "grid gap-[5px]" : `flex gap-1.5 ${ui?.filterScroll ? "overflow-hidden" : "flex-wrap"}`} style={ui?.filterColumns ? { gridTemplateColumns: `repeat(${ui.filterColumns},minmax(0,1fr))` } : undefined}>
+            {cats.map((c) => (
+              <span key={c.name} className={`flex min-w-0 flex-none items-center gap-1.5 rounded-full border-[1.5px] border-[#e3ddd1] bg-white py-1.5 pl-1.5 pr-3 font-bold text-[#1d2a30] ${ui?.filterColumns === 4 ? "text-[11px]" : "text-[13.5px]"}`}>
+                <i className="h-[18px] w-[18px] flex-none rounded-full" style={{ background: c.color }} />
+                <span className="truncate">{c.name}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
