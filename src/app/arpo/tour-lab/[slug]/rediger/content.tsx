@@ -2207,29 +2207,35 @@ function CoverFilm({ cover, edit }: { cover: NonNullable<TourConfig["cover"]>; e
     });
   return (
     <Group title="Filmen bag forsiden">
-      <p className={small}>Kører uden lyd i ring bag navnet og knapperne - gæsten kan trykke med det samme, mens touren henter. Brug fx dronefilmen; 10-20 sekunder, 720p og 2-4 MB er nok.</p>
-      <Field title="Film" hint="mp4 (eller webm). Over 4 MB kræver Vercel Blob.">
+      <p className={small}>Kører uden lyd i ring bag navnet og knapperne - gæsten kan trykke med det samme, mens touren henter. Brug fx dronefilmen; 10-20 sekunder er nok. Arpo gør selv filmen let (720p uden lyd), når du uploader.</p>
+      <Field title="Film" hint="mp4, webm eller mov. Over 4 MB kræver Vercel Blob.">
         <div className="flex gap-1.5">
           <input className={input} placeholder="https://… eller upload" value={v.src} onChange={(e) => set({ src: e.target.value.trim() })} />
-          <UploadButton accept="video/mp4,video/webm" onDone={(url) => set({ src: url })} />
+          <UploadButton accept="video/mp4,video/webm" film="loop" onDone={(url) => set({ src: url })} />
         </div>
       </Field>
       <Field title="Egen film til mobil (valgfri)" hint="Stående format - ellers bruges filmen ovenfor.">
         <div className="flex gap-1.5">
           <input className={input} placeholder="https://… eller upload" value={v.srcMobile ?? ""} onChange={(e) => set({ srcMobile: e.target.value.trim() || undefined })} />
-          <UploadButton accept="video/mp4,video/webm" onDone={(url) => set({ srcMobile: url })} />
+          <UploadButton accept="video/mp4,video/webm" film="loop" onDone={(url) => set({ srcMobile: url })} />
         </div>
       </Field>
       {!v.src && <p className="px-1 text-[12px] text-[#ff9500]">Ingen film endnu - forsiden viser fotoet, til der er en.</p>}
-      {v.src && <FilmWeight src={v.src} />}
-      {v.srcMobile && <FilmWeight src={v.srcMobile} />}
+      {v.src && <FilmWeight src={v.src} onLighter={(src) => set({ src })} />}
+      {v.srcMobile && <FilmWeight src={v.srcMobile} onLighter={(srcMobile) => set({ srcMobile })} />}
     </Group>
   );
 }
 
-/** A film behind the cover that is too heavy plays in fits on a slow line - and seems to stop before its end. Said here, with what to do. */
-function FilmWeight({ src }: { src: string }) {
+/**
+ * A film behind the cover that is too heavy plays in fits on a slow line - and seems to stop before its end. Said
+ * here, with a button that makes a light 720p copy (in the browser), uploads it and puts it in the film's place.
+ */
+function FilmWeight({ src, onLighter }: { src: string; onLighter: (src: string) => void }) {
+  const files = useContext(FilesContext);
   const [mb, setMb] = useState<number | null>(null);
+  const [step, setStep] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     fetch(src, { method: "HEAD" })
@@ -2240,11 +2246,35 @@ function FilmWeight({ src }: { src: string }) {
       live = false;
     };
   }, [src]);
+  async function lighten() {
+    setError(null);
+    try {
+      setStep("Henter filmen");
+      const res = await fetch(src);
+      if (!res.ok) throw new Error(`Filmen kunne ikke hentes (${res.status}).`);
+      const raw = await res.blob();
+      const name = decodeURIComponent(new URL(src, location.href).pathname.split("/").pop() || "film.mp4");
+      const { shrinkFilm } = await import("@/app/arpo/hjemmesider/[id]/film-shrink");
+      const light = await shrinkFilm(new File([raw], name, { type: raw.type || "video/mp4" }), "loop", (p) => setStep(`Gør filmen let ${Math.round(p * 100)} %`));
+      if (light.size >= raw.size) throw new Error("Filmen blev ikke lettere.");
+      setStep("Uploader");
+      onLighter(await uploadToTour(files.slug, light, files.blob));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+    setStep(null);
+  }
   if (!mb || mb <= 12) return null;
   return (
-    <p className="px-1 text-[12px] leading-snug text-[#ff9500]">
-      Filmen fylder {Math.round(mb)} MB - den kan fryse undervejs for gæster med en langsom forbindelse (særligt på mobil), så det ser ud, som om den stopper. Brug en udgave i 720p på under ca. 10 MB.
-    </p>
+    <div className="space-y-1.5 px-1">
+      <p className="text-[12px] leading-snug text-[#ff9500]">
+        Filmen fylder {Math.round(mb)} MB - den kan fryse undervejs for gæster med en langsom forbindelse (særligt på mobil), så det ser ud, som om den stopper.
+      </p>
+      <button type="button" disabled={Boolean(step)} onClick={() => void lighten()} className="rounded-xl bg-white px-3 py-1.5 text-[13px] font-medium text-[#0071e3] ring-1 ring-black/[.06] hover:bg-[#0071e3]/5 disabled:opacity-60">
+        {step ?? "Gør den let (720p)"}
+      </button>
+      {error && <p className="text-[12px] text-[#ff3b30]">{error}</p>}
+    </div>
   );
 }
 

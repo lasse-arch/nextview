@@ -194,6 +194,7 @@ export function UploadButton({
   label = "Upload",
   className,
   shrink,
+  film,
 }: {
   accept: string;
   onDone?: (url: string) => void;
@@ -202,6 +203,11 @@ export function UploadButton({
   label?: string;
   className?: string;
   /** Photos made light first (longest side in px) - see shrinkPhoto. */ shrink?: number;
+  /**
+   * How a film is made light before it goes up (in the browser, film-shrink.ts): "web" (default, 720p with sound) or
+   * "loop" (720p without sound - a film that only runs muted, like the cover's). A film that is already light is left.
+   */
+  film?: "web" | "loop";
 }) {
   const { slug, blob } = useContext(FilesContext);
   const [busy, setBusy] = useState(false);
@@ -211,9 +217,25 @@ export function UploadButton({
   const fits = (type: string) =>
     accept.split(",").some((a) => {
       const t = a.trim();
+      // A film from a phone or camera (.mov) is made an .mp4 before it goes up, so it fits wherever films do.
+      if (type === "video/quicktime" && t.startsWith("video/")) return true;
       return t === "*" || t === type || (t.endsWith("/*") && type.startsWith(t.slice(0, -1)));
     });
   const [done, setDone] = useState<[number, number] | null>(null);
+  const [making, setMaking] = useState<number | null>(null);
+  /** A film made 720p and light first; if this browser can't, it goes up as it is, and the reason is shown. */
+  async function lighter(file: File): Promise<File> {
+    if (!file.type.startsWith("video/")) return file;
+    try {
+      const { shrinkFilm } = await import("@/app/arpo/hjemmesider/[id]/film-shrink");
+      return await shrinkFilm(file, film ?? "web", (p) => setMaking(Math.round(p * 100)));
+    } catch (err) {
+      setError(`Filmen kunne ikke gøres lettere (${err instanceof Error ? err.message : String(err)}) - den er uploadet, som den er.`);
+      return file;
+    } finally {
+      setMaking(null);
+    }
+  }
   async function take(list: File[]) {
     const files = onMany ? list : list.slice(0, 1);
     if (!files.length || busy) return;
@@ -226,7 +248,7 @@ export function UploadButton({
       // One at a time (a phone's 20 photos at once would choke the upload).
       for (const [i, file] of files.entries()) {
         setDone(files.length > 1 ? [i, files.length] : null);
-        urls.push(await uploadToTour(slug, shrink ? await shrinkPhoto(file, shrink) : file, blob));
+        urls.push(await uploadToTour(slug, shrink ? await shrinkPhoto(file, shrink) : await lighter(file), blob));
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -257,7 +279,7 @@ export function UploadButton({
       }}
     >
       <label className={`${className ?? "cursor-pointer rounded-xl bg-white px-3 py-2 text-center text-[14px] font-medium text-[#0071e3] ring-1 ring-black/[.06] hover:bg-[#0071e3]/5"} ${over ? "!ring-2 !ring-[#0071e3] bg-[#0071e3]/10" : ""}`}>
-        {busy ? (done ? `Uploader ${done[0] + 1} af ${done[1]}…` : "Uploader…") : over ? "Slip for at uploade" : label}
+        {busy ? (making !== null ? `Gør filmen let ${making} %` : done ? `Uploader ${done[0] + 1} af ${done[1]}…` : "Uploader…") : over ? "Slip for at uploade" : label}
         <input
           type="file"
           accept={accept}
