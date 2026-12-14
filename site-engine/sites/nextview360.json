@@ -5325,7 +5325,8 @@
                   "alt": "Tolne Efterskoles logo"
                 }
               ],
-              "logoFree": false
+              "logoFree": false,
+              "href": "https://tour.nextview360.dk/tolne-efterskole"
             },
             {
               "title": "Skyum Idrætsefterskole",
@@ -5393,7 +5394,8 @@
                   "alt": "Boxdepotets logo"
                 }
               ],
-              "logoFree": false
+              "logoFree": false,
+              "href": "https://tour.nextview360.dk/boxdepot"
             },
             {
               "title": "Decoflame",
