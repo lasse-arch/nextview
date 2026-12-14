@@ -58,6 +58,11 @@ import DrHero from "./sections/DrHero.astro";
 import DrThree from "./sections/DrThree.astro";
 import DrSplit from "./sections/DrSplit.astro";
 import DrSyn from "./sections/DrSyn.astro";
+import DrTop from "./sections/DrTop.astro";
+import DrGet from "./sections/DrGet.astro";
+import DrDemo from "./sections/DrDemo.astro";
+import DrCases from "./sections/DrCases.astro";
+import DrTeam from "./sections/DrTeam.astro";
 const T = {
   customers: Customers, why: Why, solution: Solution, orbit: Orbit, branchTabs: BranchTabs, features: Features, portal: Portal, teamIntro: TeamIntro,
   split: Split, caseCards: CaseCards, links: Links, solutions: Solutions, feat: Feat, sell: Sell, shots: Shots, portalPhones: PortalPhones, loop: Loop,
@@ -67,6 +72,7 @@ const T = {
   hjHero: HjHero, hjSay: HjSay, hjTwo: HjTwo, hjProc: HjProc, hjGrid: HjGrid, hjSteps: HjSteps, hjSeo: HjSeo, hjSys: HjSys, omHero: OmHero,
   workHero: WorkHero, workAll: WorkAll, workMap: WorkMap,
   drHero: DrHero, drThree: DrThree, drSplit: DrSplit, drSyn: DrSyn,
+  drTop: DrTop, drGet: DrGet, drDemo: DrDemo, drCases: DrCases, drTeam: DrTeam,
 } as const;
 const b = (Astro.props as { block: Extract<Block, { type: "section" }> }).block;
 const C = T[b.template] ?? Text;

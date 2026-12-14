@@ -378,3 +378,19 @@ document.querySelectorAll(".hs").forEach((r) => {
   addEventListener("resize", ask);
   pick();
 });
+
+/* Droneoptagelser: the demo's steps pick its scene, and go on by themselves until the visitor picks one. */
+(function () {
+  document.querySelectorAll('.dr-demo-sec').forEach(function (sec) {
+    var tabs = [].slice.call(sec.querySelectorAll('.dr-tab')), stage = sec.querySelector('.dr-stage-tabs'), timer = null;
+    if (!tabs.length || !stage) return;
+    var show = function (n) { stage.setAttribute('data-scene', String(n)); tabs.forEach(function (t, k) { t.classList.toggle('on', k === n); t.setAttribute('aria-selected', k === n ? 'true' : 'false'); }); };
+    var stop = function () { if (timer) clearInterval(timer); timer = null; };
+    tabs.forEach(function (t, k) { t.addEventListener('click', function () { stop(); show(k); }); });
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var cur = function () { return Math.max(0, tabs.findIndex(function (t) { return t.classList.contains('on'); })); };
+    var picked = false;
+    tabs.forEach(function (t) { t.addEventListener('click', function () { picked = true; }); });
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && !picked && !timer) timer = setInterval(function () { show((cur() + 1) % tabs.length); }, 4500); else if (!e.isIntersecting) stop(); }); }, { threshold: 0.3 }).observe(sec);
+  });
+})();
