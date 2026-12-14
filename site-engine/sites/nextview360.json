@@ -661,16 +661,16 @@
           "title": "Vi laver også",
           "items": [
             {
-              "title": "Droneoptagelser",
-              "href": "/droneoptagelser"
-            },
-            {
               "title": "Hjemmesider",
               "href": "/hjemmeside"
             },
             {
               "title": "SEO og AI-synlighed",
               "href": "/seo"
+            },
+            {
+              "title": "Droneoptagelser",
+              "href": "/droneoptagelser"
             }
           ]
         },
