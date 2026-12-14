@@ -143,6 +143,8 @@ export const ssOfHref = (href: string) => {
 
 /** Where the editor's uploads go: the tour, and whether Vercel Blob is set up (big files, videos). */
 export const FilesContext = createContext<{ slug: string; blob: boolean }>({ slug: "", blob: false });
+/** Hand a question to nextviewAI from anywhere in the editor (with pictures, e.g. a photo of the preview) - it opens the chat and sends it. */
+export const AskAiContext = createContext<((request: string, images?: string[]) => void) | null>(null);
 
 /** Uploads a file for the tour and returns its address - straight to Vercel Blob when it's there, otherwise via Arpo (max 4 MB). */
 export async function uploadToTour(slug: string, file: File, blob: boolean): Promise<string> {

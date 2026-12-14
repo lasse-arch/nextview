@@ -19,7 +19,7 @@ import type { CardPerson, DroneView, GuideTurn, GuideTurnMode, GuideTurnSpeed, P
 import type { DroneViews } from "../../tours/places";
 import type { ScanMap } from "@/lib/matterport-graph";
 import { ScanPointPicker } from "./scanpoints";
-import { Choice, EnterLabelField, Field, FilesContext, firstFrame, GearButton, Group, Icon, input, PanoZoom, Toggle, UploadButton, ssOfHref, uploadToTour, type PreviewApi } from "./ui";
+import { AskAiContext, Choice, EnterLabelField, Field, FilesContext, firstFrame, GearButton, Group, Icon, input, PanoZoom, Toggle, UploadButton, ssOfHref, uploadToTour, type PreviewApi } from "./ui";
 
 /*
  * The editors for a tour's content - the start, its places, "Vis mig rundt"
@@ -524,6 +524,7 @@ export function StartEditor({ config, edit, slug, preview }: Props) {
             <input className={input} value={cover.enter} onChange={(e) => edit((d) => void (d.cover!.enter = e.target.value))} />
           </Field>
           <CoverButtonOrder config={config} edit={edit} />
+          <CoverLogoBg config={config} edit={edit} preview={preview} />
           {style === "hero" && <p className={small}>Fotoet vises, mens filmen henter - og i stedet for den, når gæsten har slået bevægelse fra eller sparer på data. Brug gerne filmens første billede.</p>}
           <PhotoPicker image={cover.image} slug={slug} photoKey="forside" preview={preview} onChange={(src) => edit((d) => void (d.cover!.image = src))} />
           {style === "hero" && cover.video?.src && <FilmFrameButton src={cover.video.src} onDone={(src) => edit((d) => void (d.cover!.image = src))} />}
@@ -2612,6 +2613,43 @@ function CoverButtonOrder({ config, edit }: { config: TourConfig; edit: (fn: (d:
           </li>
         ))}
       </ol>
+    </Field>
+  );
+}
+
+/** "Logoet på forsiden": so it can be seen on the photo / film - and nextviewAI can look at it and pick. */
+function CoverLogoBg({ config, edit, preview }: { config: TourConfig; edit: (fn: (d: TourConfig) => void) => void; preview?: PreviewApi }) {
+  const askAi = useContext(AskAiContext);
+  const [busy, setBusy] = useState(false);
+  const C = config.cover!;
+  const ask = async () => {
+    if (!askAi) return;
+    setBusy(true);
+    // A photo of the preview, when it shows the cover - nextviewAI then sees the logo where it actually sits.
+    const shot = preview ? await Promise.race([preview.shot().catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), 8000))]) : null;
+    setBusy(false);
+    askAi(
+      `Se logoet på forsiden${shot?.image ? " (billedet er forhåndsvisningen, som den står nu)" : ""}. Hvilket valg er pænest, så logoet står tydeligt og stadig ligner ${config.brand}: som det er, lys plade, mørk plade eller hvidt logo (cover.logoBg)? Logoet: ${config.logo || "intet logo"}. Forsidens foto: ${C.image}${C.video?.src ? ` (der kører en film over: ${C.video.src})` : ""}. Tourens farve: ${config.colors.main}. Sig kort hvorfor, og sæt det.`,
+      shot?.image ? [shot.image] : undefined,
+    );
+  };
+  return (
+    <Field title="Logoet på forsiden" hint="Så logoet kan ses på fotoet eller filmen. Lys plade: logoet i sine egne farver på hvidt. Mørk plade: hvidt logo på tourens farve. Hvidt: logoet hvidt, uden plade.">
+      <Choice
+        value={C.logoBg ?? "som"}
+        options={[
+          ["som", "Som det er"],
+          ["light", "Lys plade"],
+          ["dark", "Mørk plade"],
+          ["white", "Hvidt"],
+        ]}
+        onChange={(v) => edit((d) => void (d.cover!.logoBg = v === "som" ? undefined : v))}
+      />
+      {askAi && (
+        <button type="button" disabled={busy} onClick={() => void ask()} className="mt-1.5 self-start rounded-lg px-2 py-1 text-[13px] font-medium text-[#7c3aed] hover:bg-[#7c3aed]/5 disabled:opacity-60">
+          {busy ? "Tager et billede af forsiden …" : "✦ Spørg nextviewAI, hvad der er pænest"}
+        </button>
+      )}
     </Field>
   );
 }

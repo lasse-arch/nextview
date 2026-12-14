@@ -741,6 +741,14 @@ export type TourConfig = {
      */
     buttons?: ("enter" | "guide" | "cta")[];
     /**
+     * The logo on the cover, so it can be seen on the photo / film: left out = as it is (best for a white or light
+     * logo); "light" = on a white plate in its own colours (best for a logo in the brand colour on a dark cover);
+     * "dark" = on a plate in the tour's main colour (darker), the logo white; "white" = the logo made white, no plate
+     * (calmest, but not in the brand's colours). Pick the one where the logo stands out clearly and still looks like
+     * the brand - a dark green logo on a dark film needs "light".
+     */
+    logoBg?: "light" | "dark" | "white";
+    /**
      * "Forside med film": a film (e.g. the drone flying in) runs silently in a
      * loop behind the cover instead of the still photo - the photo is shown
      * while it loads, and instead of it for visitors who have turned motion
