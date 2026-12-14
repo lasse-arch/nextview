@@ -19,7 +19,7 @@ export function EventsEditor({ config, edit, slug }: { config: TourConfig; edit:
   return (
     <Group title="Næste rundvisninger (tilmelding)">
       <p className="px-1 text-[12px] leading-snug text-[#8e8e93]">
-        De kommende datoer fra skolens egen side (fx &quot;Besøg os&quot; med besøgsaftenerne) eller en tilmeldingsformular (Zenbi), med en knap til at tilmelde sig - knappen åbner siden. Opdateres af sig selv hvert 10. minut - datoer, der er passeret, vises ikke.
+        De kommende datoer fra skolens egen side (fx &quot;Besøg os&quot; med besøgsaftenerne, også når siden selv henter dagene, som Nørbæks &quot;Book et besøg&quot;) eller en tilmeldingsformular (Zenbi), med en knap til at tilmelde sig - knappen åbner siden. Opdateres af sig selv hvert 10. minut - datoer, der er passeret eller fuldt booket, vises ikke.
       </p>
       <Field title="Siden med datoerne">
         <input

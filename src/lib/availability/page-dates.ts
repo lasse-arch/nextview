@@ -1,13 +1,15 @@
 import "server-only";
 import { readLimited, safeFetch } from "@/lib/safe-fetch";
 import { zenbiEvents, zenbiFormId, type ZenbiEvent } from "@/lib/availability/zenbi";
+import { appEvents } from "@/lib/availability/app-events";
 
 /*
  * "Næste rundvisninger" from the school's own page (e.g. Aalestrup's
  * "Besøg os" with "D. 25/11 2026", or "Onsdag d. 25. november kl. 19"): the
  * page is read as text (no scripts run), the dates in it are found, and the
  * coming ones are shown - cached 10 minutes. Only reads a public page; nothing
- * is sent to it. A Zenbi form is read from its own data instead (zenbi.ts).
+ * is sent to it. A Zenbi form is read from its own data instead (zenbi.ts), a page that loads its list by script
+ * the way the page itself does (app-events.ts).
  */
 
 const cache = new Map<string, { at: number; events: ZenbiEvent[] }>();
@@ -70,10 +72,13 @@ export async function pageEvents(raw: string): Promise<ZenbiEvent[]> {
   const res = await safeFetch(key, { headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0 (compatible; Nextview360-tour)" }, signal: AbortSignal.timeout(12_000) });
   if (!res.ok) throw new Error(`Siden svarede ${res.status}.`);
   const today = new Date().toISOString().slice(0, 10);
-  const events = datesIn(textOf((await readLimited(res, 3_000_000)).toString("utf8")))
+  const html = (await readLimited(res, 3_000_000)).toString("utf8");
+  let events: ZenbiEvent[] = datesIn(textOf(html))
     .filter((d) => d >= today)
     .slice(0, 8)
     .map((date) => ({ title: nice(date), date }));
+  // No dates in the page itself: a page that loads its list by script (e.g. Nørbæk's "Book et besøg") - app-events.ts.
+  if (!events.length) events = await appEvents(new URL(res.url || key), html).catch(() => []);
   if (cache.size > 200) cache.clear();
   cache.set(key, { at: Date.now(), events });
   return events;
