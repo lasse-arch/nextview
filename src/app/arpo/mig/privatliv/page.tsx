@@ -16,7 +16,10 @@ export default async function PrivacyPage() {
   if (!user || !teamCan(user, "self")) redirect("/api/auth/session-ended?next=/arpo/mig/privatliv");
   const e = await prisma.employee.findUnique({ where: { userId: user.id }, select: { id: true } });
   // Not while an admin only views Arpo as them ("Se som") - then they haven't read it.
-  if (e && !(await getViewAs())) await prisma.hrTask.updateMany({ where: { employeeId: e.id, label: PRIVACY_TASK_LABEL, doneAt: null }, data: { doneAt: new Date(), doneById: user.id } });
+  if (e && !(await getViewAs())) {
+    await prisma.hrTask.updateMany({ where: { employeeId: e.id, label: PRIVACY_TASK_LABEL, doneAt: null }, data: { doneAt: new Date(), doneById: user.id } });
+    await prisma.employee.update({ where: { id: e.id }, data: { privacyReadAt: new Date() } });
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">

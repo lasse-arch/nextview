@@ -2280,6 +2280,8 @@ enum AbsenceStatus {
 
 model Employee {
   id                   String             @id @default(cuid())
+  /// When they last opened the privacy notice themselves (Mig → Privatliv) - "opdateret" shows until it's after PRIVACY_NOTICE_UPDATED.
+  privacyReadAt        DateTime?
   user                 User               @relation("EmployeeUser", fields: [userId], references: [id])
   userId               String             @unique
   kind                 EmploymentKind
