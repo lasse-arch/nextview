@@ -154,6 +154,8 @@ function factory() {
         v.playsInline = true;
         v.setAttribute("playsinline", "");
         v.preload = "auto";
+        // Sound on or off (a tap on the wall, the button, faded out): the button under the film follows.
+        v.addEventListener("volumechange", () => window.dispatchEvent(new Event("hv-staging-sound")));
         v.addEventListener("loadedmetadata", () => {
           const now = this.inputs.item;
           const at = now && surfaceOf(now);
