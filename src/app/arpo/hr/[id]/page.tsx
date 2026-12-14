@@ -25,6 +25,9 @@ const CATEGORY_NAMES: Record<string, string> = { FILMING: "Filmning", TOUR_EDITI
  * One person in HR (admin): the employment, pay and its history (each look logged), the registered weeks,
  * absence and holiday - and what they've worked on in Arpo.
  */
+/** A day and a time, Danish (the contract's "sendt" and "åbnet"). */
+const fmtWhen = (d: Date) => `${d.toLocaleDateString("da-DK", { day: "numeric", month: "short", timeZone: "Europe/Copenhagen" })} kl. ${d.toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Copenhagen" })}`;
+
 export default async function EmployeePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ uge?: string; saved?: string }> }) {
   const user = await getTeamUser();
   if (!user) redirect("/api/auth/session-ended?next=/arpo/hr");
@@ -74,7 +77,8 @@ export default async function EmployeePage({ params, searchParams }: { params: P
           ...((e.kind === "SALARIED" || e.kind === "HOURLY")
             ? [
                 { label: e.contractSentAt ? `Kontrakt sendt ${fmtDate(e.contractSentAt)}` : "Send kontrakten (nedenfor)", done: Boolean(e.contractSentAt), now: !e.contractSentAt },
-                { label: e.contractSignedAt ? `Underskrevet ${fmtDate(e.contractSignedAt)}` : "Underskrives af medarbejderen og Nextview360", done: Boolean(e.contractSignedAt), now: Boolean(e.contractSentAt && !e.contractSignedAt) },
+                { label: e.contractViewedAt ? `Åbnet af medarbejderen ${fmtWhen(e.contractViewedAt)}` : "Åbnes af medarbejderen", done: Boolean(e.contractViewedAt || e.contractSignedAt), now: Boolean(e.contractSentAt && !e.contractViewedAt && !e.contractSignedAt) },
+                { label: e.contractSignedAt ? `Underskrevet ${fmtDate(e.contractSignedAt)}` : "Underskrives af medarbejderen og Nextview360", done: Boolean(e.contractSignedAt), now: Boolean(e.contractViewedAt && !e.contractSignedAt) },
               ]
             : []),
           { label: e.user.disabledAt ? "Adgang til Arpo med deres arbejds-mail" : "Adgang til Arpo", done: !e.user.disabledAt, now: Boolean(e.user.disabledAt && (e.kind !== "SALARIED" || e.contractSignedAt)) },
@@ -298,7 +302,7 @@ export default async function EmployeePage({ params, searchParams }: { params: P
             : e.kind !== "SALARIED"
               ? "Har I en underskrevet aftale, så læg den ind her - den gemmes i Arpo og i Drev."
               : e.contractSentAt
-                ? `Sendt til underskrift ${fmtDate(e.contractSentAt)}${e.contractViewedAt ? `, åbnet ${fmtDate(e.contractViewedAt)}` : ", ikke åbnet endnu"}.`
+                ? `Sendt til underskrift ${fmtWhen(e.contractSentAt)}. ${e.contractViewedAt ? `Medarbejderen åbnede den ${fmtWhen(e.contractViewedAt)}.` : "Medarbejderen har ikke åbnet den endnu."}`
                 : "Den godkendte kontrakt, udfyldt fra kortet. Ansættelsesbevisloven: senest 7 dage efter første arbejdsdag."
         }
       >
