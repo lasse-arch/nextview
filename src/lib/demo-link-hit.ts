@@ -11,8 +11,8 @@ import { ringBell } from "@/lib/team-notifications";
  * tour has loaded, so a customer who closes it at once is seen too. The weaker of the two signs: the tour's own events
  * ("Har set touren", /api/tour-demo-events) say a person really had it open. Machines fetch links as well, so a fetch
  * is left out when:
- * - it came less than a minute after the link was made (mail security opens every link at once),
- * - it came from abroad or from a known data centre (by the address's own name, looked up - never stored),
+ * - it came less than 30 seconds after the link was made (mail security opens every link at once),
+ * - it came from a known data centre (by the address's own name, looked up - never stored),
  * - it says it's a machine (lib/bots.ts),
  * - it's us (logged in, or a computer on a team network).
  * Kept as a TourDemoEvent "link_hit" in a visit of its own ("srv:…"); lib/demo-visits.ts drops it again when the
@@ -37,22 +37,21 @@ async function dataCentre(ip: string): Promise<boolean> {
   }
 }
 
-/** One fetch per address and link every 10 minutes (a reload isn't a new opening). */
+/** Every opening counts, also opening it again - only a burst (the same address and link within 20 seconds) is one. */
 const recent = new Map<string, number>();
 
 export type LinkHit = { token: string; ip: string; ua: string | null; city: string | null; country: string | null; team: boolean };
 
 export async function recordLinkHit(hit: LinkHit): Promise<void> {
   if (hit.team || isBotUserAgent(hit.ua)) return;
-  if (hit.country && hit.country !== "DK") return;
   const link = await prisma.tourDemoLink.findUnique({
     where: { token: hit.token },
     select: { id: true, createdAt: true, disabledAt: true, label: true, note: true, tourSlug: true, createdById: true, dealId: true, deal: { select: { companyName: true, displayName: true } } },
   });
-  if (!link || link.disabledAt || Date.now() - link.createdAt.getTime() < 60_000) return;
+  if (!link || link.disabledAt || Date.now() - link.createdAt.getTime() < 30_000) return;
   const key = `${link.id}:${networkHash(hit.ip) ?? "?"}`;
   const now = Date.now();
-  if (now - (recent.get(key) ?? 0) < 10 * 60_000) return;
+  if (now - (recent.get(key) ?? 0) < 20_000) return;
   if (recent.size > 5000) recent.clear();
   recent.set(key, now);
   const phone = /Android|iPhone|iPad|iPod|Mobile/i.test(hit.ua ?? "");
