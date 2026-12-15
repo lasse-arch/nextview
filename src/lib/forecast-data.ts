@@ -89,9 +89,10 @@ const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
 /**
  * Which meetings the meeting numbers and the close rate are read from ("Møderne"): every deal with a meeting date that
  * has passed, only meetings booked in Arpo (Book møde), or only meetings that were held - the deal moved on from "Møde
- * booket" afterwards (follow-up, contract, sold or lost), so a meeting still standing as booked is left out.
+ * booket" afterwards (follow-up, contract, sold or lost), so a meeting still standing as booked is left out - or both:
+ * booked in Arpo and held.
  */
-export const MEETING_BASES = ["alle", "arpo", "afholdt"] as const;
+export const MEETING_BASES = ["alle", "arpo", "afholdt", "arpo-afholdt"] as const;
 export type MeetingBasis = (typeof MEETING_BASES)[number];
 export const isMeetingBasis = (v: unknown): v is MeetingBasis => MEETING_BASES.includes(v as MeetingBasis);
 
@@ -146,9 +147,10 @@ export async function forecastHistory(now = new Date(), windowMonths?: number, m
   // Meetings held: how many, by whom, over how long.
   // "Booket i Arpo": the deal's meeting was booked with Book møde (it left a "bookede møde" in the activity log).
   const bookedInArpo =
-    meetingBasis === "arpo" ? new Set((await prisma.activityEvent.findMany({ where: { type: "DEAL_STAGE_MEETING_BOOKED", dealId: { not: null } }, select: { dealId: true }, distinct: ["dealId"] })).map((e) => e.dealId!)) : null;
+    meetingBasis === "arpo" || meetingBasis === "arpo-afholdt" ? new Set((await prisma.activityEvent.findMany({ where: { type: "DEAL_STAGE_MEETING_BOOKED", dealId: { not: null } }, select: { dealId: true }, distinct: ["dealId"] })).map((e) => e.dealId!)) : null;
   const STILL_BEFORE = new Set(["LEAD", "CONTACTED", "MEETING_BOOKED"]);
-  const meetingCounts = (d: (typeof deals)[number]) => (meetingBasis === "arpo" ? bookedInArpo!.has(d.id) : meetingBasis === "afholdt" ? !STILL_BEFORE.has(d.stage) || isSold(d) : true);
+  const wasHeld = (d: (typeof deals)[number]) => !STILL_BEFORE.has(d.stage) || isSold(d);
+  const meetingCounts = (d: (typeof deals)[number]) => (bookedInArpo ? bookedInArpo.has(d.id) : true) && (meetingBasis === "afholdt" || meetingBasis === "arpo-afholdt" ? wasHeld(d) : true);
   const held = deals.filter((d) => d.meetingDate && d.meetingDate <= now && meetingCounts(d));
   const heldYear = held.filter((d) => d.meetingDate! >= yearAgo);
   const firstMeeting = held.reduce<Date | null>((min, d) => (!min || d.meetingDate! < min ? d.meetingDate! : min), null);

@@ -15,11 +15,13 @@ const MEETING_CHOICES = [
   ["alle", "Alle møder"],
   ["arpo", "Booket i Arpo"],
   ["afholdt", "Afholdte møder"],
+  ["arpo-afholdt", "Booket i Arpo og afholdt"],
 ] as const;
 const MEETING_HINT: Record<ForecastHistory["meetings"], string> = {
   alle: "Alle deals med en mødedato, der er passeret.",
   arpo: "Kun møder booket med Book møde i Arpo.",
   afholdt: "Kun møder, hvor dealen er kommet videre bagefter (opfølgning, kontrakt, solgt eller tabt). Står den stadig på Møde booket, tæller mødet ikke.",
+  "arpo-afholdt": "Kun møder booket med Book møde i Arpo, hvor dealen er kommet videre bagefter (opfølgning, kontrakt, solgt eller tabt).",
 };
 
 const FIELDS: Record<keyof Assumptions, { label: string; unit: string; step: number }> = {
