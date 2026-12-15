@@ -963,9 +963,17 @@ function TourExperience({
   const startGuideRef = useRef<(from: string, id: string | null) => void>(() => {});
   useEffect(() => {
     const start = (e: Event) => startGuideRef.current("link", ((e as CustomEvent).detail as string | null) ?? null);
+    // From the showreel ("Det kan touren"): the guided tour runs by itself from stop to stop, also when it normally waits for Næste.
+    const reel = (e: Event) => startGuideRef.current("showreel", ((e as CustomEvent).detail as string | null) ?? null);
     window.addEventListener("hv-rundvisning", start);
-    return () => window.removeEventListener("hv-rundvisning", start);
+    window.addEventListener("hv-rundvisning-reel", reel);
+    return () => {
+      window.removeEventListener("hv-rundvisning", start);
+      window.removeEventListener("hv-rundvisning-reel", reel);
+    };
   }, []);
+  /** The guided tour was started by the showreel: it moves on by itself (a short timer), whatever the tour's own setting. */
+  const [guideReel, setGuideReel] = useState(false);
   /** A point has a 360° photo to open: an uploaded picture, or prepared tiles (with the tour's panos). */
   const hasPano = (p: Point) => Boolean(p.panorama || (p.pano && T.panos));
   /** Pictures full screen: a place's photos, or the site plan (zoomed in on a point). */
@@ -1145,6 +1153,13 @@ function TourExperience({
   const [closedCards, setClosedCards] = useState<number[]>([]);
   // "hv-stedkort" (the showcase's "Stedkort"): the closed cards come back - and where the visitor stands has none, to the first one's room.
   useEffect(() => {
+    /** A menu item or place on that scan point with its direction (rot=), if there is one. */
+    const viewOf = (ss: number) =>
+      [...T.menu.flatMap((m) => ("items" in m ? m.items.map((i) => i[1]) : [m.href])), ...(T.places ?? []).map((p) => p.href)].find((h) => {
+        if (!h || !isPlaceHref(h)) return false;
+        const q = new URLSearchParams(h.split("?")[1] ?? "");
+        return Number(q.get("ss")) === ss && (q.has("rot") || q.has("sr"));
+      });
     const show = () => {
       setClosedCards([]);
       const cards = T.placeCards ?? [];
@@ -1157,16 +1172,42 @@ function TourExperience({
       // To the room the way it's meant to be seen: a menu item or a place on that scan point carries its direction (rot=) -
       // a bare scan point left the tour looking at a wall while the card showed.
       const ss = first.ss[0];
-      const withView = [...T.menu.flatMap((m) => ("items" in m ? m.items.map((i) => i[1]) : [m.href])), ...(T.places ?? []).map((p) => p.href)].find((h) => {
-        if (!h || !isPlaceHref(h)) return false;
-        const q = new URLSearchParams(h.split("?")[1] ?? "");
-        return Number(q.get("ss")) === ss && (q.has("rot") || q.has("sr"));
-      });
+      const withView = viewOf(ss);
       if (hereCard && !withView) return;
       goToRef.current(withView ?? placeHref(T, ss), first.title);
     };
+    // "hv-stedkort-reel" (the showreel's Stedkort): from one card's room to the next, a few seconds each, once round - so
+    // the visitor sees the cards come as one walks. Stops when the showreel moves on ("hv-luk-alt").
+    let ticket = 0;
+    let timer = 0;
+    const reel = () => {
+      setClosedCards([]);
+      const seen = new Set<number>();
+      const cards = (T.placeCards ?? []).filter((c) => c.ss.length && !seen.has(c.ss[0]) && seen.add(c.ss[0])).slice(0, 8);
+      if (!cards.length) return;
+      const mine = ++ticket;
+      let i = 0;
+      const next = () => {
+        if (mine !== ticket) return;
+        const c = cards[i++];
+        goToRef.current(viewOf(c.ss[0]) ?? placeHref(T, c.ss[0]), c.title);
+        if (i < cards.length) timer = window.setTimeout(next, 7000);
+      };
+      next();
+    };
+    const stop = () => {
+      ticket++;
+      window.clearTimeout(timer);
+    };
     window.addEventListener("hv-stedkort", show);
-    return () => window.removeEventListener("hv-stedkort", show);
+    window.addEventListener("hv-stedkort-reel", reel);
+    window.addEventListener("hv-luk-alt", stop);
+    return () => {
+      stop();
+      window.removeEventListener("hv-stedkort", show);
+      window.removeEventListener("hv-stedkort-reel", reel);
+      window.removeEventListener("hv-luk-alt", stop);
+    };
   }, [T]);
   const [nudgeOn, setNudgeOn] = useState(false);
   const [nudgeRound, setNudgeRound] = useState(0);
@@ -3020,6 +3061,7 @@ function TourExperience({
     window.dispatchEvent(new Event("hv-stop-stories"));
     closeRouteRef.current();
     guideIdRef.current = known;
+    setGuideReel(from === "showreel");
     track("guide_start", { from, stops: stops.length, guide: guideKey() });
     setDayAt(null);
     setMenuOpen(false);
@@ -4856,8 +4898,8 @@ function TourExperience({
           index={guideAt}
           size={T.guideCardSize}
           sizeMobile={T.guideCardSizeMobile}
-          seconds={G?.seconds ?? 9}
-          manual={G?.manual}
+          seconds={guideReel ? Math.min(G?.seconds ?? 9, 7) : (G?.seconds ?? 9)}
+          manual={guideReel ? false : G?.manual}
           voiceDelay={T.voiceDelay}
           held={guideHeld}
           // The hint to walk and look around is for the 3D tour - not over a picture (a 180°/360° photo), where it only fills the card.

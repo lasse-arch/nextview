@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-15", kind: "rettelse", text: "\"Det kan touren\": Vis mig rundt kører nu selv fra stop til stop. Stedkort går fra rum til rum, så man ser kortet skifte med stedet. Starter med film viser tourens egen film. Sidste kort fortæller, at vi følger tallene og hjælper undervejs." },
   { date: "2026-12-15", kind: "rettelse", text: "\"Det kan touren\" viser Næste rundvisninger: et trin, der åbner menuen ved datoerne og lyser dem op. En live-boks om de samme besøg (fx Ledige besøgsdage) springes så over, så gæsten ikke ser \"0 lige nu\"." },
   { date: "2026-12-15", kind: "ny", text: "Find vej-knappen kan få hovedfarven, som Menu og knappen til luftfotoet (Layout, Knapper på touren)." },
   { date: "2026-12-15", kind: "ny", text: "Knappen til luftfotoet inde i touren kan få accentfarven, som Find vej (Luftfoto og kort, Knappens farve)." },
