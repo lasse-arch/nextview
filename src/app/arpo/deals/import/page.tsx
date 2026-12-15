@@ -1,7 +1,35 @@
 import { importFromCsvFile, importFromGoogleDocs } from "@/lib/actions/import";
 import { importExistingCustomers } from "@/lib/actions/import-customers";
+import { requireUser } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 
-export default function ImportPage() {
+/** "Læg på ringeliste": the imported rows become leads on a ringeliste (new or existing), or only deals. */
+function CallListChoice({ lists }: { lists: { id: string; name: string }[] }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      <label className="block">
+        <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Læg på ringeliste</span>
+        <select name="callList" defaultValue="new" className="mt-1 w-full rounded-md border border-slate-300 px-2 py-2 text-sm">
+          <option value="new">Ny ringeliste</option>
+          {lists.map((l) => (
+            <option key={l.id} value={l.id}>
+              {l.name}
+            </option>
+          ))}
+          <option value="none">Nej, kun som deals</option>
+        </select>
+      </label>
+      <label className="block">
+        <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Navn på ny ringeliste</span>
+        <input name="callListName" placeholder="Fx Højskoler" className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm" />
+      </label>
+    </div>
+  );
+}
+
+export default async function ImportPage() {
+  await requireUser();
+  const lists = await prisma.callList.findMany({ orderBy: { createdAt: "desc" }, take: 30, select: { id: true, name: true } });
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
@@ -24,6 +52,7 @@ export default function ImportPage() {
             required
             className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-md file:border-0 file:bg-slate-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-slate-800"
           />
+          <CallListChoice lists={lists} />
           <button
             type="submit"
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
@@ -60,6 +89,7 @@ export default function ImportPage() {
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 font-mono text-xs"
             />
           </div>
+          <CallListChoice lists={lists} />
           <button
             type="submit"
             className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"

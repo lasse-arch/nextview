@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { RingelisteClient } from "./ringeliste-client";
 import { placeOf } from "@/lib/lead-place";
+import Link from "next/link";
+import { mentionsTourWhere } from "@/lib/tour-mention";
 
 // Only leads not yet worked: once a deal moves on (Kontaktet, Opfølgning,
 // Møde booket, ...) from here or anywhere else, it drops off the list.
@@ -16,9 +18,9 @@ export const maxDuration = 300;
 export default async function RingelistePage({
   searchParams,
 }: {
-  searchParams: Promise<{ list?: string }>;
+  searchParams: Promise<{ list?: string; existing?: string; rundvisning?: string }>;
 }) {
-  const { list: listParam } = await searchParams;
+  const { list: listParam, existing, rundvisning } = await searchParams;
   const currentUser = await requireUser();
   // "Kort" (one card per lead) or "Sheet" (a spreadsheet) - as it was left on this computer.
   const view = (await cookies()).get("ringeliste-vis")?.value === "sheet" ? "sheet" : "kort";
@@ -33,7 +35,7 @@ export default async function RingelistePage({
 
   const deals = selectedListId
     ? await prisma.deal.findMany({
-        where: { callListId: selectedListId, stage: { in: [...OPEN_STAGES] } },
+        where: { callListId: selectedListId, stage: { in: [...OPEN_STAGES] }, ...(rundvisning ? { notes: mentionsTourWhere() } : {}) },
         // Not-yet-tried leads first (in the order they were added), then those
         // that went to voicemail - longest ago first, so "Telefonsvar" sends a
         // lead to the back of the queue.
@@ -76,6 +78,24 @@ export default async function RingelistePage({
           kan ringe igennem, opdelt i dagens liste i stedet for en WhatsApp-tråd.
         </p>
       </div>
+
+      {existing && (
+        <div className="max-w-3xl rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
+          {existing.split(",").length} findes allerede i Arpo og blev ikke oprettet igen:{" "}
+          <span className="font-medium">{existing.split(",").join(", ")}</span>
+        </div>
+      )}
+
+      {selectedListId && (
+        <div className="max-w-3xl">
+          <Link
+            href={`/arpo/ringeliste?list=${selectedListId}${rundvisning ? "" : "&rundvisning=1"}`}
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm ${rundvisning ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}
+          >
+            Nævner virtuel rundvisning{rundvisning ? ` (${deals.length})` : ""}
+          </Link>
+        </div>
+      )}
 
       <RingelisteClient
         lists={lists.map((l) => ({ id: l.id, name: l.name, openCount: l._count.deals }))}
