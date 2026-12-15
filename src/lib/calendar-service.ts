@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { upsertCalendarEvent } from "@/lib/google-calendar";
+import { cancelCalendarEvent, getCalendarEventState, upsertCalendarEvent } from "@/lib/google-calendar";
 import { dealName } from "@/lib/labels";
 
 export const MEETING_TIME_ZONE = "Europe/Copenhagen";
@@ -58,6 +58,22 @@ function meetingDescription(organizer: { name: string; lastName: string | null; 
 }
 
 /**
+ * Cancels a meeting's invitation in its organizer's Google Calendar - Google sends the customer and the colleagues its
+ * usual cancellation (like "Afmeld filming"). True when it's gone; false when it couldn't be done (no Google account,
+ * Google not answering) - then it's cancelled by hand. Never throws.
+ */
+export async function cancelMeetingInvite(organizerId: string | null, eventId: string | null): Promise<boolean> {
+  if (!eventId) return true;
+  if (!organizerId) return false;
+  const account = await prisma.emailAccount.findUnique({ where: { userId_provider: { userId: organizerId, provider: "GOOGLE" } } });
+  if (!account) return false;
+  return cancelCalendarEvent(account, eventId).then(
+    () => true,
+    (err: unknown) => (console.error("[møde] aflysning i Google fejlede", err instanceof Error ? err.message : err), false)
+  );
+}
+
+/**
  * The calendar invitation for a customer's next meeting ("Book nyt møde"): its own event (the first meeting's stays as it was), from the
  * calendar of whoever books it, to them, the customer and any colleagues. Never throws.
  */
@@ -104,14 +120,25 @@ export async function syncDealMeetingToCalendar(
   if (!deal || !deal.meetingDate) {
     return { synced: false, reason: "Ingen mødedato sat." };
   }
-  const organizer =
+  let organizer =
     organizerUserId && organizerUserId !== deal.ownerId
       ? await prisma.user.findUniqueOrThrow({ where: { id: organizerUserId } })
       : deal.owner;
 
-  const account = await prisma.emailAccount.findUnique({
+  let account = await prisma.emailAccount.findUnique({
     where: { userId_provider: { userId: organizer.id, provider: "GOOGLE" } },
   });
+  // A coming meeting already sent from a colleague's calendar: that invitation is moved (the customer gets "opdateret",
+  // not a second invitation) - an event can only be changed from its organizer's calendar.
+  const sentBy = deal.meetingInviterId ?? deal.ownerId;
+  if (deal.googleCalendarEventId && sentBy !== organizer.id) {
+    const theirs = await prisma.emailAccount.findUnique({ where: { userId_provider: { userId: sentBy, provider: "GOOGLE" } } });
+    const state = theirs ? await getCalendarEventState(theirs, deal.googleCalendarEventId).catch(() => null) : null;
+    if (theirs && state?.state === "alive" && new Date(state.endIso).getTime() > Date.now()) {
+      organizer = await prisma.user.findUniqueOrThrow({ where: { id: sentBy } });
+      account = theirs;
+    }
+  }
   // The invitation always comes from one of us - the one who books - never from someone else's calendar in their place.
   if (!account) {
     return { synced: false, reason: "Du har ikke forbundet din Google-konto under Indstillinger → E-mail - så kan invitationen ikke sendes fra dig. Mødet er booket." };

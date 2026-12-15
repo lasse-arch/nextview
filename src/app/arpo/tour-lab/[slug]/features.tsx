@@ -72,7 +72,7 @@ function featuresOf(T: TourConfig, tr: (s: string, v?: Record<string, string | n
       key: `guide-${g.id ?? "main"}`,
       // A named guided tour says it is one ("Linjefagene" alone read like a page, not a tour that runs).
       title: g.id == null ? tr("Vis mig rundt") : tr("Vis mig rundt: {navn}", { navn: g.title }),
-      hint: tr("Rundvisningen kører ovenfor - tryk Næste dér for næste stop."),
+      hint: tr("Rundvisningen kører af sig selv ovenfor - fra stop til stop."),
       text: tr("En rundvisning af sig selv: touren går fra sted til sted ({n} stop) og fortæller undervejs - som en rundvisning med en medarbejder.", { n }),
       scene: (
         <div className="ft-scene ft-guide">
@@ -83,7 +83,7 @@ function featuresOf(T: TourConfig, tr: (s: string, v?: Record<string, string | n
           </div>
         </div>
       ),
-      action: () => fire("hv-rundvisning", g.id),
+      action: () => fire("hv-rundvisning-reel", g.id),
       actionLabel: tr("Start rundvisningen"),
     });
   }
@@ -169,7 +169,8 @@ function featuresOf(T: TourConfig, tr: (s: string, v?: Record<string, string | n
         </div>
       ),
       // In the tour itself: the cards back (also those closed), and to a room that has one.
-      action: () => fire("hv-stedkort"),
+      hint: T.placeCards.length > 1 ? tr("Touren går nu selv fra rum til rum - se kortet skifte med stedet.") : undefined,
+      action: () => fire("hv-stedkort-reel"),
       actionLabel: tr("Prøv det"),
     });
   if (T.commute)
@@ -224,12 +225,20 @@ function featuresOf(T: TourConfig, tr: (s: string, v?: Record<string, string | n
       key: "film",
       title: tr("Starter med film"),
       text: tr("Touren åbner med en film af stedet - fx dronefilmen - så første indtryk er levende, mens touren gør sig klar."),
-      scene: (
-        <div className="ft-scene ft-film">
-          <i />
-          <span>▶</span>
-        </div>
-      ),
+      // The tour's own film (the cover's, the welcome's or the intro's), playing muted in the caption - not a drawing of one.
+      scene: (() => {
+        const src = T.cover?.video?.src || T.welcome?.video?.src || T.intro?.sources.find((x) => x.type === "video/mp4")?.src || T.intro?.sources[0]?.src;
+        return src ? (
+          <div className="ft-scene ft-film ft-film-real">
+            <video src={src} poster={T.intro?.poster} autoPlay muted loop playsInline preload="metadata" />
+          </div>
+        ) : (
+          <div className="ft-scene ft-film">
+            <i />
+            <span>▶</span>
+          </div>
+        );
+      })(),
     });
   if (T.lineDays?.lines.length)
     out.push({
@@ -433,9 +442,9 @@ function featuresOf(T: TourConfig, tr: (s: string, v?: Record<string, string | n
       });
     out.push({
       key: "portal",
-      title: "Jeres egen kundeportal",
-      text: "Her ser I, hvor mange der besøger touren, hvor længe de bliver, hvilke rum de kigger mest i, hvad de klikker på - og hvor mange der tager kontakt. Vi bruger tallene til løbende at gøre touren bedre, så I får mere af det, der virker.",
-      why: "Tallene viser, hvad der virker - dér gør vi touren stærkere.",
+      title: "Vi følger touren - og hjælper jer undervejs",
+      text: "I jeres egen kundeportal ser I, hvor mange der besøger touren, hvor længe de bliver, hvilke rum de kigger mest i, hvad de klikker på - og hvor mange der tager kontakt. Vi holder selv øje med tallene: ser vi, at gæsterne springer et sted over, stopper et bestemt sted eller ikke finder vej til kontakt, retter vi touren til og fortæller jer, hvad vi har gjort.",
+      why: "I står ikke alene med touren - vi gør den stærkere, mens den kører.",
       scene: <PortalScene rooms={T.menu.flatMap((m) => ("items" in m ? m.items.map((i) => i[0]) : [m.title])).filter((n) => n && n.length <= 22)} />,
     });
     return out;
@@ -1005,6 +1014,7 @@ export const FEATURES_CSS = `
 .ft-dag b{color:var(--c-accent);margin-right:6px}
 .ft-optaget{background:#c9ced1!important}
 .ft-film{display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#3c6e8f,#6f9a5c 60%,#c9a86a)!important}
+.ft-film-real{display:block;background:#000!important;aspect-ratio:16/9;max-height:min(34vh,300px);min-height:0!important}.ft-film-real video{display:block;width:100%;height:100%;object-fit:cover}
 .ft-film i{position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent);animation:ftSweep 3s linear infinite}
 @keyframes ftSweep{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .ft-film span{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;padding-left:4px;color:var(--c-main);font-size:20px;animation:ftStory 2.6s ease-in-out infinite}

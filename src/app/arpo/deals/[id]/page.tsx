@@ -211,6 +211,11 @@ export default async function DealDetailPage({
       return { key: b.id, atIso: b.at.toISOString(), status, n: status === "aflyst" || status === "flyttet" ? 0 : ++n, crew: b.crewIds.split(",").map((cid) => users.find((u) => u.id === cid)?.name).filter(Boolean).join(" og ") };
     });
   })();
+  // A coming follow-up meeting: "Book møde" moves it instead of booking one more beside it.
+  const upcomingFollowUp = (() => {
+    const f = meetingRows.find((r) => !r.cancelledAt && !r.wasFirst && statusOf(r.at, r.durationMinutes, false) === "kommende");
+    return f ? { id: f.id, n: meetingHistory.find((m) => m.key === f.id)?.n ?? 0, atIso: f.at.toISOString(), minutes: f.durationMinutes, online: f.online } : null;
+  })();
   // A new meeting is a follow-up (the first one stays) when the first meeting's day is over and the customer's latest
   // meeting was within the last 2 months; longer ago, it starts over as a new first meeting.
   const lastHeld = [...meetingHistory].reverse().find((m) => m.status !== "aflyst" && m.atIso.slice(0, 10) < todayDk());
@@ -288,6 +293,8 @@ export default async function DealDetailPage({
             history={meetingHistory}
             nextIsNew={nextIsFollowUp}
             nextNumber={meetingHistory.filter((m) => m.status !== "aflyst").length + 1}
+            upcoming={upcomingFollowUp}
+            firstHasInvite={Boolean(deal.googleCalendarEventId) && !nextIsFollowUp}
           />
           <BookFilmingButton
             dealId={deal.id}

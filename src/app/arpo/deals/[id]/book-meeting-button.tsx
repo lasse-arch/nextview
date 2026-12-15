@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setMeetingDateAndStage, sendCalendarInvite } from "@/lib/actions/deals";
-import { bookFollowUpMeeting, cancelFirstMeeting, cancelFollowUpMeeting } from "@/lib/actions/follow-ups";
+import { bookFollowUpMeeting, cancelFirstMeeting, cancelFollowUpMeeting, updateFollowUpMeeting } from "@/lib/actions/follow-ups";
 
 /** One meeting with the customer, as the panel lists it. */
 export type MeetingRow = { key: string; n: number; atIso: string; status: "kommende" | "afholdt" | "aflyst"; via?: "google" | "arpo" | null; /** A follow-up meeting's id, or "first" for the deal's first meeting - set while it can be cancelled. */ cancelId?: string };
@@ -42,7 +42,13 @@ export function BookMeetingButton({
   history = [],
   nextIsNew = false,
   nextNumber = 1,
+  upcoming = null,
+  firstHasInvite = false,
 }: {
+  /** The first meeting's invitation is already sent: moving the meeting always updates it. */
+  firstHasInvite?: boolean;
+  /** The customer's coming follow-up meeting: booking now moves it (and updates its invitation) instead of booking another. */
+  upcoming?: { id: string; n: number; atIso: string; minutes: number; online: boolean } | null;
   dealId: string;
   currentMeetingDateIso: string | null;
   colleagues: { id: string; name: string }[];
@@ -53,10 +59,10 @@ export function BookMeetingButton({
   nextNumber?: number;
 }) {
   const [open, setOpen] = useState(false);
-  const [dateInput, setDateInput] = useState(currentMeetingDateIso && !nextIsNew ? currentMeetingDateIso.slice(0, 16) : "");
-  const [duration, setDuration] = useState(30);
+  const [dateInput, setDateInput] = useState(upcoming ? upcoming.atIso.slice(0, 16) : currentMeetingDateIso && !nextIsNew ? currentMeetingDateIso.slice(0, 16) : "");
+  const [duration, setDuration] = useState(upcoming?.minutes ?? 30);
   const [sendInvite, setSendInvite] = useState(true);
-  const [online, setOnline] = useState(false);
+  const [online, setOnline] = useState(upcoming?.online ?? false);
   const [selectedColleagues, setSelectedColleagues] = useState<string[]>([]);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
@@ -74,6 +80,14 @@ export function BookMeetingButton({
     startTransition(async () => {
       try {
         const iso = dateInput;
+        if (upcoming) {
+          // The coming meeting is moved - the same meeting and the same invitation (Google says "opdateret" to the customer).
+          const r = await updateFollowUpMeeting(upcoming.id, { startLocal: iso, durationMinutes: duration, online, colleagueIds: selectedColleagues, sendInvite });
+          if (!r.ok) return showToast(r.error);
+          showToast(r.invite ? (r.invite.synced ? "Mødet er flyttet, og invitationen er opdateret." : `Mødet er flyttet. ${r.invite.reason ?? "Invitationen kunne ikke opdateres."}`) : "Mødet er flyttet.");
+          setOpen(false);
+          return router.refresh();
+        }
         if (nextIsNew) {
           // A new meeting with the same customer: its own record and invitation - the first meeting stays as it was.
           const r = await bookFollowUpMeeting(dealId, { startLocal: iso, durationMinutes: duration, online, colleagueIds: selectedColleagues, sendInvite });
@@ -85,7 +99,8 @@ export function BookMeetingButton({
         }
         await setMeetingDateAndStage(dealId, iso);
 
-        if (sendInvite) {
+        // An invitation already sent for a coming first meeting is moved with it - the customer gets "opdateret".
+        if (sendInvite || (firstHasInvite && currentMeetingDateIso)) {
           const result = await sendCalendarInvite(dealId, selectedColleagues, iso, undefined, duration, undefined, online);
           showToast(result.synced ? "Møde booket og kalenderinvitation sendt." : `Møde booket. ${result.reason ?? "Kalenderinvitation kunne ikke sendes."}`);
         } else {
@@ -131,7 +146,7 @@ export function BookMeetingButton({
                           startTransition(async () => {
                             if (!confirm(`Aflys ${m.n ? `${m.n}. møde` : "mødet"} ${when(m.atIso)}?`)) return;
                             const r = m.cancelId === "first" ? await cancelFirstMeeting(dealId) : await cancelFollowUpMeeting(m.cancelId!);
-                            showToast(r.ok ? (m.status === "kommende" ? "Mødet er aflyst i Arpo - husk at aflyse det i Google Kalender." : "Mødet står nu som aflyst.") : r.error);
+                            showToast(!r.ok ? r.error : m.status !== "kommende" ? "Mødet står nu som aflyst." : r.calendar ? "Mødet er aflyst - også i Google Kalender, og kunden får besked." : "Mødet er aflyst i Arpo, men Google Kalender svarede ikke - aflys invitationen dér.");
                             router.refresh();
                           })
                         }
@@ -144,7 +159,11 @@ export function BookMeetingButton({
               </ul>
             </div>
           )}
-          {nextIsNew && <p className="mb-2 text-sm font-semibold text-slate-900">Book {nextNumber}. møde</p>}
+          {upcoming ? (
+            <p className="mb-2 text-sm font-semibold text-slate-900">Ret {upcoming.n ? `${upcoming.n}. møde` : "det kommende møde"}</p>
+          ) : (
+            nextIsNew && <p className="mb-2 text-sm font-semibold text-slate-900">Book {nextNumber}. møde</p>
+          )}
           <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
             Mødetidspunkt
           </label>
@@ -209,7 +228,7 @@ export function BookMeetingButton({
               disabled={pending}
               className="flex-1 rounded-md bg-indigo-600 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
             >
-              {pending ? "Booker…" : nextIsNew ? `Book ${nextNumber}. møde` : "Book møde"}
+              {pending ? "Gemmer…" : upcoming ? "Flyt mødet" : nextIsNew ? `Book ${nextNumber}. møde` : currentMeetingDateIso ? "Gem mødet" : "Book møde"}
             </button>
             <button
               type="button"
