@@ -24,7 +24,10 @@ const rows = [["Skolen fra luften", 57], ["Værelserne", 105], ["Værkstederne",
       {i.text && <p>{i.text}</p>}
       {i.list.length > 0 && <ul class="scn-checks">{i.list.map((l) => <li>{l}</li>)}</ul>}
     </div>
-    {s === "film" && (
+    {s === "film" && i.videoFrame === "phone" && (
+      <div class="scn-stage scn-film-stage" aria-hidden="true"><div class="scn-phone scn-phone-film"><div class="scn-scr"><video src={i.video} poster={i.image?.src} muted loop playsinline preload="metadata" data-scn-film></video></div></div></div>
+    )}
+    {s === "film" && i.videoFrame !== "phone" && (
       <div class="scn-stage" aria-hidden="true"><div class="scn-tab scn-film"><video src={i.video} poster={i.image?.src} muted loop playsinline preload="metadata" data-scn-film></video></div></div>
     )}
     {s === "walk" && (

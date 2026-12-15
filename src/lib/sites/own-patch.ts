@@ -801,14 +801,14 @@ const linksOrder2026: OwnPatch = {
   },
 };
 
-/** "Det kan jeres tour": the first two scenes as screen recordings from real tours (Stidsholt, Nibe Camping) - approved December 2026. */
+/** "Det kan jeres tour": "Gå rundt" as a phone recording from Stidsholt's tour in the phone frame - approved December 2026. The
+ * earlier computer recordings (also in scene 2) are taken off again, should that version have been laid on. */
+const NIBE_TEXT = "Mens man kigger rundt, ser man det, der er ledigt lige nu, hentet direkte fra jeres egne systemer. Hos Nibe Camping vælger man ankomst og afrejse og ser med det samme, hvilke hytter og pladser der er ledige, lige på kortet over pladsen. Hos Skyum Efterskole finder man den næste rundvisningsaften og tilmelder sig.";
+const LIVE_TEXT = "Mens man kigger rundt, ser man det, der er ledigt lige nu, hentet direkte fra jeres egne systemer. Hos Fitness United finder man dagens næste hold i holdsalen og booker en plads. Hos Skyum Efterskole finder man den næste rundvisningsaften og tilmelder sig.";
 const sceneFilms2026: OwnPatch = {
-  tag: "forside-scenefilm-2026-12",
-  title: "Rigtige tour-optagelser i Det kan jeres tour",
-  changes: [
-    "\"Gå rundt, som var I der\" viser en optagelse fra Stidsholts tour i stedet for tegningen",
-    "\"Touren viser, hvad der er ledigt nu\" viser en optagelse fra Nibe Campings tour, og teksten fortæller om Nibe Camping",
-  ],
+  tag: "forside-scenefilm-mobil-2026-12",
+  title: "Rigtig tour-optagelse i telefonen i Det kan jeres tour",
+  changes: ["\"Gå rundt, som var I der\" viser en optagelse fra Stidsholts tour på en telefon, i telefonrammen, i stedet for tegningen"],
   apply(input) {
     const c = structuredClone(input) as Json;
     const front = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "");
@@ -817,13 +817,12 @@ const sceneFilms2026: OwnPatch = {
       const items = b.items as Json[];
       const walk = items.find((i) => i.visual === "walk") ?? items[0];
       const live = items.find((i) => i.visual === "live") ?? items[1];
-      if (walk) Object.assign(walk, { video: "/site/video/scene-1-ga-rundt.mp4", image: { src: "/site/img/scene-1-ga-rundt.webp", alt: "Stidsholts tour: velkomsten, gangen og opholdsstuen" } });
-      if (live)
-        Object.assign(live, {
-          video: "/site/video/scene-2-ledigt-nu.mp4",
-          image: { src: "/site/img/scene-2-ledigt-nu.webp", alt: "Nibe Campings tour: ledige hytter og pladser på kortet" },
-          text: "Mens man kigger rundt, ser man det, der er ledigt lige nu, hentet direkte fra jeres egne systemer. Hos Nibe Camping vælger man ankomst og afrejse og ser med det samme, hvilke hytter og pladser der er ledige, lige på kortet over pladsen. Hos Skyum Efterskole finder man den næste rundvisningsaften og tilmelder sig.",
-        });
+      if (walk) Object.assign(walk, { video: "/site/video/scene-1-ga-rundt-mobil.mp4", videoFrame: "phone", image: { src: "/site/img/scene-1-ga-rundt-mobil.webp", alt: "Stidsholts tour på en telefon: gangen og opholdsstuen" } });
+      if (live && live.video === "/site/video/scene-2-ledigt-nu.mp4") {
+        delete live.video;
+        delete live.image;
+        if (live.text === NIBE_TEXT) live.text = LIVE_TEXT;
+      }
     }
     return c;
   },
