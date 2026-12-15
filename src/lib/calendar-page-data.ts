@@ -1,3 +1,4 @@
+import { releaseCancelledMeetings } from "@/lib/meeting-stage";
 import { prisma } from "@/lib/db";
 import { getCalendarEventState, listCalendarEvents, type GoogleCalendarEvent } from "@/lib/google-calendar";
 import { dealName } from "@/lib/labels";
@@ -189,6 +190,7 @@ async function syncWithGoogle<D extends SyncDeal>(deals: D[], accounts: GoogleAc
       await prisma.deal.update({ where: { id: d.id }, data: { meetingDate: m.at, meetingDurationMinutes: m.minutes } }).catch((err) => console.error("Kunne ikke flytte møde", d.id, err));
     }
   }
+  if (gone.size) await releaseCancelledMeetings([...gone]).catch((err) => console.error("Kunne ikke flytte aflyste møder tilbage", err));
   return deals.filter((d) => !gone.has(d.id)).map((d) => (moved.has(d.id) ? { ...d, meetingDate: moved.get(d.id)!.at, meetingDurationMinutes: moved.get(d.id)!.minutes } : d));
 }
 
