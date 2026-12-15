@@ -252,6 +252,18 @@ export function LayoutEditor({ config, edit, onTab, preview }: { config: TourCon
                     </select>
                   </Field>
                 ))}
+              {config.wayfinding && (
+                <Field title="Find vej - farve" hint="Hovedfarven er den samme som Menu-knappen og knappen til luftfotoet.">
+                  <Choice
+                    value={config.wayfinding.color ?? "accent"}
+                    options={[
+                      ["accent", "Accentfarve"],
+                      ["main", "Hovedfarve"],
+                    ]}
+                    onChange={(v) => edit((d) => void (d.wayfinding = { ...d.wayfinding, color: v === "main" ? "main" : undefined }))}
+                  />
+                </Field>
+              )}
               {config.commute && (
                 <Field title="Vej til stedet" hint={config.commute.button ? "Samme plads på computer og mobil - og i menuen, hvis den ligger der." : "Ingen knap - den åbnes fra menuen eller en flise/knap med linket #vej."}>
                   <select

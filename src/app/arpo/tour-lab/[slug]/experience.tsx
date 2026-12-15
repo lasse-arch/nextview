@@ -4580,7 +4580,7 @@ function TourExperience({
       )}
       {/* Find vej stays (the standard): also over a place card or "Din plads venter", and while "Du er fremme" shows - a new way can be found from there. */}
       {T.wayfinding && phase === "tour" && (!route || (route.arrived && !findAside.includes("arrived"))) && !routeOpen && !cover && guideAt == null && (
-        <button type="button" className="rt-knap" onClick={() => (track("route_open"), setRouteOpen(true))}>
+        <button type="button" className={`rt-knap${T.wayfinding?.color === "main" ? " rt-knap-main" : ""}`} onClick={() => (track("route_open"), setRouteOpen(true))}>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" />
           </svg>
