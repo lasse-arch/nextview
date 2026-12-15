@@ -118,7 +118,28 @@ function featuresOf(T: TourConfig, tr: (s: string, v?: Record<string, string | n
       action: () => fire("hv-findvej"),
       actionLabel: tr("Prøv Find vej"),
     });
-  if (T.live)
+  // "Næste rundvisninger" in the menu: the step opens the menu at the dates. A live box about the same visits (its
+  // title says besøg/rundvisning) is then left out - the dates in the menu are what the visitor should see.
+  const eventsInMenu = Boolean(T.events?.menu);
+  if (eventsInMenu)
+    out.push({
+      key: "events",
+      title: T.events?.title ? tr(T.events.title) : tr("Næste rundvisninger"),
+      text: tr("Datoerne hentes direkte fra jeres egen side og står i menuen med tilmelding lige ved - gæsterne ser altid de næste."),
+      scene: (
+        <div className="ft-scene ft-ev">
+          {[["ONS", "17"], ["TOR", "8"], ["TOR", "13"]].map(([d, n], i) => (
+            <span key={i} className={i === 0 ? "on" : ""}>
+              <small>{d}</small>
+              <b>{n}</b>
+            </span>
+          ))}
+        </div>
+      ),
+      action: () => fire("hv-events"),
+      actionLabel: tr("Se datoerne"),
+    });
+  if (T.live && !(eventsInMenu && /besøg|rundvis/i.test(T.live.title ?? "")))
     out.push({
       key: "live",
       title: T.live.title || tr("Live data"),
@@ -445,6 +466,7 @@ const CAN_ALSO: [string, string][] = [
   ["guide", "Rundvisning med stemme"],
   ["findvej", "Find vej til rummene"],
   ["live", "Ledige pladser live"],
+  ["events", "Næste rundvisninger fra jeres side"],
   ["pladskort", "Pladskort med booking"],
   ["cards", "Stedkort"],
   ["info", "Punkter med fakta og video"],
@@ -621,6 +643,7 @@ function whyOf(key: string, tr: (s: string, v?: Record<string, string | number>)
     stories: tr("Hurtigt at se - og gæsterne bliver længere."),
     findvej: tr("Nye gæster kender vejen, før de kommer - ingen farer vild."),
     live: tr("Kortere vej fra at kigge til at booke."),
+    events: tr("Kortere vej fra at kigge til at komme på besøg."),
     cards: tr("De vigtigste fakta lige dér, hvor man står."),
     vej: tr("Gæsten ser selv, hvor tæt på I er."),
     dag: tr("Gør det let at forestille sig selv hos jer."),
@@ -958,6 +981,11 @@ export const FEATURES_CSS = `
 @keyframes ftDraw{0%{stroke-dashoffset:300}60%,100%{stroke-dashoffset:0}}
 .ft-vej b{position:absolute;right:12px;top:10px;background:var(--c-main);color:#fff;border-radius:999px;padding:5px 11px;font-size:12px}
 .ft-live{display:flex;align-items:flex-start;justify-content:flex-end;padding:14px}
+.ft-ev{display:flex;align-items:center;justify-content:center;gap:8px}
+.ft-ev span{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:7px 6px;border-radius:12px;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.18);color:#1d2a30;line-height:1.1}
+.ft-ev span.on{box-shadow:0 0 0 2.5px var(--c-accent),0 6px 16px rgba(0,0,0,.18)}
+.ft-ev small{font-size:10px;font-weight:700;opacity:.6;letter-spacing:.06em}
+.ft-ev b{font-size:20px;font-weight:800}
 .ft-live span{display:flex;align-items:center;gap:7px;background:#fff;border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;color:#1d2a30;box-shadow:0 6px 16px rgba(0,0,0,.2)}
 .ft-live i{width:9px;height:9px;border-radius:50%;background:#34c759;animation:ftPulse 1.6s ease-in-out infinite}
 @keyframes ftPulse{0%,100%{box-shadow:0 0 0 0 rgba(52,199,89,.6)}50%{box-shadow:0 0 0 7px rgba(52,199,89,0)}}
