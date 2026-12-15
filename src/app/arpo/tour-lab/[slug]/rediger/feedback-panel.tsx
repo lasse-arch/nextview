@@ -168,7 +168,7 @@ export function FeedbackPanel({
             Send touren til kunden: de får én mail med touren, hvor de kan gå rundt, skrive rettelser der, hvor de står, og trykke Godkend - og deres kundeside åbnes (kontakt-e-mailen får adgang til denne kunde), med en login-knap i samme mail.
           </p>
         )}
-        {status?.peopleMissing && (!status.sentAt || status.approvedAt) && (
+        {status?.peopleMissing && !status.sentAt && !status.approvedAt && (
           <div className="rounded-xl bg-[#ff3b30]/10 px-3 py-2.5">
             <p className="text-[14px] font-semibold text-[#b3261e]">Gennemgå personer i scans først</p>
             <p className="text-[12px] text-[#7a2a25]">{status.peopleMissing}</p>
@@ -177,11 +177,12 @@ export function FeedbackPanel({
             </Link>
           </div>
         )}
+        {status?.approvedAt && <p className="text-[12px] leading-snug text-[#6e6e73]">Touren er godkendt og låst. {status.canReopen ? "Genåbn den, hvis den skal til en ny gennemgang." : "En admin kan genåbne den, hvis den skal til en ny gennemgang."}</p>}
         <div className="flex flex-wrap gap-2">
-          {!status?.sentAt || status.approvedAt ? (
+          {status?.approvedAt ? null : !status?.sentAt ? (
             <>
             <button type="button" disabled={pending || checking || !(status?.to || who?.email.trim()) || Boolean(status?.filmingMissing) || Boolean(status?.peopleMissing)} onClick={() => void runCheck()} className="flex-1 rounded-xl bg-[#0071e3] py-2 text-[14px] font-medium text-white disabled:opacity-40">
-              {checking ? "nextviewAI tjekker touren …" : status?.approvedAt ? "Tjek og send til ny gennemgang" : "Tjek og send til gennemgang"}
+              {checking ? "nextviewAI tjekker touren …" : "Tjek og send til gennemgang"}
             </button>
             <button
               type="button"
@@ -189,7 +190,7 @@ export function FeedbackPanel({
               onClick={() => confirm(`Send touren til gennemgang uden tjek - til ${[who?.email.trim() || status?.to, status?.to2].filter(Boolean).join(" og ")}?`) && send(false)}
               className="w-full rounded-xl bg-white py-2 text-[14px] font-medium text-[#0071e3] ring-1 ring-black/[.08] disabled:opacity-40"
             >
-              {pending ? "Sender …" : status?.approvedAt ? "Send til ny gennemgang" : "Send til gennemgang"}
+              {pending ? "Sender …" : "Send til gennemgang"}
             </button>
             </>
           ) : (
@@ -207,8 +208,8 @@ export function FeedbackPanel({
               Godkend selv
             </button>
           )}
-          {status?.approvedAt && (
-            <button type="button" disabled={pending} onClick={() => start(async () => (await setTourApproved(slug, false), reloadStatus()))} className="rounded-xl bg-white px-3 py-2 text-[14px] font-medium text-[#0071e3] ring-1 ring-black/[.06]">
+          {status?.approvedAt && status.canReopen && (
+            <button type="button" disabled={pending} onClick={() => confirm("Genåbn touren? Godkendelsen fjernes, og den kan sendes til en ny gennemgang.") && start(async () => (await setTourApproved(slug, false), reloadStatus()))} className="rounded-xl bg-white px-3 py-2 text-[14px] font-medium text-[#0071e3] ring-1 ring-black/[.06]">
               Genåbn
             </button>
           )}
