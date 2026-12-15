@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { Fragment, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { createTask, toggleTaskDone, updateTaskAssignee, deleteTask, bulkReassignTasks } from "@/lib/actions/tasks";
 import { formatDate, needsDeliveryLink } from "@/lib/labels";
@@ -54,6 +54,13 @@ export type BoardUser = { id: string; name: string; avatarUrl?: string | null };
 export type BoardDealOption = { id: string; name: string };
 
 const UNASSIGNED = "__unassigned__";
+/** The parts of a column, in the order the tasks are sorted (by date; done last when they are shown). */
+const PARTS = {
+  forfalden: { label: "Forfalden", cls: "text-red-600" },
+  idag: { label: "I dag", cls: "text-amber-700" },
+  senere: { label: "Senere", cls: "text-slate-500" },
+  udfoert: { label: "Udført", cls: "text-slate-400" },
+} as const;
 const NO_DEAL = "__no_deal__";
 
 function userName(users: BoardUser[], id: string | null): string | null {
@@ -333,13 +340,25 @@ export function TaskBoard({
     return task.dueDate.getTime() < today.getTime();
   }
 
+  /** Due today (in the browser's time, as the date is shown) and not done. */
+  function isToday(task: BoardTask): boolean {
+    if (!task.dueDate || task.done) return false;
+    return task.dueDate.toDateString() === new Date().toDateString();
+  }
+
+  /** Which part of the column a task stands in: Forfalden, I dag, Senere (also no date) or Udført. */
+  function partOf(task: BoardTask): "forfalden" | "idag" | "senere" | "udfoert" {
+    return task.done ? "udfoert" : isOverdue(task) ? "forfalden" : isToday(task) ? "idag" : "senere";
+  }
+
   function tasksForColumn(key: string) {
     const inColumn =
       groupBy === "person"
         ? tasks.filter((t) => (t.assigneeId ?? UNASSIGNED) === key)
         : tasks.filter((t) => (t.dealId ?? NO_DEAL) === key);
     const visible = showDone ? inColumn : inColumn.filter((t) => !t.done);
-    return [...visible].sort(byDueDate);
+    const order = Object.keys(PARTS);
+    return [...visible].sort((a, b) => order.indexOf(partOf(a)) - order.indexOf(partOf(b)) || byDueDate(a, b));
   }
 
   function handleDrop(columnKey: string) {
@@ -533,20 +552,36 @@ export function TaskBoard({
                 </div>
               </div>
               <div className="flex-1 space-y-1.5 overflow-y-auto px-1.5 pb-1.5">
-                {colTasks.map((task) => {
+                {colTasks.map((task, k) => {
+                  const part = partOf(task);
+                  const head = k === 0 || partOf(colTasks[k - 1]) !== part ? PARTS[part] : null;
+                  const count = head ? colTasks.filter((t) => partOf(t) === part).length : 0;
                   const assignee = userName(users, task.assigneeId);
                   const assigneeUser = findUser(users, task.assigneeId);
                   const deal = dealLabel(deals, task.dealId);
                   return (
+                    <Fragment key={task.id}>
+                    {head && (
+                      <p className={`px-1 pb-0.5 text-[10px] font-bold uppercase tracking-wide ${k === 0 ? "pt-0.5" : "pt-2.5"} ${head.cls}`}>
+                        {head.label} {count}
+                      </p>
+                    )}
                     <div
-                      key={task.id}
                       draggable={groupBy === "person"}
                       onDragStart={() => setDraggingId(task.id)}
                       onDragEnd={() => setDraggingId(null)}
                       onClick={() => setSelectedTaskId(task.id)}
                       className={`group cursor-pointer rounded-md border px-2.5 py-2 shadow-sm ${
                         groupBy === "person" ? "active:cursor-grabbing" : ""
-                      } ${task.done ? "border-slate-200 bg-slate-50" : "border-slate-200 bg-white"}`}
+                      } ${
+                        part === "udfoert"
+                          ? "border-slate-200 bg-slate-50"
+                          : part === "idag"
+                            ? "border-amber-300 bg-white ring-1 ring-amber-200"
+                            : part === "forfalden"
+                              ? "border-red-200 bg-white"
+                              : "border-slate-200 bg-white"
+                      }`}
                     >
                       <div className="flex items-start gap-2">
                         {selectMode ? (
@@ -602,9 +637,8 @@ export function TaskBoard({
                             {deal}
                           </Link>
                         )}
-                        {task.dueDate && (
-                          <span className={isOverdue(task) ? "font-semibold text-red-600" : ""}>
-                            {isOverdue(task) ? "Forfalden " : ""}
+                        {task.dueDate && part !== "idag" && (
+                          <span className={part === "forfalden" ? "font-semibold text-red-600" : ""}>
                             {formatDate(task.dueDate)}
                           </span>
                         )}
@@ -615,6 +649,7 @@ export function TaskBoard({
                         )}
                       </div>
                     </div>
+                    </Fragment>
                   );
                 })}
 
