@@ -51,6 +51,8 @@ export type ForecastHistory = {
   today: { customers: number; mrr: number; pipeline: number; open: number };
   /** The months the assumptions are read from. */
   window: number;
+  /** Which meetings are counted. */
+  meetings: MeetingBasis;
   /** How many months Arpo has real data for (meetings or sales). */
   monthsOfData: number;
 };
@@ -66,6 +68,8 @@ export type Plan = {
   locked: LockedForecast | null;
   /** "Tallene bygger på": months back the assumptions are read from - null = Arpo picks. */
   window: number | null;
+  /** "Møderne": which meetings count - null = every meeting with a date. */
+  meetings: MeetingBasis | null;
   /** The sales goal: sold for (contract value) a month, in kr. - 0 = none. */
   salesGoal: number;
   updatedAt: string | null;
@@ -82,6 +86,15 @@ const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.le
 const ymKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 const round = (n: number, d = 0) => Math.round(n * 10 ** d) / 10 ** d;
 
+/**
+ * Which meetings the meeting numbers and the close rate are read from ("Møderne"): every deal with a meeting date that
+ * has passed, only meetings booked in Arpo (Book møde), or only meetings that were held - the deal moved on from "Møde
+ * booket" afterwards (follow-up, contract, sold or lost), so a meeting still standing as booked is left out.
+ */
+export const MEETING_BASES = ["alle", "arpo", "afholdt"] as const;
+export type MeetingBasis = (typeof MEETING_BASES)[number];
+export const isMeetingBasis = (v: unknown): v is MeetingBasis => MEETING_BASES.includes(v as MeetingBasis);
+
 /** How many months back the assumptions are read from ("Tallene bygger på"). */
 export const HISTORY_WINDOWS = [2, 3, 6, 12] as const;
 
@@ -89,7 +102,7 @@ export const HISTORY_WINDOWS = [2, 3, 6, 12] as const;
  * The history the assumptions come from - read from the last `windowMonths`
  * months (default: a year, or all there is when it's less than half a year).
  */
-export async function forecastHistory(now = new Date(), windowMonths?: number): Promise<ForecastHistory> {
+export async function forecastHistory(now = new Date(), windowMonths?: number, meetingBasis: MeetingBasis = "alle"): Promise<ForecastHistory> {
   const [deals, invoices, time, addOns] = await Promise.all([
     prisma.deal.findMany({
       select: {
@@ -131,7 +144,12 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
   const isSold = (d: (typeof deals)[number]) => Boolean(d.soldAt) || SOLD_STAGES.has(d.stage) || Boolean(d.churnedAt && d.contractSignedAt);
 
   // Meetings held: how many, by whom, over how long.
-  const held = deals.filter((d) => d.meetingDate && d.meetingDate <= now);
+  // "Booket i Arpo": the deal's meeting was booked with Book møde (it left a "bookede møde" in the activity log).
+  const bookedInArpo =
+    meetingBasis === "arpo" ? new Set((await prisma.activityEvent.findMany({ where: { type: "DEAL_STAGE_MEETING_BOOKED", dealId: { not: null } }, select: { dealId: true }, distinct: ["dealId"] })).map((e) => e.dealId!)) : null;
+  const STILL_BEFORE = new Set(["LEAD", "CONTACTED", "MEETING_BOOKED"]);
+  const meetingCounts = (d: (typeof deals)[number]) => (meetingBasis === "arpo" ? bookedInArpo!.has(d.id) : meetingBasis === "afholdt" ? !STILL_BEFORE.has(d.stage) || isSold(d) : true);
+  const held = deals.filter((d) => d.meetingDate && d.meetingDate <= now && meetingCounts(d));
   const heldYear = held.filter((d) => d.meetingDate! >= yearAgo);
   const firstMeeting = held.reduce<Date | null>((min, d) => (!min || d.meetingDate! < min ? d.meetingDate! : min), null);
   const spanWeeks = firstMeeting ? Math.max(4, Math.min(winWeeks, (now.getTime() - Math.max(firstMeeting.getTime(), yearAgo.getTime())) / (7 * DAY))) : winWeeks;
@@ -305,6 +323,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
     actual,
     hoursPerTour: hours.length >= 3 ? round(avg(hours)!, 1) : null,
     window: win,
+    meetings: meetingBasis,
     monthsOfData,
     today: {
       customers: liveNow.length,
@@ -320,7 +339,7 @@ export async function forecastHistory(now = new Date(), windowMonths?: number): 
 const planKey = (year: number) => `PLAN_${year}`;
 
 export function emptyPlan(year: number): Plan {
-  return { year, overrides: {}, costs: [], startCash: 0, budgetScenario: "realistisk", locked: null, window: null, salesGoal: 0, updatedAt: null, updatedBy: null };
+  return { year, overrides: {}, costs: [], startCash: 0, budgetScenario: "realistisk", locked: null, window: null, meetings: null, salesGoal: 0, updatedAt: null, updatedBy: null };
 }
 
 /** The plan saved for a year - checked again on the way out, whatever is in the database. */
@@ -337,6 +356,7 @@ export async function loadPlan(year: number): Promise<Plan> {
       budgetScenario: raw.budgetScenario === "laast" || SCENARIO_KEYS.includes(raw.budgetScenario as ScenarioKey) ? (raw.budgetScenario as ScenarioKey | "laast") : "realistisk",
       locked: raw.locked && Array.isArray(raw.locked.months) ? (raw.locked as LockedForecast) : null,
       window: HISTORY_WINDOWS.includes(raw.window as (typeof HISTORY_WINDOWS)[number]) ? (raw.window as number) : null,
+      meetings: isMeetingBasis(raw.meetings) ? raw.meetings : null,
       salesGoal: typeof raw.salesGoal === "number" && Number.isFinite(raw.salesGoal) && raw.salesGoal > 0 ? Math.min(1e9, raw.salesGoal) : 0,
       updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : null,
       updatedBy: typeof raw.updatedBy === "string" ? raw.updatedBy : null,

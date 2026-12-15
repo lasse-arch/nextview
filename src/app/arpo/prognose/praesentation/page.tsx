@@ -17,7 +17,7 @@ export default async function PlanPresentationPage({ searchParams }: { searchPar
   const q = await searchParams;
   const year = planYears().includes(Number(q.aar)) ? Number(q.aar) : defaultPlanYear();
   const plan = await loadPlan(year);
-  const history = await forecastHistory(new Date(), plan.window ?? undefined);
+  const history = await forecastHistory(new Date(), plan.window ?? undefined, plan.meetings ?? undefined);
   const now = new Date();
   const nowYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const scenarios = scenariosFor(history, plan, now);

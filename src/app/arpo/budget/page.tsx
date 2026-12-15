@@ -17,7 +17,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const years = planYears();
   const year = years.includes(Number(q.aar)) ? Number(q.aar) : defaultPlanYear();
   const plan = await loadPlan(year);
-  const history = await forecastHistory(new Date(), plan.window ?? undefined);
+  const history = await forecastHistory(new Date(), plan.window ?? undefined, plan.meetings ?? undefined);
   const costs = plan.costs.length ? plan.costs : await suggestedCosts();
 
   return (
