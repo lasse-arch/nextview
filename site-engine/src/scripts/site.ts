@@ -466,8 +466,23 @@ document.querySelectorAll<HTMLElement>(".wa").forEach((root) => {
   });
 });
 
-// Tour layer (nextview360.dk's skin, TourLayer.astro): a link anywhere on the site to one of our tours opens the
-// tour over the page, with "Ring mig op" under it, instead of leaving the site. Only tour.nextview360.dk/<slug>
+// Case: the tour, chapter by chapter (CaseTour.astro) - the picture beside the chapters follows the one in the middle
+// of the screen. Without this every chapter is simply shown, each with its own picture on a phone.
+document.querySelectorAll<HTMLElement>("[data-ctour]").forEach((box) => {
+  const steps = [...box.querySelectorAll<HTMLElement>("[data-ct-step]")];
+  const pics = [...box.querySelectorAll<HTMLElement>("[data-ct-pic]")];
+  if (!steps.length || !("IntersectionObserver" in window)) return;
+  const show = (n: number) => {
+    steps.forEach((s) => s.classList.toggle("on", s.dataset.ctStep === String(n)));
+    pics.forEach((p) => p.classList.toggle("on", p.dataset.ctPic === String(n)));
+  };
+  show(0);
+  const io = new IntersectionObserver((seen) => seen.forEach((e) => e.isIntersecting && show(Number((e.target as HTMLElement).dataset.ctStep))), { rootMargin: "-45% 0px -45% 0px" });
+  steps.forEach((s) => io.observe(s));
+});
+
+// Tour layer (nextview360.dk's skin, TourLayer.astro): a link anywhere on the site to one of our tours (also a start
+// link to one place in it, ?rum= or ?punkt=) opens the tour over the page, with "Ring mig op" under it, instead of leaving the site. Only tour.nextview360.dk/<slug>
 // addresses; "Vores arbejde" and the landing page's laptops have their own layers. The link click itself is counted
 // like every link; nothing else is kept.
 (() => {
@@ -476,7 +491,7 @@ document.querySelectorAll<HTMLElement>(".wa").forEach((root) => {
   const stage = dlg.querySelector<HTMLElement>("[data-ts-stage]")!;
   const name = dlg.querySelector<HTMLElement>("[data-ts-name]")!;
   const about = dlg.querySelector<HTMLInputElement>("[data-tl-tour]");
-  const TOUR = /^https:\/\/tour\.nextview360\.dk\/([a-z0-9-]+)\/?$/;
+  const TOUR = /^https:\/\/tour\.nextview360\.dk\/([a-z0-9-]+)\/?(?:\?(?:rum|punkt)=[a-z0-9-]{1,60})?$/;
   let stepped = false;
   // The place's name: data-tour or aria-label on the link, else the end of "Gå rundt hos Halvorsminde", else the slug.
   const titleOf = (a: HTMLAnchorElement, slug: string) =>

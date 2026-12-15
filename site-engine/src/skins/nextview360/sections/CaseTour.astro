@@ -1,0 +1,21 @@
+---
+/*
+ * "Touren, kapitel for kapitel" on a case page: what we built, told in chapters (number, the small line, heading,
+ * text - real text for search engines), each beside a picture from the tour. On a wide screen the picture stays put
+ * while the chapters scroll past, and changes with the chapter in view; on a phone each chapter has its picture
+ * above it. An item's link (tour.nextview360.dk/<slug>, with ?rum= or ?punkt= for the exact place) opens the real
+ * tour right there, in the site's tour layer - "Se det i touren". Works without script: then every picture is shown.
+ */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import { rich } from "../../../richtext";
+const b = (Astro.props as { block: Section }).block;
+const seeIt = (i: Section["items"][number]) => i.linkLabel || "Se det i touren";
+---
+<section class:list={sec(b, "ctour")} id={b.anchor} data-ctour><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} />
+<div class="ct-grid"><div class="ct-stage" aria-hidden="true"><div class="bframe"><div class="bbar"><i></i><i></i><i></i><span>tour.nextview360.dk</span></div><div class="ct-pics">{b.items.map((i, n) => i.image && (
+<a class:list={["ct-pic", { on: n === 0 }]} href={i.href} tabindex="-1" data-ct-pic={n}><img src={i.image.src} alt="" width="1600" height="912" loading={n === 0 ? undefined : "lazy"} />{i.href && <span class="ct-go"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" /></svg>{seeIt(i)}</span>}</a>
+))}</div></div></div>
+<ol class="ct-steps">{b.items.map((i, n) => (
+<li class="ct-step" data-ct-step={n}>{i.image && (i.href ? <a class="ct-mpic bframe" href={i.href} tabindex="-1"><img src={i.image.src} alt={i.image.alt} width="1600" height="912" loading="lazy" /><span class="ct-go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" /></svg>{seeIt(i)}</span></a> : <div class="ct-mpic bframe"><img src={i.image.src} alt={i.image.alt} width="1600" height="912" loading="lazy" /></div>)}<p class="snum"><span>{String(n + 1).padStart(2, "0")}</span>{i.label}</p><h3>{i.title}</h3>{i.text && <Fragment set:html={rich(i.text)} />}{i.href && <a class="ct-link" href={i.href}>{seeIt(i)}</a>}</li>
+))}</ol></div></div></section>

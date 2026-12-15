@@ -3,10 +3,11 @@
  * OWN_PATCHES until the owner has said "godkendt"):
  *   1. the opening: the place, what they wanted (never "a problem"), and "Se touren", which opens the tour layer
  *   2. what they wanted, and how the tour helps them do it in a smarter way (no facts grid)
- *   3. what we built (only with real pictures from the tour)
- *   4. one menu, several journeys: the visitor, the parents, the grandparents and the others who help decide
+ *   3. the tour chapter by chapter (caseTour): text for search engines beside the real picture, opening the tour there
+ *   4. how it was made (or one menu, several journeys, where there are no pictures yet)
  *   5. "Se også" and the close.
- * Under it all, unsaid: the tour makes people want to come and see the place for real.
+ * Under it all, unsaid: the reader (another school, shop, place) wants the same - the case shows the real product,
+ * the tour itself, with every chapter opening it on that spot.
  * Texts in [brackets] are placeholders the owner fills in with real facts - nothing about a customer is made up.
  */
 
@@ -38,34 +39,27 @@ const seeAlso = (skip: string): Json =>
 const closing = (title: string, tour: string, branch?: { label: string; href: string }): Json =>
   section("closing", {
     title,
-    lead: "Vi bygger tours, hvor hver gæst finder svar på sine egne spørgsmål, og hvor stedet bliver husket.",
+    lead: "Vi planlægger, optager og bygger touren, og I får ét link til hjemmesiden, mails, annoncer og messer.",
     actions: [{ label: "Se touren", href: tour }, { label: "Få en lignende løsning", href: "#kontakt" }, ...(branch ? [branch] : [])],
   });
 
-/** Stidsholt: the same real content, in the new thread (no facts grid, "Se touren", the menu built for several journeys). */
+/**
+ * Stidsholt: the real content in the thread - what they wanted, then the tour chapter by chapter (each picture opens
+ * the tour on that very spot), how it was made, and "Se også". The hidden message: you can have this too.
+ */
 export function stidsholtCase(old: Json[]): Json[] {
   const tour = CASE_TOURS.stidsholt;
-  const showcase = old.find((b) => b.template === "showcase");
-  const items = Array.isArray(showcase?.items) ? (showcase.items as Json[]) : [];
-  const menu = items.map((i) =>
-    i.label === "Skaber tillid"
-      ? {
-          ...i,
-          title: "Én menu, bygget til alle, der er med i valget",
-          text: "Eleven spørger: *Er det her noget for mig?* Forældrene spørger: *Hvor skal mit barn bo, og hvordan ser en dag ud?* Bedsteforældre og andre, der hjælper med valget, vil bare se stedet.\n\nMenuen er bygget, så hver af dem finder sit eget svar: velkomsten, årshjulet, hverdagen, skoledagen og hjemmet. Skolens eget logo og farver gør, at touren føles som Stidsholt.",
-          actions: [{ label: "Se touren", href: tour }],
-        }
-      : i,
-  );
+  const at = (rum: string) => `${tour}?rum=${rum}`;
+  const process = old.find((b) => b.template === "process");
   return [
     {
       tone: "plain",
       type: "hero",
       variant: "case",
       title: "Stidsholt Efterskole",
-      note: "Efterskole ved Sæby",
-      lead: "Stidsholt ville vise, hvordan det føles at gå på skolen. Nu kan en kommende elev gå fra velkomsten til sit mulige værelse, hjemme fra sofaen.",
-      actions: [{ label: "Se touren", href: tour }, { label: "Få en lignende løsning", href: "#kontakt" }],
+      note: "Virtuel rundvisning af en efterskole ved Sæby",
+      lead: "Stidsholt ville vise, hvordan det føles at gå på skolen. Vi byggede en tour, hvor kommende elever og deres familier går fra forstanderens velkomst til deres mulige værelse, med svar på deres spørgsmål undervejs.",
+      actions: [{ label: "Se touren", href: tour }, { label: "Book et møde", href: "#kontakt" }],
       image: { src: "/site/img/stidsholt-tour-poster.webp", alt: "Optagelse fra touren hos Stidsholt Efterskole" },
       video: "/site/img/stidsholt-tour.mp4",
       tiles: [],
@@ -76,22 +70,23 @@ export function stidsholtCase(old: Json[]): Json[] {
     section("facts", {
       title: "Det, Stidsholt ville",
       lead: "At vælge efterskole er et valg, hele familien tager sammen. Mange bor langt fra skolen og når kun at komme forbi én gang.",
-      body: "Stidsholt ville give familierne et ægte billede af skolen længe før det. Vi hjalp dem med at gøre det på en smartere måde: en tour, der fortæller skolens historie, svarer på spørgsmålene undervejs og bliver brugt hele vejen fra hjemmesiden til første skoledag.",
+      body: "Stidsholt ville give familierne et ægte billede af skolen længe før det, på hjemmesiden, i mails og på messer. Vi hjalp dem med at gøre det på en smartere måde: en virtuel rundvisning, der fortæller skolens historie, svarer på spørgsmålene i rummene og bliver brugt hele vejen fra første klik til første skoledag.",
     }),
-    ...(showcase ? [{ ...showcase, title: "Det har vi bygget", lead: undefined, items: menu }] : []),
-    section("journey", {
-      title: "Én tour, flere rejser",
-      lead: "Den samme tour gør noget forskelligt, alt efter hvem der går rundt i den.",
+    section("caseTour", {
+      title: "Touren, kapitel for kapitel",
+      lead: "Det hele ligger i touren. Tryk på et billede, og stå selv på stedet.",
       items: [
-        item({ label: "Er det her noget for mig?", title: "Eleven", heading: "Eleven går rundt på egen hånd", text: "Fra opholdsstuen til spisesalen og videre til sit mulige værelse. Den unge ser hverdagen, linjefagene og årshjulet i sit eget tempo, og kan vise vennerne det bagefter.", list: ["Hjemmeside", "Mobil"] }),
-        item({ label: "Er det trygt?", title: "Forældrene", heading: "Forældrene ser, hvor deres barn skal bo", text: "Husene, værelserne og en almindelig skoledag. \"Ledige pladser\" og \"Bliv elev\" ligger lige i menuen, når familien er klar.", list: ["Boliger", "Hverdag", "Ledige pladser"] }),
-        item({ label: "Vi vil også se det", title: "Familien", heading: "Bedsteforældre og andre, der hjælper med valget", text: "Linket kan sendes videre, så alle ser det samme hjemmefra og kan snakke om det samme sted.", list: ["Delelink", "Mail", "SMS"] }),
-        item({ label: "Vi kender vejen", title: "Besøget", heading: "Når familien kommer forbi", text: "De har allerede gået rundt. De ved, hvor spisesalen ligger, og hvilket hus de gerne vil se. Besøget handler ikke om at finde vej, men om at mærke stemningen.", list: ["Rundvisning", "Åbent hus"] }),
-        item({ label: "Find vej", title: "Første uge", heading: "Nye elever finder rundt", text: "Klasselokaler, musiklokale og spisesal ligger som punkter i touren, så nye elever kan bruge den på mobilen de første dage.", list: ["Mobil", "QR-kode"] }),
+        item({ label: "Velkomst", title: "Touren starter med et velkommen, ikke med en gang", text: "Første stop er forstanderen, der byder velkommen direkte på væggen. Teksten møder den unge, hvor de er: *er det her noget for mig?* Derfra går historien videre gennem årshjulet, hverdagen, skoledagen og elevernes hjem.", image: { src: "/site/img/st-velkommen.webp", alt: "Velkomst fra forstanderen i touren hos Stidsholt Efterskole" }, href: at("[velkomst]") }),
+        item({ label: "Infopunkter", title: "Klik på et værelse, og læs om livet der", text: "Infopunkter i rummene åbner korte kort med fakta og stemning. På 4-mandsværelset står der, hvor mange der bor der, at der er eget bad og aflåseligt skab, og at eleverne bytter værelse tre gange om året. Hvert kort slutter med Book rundvisning og Se ledige pladser.", image: { src: "/site/img/st-vaerelse.webp", alt: "Infokort om et 4-mandsværelse i touren hos Stidsholt Efterskole" }, href: at("[vaerelse]") }),
+        item({ label: "Menuen", title: "Én menu til alle, der er med i valget", text: "Eleven vil se hverdagen. Forældrene vil se, hvor deres barn skal bo. Bedsteforældrene vil bare se stedet. Menuen er bygget, så hver af dem finder sit eget svar: velkomsten, årshjulet, hverdagen, skoledagen og hjemmet, i skolens eget logo og farver.", image: { src: "/site/img/st-menu.webp", alt: "Menuen i touren hos Stidsholt Efterskole" }, href: tour }),
+        item({ label: "Årshjulet", title: "Et helt skoleår på ét minut", text: "En animeret film viser skoleåret måned for måned: skolestart, linjetur til La Santa, idrætsdag og galla, med skolens egne billeder. Den ligger under Årshjul i menuen og bruges også på hjemmesiden, på messer og på sociale medier.", image: { src: "/site/img/stidsholt-aar-poster.webp", alt: "Årshjulet fra touren hos Stidsholt Efterskole" }, href: at("[aarshjul]") }),
+        item({ label: "Fra luften", title: "Hele området på én gang", text: "Dronen viser skolen fra oven med punkter på husene, hallen og banerne. Et tryk på et punkt, og man står inde i bygningen.", image: { src: "/site/img/st-drone.webp", alt: "Stidsholt Efterskole fra luften i touren" }, href: at("[luften]") }),
+        item({ label: "Find vej", title: "Nye elever finder rundt fra første dag", text: "Klasselokaler, musiklokale og spisesal ligger som punkter i touren. Nye elever kan bruge den på mobilen de første dage, og forældrene ved, hvor deres barn er.", image: { src: "/site/img/st-kort.webp", alt: "Kortet med punkter i touren hos Stidsholt Efterskole" }, href: at("[find-vej]") }),
       ],
     }),
+    ...(process ? [{ ...process, title: "Sådan blev den lavet", tone: "soft" }] : []),
     seeAlso("stidsholt-efterskole"),
-    closing("Er I også en efterskole?", tour, { label: "Tours til efterskoler", href: "/brancher/efterskoler" }),
+    closing("Skal vi vise jer, hvordan det kunne se ud hos jer?", tour, { label: "Tours til efterskoler", href: "/brancher/efterskoler" }),
   ];
 }
 
