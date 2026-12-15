@@ -24,11 +24,11 @@ export async function POST(request: Request) {
   const lang = body?.lang === "en" ? "en" : "da";
   const site = typeof body?.site === "string" && body.site.length < 300 ? await publicWebUrl(body.site) : null;
   const i = typeof body?.i === "number" && Number.isInteger(body.i) ? body.i : -1;
-  const kept = site ? await prisma.siteCache.findUnique({ where: { url: `placement:v1:${access.slug}:${lang}:${siteKey(site)}` } }) : null;
+  const kept = site ? await prisma.siteCache.findUnique({ where: { url: `placement:v2:${access.slug}:${lang}:${siteKey(site)}` } }) : null;
   const s = kept ? (JSON.parse(kept.text) as Placement).suggestions[i] : undefined;
   if (!site || !s) return NextResponse.json({ error: "Find stederne først." }, { status: 404 });
 
-  const key = `placement-shot:v1:${access.slug}:${lang}:${siteKey(site)}:${i}:${kept!.fetchedAt.getTime()}`;
+  const key = `placement-shot:v2:${access.slug}:${lang}:${siteKey(site)}:${i}:${kept!.fetchedAt.getTime()}`;
   const have = await prisma.siteCache.findUnique({ where: { url: key }, select: { fetchedAt: true } });
   if (!have) {
     const now = Date.now();

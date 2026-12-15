@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   const site = typeof body?.site === "string" && body.site.length < 300 ? await publicWebUrl(body.site) : null;
   if (!site) return NextResponse.json({ error: lang === "en" ? "Write the address of your website, e.g. yoursite.com." : "Skriv adressen på jeres hjemmeside, fx jeresside.dk." }, { status: 400 });
 
-  const key = `placement:v1:${access.slug}:${lang}:${siteKey(site)}`;
+  const key = `placement:v2:${access.slug}:${lang}:${siteKey(site)}`;
   const kept = await prisma.siteCache.findUnique({ where: { url: key } });
   if (!kept || Date.now() - kept.fetchedAt.getTime() > 86_400_000) {
     const recent = await prisma.tourAiUsage.count({ where: { kind: "placement", userName: access.who, createdAt: { gt: new Date(Date.now() - 3_600_000) } } });

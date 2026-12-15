@@ -261,6 +261,7 @@ function SuggestionCard({ n, s, shots, tour, cms, lang }: { n: number; s: Sugges
       <div className="flex items-start gap-3 p-4 sm:p-5">
         <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#7a5af8] text-[14px] font-bold text-white">{n}</span>
         <div className="min-w-0 flex-1">
+          {s.replace && <span className="mb-1 inline-block rounded-full bg-[#fff4e5] px-2.5 py-0.5 text-[12px] font-semibold text-[#a05a00]">{lang === "en" ? "Replaces your current tour" : "Erstatter jeres nuværende rundvisning"}</span>}
           <h3 className="text-[17px] font-semibold leading-snug tracking-tight">{s.title}</h3>
           <a href={s.page} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-block max-w-full truncate text-[13px] text-[#0071e3] hover:underline">
             {path} ↗
