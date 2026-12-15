@@ -129,8 +129,9 @@ export const TEAM_CSS = `
 .tm-x{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1;cursor:pointer}
 .tm-titel{margin:0 44px 16px 0;font-size:24px;font-weight:900;color:var(--c-main);font-family:var(--font-heading,inherit)}
 .tm-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
-.tm-liste button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;border-radius:18px;padding:16px 10px;background:var(--c-soft,#f4f4f2);font:inherit;color:inherit;cursor:pointer;text-align:center}
-.tm-liste button:hover{background:color-mix(in srgb,var(--c-accent) 12%,#fff)}
+.tm-liste button{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;border-radius:18px;padding:16px 10px;background:var(--c-soft,#f4f4f2);font:inherit;color:inherit;cursor:pointer;text-align:center;transition:transform .18s ease,box-shadow .18s ease;-webkit-tap-highlight-color:transparent}
+@media (hover:hover){.tm-liste button:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08)}}
+.tm-liste button:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
 .tm-liste img{width:84px;height:84px;border-radius:50%;object-fit:cover;object-position:50% 25%;box-shadow:0 0 0 3px #fff,0 0 0 5px color-mix(in srgb,var(--c-accent) 55%,transparent)}
 .tm-liste b{font-size:15px;color:var(--c-main)}
 .tm-play{position:absolute;top:76px;left:calc(50% + 22px);width:28px;height:28px;display:grid;place-items:center;border-radius:50%;background:var(--c-accent);color:var(--c-on-accent,#fff);box-shadow:0 0 0 3px #fff}
