@@ -150,6 +150,17 @@ export function fileSlots(c: TourConfig): Slot[] {
   c.staging?.forEach((i) => {
     if (i.kind === "image" || i.kind === "treasure") slots.push({ get: () => i.src, set: (v) => (i.src = v) });
   });
+  // The year wheel: the opening picture and each event's pictures.
+  if (c.yearWheel) {
+    const w = c.yearWheel;
+    slots.push({ get: () => w.image, set: (v) => (w.image = v) });
+    w.months.forEach((m) =>
+      m.events.forEach((e) => {
+        slots.push({ get: () => e.image, set: (v) => (e.image = v) });
+        stopImages(e);
+      })
+    );
+  }
   // Points that aren't rooms: their photos and their own 360°.
   c.points?.forEach((p) => {
     stopImages(p);
