@@ -637,8 +637,13 @@ function TourExperience({
     if (ad) track("ad_visit", { label: ad });
     // The page it's shown on - without anything after "?" or "#" (it may hold someone's details).
     if (framed && !tracking.inArpo) track("tour_embed", { label: from?.hostname ?? "ukendt side", ...(from && /^https?:$/.test(from.protocol) ? { link_url: `${from.origin}${from.pathname}` } : {}) });
+    // A showcase link (SMS/mail to one customer): the opening goes at once - a phone may close it before 4 seconds.
+    if (tracking.demo) flushEvents();
     const leave = () => flushEvents();
+    // Leaving: "pagehide" doesn't always come on phones (the app is put away, the tab killed later) - going hidden does.
+    const hidden = () => document.visibilityState === "hidden" && flushEvents();
     window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", hidden);
     // A tour on a page starts by itself (e.g. on the front page) - loading it isn't a visit. "tour_seen": at least half of it
     // was on the screen for a second (in a frame the browser measures it against the page's own window).
     let seenTimer = 0;
@@ -671,6 +676,7 @@ function TourExperience({
     return () => {
       flushEvents();
       window.removeEventListener("pagehide", leave);
+      document.removeEventListener("visibilitychange", hidden);
       seen?.disconnect();
       window.clearTimeout(seenTimer);
       events.forEach((ev) => window.removeEventListener(ev, used, true));

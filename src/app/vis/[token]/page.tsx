@@ -29,6 +29,12 @@ function tooMany(ip: string): boolean {
   return ++a.n > 30;
 }
 
+/** The tiny script that reports the opening (to /api/tour-demo-events, like the tour's own events). Values as JSON, "<" escaped. */
+function openBeacon(token: string, slug: string): string {
+  const j = (v: string) => JSON.stringify(v).replace(/</g, "\\u003c");
+  return `(function(){try{if(navigator.webdriver)return;var k=${j(`tour-session:${slug}`)},s=null;try{s=sessionStorage.getItem(k);if(!s){s=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).slice(0,18);sessionStorage.setItem(k,s)}}catch(e){return}var r;try{r=document.referrer?new URL(document.referrer).hostname:undefined}catch(e){}var b=JSON.stringify({token:${j(token)},session:s,device:matchMedia("(max-width: 760px)").matches?"mobil":"computer",ref:r,events:[{name:"link_open"}]});if(!(navigator.sendBeacon&&navigator.sendBeacon("/api/tour-demo-events",new Blob([b],{type:"text/plain"}))))fetch("/api/tour-demo-events",{method:"POST",body:b,keepalive:true}).catch(function(){})}catch(e){}})();`;
+}
+
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
   const hit = await demoTour((await params).token);
   const tour = hit?.data?.tour;
@@ -41,15 +47,21 @@ export default async function DemoTourPage({ params, searchParams }: { params: P
   const h = await headers();
   const ip = h.get("x-forwarded-for")?.split(",")[0].trim() || "ukendt";
   if (tooMany(ip)) notFound();
-  const hit = await demoTour((await params).token);
+  const token = (await params).token;
+  const hit = await demoTour(token);
   if (!hit?.data) notFound();
   return (
-    <Experience
+    <>
+      {/* The opening counted straight away, before the tour itself has loaded (a slow phone may be closed before that).
+          Same visit id as the tour uses, so the seller hears about it once. */}
+      <script nonce={h.get("x-nonce") ?? undefined} dangerouslySetInnerHTML={{ __html: openBeacon(token, hit.data.tour.slug) }} />
+      <Experience
       {...hit.data}
       demo={hit.contact}
       lang={(await searchParams).sprog}
       country={h.get("x-vercel-ip-country") ?? undefined}
       phone={/Android|iPhone|iPad|iPod|Mobile/i.test(h.get("user-agent") ?? "")}
-    />
+      />
+    </>
   );
 }
