@@ -144,7 +144,7 @@ export default async function DealsPage({
 
       {params.existing && (
         <div className="mt-4 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          {params.existing.split(",").length} findes allerede i Arpo og blev ikke oprettet igen:{" "}
+          {params.existing.split(",").length} fandtes allerede i Arpo og blev ikke oprettet igen (noten fra arket er lagt på dem):{" "}
           <span className="font-medium">{params.existing.split(",").join(", ")}</span>
         </div>
       )}

@@ -15,6 +15,7 @@ import { scrapeBasicContactInfo } from "@/lib/website-contact-scrape";
 import { expandDirectoryLink, type DirectoryLead } from "@/lib/lead-directories";
 import { deleteDealArchived, hasSigned } from "@/lib/deal-archive";
 import type { ParsedCallListLine } from "@/lib/call-list-parser";
+import { createDealsFromRows, fetchSheetCsv, parseRows, SHEET_LINK } from "@/lib/deal-import";
 
 const SOCIAL_LINK_PATTERN = /facebook\.com|instagram\.com|linkedin\.com/i;
 
@@ -60,8 +61,12 @@ export async function addLeadsToCallList(
   | { ok: false; error: string }
 > {
   const user = await requireUser();
-  const lines = parseCallListText(rawText);
-  if (lines.length === 0) return { ok: false, error: "Indsæt mindst én linje." };
+  // A Google Sheets link stands for its whole table (e.g. a sheet of højskoler): every row becomes a lead here, with
+  // its status, notes and links as a note - see lib/deal-import.ts. Everything else is one lead per line, as before.
+  const text = typeof rawText === "string" ? rawText : "";
+  const sheetLinks = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => SHEET_LINK.test(l));
+  const lines = parseCallListText(text.split(/\r?\n/).filter((l) => !SHEET_LINK.test(l.trim())).join("\n"));
+  if (lines.length === 0 && sheetLinks.length === 0) return { ok: false, error: "Indsæt mindst én linje." };
 
   const list = await prisma.callList.findUnique({ where: { id: callListId } });
   if (!list) return { ok: false, error: "Listen findes ikke længere." };
@@ -70,6 +75,18 @@ export async function addLeadsToCallList(
   let moved = 0;
   let skipped = 0;
   const alreadyExisting: { id: string; name: string; stage: string }[] = [];
+
+  for (const link of sheetLinks.slice(0, 5)) {
+    try {
+      const rows = parseRows(await fetchSheetCsv(link));
+      const result = await createDealsFromRows(rows, "GOOGLE_DOCS", { sourceUrl: link }, user.id, list.id);
+      created += result.created;
+      for (const e of result.existing) alreadyExisting.push({ id: e.id, name: e.name, stage: e.stage });
+      if (result.created === 0 && result.existing.length === 0) skipped++;
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : "Arket kunne ikke hentes." };
+    }
+  }
 
   // A directory link (e.g. dk-camp.dk/campingpladser/) stands for every
   // business on it - each becomes its own lead, with the directory's

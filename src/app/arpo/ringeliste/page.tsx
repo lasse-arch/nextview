@@ -61,14 +61,32 @@ export default async function RingelistePage({
         },
       })
     : [];
-  // Leads that came in by an import (e.g. a sheet of højskoler): the note made with them - status, research, links -
-  // shown on the card, so the seller has it while calling.
-  const imported = deals.filter((d) => d.importBatchId).map((d) => d.id);
-  const firstNotes = imported.length
-    ? await prisma.note.findMany({ where: { dealId: { in: imported }, NOT: { body: { startsWith: "Opkald: " } } }, orderBy: { createdAt: "asc" }, select: { dealId: true, body: true } })
+  // The note a lead got from an imported list (e.g. a sheet of højskoler: status, research, links) - shown on the
+  // card, so the seller has it while calling. A lead created by the import has it as its first note; one that was
+  // already in Arpo got it added, recognised by the lines the import writes.
+  const imported = new Set(deals.filter((d) => d.importBatchId).map((d) => d.id));
+  const listNotes = deals.length
+    ? await prisma.note.findMany({
+        where: {
+          dealId: { in: deals.map((d) => d.id) },
+          NOT: { body: { startsWith: "Opkald: " } },
+          OR: [
+            { deal: { importBatchId: { not: null } } },
+            { body: { startsWith: "Salgsstatus: " } },
+            { body: { contains: "Rundvisning: http" } },
+            { body: { contains: "Profil: http" } },
+          ],
+        },
+        orderBy: { createdAt: "asc" },
+        select: { dealId: true, body: true },
+      })
     : [];
   const importNote = new Map<string, string>();
-  for (const n of firstNotes) if (!importNote.has(n.dealId)) importNote.set(n.dealId, n.body);
+  for (const n of listNotes) {
+    const shaped = /^Salgsstatus: |Rundvisning: http|Profil: http/.test(n.body);
+    // The first note of an imported lead, or else the latest note shaped like an import's.
+    if (imported.has(n.dealId) ? !importNote.has(n.dealId) : shaped) importNote.set(n.dealId, n.body);
+  }
   // The latest mail sent to each lead from the mail generator ("Send mail" here, or Salg → Generator).
   const mails = deals.length
     ? await prisma.salesMail.findMany({ where: { dealId: { in: deals.map((d) => d.id) }, finalHow: "sendt" }, orderBy: { finalAt: "desc" }, select: { dealId: true, finalAt: true, userName: true } })
@@ -90,7 +108,7 @@ export default async function RingelistePage({
 
       {existing && (
         <div className="max-w-3xl rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
-          {existing.split(",").length} findes allerede i Arpo og blev ikke oprettet igen:{" "}
+          {existing.split(",").length} fandtes allerede i Arpo og blev ikke oprettet igen (noten fra arket er lagt på dem):{" "}
           <span className="font-medium">{existing.split(",").join(", ")}</span>
         </div>
       )}
