@@ -8,6 +8,7 @@ import { cancelMeetingInvite, sendFollowUpInvite, type CalendarSyncResult } from
 import { dealName } from "@/lib/labels";
 import { todayDk } from "@/lib/hr";
 import { canCancelMeeting, danishWallNow, SELLER_CANCEL_DAYS } from "@/lib/meeting-cancel";
+import { releaseCancelledMeetings } from "@/lib/meeting-stage";
 
 /*
  * "Book nyt møde": a customer's next meeting (no. 2, 3 …) when it takes longer to close. Its own record
@@ -121,6 +122,8 @@ export async function cancelFirstMeeting(dealId: string): Promise<{ ok: true; ca
     prisma.followUpMeeting.create({ data: { dealId: d.id, at: d.meetingDate, durationMinutes: d.meetingDurationMinutes, googleEventId: d.googleCalendarEventId, organizerId: d.meetingInviterId, createdById: user.id, cancelledAt: new Date(), cancelledVia: "arpo", wasFirst: true } }),
     prisma.note.create({ data: { dealId: d.id, authorId: user.id, kind: "MANUAL", body: `Mødet ${when} aflyst af ${user.name}.${calendarNote(coming, d.googleCalendarEventId, calendar)}` } }),
   ]);
+  await releaseCancelledMeetings([d.id]);
   revalidatePath(`/arpo/deals/${d.id}`);
+  revalidatePath("/arpo/deals");
   return { ok: true, calendar };
 }

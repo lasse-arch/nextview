@@ -1,3 +1,4 @@
+import { releaseCancelledMeetings } from "@/lib/meeting-stage";
 import Link from "next/link";
 import { addOnSoldValue } from "@/lib/add-on-revenue";
 import { prisma } from "@/lib/db";
@@ -50,6 +51,8 @@ export default async function DealsPage({
       ? { companyName: "asc" }
       : { createdAt: "desc" };
 
+  // Cancelled meetings off "Møde booket" (also the ones cancelled before this was done).
+  if (await getCurrentUser()) await releaseCancelledMeetings().catch((err) => console.error("Kunne ikke flytte aflyste møder tilbage", err));
   const [deals, users, importBatches, currentUser, duplicatePairs, inboxCount] = await Promise.all([
     prisma.deal.findMany({
       where,
