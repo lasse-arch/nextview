@@ -15,6 +15,12 @@ export type Celebration = { key: string; kind: "salg" | "team" | "jul" | "nytaar
 const DAY = 86_400_000;
 const SOLD = ["CONTRACT_SIGNED", "FILMING_BOOKED", "FILMED", "REVIEW", "LIVE"] as const;
 
+/**
+ * Sales milestones Arpo first saw before this moment are over, even inside their week - the owner ended Gustav's million
+ * and the team's 2 million early (15 December 2026). Later milestones are celebrated as usual.
+ */
+const ENDED_BEFORE = Date.parse("2026-12-15T12:10:00Z");
+
 let cache: { at: number; list: Celebration[] } | null = null;
 
 async function saleMilestones(now: Date): Promise<Celebration[]> {
@@ -39,7 +45,7 @@ async function saleMilestones(now: Date): Promise<Celebration[]> {
   }
   const live = all.filter((_, i) => {
     const from = Date.parse(seen.get(keys[i]) ?? "");
-    return Number.isFinite(from) && now.getTime() - from < CELEBRATE_DAYS * DAY;
+    return Number.isFinite(from) && from >= ENDED_BEFORE && now.getTime() - from < CELEBRATE_DAYS * DAY;
   });
   if (!live.length) return [];
   // Only each seller's highest (and the team's), if two came close together.
