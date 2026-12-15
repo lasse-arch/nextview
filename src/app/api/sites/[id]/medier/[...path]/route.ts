@@ -1,12 +1,12 @@
 import { prisma } from "@/lib/db";
-import { guardSiteAdmin } from "@/lib/sites/access";
+import { guardSitePreview } from "@/lib/sites/access";
 import { siteMedia } from "@/lib/sites/renderer";
 
 export const runtime = "nodejs";
 
-/** GET: one of a site's own pictures for the Website-builder's preview. Admins only; only that site's files. */
+/** GET: one of a site's own pictures for the Website-builder's preview. Admins and sellers (read-only); only that site's files. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string; path: string[] }> }) {
-  if (!(await guardSiteAdmin())) return new Response(null, { status: 401 });
+  if (!(await guardSitePreview())) return new Response(null, { status: 401 });
   const { id, path } = await params;
   const site = await prisma.site.findUnique({ where: { id }, select: { slug: true } });
   const file = site ? await siteMedia(site.slug, path.join("/")) : null;
