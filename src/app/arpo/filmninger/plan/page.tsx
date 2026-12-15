@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTeamUser } from "@/lib/auth";
 import { teamCan } from "@/lib/team-roles";
-import { todayDk } from "@/lib/hr";
+import { todayDk, weekNumber } from "@/lib/hr";
 import { addDaysYmd, availabilityBetween, bookingsBetween, filmers, spanText } from "@/lib/filmer-availability";
 import { FilmTabs } from "../tabs";
 
@@ -38,7 +38,10 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           ‹ Før
         </Link>
         <span className="font-medium text-[#1d1d1f]">
-          {new Date(`${from}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", timeZone: "UTC" })} - {new Date(`${to}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", timeZone: "UTC" })}
+          Uge {weekNumber(from)}-{weekNumber(addDaysYmd(from, 7))}
+          <span className="ml-2 font-normal text-[#6e6e73]">
+            {new Date(`${from}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", timeZone: "UTC" })} - {new Date(`${to}T00:00:00Z`).toLocaleDateString("da-DK", { day: "numeric", month: "long", timeZone: "UTC" })}
+          </span>
         </span>
         <Link href={`?fra=${addDaysYmd(from, 14)}`} className="rounded-full bg-[#f2f2f7] px-3 py-1.5 font-medium">
           Efter ›
@@ -56,7 +59,14 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         <table className="w-full min-w-[980px] border-collapse text-[12px]">
           <thead>
             <tr className="bg-[#f9f9fb]">
-              <th className="w-36 p-2 text-left font-semibold text-[#6e6e73]">Filmer</th>
+              <th rowSpan={2} className="w-36 p-2 text-left align-bottom font-semibold text-[#6e6e73]">Filmer</th>
+              {[0, 7].map((i) => (
+                <th key={i} colSpan={7} className={`px-1.5 pt-2 text-center text-[12px] font-semibold text-[#1d1d1f] ${i === 7 ? "border-l border-black/[.08]" : ""}`}>
+                  Uge {weekNumber(days[i])}
+                </th>
+              ))}
+            </tr>
+            <tr className="bg-[#f9f9fb]">
               {days.map((d, i) => (
                 <th key={d} className={`p-1.5 text-center font-semibold ${d === today ? "text-[#0071e3]" : "text-[#6e6e73]"} ${i === 7 ? "border-l border-black/[.08]" : ""}`}>
                   {DAYS[i % 7]} {Number(d.slice(8))}.<div className="font-normal text-[#8e8e93]">{freeCount(d)} ledig</div>
