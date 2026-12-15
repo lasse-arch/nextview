@@ -8,7 +8,7 @@ import { crawlSite, readOnePage } from "@/lib/seo-audit/crawl";
 import { takeShots, type Shot } from "@/lib/seo-audit/shots";
 import { searchesOf, type AiSearch } from "@/lib/seo-audit/ai";
 import type { PageFacts } from "@/lib/seo-audit/checks";
-import type { AuditResult } from "@/lib/seo-audit/run";
+import { PRE_LAUNCH, type AuditResult } from "@/lib/seo-audit/run";
 
 /*
  * "Udvidet": the extended analysis, started from a finished report. It reads
@@ -212,7 +212,7 @@ const NOT_COMPETITORS = /(^|\.)(google|youtube|facebook|instagram|linkedin|wikip
 export async function runDeepAudit(auditId: string, userName: string): Promise<void> {
   const started = Date.now();
   const left = () => BUDGET_MS - (Date.now() - started);
-  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, select: { id: true, url: true, status: true, deepStatus: true, result: true, deal: { select: { address: true } } } });
+  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, select: { id: true, url: true, status: true, deepStatus: true, result: true, siteId: true, deal: { select: { address: true } } } });
   if (!audit || audit.status !== "DONE" || audit.deepStatus !== "RUNNING" || !audit.result) return;
   const base = audit.result as unknown as AuditResult;
   try {
@@ -233,12 +233,12 @@ export async function runDeepAudit(auditId: string, userName: string): Promise<v
 
     const name = base.name;
     const city = audit.deal?.address?.match(/\d{4}\s+([^,]+)/)?.[1]?.trim() ?? null;
-    const head = `Virksomhed: ${name}\nHjemmeside: ${crawl.site.host}${city ? `\nBy/område: ${city}` : ""}\nSystem: ${crawl.shop.platform ?? "ukendt"}. Webshop: ${crawl.shop.isShop ? "ja" : "nej"}.`;
+    const head = `${audit.siteId ? `${PRE_LAUNCH}\n\n` : ""}Virksomhed: ${name}\nHjemmeside: ${crawl.site.host}${city ? `\nBy/område: ${city}` : ""}\nSystem: ${crawl.shop.platform ?? "ukendt"}. Webshop: ${crawl.shop.isShop ? "ja" : "nej"}.`;
     const issuesText = base.issues.map((i) => `- [${i.severity}, ${i.area}] ${i.title}: ${i.detail}${i.pages.length ? `\n  sider: ${i.pages.slice(0, 8).map(path).join(", ")}${i.pages.length > 8 ? ` (+${i.pages.length - 8})` : ""}` : ""}`).join("\n");
     const recsText = (base.ai?.recommendations ?? []).map((r) => `- [prioritet ${r.priority}, ${r.area}] ${r.title}: ${r.why} ${r.how}`).join("\n");
     const siteText = [
       `Sitemap: ${crawl.site.sitemap.found ? `${crawl.site.sitemap.urls} adresser` : "mangler"}. robots.txt: ${crawl.site.robots.found ? "ja" : "nej"}. llms.txt: ${crawl.site.llms.found ? "ja" : "nej"}. HTTPS: ${crawl.site.https ? "ja" : "nej"}.`,
-      `AI-crawlere lukket ude: ${crawl.site.aiBots.filter((b) => !b.allowed).map((b) => b.bot).join(", ") || "ingen"}.`,
+      audit.siteId ? "" : `AI-crawlere lukket ude: ${crawl.site.aiBots.filter((b) => !b.allowed).map((b) => b.bot).join(", ") || "ingen"}.`,
       base.pagespeed ? `Google PageSpeed (mobil): ${base.pagespeed.score}/100.` : "",
     ].filter(Boolean).join("\n");
     const pagesText = crawl.pages.slice(0, 30).map(pageLine).join("\n");

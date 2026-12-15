@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { LaunchCheck } from "./launch-check";
 import { useState, useTransition } from "react";
 import { oldSitePaths } from "@/lib/actions/site-launch";
 import { measureSiteRanks, writeSiteLaunchReport } from "@/lib/actions/site-report";
@@ -112,6 +113,7 @@ export function LaunchStage({ siteId, c, edit, s, set, missing, liveAt, watch, r
   return (
     <>
       <Intro>Den gamle side må ikke tabe sine placeringer i Google. Hver gammel adresse sendes videre til den nye side, der svarer til den, og de første 30 dage holder vi øje med adresser, der mangler. Ændringer i flyttelisten kommer ud, når siden udgives igen.</Intro>
+      <LaunchCheck siteId={siteId} />
 
       {!own && <DomainPanel siteId={siteId} />}
 
