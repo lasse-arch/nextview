@@ -207,7 +207,7 @@ export function tourConfigProblem(config: unknown): string | null {
   if (c.yearWheel !== undefined) {
     const w = c.yearWheel;
     if (!obj(w) || !str(w.title) || !arr(w.months)) return "Årshjulet skal have en titel og en liste af måneder.";
-    if (!w.months.every((m) => obj(m) && Number.isInteger(m.month) && m.month >= 1 && m.month <= 12 && arr(m.events) && m.events.every((e) => obj(e) && str(e.title))))
+    if (!w.months.every((m) => obj(m) && Number.isInteger(m.month) && m.month >= 1 && m.month <= 12 && arr(m.events) && m.events.every((e) => obj(e) && str(e.title) && (e.images === undefined || (arr(e.images) && e.images.every((x) => str(x)))))))
       return "Årshjulets måneder skal være 1-12, og hver begivenhed skal have en titel.";
     if (w.cta !== undefined && (!obj(w.cta) || !str(w.cta.label) || !str(w.cta.href))) return "Årshjulets afslutning skal have knaptekst og link.";
   }

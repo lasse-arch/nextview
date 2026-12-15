@@ -465,6 +465,20 @@ function YearWheelEditor({ config, edit, preview }: { config: TourConfig; edit: 
                           <input className={input} placeholder="Billede (valgfrit)" value={ev.image ?? ""} onChange={(e) => put({ ...ev, image: e.target.value || undefined })} />
                           <UploadButton accept="image/*" onDone={(url) => put({ ...ev, image: url })} />
                         </div>
+                        {/* More pictures of the same event: they take turns on its card and can be swiped through big. */}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {(ev.images ?? []).map((src, k) => (
+                            <span key={src + k} className="relative">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={src} alt="" className="h-12 w-16 rounded-lg object-cover" />
+                              <button type="button" aria-label="Fjern billedet" className="absolute -right-1.5 -top-1.5 h-5 w-5 rounded-full bg-black/70 text-[12px] leading-none text-white" onClick={() => put({ ...ev, images: (ev.images ?? []).filter((_, x) => x !== k).length ? (ev.images ?? []).filter((_, x) => x !== k) : undefined })}>
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                          <UploadButton accept="image/*" shrink={2000} label="+ Flere billeder" onMany={(urls) => put({ ...ev, image: ev.image || urls[0], images: [...(ev.images ?? []), ...(ev.image ? urls : urls.slice(1))].length ? [...(ev.images ?? []), ...(ev.image ? urls : urls.slice(1))] : undefined })} />
+                          {(ev.images?.length ?? 0) > 0 && <span className="text-[11px] text-[#8e8e93]">Skifter mellem billederne på kortet</span>}
+                        </div>
                         <LinkInput value={ev.href ?? ""} placeholder="Link (valgfrit) - fx et sted i touren" onChange={(href) => put({ ...ev, href: href || undefined })} />
                         <button type="button" className="text-[13px] text-[#ff3b30]" onClick={() => put(null)}>
                           Fjern

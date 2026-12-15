@@ -174,7 +174,12 @@ export type YearWheel = {
   startMonth?: number;
   /** The picture behind the opening line. */
   image?: string;
-  months: { month: number; events: { title: string; text?: string; image?: string; href?: string }[] }[];
+  /**
+   * Month by month what happens. An event's `image` is its picture; `images` are more pictures of the same event
+   * (e.g. several from the sports day) - on the card they cross-fade one after another, and a tap shows them big to
+   * swipe through. An event with many pictures is better than splitting one day into several events.
+   */
+  months: { month: number; events: { title: string; text?: string; image?: string; images?: string[]; href?: string }[] }[];
   /** The last card, e.g. { label: "Book en rundvisning", href: "#kontakt" } with a line above it. */
   cta?: { title: string; label: string; href: string };
   /** Seconds per month when it plays by itself. Default 4. */

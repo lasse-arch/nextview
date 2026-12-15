@@ -53,7 +53,9 @@ export function YearWheelView({
   const steps = useMemo(() => ["intro", ...year.filter((y) => y.events.length).map((y) => y.month), ...(wheel.cta ? ["cta"] : [])] as (number | "intro" | "cta")[], [year, wheel.cta]);
   const [at, setAt] = useState(0);
   const [playing, setPlaying] = useState(true);
-  const [big, setBig] = useState<{ image: string; title: string } | null>(null);
+  const [big, setBig] = useState<{ images: string[]; at: number; title: string } | null>(null);
+  // An event with more pictures: they take turns on its card (one shared beat, so the cards don't flicker out of step).
+  const [beat, setBeat] = useState(0);
   const step = steps[Math.min(at, steps.length - 1)];
   const month = typeof step === "number" ? step : step === "cta" ? year[11].month : start;
   const seconds = Math.min(15, Math.max(2, wheel.seconds ?? 4));
@@ -64,6 +66,12 @@ export function YearWheelView({
     const t = window.setTimeout(() => setAt((a) => (a + 1) % steps.length), (step === "intro" ? 3 : seconds) * 1000);
     return () => window.clearTimeout(t);
   }, [playing, at, steps.length, seconds, step]);
+  const anyMore = wheel.months.some((m) => m.events.some((e) => (e.images?.length ?? 0) > 0));
+  useEffect(() => {
+    if (!anyMore) return;
+    const t = window.setInterval(() => setBeat((b) => b + 1), 2200);
+    return () => window.clearInterval(t);
+  }, [anyMore]);
   const idle = useRef(0);
   const touch = () => {
     setPlaying(false);
@@ -151,26 +159,41 @@ export function YearWheelView({
             {wheel.subtitle && <p className="yw-sub">{wheel.subtitle}</p>}
           </div>
           <div className="yw-kort" key={String(step)}>
-            {events.map((e, i) => (
-              <button
-                type="button"
-                key={e.title + i}
-                className="yw-event"
-                style={{ animationDelay: `${i * 0.15}s` }}
-                onClick={() => {
-                  touch();
-                  if (e.href) go(e.href, e.title);
-                  else if (e.image) setBig({ image: e.image, title: e.title });
-                }}
-              >
-                {e.image && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={e.image} alt="" loading="lazy" decoding="async" />
-                )}
-                <b>{e.title}</b>
-                {e.text && <span>{e.text}</span>}
-              </button>
-            ))}
+            {events.map((e, i) => {
+              const pics = picturesOf(e);
+              const shown = pics.length ? beat % pics.length : 0;
+              return (
+                <button
+                  type="button"
+                  key={e.title + i}
+                  className="yw-event"
+                  style={{ animationDelay: `${i * 0.15}s` }}
+                  onClick={() => {
+                    touch();
+                    if (e.href) go(e.href, e.title);
+                    else if (pics.length) setBig({ images: pics, at: shown, title: e.title });
+                  }}
+                >
+                  {pics.length > 0 && (
+                    <span className="yw-bill">
+                      {pics.map((src, k) => (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img key={src + k} src={src} alt="" loading="lazy" decoding="async" className={k === shown ? "on" : ""} />
+                      ))}
+                      {pics.length > 1 && (
+                        <span className="yw-antal" aria-hidden>
+                          {pics.map((_, k) => (
+                            <i key={k} className={k === shown ? "on" : ""} />
+                          ))}
+                        </span>
+                      )}
+                    </span>
+                  )}
+                  <b>{e.title}</b>
+                  {e.text && <span>{e.text}</span>}
+                </button>
+              );
+            })}
           </div>
         </div>
       )}
@@ -180,14 +203,44 @@ export function YearWheelView({
         ))}
       </div>
       {big && (
-        <button type="button" className="yw-stor" onClick={() => setBig(null)} aria-label={tr("Luk")}>
+        <div className="yw-stor" role="dialog" aria-label={big.title} onClick={() => setBig(null)}>
+          <button type="button" className="yw-stor-x" aria-label={tr("Luk")} onClick={() => setBig(null)}>
+            ×
+          </button>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={big.image} alt={big.title} />
+          <img
+            src={big.images[big.at]}
+            alt={big.title}
+            onClick={(ev) => {
+              // A tap on the picture shows the next one (the last goes back to the first); beside it closes.
+              ev.stopPropagation();
+              if (big.images.length > 1) setBig({ ...big, at: (big.at + 1) % big.images.length });
+              else setBig(null);
+            }}
+          />
+          {big.images.length > 1 && (
+            <span className="yw-stor-nav" onClick={(ev) => ev.stopPropagation()}>
+              <button type="button" aria-label={tr("Forrige")} onClick={() => setBig({ ...big, at: (big.at - 1 + big.images.length) % big.images.length })}>
+                ‹
+              </button>
+              <small>
+                {big.at + 1} / {big.images.length}
+              </small>
+              <button type="button" aria-label={tr("Næste")} onClick={() => setBig({ ...big, at: (big.at + 1) % big.images.length })}>
+                ›
+              </button>
+            </span>
+          )}
           <b>{big.title}</b>
-        </button>
+        </div>
       )}
     </div>
   );
+}
+
+/** An event's pictures: its picture first, then the more pictures (no empty ones, no repeats). */
+function picturesOf(e: { image?: string; images?: string[] }): string[] {
+  return [...new Set([e.image, ...(e.images ?? [])].filter((x): x is string => Boolean(x && x.trim())))];
 }
 
 /** "#aarshjul": the year wheel full screen over the tour. */
@@ -235,15 +288,24 @@ export const YEARWHEEL_CSS = `
 .yw-pil{fill:var(--c-accent)}
 .yw-kort{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:center}
 .yw-event{display:flex;flex-direction:column;gap:4px;padding:8px 8px 12px;border:0;border-radius:14px;background:#fff;text-align:left;font:inherit;color:inherit;box-shadow:0 8px 24px rgba(0,0,0,.1);cursor:pointer;animation:ywInd .55s cubic-bezier(.2,.7,.2,1) both}
-.yw-event img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:9px;margin-bottom:4px;background:#eee}
+.yw-bill{position:relative;display:block;width:100%;aspect-ratio:4/3;margin-bottom:4px;border-radius:9px;overflow:hidden;background:#eee}
+.yw-bill img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .8s ease}
+.yw-bill img.on{opacity:1}
+.yw-antal{position:absolute;left:0;right:0;bottom:6px;display:flex;justify-content:center;gap:4px}
+.yw-antal i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 0 2px rgba(0,0,0,.4)}
+.yw-antal i.on{background:#fff}
 .yw-event b{font-size:16px;font-weight:800;padding:0 4px}
 .yw-event span{font-size:13px;line-height:1.35;color:#55636a;padding:0 4px}
 @keyframes ywInd{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 .yw-prik{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
 .yw-prik i{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--c-main) 25%,transparent)}
 .yw-prik i.on{background:var(--c-accent);width:18px;border-radius:6px}
-.yw-stor{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border:0;background:rgba(0,0,0,.82);color:#fff;font:inherit;cursor:zoom-out}
-.yw-stor img{max-width:90%;max-height:80%;border-radius:12px}
+.yw-stor{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(0,0,0,.82);color:#fff;font:inherit;cursor:zoom-out}
+.yw-stor img{max-width:90%;max-height:74%;border-radius:12px;cursor:pointer}
+.yw-stor-x{position:absolute;top:14px;right:14px;width:38px;height:38px;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:#1d2a30;font-size:22px;cursor:pointer}
+.yw-stor-nav{display:flex;align-items:center;gap:14px;cursor:default}
+.yw-stor-nav button{width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+.yw-stor-nav small{font-size:13px;font-variant-numeric:tabular-nums;opacity:.85}
 .yw-compact .yw-maaned{font-size:36px}
 @media (max-width:760px){
   .yw-panel{padding:0;align-items:stretch}
