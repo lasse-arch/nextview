@@ -58,3 +58,22 @@ export async function cancelFollowUpMeeting(id: string): Promise<{ ok: true } | 
   revalidatePath(`/arpo/deals/${f.dealId}`);
   return { ok: true };
 }
+
+/**
+ * Cancels the customer's first meeting in Arpo, the same way as when it is deleted in Google Calendar: the deal no
+ * longer has a meeting date, and the meeting stays in the history as cancelled. The invitation is cancelled in Google
+ * Calendar by hand.
+ */
+export async function cancelFirstMeeting(dealId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const user = await requireUser();
+  const d = await prisma.deal.findUnique({ where: { id: String(dealId) }, select: { id: true, meetingDate: true, meetingDurationMinutes: true, googleCalendarEventId: true, meetingInviterId: true } });
+  if (!d?.meetingDate) return { ok: false, error: "Mødet findes ikke." };
+  const when = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(d.meetingDate);
+  await prisma.$transaction([
+    prisma.deal.update({ where: { id: d.id }, data: { meetingDate: null, googleCalendarEventId: null } }),
+    prisma.followUpMeeting.create({ data: { dealId: d.id, at: d.meetingDate, durationMinutes: d.meetingDurationMinutes, googleEventId: d.googleCalendarEventId, organizerId: d.meetingInviterId, createdById: user.id, cancelledAt: new Date(), cancelledVia: "arpo", wasFirst: true } }),
+    prisma.note.create({ data: { dealId: d.id, authorId: user.id, kind: "MANUAL", body: `Mødet ${when} aflyst af ${user.name}.` } }),
+  ]);
+  revalidatePath(`/arpo/deals/${d.id}`);
+  return { ok: true };
+}
