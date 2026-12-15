@@ -1,0 +1,41 @@
+---
+/*
+ * nextview360.dk's tour layer (the skin): every link on the site to one of our tours (tour.nextview360.dk) opens the
+ * tour in a layer over the page instead of leaving it - with the person who has the site's number under it and
+ * "Ring mig op" right there (name and phone, sent like every form on the site, slags ring). The script is in
+ * src/scripts/site.ts ("Tour layer"). "Vores arbejde" has its own layer (WorkAll.astro) with the same bar.
+ */
+import { ctx, telHref } from "../../site";
+import type { Block } from "../../schema";
+const { site, formAction: action } = ctx(Astro);
+type Team = Extract<Block, { type: "team" }>;
+const digits = (s?: string) => (s ?? "").replace(/\D/g, "");
+const main = digits(site.business.phone);
+const person = site.pages.flatMap((p) => p.blocks).filter((x): x is Team => x.type === "team").flatMap((x) => x.people).find((x) => main && digits(x.phone) === main);
+const first = person?.name.split(" ")[0];
+const phone = site.business.phone;
+const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` : "Beskeden kunne ikke sendes. Prøv igen om lidt.";
+---
+<dialog class="ts-dlg tl-dlg" aria-labelledby="tl-navn" data-tour-layer>
+  <div class="ts-box">
+    <div class="ts-head">
+      <p class="ts-name"><small>Gå selv rundt</small><b id="tl-navn" data-ts-name></b></p>
+      <div class="ts-cta"><button type="button" class="ts-x" data-ts-x aria-label="Luk touren"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+    </div>
+    <div class="ts-stage" data-ts-stage></div>
+    <div class="tl-talk">
+      {person?.photo && <img src={person.photo.src} alt="" width="56" height="56" loading="lazy" decoding="async" />}
+      <p class="tl-tt"><b>{first ? `Skal ${first} ringe dig op?` : "Skal vi ringe dig op?"}</b><span>Så viser vi, hvordan en tour kan se ud hos jer.</span></p>
+      <form class="tl-form" data-form data-callback data-action={action} data-fallback={fallback} novalidate>
+        <label class="hp" aria-hidden="true">Lad dette felt være tomt<input name="website" tabindex="-1" autocomplete="off" /></label>
+        <input type="hidden" name="slags" value="ring" />
+        <input type="hidden" name="besked" value="" data-tl-tour />
+        <label><span class="sr">Navn</span><input name="navn" autocomplete="name" required maxlength="120" placeholder="Navn" /></label>
+        <label><span class="sr">Telefonnummer</span><input type="tel" name="telefon" autocomplete="tel" inputmode="tel" required maxlength="40" placeholder="Telefon" /></label>
+        <button type="submit">Ring mig op</button>
+        <p class="err" role="alert" hidden></p><p class="ok" role="status" hidden>Tak! {first ?? "Vi"} ringer dig op samme dag.</p>
+      </form>
+      {phone && <a class="tl-call" href={telHref(phone)} data-tl-ring>Ring selv: {phone}</a>}
+    </div>
+  </div>
+</dialog>
