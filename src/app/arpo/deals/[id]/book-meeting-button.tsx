@@ -3,10 +3,10 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setMeetingDateAndStage, sendCalendarInvite } from "@/lib/actions/deals";
-import { bookFollowUpMeeting, cancelFollowUpMeeting } from "@/lib/actions/follow-ups";
+import { bookFollowUpMeeting, cancelFirstMeeting, cancelFollowUpMeeting } from "@/lib/actions/follow-ups";
 
 /** One meeting with the customer, as the panel lists it. */
-export type MeetingRow = { key: string; n: number; atIso: string; status: "kommende" | "afholdt" | "aflyst"; via?: "google" | "arpo" | null; cancelId?: string };
+export type MeetingRow = { key: string; n: number; atIso: string; status: "kommende" | "afholdt" | "aflyst"; via?: "google" | "arpo" | null; /** A follow-up meeting's id, or "first" for the deal's first meeting - set while it can be cancelled. */ cancelId?: string };
 /** "ons. 25. nov. 14.00" - the year only when it isn't this year. */
 const when = (iso: string) => {
   const d = new Date(iso);
@@ -129,7 +129,8 @@ export function BookMeetingButton({
                         className="shrink-0 text-xs font-medium text-rose-700 hover:underline"
                         onClick={() =>
                           startTransition(async () => {
-                            const r = await cancelFollowUpMeeting(m.cancelId!);
+                            if (!confirm(`Aflys ${m.n ? `${m.n}. møde` : "mødet"} ${when(m.atIso)}?`)) return;
+                            const r = m.cancelId === "first" ? await cancelFirstMeeting(dealId) : await cancelFollowUpMeeting(m.cancelId!);
                             showToast(r.ok ? "Mødet er aflyst i Arpo - husk at aflyse det i Google Kalender." : r.error);
                             router.refresh();
                           })

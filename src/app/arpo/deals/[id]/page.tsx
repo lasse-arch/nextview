@@ -189,7 +189,10 @@ export default async function DealDetailPage({
   const statusOf = (at: Date, minutes: number, cancelled: boolean): MeetingRow["status"] => (cancelled ? "aflyst" : at.getTime() + minutes * 60_000 <= wallNow.getTime() ? "afholdt" : "kommende");
   const meetingHistory: MeetingRow[] = (() => {
     const all = [
-      ...(meetingDeal?.meetingDate ? [{ key: "first", atIso: meetingDeal.meetingDate.toISOString(), status: statusOf(meetingDeal.meetingDate, meetingDeal.meetingDurationMinutes, false), via: null, cancelId: undefined }] : []),
+      ...(meetingDeal?.meetingDate ? [(() => {
+            const status = statusOf(meetingDeal.meetingDate, meetingDeal.meetingDurationMinutes, false);
+            return { key: "first", atIso: meetingDeal.meetingDate.toISOString(), status, via: null, cancelId: status === "kommende" ? "first" : undefined };
+          })()] : []),
       ...meetingRows.map((f) => {
         const status = statusOf(f.at, f.durationMinutes, Boolean(f.cancelledAt));
         return { key: f.id, atIso: f.at.toISOString(), status, via: (f.cancelledVia as "google" | "arpo" | null) ?? null, cancelId: !f.wasFirst && status === "kommende" ? f.id : undefined };
