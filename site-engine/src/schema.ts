@@ -134,7 +134,7 @@ export const SECTION_TEMPLATES = [
   "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe", "scenes",
   "seoHero", "seoThree", "seoRank", "seoAi", "seoScore", "seoDo", "seoTour",
   "hjHero", "hjSay", "hjTwo", "hjProc", "hjGrid", "hjSteps", "hjSeo", "hjSys", "omHero",
-  "workHero", "workAll", "workMap",
+  "workHero", "workAll", "workMap", "caseTour",
   "drHero", "drThree", "drSplit", "drSyn",
 ] as const;
 /** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
