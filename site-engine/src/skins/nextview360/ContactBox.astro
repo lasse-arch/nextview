@@ -27,6 +27,8 @@ const small = (src: string) => {
   const at = [path.join(process.cwd(), "public", s), ...["website/public", "../website/public"].map((d) => path.join(process.cwd(), d, s.slice("/site".length)))];
   return at.some((f) => existsSync(f)) ? s : src;
 };
+// Not loading="lazy": the photo sits in the "Ring selv" tab, hidden until it's picked - a lazy picture only starts to load
+// then, so it came in late. It's small (240 px), so it's fetched with the page.
 const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` : "Beskeden kunne ikke sendes. Prøv igen om lidt.";
 ---
 <div class="nx-box" data-nx-box>
@@ -45,7 +47,7 @@ const fallback = phone ? `Beskeden kunne ikke sendes. Ring gerne på ${phone}.` 
   </form>
   {phone && (
     <div class="nx-p nx-p2">
-      <div class="nx-call">{person?.photo && <img src={small(person.photo.src)} alt="" width="60" height="60" loading="lazy" />}<div>{person && <small>{person.name.split(" ")[0]} tager telefonen</small>}<a class="nx-num" href={telHref(phone)}>{phone}</a></div></div>
+      <div class="nx-call">{person?.photo && <img src={small(person.photo.src)} alt="" width="60" height="60" decoding="async" />}<div>{person && <small>{person.name.split(" ")[0]} tager telefonen</small>}<a class="nx-num" href={telHref(phone)}>{phone}</a></div></div>
       <a class="nx-go nx-ring" href={telHref(phone)}>Ring nu</a>
     </div>
   )}
