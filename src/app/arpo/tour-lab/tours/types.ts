@@ -587,8 +587,9 @@ export type TourConfig = {
    * the tour starting inside (droneStart false) it's off unless switched on
    * here; `label` = its words (e.g. "Se skolen fra luften" - default the
    * drone's backLabel, or "Se det fra luften" when the tour starts inside).
+   * `color` = its colour: "main" (the tour's main colour, default) or "accent" (the accent colour, like Find vej).
    */
-  droneButton?: false | { label?: string };
+  droneButton?: false | { label?: string; color?: "main" | "accent" };
   drone?: {
     /** One 360° photo (equirectangular) instead of the tiles below - set by the engine for a 360° map. */
     panorama?: string;

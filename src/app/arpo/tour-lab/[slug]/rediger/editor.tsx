@@ -1143,8 +1143,10 @@ export function TourEditor({
                       onChange={(on) =>
                         edit((d) => {
                           const label = d.droneButton ? d.droneButton.label : undefined;
-                          if (d.droneStart === false) d.droneButton = on ? { ...(label ? { label } : {}) } : undefined;
-                          else d.droneButton = on ? (label ? { label } : undefined) : false;
+                          const color = d.droneButton ? d.droneButton.color : undefined;
+                          const kept = { ...(label ? { label } : {}), ...(color ? { color } : {}) };
+                          if (d.droneStart === false) d.droneButton = on ? kept : undefined;
+                          else d.droneButton = on ? (label || color ? kept : undefined) : false;
                         })
                       }
                       title="Knap til luftfotoet inde i touren"
@@ -1156,7 +1158,19 @@ export function TourEditor({
                           className={input}
                           placeholder={config.droneStart === false ? "Se det fra luften" : (config.drone?.backLabel ?? "Tilbage til luften")}
                           value={(config.droneButton && config.droneButton.label) || ""}
-                          onChange={(e) => edit((d) => void (d.droneButton = { label: e.target.value || undefined }))}
+                          onChange={(e) => edit((d) => void (d.droneButton = { ...(d.droneButton || {}), label: e.target.value || undefined }))}
+                        />
+                      </Field>
+                    )}
+                    {(config.droneStart === false ? Boolean(config.droneButton) : config.droneButton !== false) && (
+                      <Field title="Knappens farve" hint="Accentfarven er den samme som Find vej.">
+                        <Choice
+                          value={(config.droneButton && config.droneButton.color) || "main"}
+                          options={[
+                            ["main", "Hovedfarve"],
+                            ["accent", "Accentfarve"],
+                          ]}
+                          onChange={(v) => edit((d) => void (d.droneButton = { ...(d.droneButton || {}), color: v === "accent" ? "accent" : undefined }))}
                         />
                       </Field>
                     )}
