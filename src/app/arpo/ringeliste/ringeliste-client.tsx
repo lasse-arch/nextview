@@ -1075,9 +1075,10 @@ export function RingelisteClient({
     return () => window.clearInterval(t);
   }, [listRouter]);
   /** Order and area: as the list (who's next), nearest the office first, or furthest - and one region/kommune. */
-  const [order, setOrder] = useState<"liste" | "naer" | "fjern">("liste");
+  // "rundvisning": as the list, only the leads whose notes mention a virtual tour.
+  const [order, setOrder] = useState<"liste" | "naer" | "fjern" | "rundvisning">("liste");
   const [area, setArea] = useState("");
-  const [tourOnly, setTourOnly] = useState(false);
+  const tourOnly = order === "rundvisning";
   const tourCount = deals.filter((d) => d.mentionsTour).length;
   const regions = [...new Set(deals.map((d) => d.place?.region).filter((r): r is string => Boolean(r)))].sort();
   const kommuner = [...new Set(deals.map((d) => d.place?.kommune).filter((k): k is string => Boolean(k)))].sort((a, b) => a.localeCompare(b, "da"));
@@ -1090,7 +1091,7 @@ export function RingelisteClient({
   // so nobody calls them again straight away. Those not tried yet come first, in the chosen order.
   const tried = (d: QueueDeal) => (d.lastVoicemailAt ? new Date(d.lastVoicemailAt).getTime() : 0);
   const byPlace = (a: QueueDeal, b: QueueDeal) =>
-    order === "liste" ? 0 : a.place ? (b.place ? (order === "naer" ? a.place.km - b.place.km : b.place.km - a.place.km) : -1) : b.place ? 1 : 0;
+    order === "liste" || order === "rundvisning" ? 0 : a.place ? (b.place ? (order === "naer" ? a.place.km - b.place.km : b.place.km - a.place.km) : -1) : b.place ? 1 : 0;
   const ordered = [...inArea].sort((a, b) => {
     const ta = tried(a);
     const tb = tried(b);
@@ -1155,23 +1156,14 @@ export function RingelisteClient({
         )}
         {selectedListId && (deals.some((d) => d.place) || tourCount > 0) && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-            {tourCount > 0 && (
-              <button
-                type="button"
-                aria-pressed={tourOnly}
-                onClick={() => setTourOnly(!tourOnly)}
-                className={`rounded-md border px-2.5 py-1.5 ${tourOnly ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}
-              >
-                Nævner virtuel rundvisning ({tourCount})
-              </button>
-            )}
-            {deals.some((d) => d.place) && (
-              <>
             <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} className="rounded-md border border-slate-300 px-2 py-1.5" aria-label="Rækkefølge">
               <option value="liste">Rækkefølge: som listen</option>
-              <option value="naer">Nærmest kontoret først</option>
-              <option value="fjern">Længst fra kontoret først</option>
+              {deals.some((d) => d.place) && <option value="naer">Nærmest kontoret først</option>}
+              {deals.some((d) => d.place) && <option value="fjern">Længst fra kontoret først</option>}
+              {tourCount > 0 && <option value="rundvisning">Nævner virtuel rundvisning ({tourCount})</option>}
             </select>
+            {deals.some((d) => d.place) && (
+              <>
             <select value={area} onChange={(e) => setArea(e.target.value)} className="rounded-md border border-slate-300 px-2 py-1.5" aria-label="Område">
               <option value="">Hele landet ({deals.length})</option>
               <optgroup label="Region">
