@@ -10,6 +10,7 @@ import { buildDealEmailAddress } from "@/lib/email-address";
 import type { ImportType, DealStage } from "@prisma/client";
 
 import { pick, parseAmount, type ParsedRow } from "@/lib/import-helpers";
+import { defaultListName } from "@/lib/call-list-service";
 
 /** Maps a free-text status/stage cell (Danish or English) onto our pipeline stages. */
 function mapStatusToStage(raw: string): DealStage {
@@ -58,7 +59,8 @@ async function createDealsFromRows(
   rows: ParsedRow[],
   importType: ImportType,
   meta: { fileName?: string; sourceUrl?: string },
-  importerId: string
+  importerId: string,
+  callListId: string | null = null
 ) {
   const users = await prisma.user.findMany();
 
@@ -142,6 +144,8 @@ async function createDealsFromRows(
         ownerId: owner.id,
         importType,
         importBatchId: batch.id,
+        // Put straight on a ringeliste: a lead to call, so it starts in Leadindbakken like the list's own leads.
+        ...(callListId ? { callListId, inLeadInbox: true, stage: "LEAD" as DealStage } : {}),
         stage,
         soldProduct,
         saleAmount,
@@ -185,6 +189,28 @@ async function createDealsFromRows(
   return { batchId: batch.id, created, existingNames };
 }
 
+/**
+ * "Læg på ringeliste" in the import form: "new" makes a ringeliste (named in callListName), an id picks an existing
+ * one, anything else imports as deals only.
+ */
+async function callListFor(formData: FormData, userId: string): Promise<{ id: string; name: string } | null> {
+  const choice = String(formData.get("callList") || "");
+  if (choice === "new") {
+    const name = String(formData.get("callListName") || "").trim().slice(0, 120) || defaultListName();
+    return prisma.callList.create({ data: { name, createdById: userId }, select: { id: true, name: true } });
+  }
+  if (!choice || choice === "none") return null;
+  const list = await prisma.callList.findUnique({ where: { id: choice }, select: { id: true, name: true } });
+  if (!list) throw new Error("Ringelisten findes ikke længere.");
+  return list;
+}
+
+function ringelisteUrl(listId: string, existingNames: string[]): string {
+  const params = new URLSearchParams({ list: listId });
+  if (existingNames.length > 0) params.set("existing", existingNames.join(","));
+  return `/arpo/ringeliste?${params.toString()}`;
+}
+
 function buildImportRedirectUrl(batchId: string, existingNames: string[]): string {
   const params = new URLSearchParams({ importBatchId: batchId });
   if (existingNames.length > 0) {
@@ -205,10 +231,12 @@ export async function importFromCsvFile(formData: FormData) {
   const parsed = Papa.parse<ParsedRow>(text, { header: true, skipEmptyLines: true });
   const rows = parsed.data;
 
-  const { batchId, existingNames } = await createDealsFromRows(rows, "CSV", { fileName: file.name }, user.id);
+  const list = await callListFor(formData, user.id);
+  const { batchId, existingNames } = await createDealsFromRows(rows, "CSV", { fileName: file.name }, user.id, list?.id ?? null);
 
   revalidatePath("/arpo/deals");
-  redirect(buildImportRedirectUrl(batchId, existingNames));
+  revalidatePath("/arpo/ringeliste");
+  redirect(list ? ringelisteUrl(list.id, existingNames) : buildImportRedirectUrl(batchId, existingNames));
 }
 
 export async function importFromGoogleDocs(formData: FormData) {
@@ -240,15 +268,18 @@ export async function importFromGoogleDocs(formData: FormData) {
   const parsed = Papa.parse<ParsedRow>(csvText, { header: true, skipEmptyLines: true });
   const rows = parsed.data;
 
+  const list = await callListFor(formData, user.id);
   const { batchId, existingNames } = await createDealsFromRows(
     rows,
     "GOOGLE_DOCS",
     { sourceUrl: sourceUrl || undefined },
-    user.id
+    user.id,
+    list?.id ?? null
   );
 
   revalidatePath("/arpo/deals");
-  redirect(buildImportRedirectUrl(batchId, existingNames));
+  revalidatePath("/arpo/ringeliste");
+  redirect(list ? ringelisteUrl(list.id, existingNames) : buildImportRedirectUrl(batchId, existingNames));
 }
 
 /** Removes an import batch that didn't actually create any deals (e.g. an empty/failed file). */

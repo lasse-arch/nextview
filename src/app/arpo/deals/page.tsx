@@ -3,15 +3,13 @@ import { addOnSoldValue } from "@/lib/add-on-revenue";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { findDuplicatePairsForBatch } from "@/lib/duplicates";
+import { mentionsTourWhere } from "@/lib/tour-mention";
 import { stageLabels, importTypeLabels, formatDKK, formatDate, dealName, personName } from "@/lib/labels";
 import { DealsBoard, type BoardDeal } from "./board-view";
 import { DealsListTable } from "./deals-list-table";
 import { DuplicateReviewSection } from "./duplicate-review";
 import { DeleteEmptyImportBatchButton } from "./delete-empty-import-batch-button";
 import type { Prisma, DealStage, ImportType } from "@prisma/client";
-
-/** Words in a note that mean the company mentions a virtual tour of some kind. */
-const TOUR_WORDS = ["rundvisning", "rundtur", "360", "virtuel", "virtual tour"];
 
 type SearchParams = {
   owner?: string;
@@ -43,7 +41,7 @@ export default async function DealsPage({
   if (params.importBatchId) where.importBatchId = params.importBatchId;
   // "Nævner virtuel rundvisning": a note on the deal talks about a virtual tour of some kind (e.g. the research
   // notes an imported list brings along - "Kalder det 'Virtuel rundtur'", "Rundvisning: <link>").
-  if (params.rundvisning) where.notes = { some: { OR: TOUR_WORDS.map((w) => ({ body: { contains: w, mode: "insensitive" as const } })) } };
+  if (params.rundvisning) where.notes = mentionsTourWhere();
 
   const orderBy: Prisma.DealOrderByWithRelationInput =
     params.sort === "oldest"
