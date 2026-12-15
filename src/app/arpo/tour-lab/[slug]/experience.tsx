@@ -1599,6 +1599,8 @@ function TourExperience({
         pointFrom.current = { drone: v ? { pitch: v.getPitch(), yaw: v.getYaw(), hfov: v.getHfov() } : undefined, map: T.map ? mapApi.current?.view() : null };
       }
       setSelected(p);
+      // The menu would lie over the point's card (it sits on the same side) - the card is what was asked for.
+      setMenuOpen(false);
       track("drone_point_click", { point_name: p.name, category: T.categories[p.cat]?.name });
       lookAtPoint(p, true);
       if (p.tour) prepare(p.tour);
