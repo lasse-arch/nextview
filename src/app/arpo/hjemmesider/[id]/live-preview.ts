@@ -119,18 +119,47 @@ export async function updateFrame(frame: HTMLIFrameElement) {
   if (!url || !doc) return reloadKeepingScroll(frame);
   const html = await fetchHtml(url);
   if (!html || urlOf(frame) !== url) return;
+  patch(frame, url, html, doc);
+}
+
+/**
+ * Shows other HTML for the page in the frame without saving it - nextviewAI's suggestion, rendered by
+ * api/sites/[id]/forslag. The next updateFrame (after a save, or when the suggestion is dropped) brings back the draft.
+ */
+export async function showInFrame(frame: HTMLIFrameElement, content: string, forslagBase: string) {
+  const url = urlOf(frame);
+  const doc = frame.contentDocument;
+  if (!url || !doc) return;
+  const rest = url.split("?")[0].replace(/^\/api\/sites\/[^/]+\/(kladde|v\/\d+)/, "");
+  const res = await fetch(`${forslagBase}${rest}`, { method: "POST", cache: "no-store", credentials: "same-origin", headers: { "content-type": "application/json" }, body: content }).catch(() => null);
+  if (!res?.ok || !(res.headers.get("content-type") ?? "").startsWith("text/html")) return;
+  const html = await res.text();
+  if (urlOf(frame) !== url) return;
+  patch(frame, url, html, doc, true);
+}
+
+/** Brings a block into view with a short mark. */
+export function focusBlock(frame: HTMLIFrameElement, index: number) {
+  const el = frame.contentDocument?.querySelector<HTMLElement>(`[data-b="${index}"]`);
+  if (el) show(el);
+}
+
+function patch(frame: HTMLIFrameElement, url: string, html: string, doc: Document, suggestion = false) {
   const before = last.get(frame);
   last.set(frame, { url, html });
-  if (!before || before.url !== url) return reloadKeepingScroll(frame);
+  // A suggestion can't be reloaded (it isn't saved): when the page changed more than its blocks, the whole document is
+  // made to look like it instead - nodes from DOMParser are inert, so no script in it runs.
+  const whole = () => (suggestion ? morph(doc.body, parse(html).body, doc) : reloadKeepingScroll(frame));
+  if (!before || before.url !== url) return whole();
   if (before.html === html) return;
   const was = parse(before.html);
   const now = parse(html);
   // Styles, scripts, the header or footer changed - those need the whole page.
-  if (headKey(was) !== headKey(now) || frameKey(was) !== frameKey(now)) return reloadKeepingScroll(frame);
+  if (headKey(was) !== headKey(now) || frameKey(was) !== frameKey(now)) return whole();
   const old = blocks(was);
   const fresh = blocks(now);
   const live = blocks(doc);
-  if (old.length !== fresh.length || live.length !== old.length) return reloadKeepingScroll(frame);
+  if (old.length !== fresh.length || live.length !== old.length) return whole();
   if (doc.title !== now.title) doc.title = now.title;
   let first: HTMLElement | null = null;
   for (let i = 0; i < fresh.length; i++) {
@@ -139,4 +168,164 @@ export async function updateFrame(frame: HTMLIFrameElement) {
     first ??= live[i];
   }
   if (first) show(first);
+}
+
+/*
+ * "Klik og ret": pointing at a block in the preview marks it with a thin blue line and its name, a click picks it (the
+ * editor opens it), and a double click on a text makes that text editable right where it is - Enter keeps it, Esc
+ * undoes it. Everything is drawn with the elements' own style properties (the page's content policy allows those,
+ * unlike a new style sheet). Only clicks inside blocks are taken; the menu and the footer still work as links.
+ */
+export type Picker = {
+  on: () => boolean;
+  label: (block: number) => string;
+  pick: (block: number, url: string) => void;
+  /** A double click on a text: true when it can be edited on the page (then `save` is called with the new text). */
+  edit: (block: number, url: string, text: string) => { save: (text: string) => void } | null;
+};
+
+const BLUE = "#0071e3";
+const parts = (b: HTMLElement) => [...b.children].filter((c): c is HTMLElement => c.nodeType === Node.ELEMENT_NODE) as HTMLElement[];
+const blockOf = (t: EventTarget | null) => ((t as Element | null)?.closest?.("[data-b]") as HTMLElement | null) ?? null;
+
+export function installPicker(frame: HTMLIFrameElement, p: Picker): () => void {
+  const doc = frame.contentDocument;
+  const url = urlOf(frame);
+  if (!doc || !url) return () => {};
+  let hover: HTMLElement | null = null;
+  let picked: HTMLElement | null = null;
+  let editing: HTMLElement | null = null;
+  const tag = doc.createElement("div");
+  Object.assign(tag.style, { position: "absolute", zIndex: "2147483646", pointerEvents: "none", background: BLUE, color: "#fff", font: "600 12px/1 system-ui,-apple-system,sans-serif", padding: "5px 8px", borderRadius: "0 0 8px 0", display: "none" });
+  doc.body.appendChild(tag);
+
+  const mark = (b: HTMLElement | null, how: "hover" | "picked" | "") => {
+    if (!b) return;
+    for (const c of parts(b)) {
+      c.style.outline = how ? `${how === "picked" ? 3 : 2}px solid ${how === "picked" ? BLUE : "rgba(0,113,227,.55)"}` : "";
+      c.style.outlineOffset = how ? "-3px" : "";
+    }
+  };
+  const place = (b: HTMLElement) => {
+    const first = parts(b)[0];
+    if (!first) return;
+    const r = first.getBoundingClientRect();
+    tag.textContent = p.label(Number(b.dataset.b));
+    tag.style.left = `${r.left + (doc.defaultView?.scrollX ?? 0)}px`;
+    tag.style.top = `${r.top + (doc.defaultView?.scrollY ?? 0)}px`;
+    tag.style.display = "block";
+  };
+  const move = (e: MouseEvent) => {
+    if (!p.on() || editing) return;
+    const b = blockOf(e.target);
+    if (b === hover) return;
+    if (hover && hover !== picked) mark(hover, "");
+    hover = b;
+    if (b) {
+      if (b !== picked) mark(b, "hover");
+      place(b);
+    } else tag.style.display = "none";
+  };
+  const leave = () => {
+    if (hover && hover !== picked) mark(hover, "");
+    hover = null;
+    tag.style.display = "none";
+  };
+  const click = (e: MouseEvent) => {
+    if (!p.on()) return;
+    const b = blockOf(e.target);
+    if (!b) return;
+    if (editing && editing.contains(e.target as Node)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (picked && picked !== b) mark(picked, "");
+    picked = b;
+    mark(b, "picked");
+    p.pick(Number(b.dataset.b), url);
+  };
+  const dbl = (e: MouseEvent) => {
+    if (!p.on() || editing) return;
+    const b = blockOf(e.target);
+    if (!b) return;
+    // The smallest element around the click whose text is one whole text in the block.
+    for (let el = e.target as HTMLElement | null; el && el !== b; el = el.parentElement) {
+      if (el.nodeType !== Node.ELEMENT_NODE || /^(IMG|VIDEO|SVG|IFRAME|INPUT|SELECT|TEXTAREA)$/i.test(el.tagName)) continue;
+      const text = (el.innerText || el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!text) continue;
+      const hit = p.edit(Number(b.dataset.b), url, text);
+      if (!hit) continue;
+      e.preventDefault();
+      e.stopPropagation();
+      startEdit(el, hit.save);
+      return;
+    }
+  };
+  const startEdit = (el: HTMLElement, save: (t: string) => void) => {
+    editing = el;
+    tag.style.display = "none";
+    const before = el.innerHTML;
+    const was = (el.innerText || "").trim();
+    try {
+      el.contentEditable = "plaintext-only";
+    } catch {}
+    if (el.contentEditable !== "plaintext-only") el.contentEditable = "true";
+    el.style.outline = `2px dashed ${BLUE}`;
+    el.style.outlineOffset = "3px";
+    el.style.cursor = "text";
+    el.focus();
+    const sel = doc.getSelection();
+    const range = doc.createRange();
+    range.selectNodeContents(el);
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+    const done = (keep: boolean) => {
+      el.removeEventListener("keydown", key);
+      el.removeEventListener("blur", blur);
+      el.removeAttribute("contenteditable");
+      el.style.outline = "";
+      el.style.outlineOffset = "";
+      el.style.cursor = "";
+      editing = null;
+      const now = (el.innerText || "").replace(/\s+/g, " ").trim();
+      if (!keep || !now || now === was) {
+        el.innerHTML = before;
+        return;
+      }
+      save(now);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        done(false);
+      } else if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        done(true);
+      }
+    };
+    const blur = () => done(true);
+    el.addEventListener("keydown", key);
+    el.addEventListener("blur", blur);
+  };
+
+  doc.addEventListener("mousemove", move, true);
+  doc.addEventListener("mouseleave", leave, true);
+  doc.addEventListener("click", click, true);
+  doc.addEventListener("dblclick", dbl, true);
+  return () => {
+    doc.removeEventListener("mousemove", move, true);
+    doc.removeEventListener("mouseleave", leave, true);
+    doc.removeEventListener("click", click, true);
+    doc.removeEventListener("dblclick", dbl, true);
+    mark(hover, "");
+    mark(picked, "");
+    tag.remove();
+  };
+}
+
+/** The page the frame shows, as a slug of the content ("" = the front page) - null for a version or another address. */
+export function slugOfFrame(frame: HTMLIFrameElement, siteId: string): string | null {
+  const url = urlOf(frame);
+  if (!url) return null;
+  const m = new RegExp(`^/api/sites/${siteId}/kladde(?:/(.*))?$`).exec(url.split("?")[0].split("#")[0]);
+  return m ? decodeURIComponent((m[1] ?? "").replace(/\/+$/, "")) : null;
 }

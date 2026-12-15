@@ -37,7 +37,10 @@ import type { SiteResults } from "@/lib/sites/results";
 import { blueBtn, Choice, Group, Icon, ICONS, input, smallBtn } from "./ui";
 import { AdsPanel } from "./ads-panel";
 import { AdsStudio } from "./ads-studio";
-import { rememberFrame, updateFrame } from "./live-preview";
+import { focusBlock, installPicker, rememberFrame, showInFrame, slugOfFrame, updateFrame } from "./live-preview";
+import type { Suggestion } from "./proposal";
+import { keepStars, setAt, shownText, textLeaves } from "./text-leaves";
+import { blockLabel } from "@/lib/sites/distinct";
 import { AdOverview } from "./ad-overview";
 import type { UptimeView } from "@/lib/sites/uptime";
 import { UptimePanel } from "./uptime-panel";
@@ -138,6 +141,13 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
   const [ask, setAsk] = useState<string>("");
   const [device, setDevice] = useState<"mobil" | "computer">("computer");
   const [shown, setShown] = useState<number | null>(null);
+  /** "Klik og ret": pointing and clicking in the preview picks blocks, a double click edits a text there. */
+  const [pick, setPick] = useState(true);
+  /** nextviewAI's suggestion shown in the preview until it is approved or dropped (proposal.tsx). */
+  const [suggestion, setSuggestion] = useState<Suggestion | null>(null);
+  const suggest = useCallback((x: Suggestion | null, owner: string) => setSuggestion((cur) => (x ? x : cur?.owner === owner ? null : cur)), []);
+  const frameApi = useRef<{ focus: (slug: string, block: number) => boolean } | null>(null);
+  const pendingFocus = useRef<{ slug: string; block: number } | null>(null);
   const [pane, setPane] = useState<"nav" | "stage" | "preview">("stage");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [note, setNote] = useState("");
@@ -213,6 +223,23 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     },
     [localKey, schedule]
   );
+  const ai = useMemo(() => ({ siteId: site.id, c: content, replace: (next: SiteContent) => replaceRef.current(next), suggest }), [site.id, content, suggest]);
+  /** Brings a block into view in the preview - on another page, once that page has loaded. */
+  const focus = useCallback((slug: string, block: number) => {
+    if (frameApi.current?.focus(slug, block)) return;
+    pendingFocus.current = { slug, block };
+    setShown(null);
+    setPage(slug);
+  }, []);
+  const registerFrame = useCallback((a: { focus: (slug: string, block: number) => boolean } | null) => {
+    frameApi.current = a;
+  }, []);
+  const takeFocus = useCallback((slug: string) => {
+    const want = pendingFocus.current;
+    if (!want || want.slug !== slug) return null;
+    pendingFocus.current = null;
+    return want.block;
+  }, []);
   /** Swaps the whole content for nextviewAI's version (the chat, and the suggestions in Særpræg). */
   const replaceContent = useCallback(
     (next: SiteContent) =>
@@ -222,6 +249,10 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
       }),
     [edit]
   );
+  const replaceRef = useRef(replaceContent);
+  useEffect(() => {
+    replaceRef.current = replaceContent;
+  }, [replaceContent]);
   const editStrategy = useCallback(
     (fn: (s: Strategy) => void) => {
       setStrategy((s) => {
@@ -572,7 +603,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "design" && designPart === "inspiration" && <InspirationStage siteId={site.id} c={content} edit={edit} s={strategy} set={editStrategy} initial={inspirations} />}
               {tab === "design" && (designPart === "stil" || (site.own && designPart === "kunden")) && <DesignStage siteId={site.id} c={content} edit={edit} brand={strategy.brandColors} flush={flush} />}
               {tab === "indhold" && <CustomerEdits siteId={site.id} c={content} edit={edit} initial={edits} />}
-              {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} />}
+              {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} ai={ai} focus={focus} findings={flow.findings} />}
               {tab === "seo" && <SeoStage c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
               {tab === "saerpraeg" && (
                 <QualityStage
@@ -582,7 +613,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   go={go}
                   contract={contract}
                   checking={checking}
-                  ai={{ siteId: site.id, c: content, replace: replaceContent }}
+                  ai={ai}
                   onContract={async () => {
                     setChecking(true);
                     const res = await checkSiteContent(JSON.stringify(content)).catch(() => null);
@@ -697,6 +728,9 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   </option>
                 ))}
               </select>
+              <label className="flex items-center gap-1.5 text-[13px] text-[#1d1d1f]" title="Peg på en blok for at se den, klik for at rette den, dobbeltklik på en tekst for at skrive i den">
+                <input type="checkbox" checked={pick} onChange={(e) => setPick(e.target.checked)} /> Klik og ret
+              </label>
               {shown ? (
                 <span className="flex items-center gap-1.5 rounded-full bg-[#ff9500]/15 px-2.5 py-1 text-[12px] font-medium text-[#8a5300]">
                   Viser version {shown}
@@ -711,8 +745,44 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                 Åbn <Icon d={ICONS.external} className="h-3.5 w-3.5" />
               </a>
             </div>
-            <div className="min-h-0 flex-1 px-3 pb-3">
-              <Frame key={`${device}`} src={src} reload={reload} device={device} />
+            <div className="relative min-h-0 flex-1 px-3 pb-3">
+              {suggestion && (
+                <div className="absolute inset-x-6 top-3 z-10 flex flex-wrap items-center gap-2 rounded-2xl bg-[#1d1d1f]/90 px-4 py-2.5 text-white shadow-lg backdrop-blur">
+                  <span className="text-[13px] font-semibold">Forslag fra nextviewAI</span>
+                  <span className="text-[12px] text-white/70">Vist her, ikke gemt. Skriv en kommentar i panelet for at rette det.</span>
+                  <span className="ml-auto flex gap-2">
+                    <button type="button" className="rounded-full bg-white/15 px-3 py-1 text-[13px] font-medium hover:bg-white/25" onClick={() => setPane("stage")}>
+                      Ret forslaget
+                    </button>
+                    <button type="button" className="rounded-full bg-white/15 px-3 py-1 text-[13px] font-medium hover:bg-white/25" onClick={() => suggestion.reject()}>
+                      Afvis
+                    </button>
+                    <button type="button" className="rounded-full bg-[#0071e3] px-3 py-1 text-[13px] font-semibold hover:bg-[#0077ed]" onClick={() => suggestion.approve()}>
+                      Godkend
+                    </button>
+                  </span>
+                </div>
+              )}
+              <Frame
+                key={`${device}`}
+                src={src}
+                reload={reload}
+                device={device}
+                siteId={site.id}
+                pick={pick && !shown}
+                content={content}
+                override={suggestion?.content ?? null}
+                register={registerFrame}
+                takeFocus={takeFocus}
+                onPick={(slug, block) => {
+                  setPage(slug);
+                  go("indhold", { page: slug, block });
+                }}
+                onText={(slug, block, path, before, text) => edit((d) => {
+                  const pg = d.pages.find((x) => x.slug === slug);
+                  if (pg?.blocks[block]) setAt(pg.blocks[block], path, keepStars(before, text));
+                })}
+              />
             </div>
           </div>
         </div>
@@ -725,9 +795,77 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
  * The site in an iframe: a phone's width, or the desktop layout - at least 1280 px wide and scaled down to fit, and on a
  * wider screen as wide as the space there is (no empty band on the right). Reloads keep the scroll position.
  */
-function Frame({ src, reload, device }: { src: string; reload: number; device: "mobil" | "computer" }) {
+type FrameProps = {
+  src: string;
+  reload: number;
+  device: "mobil" | "computer";
+  siteId: string;
+  pick: boolean;
+  content: SiteContent;
+  override: SiteContent | null;
+  register: (api: { focus: (slug: string, block: number) => boolean } | null) => void;
+  takeFocus: (slug: string) => number | null;
+  onPick: (slug: string, block: number) => void;
+  onText: (slug: string, block: number, path: (string | number)[], before: string, text: string) => void;
+};
+
+function Frame({ src, reload, device, siteId, pick, content, override, register, takeFocus, onPick, onText }: FrameProps) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  // "Klik og ret" reads the newest of these when the visitor points, clicks or types - not when it was installed.
+  const live = useRef({ pick, content, onPick, onText });
+  useEffect(() => {
+    live.current = { pick, content, onPick, onText };
+  });
+  const [loads, setLoads] = useState(0);
+  useEffect(() => {
+    const f = frame.current;
+    if (!f || !pick) return;
+    return installPicker(f, {
+      on: () => live.current.pick,
+      label: (i) => {
+        const slug = slugOfFrame(f, siteId);
+        const b = live.current.content.pages.find((x) => x.slug === slug)?.blocks[i];
+        return b ? `${i + 1}. ${blockLabel(b)}` : `Blok ${i + 1}`;
+      },
+      pick: (i) => {
+        const slug = slugOfFrame(f, siteId);
+        if (slug != null) live.current.onPick(slug, i);
+      },
+      edit: (i, _url, text) => {
+        const slug = slugOfFrame(f, siteId);
+        const b = live.current.content.pages.find((x) => x.slug === slug)?.blocks[i];
+        if (slug == null || !b) return null;
+        const leaf = textLeaves(b).find((l) => shownText(l.text) === text);
+        if (!leaf) return null;
+        return { save: (t: string) => live.current.onText(slug, i, leaf.path, leaf.text, t) };
+      },
+    });
+  }, [pick, loads, siteId]);
+  useEffect(() => {
+    register({
+      focus: (slug, block) => {
+        const f = frame.current;
+        if (!f || slugOfFrame(f, siteId) !== slug) return false;
+        focusBlock(f, block);
+        return true;
+      },
+    });
+    return () => register(null);
+  }, [register, siteId]);
+  // nextviewAI's suggestion in the page, unsaved; the draft again when it is dropped or approved.
+  const hadOverride = useRef(false);
+  useEffect(() => {
+    const f = frame.current;
+    if (!f) return;
+    if (override) {
+      hadOverride.current = true;
+      void showInFrame(f, JSON.stringify(override), `/api/sites/${siteId}/forslag`);
+    } else if (hadOverride.current) {
+      hadOverride.current = false;
+      void updateFrame(f);
+    }
+  }, [override, siteId, loads]);
   const [scale, setScale] = useState(0.5);
   const [width, setWidth] = useState(1280);
   const [height, setHeight] = useState(600);
@@ -751,7 +889,15 @@ function Frame({ src, reload, device }: { src: string; reload: number; device: "
     if (!reload || !frame.current) return;
     void updateFrame(frame.current);
   }, [reload]);
-  const loaded = () => frame.current && void rememberFrame(frame.current);
+  const loaded = () => {
+    const f = frame.current;
+    if (!f) return;
+    void rememberFrame(f);
+    setLoads((n) => n + 1);
+    const slug = slugOfFrame(f, siteId);
+    const want = slug == null ? null : takeFocus(slug);
+    if (want != null) setTimeout(() => focusBlock(f, want), 300);
+  };
   // The page may have loaded before this was listening.
   useEffect(() => {
     const f = frame.current;
