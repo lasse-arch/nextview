@@ -45,6 +45,7 @@ import { AdOverview } from "./ad-overview";
 import type { UptimeView } from "@/lib/sites/uptime";
 import { UptimePanel } from "./uptime-panel";
 import { ConsentPanel } from "./consent-panel";
+import { OwnSharePanel } from "./own-share";
 
 /*
  * The Website-builder for one site, full screen like the tour editor: the
@@ -517,7 +518,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                     <NavItem icon="henvendelser" name="Henvendelser" on={tab === "henvendelser"} badge={leads.some((l) => l.status === "NEW") ? { n: leads.filter((l) => l.status === "NEW").length, c: "#0071e3" } : null} onClick={() => open("henvendelser")} />
                     <NavItem icon="resultater" name="Resultater" on={tab === "resultater"} badge={results && results.insights.some((x) => x.level === "warn") ? { n: results.insights.filter((x) => x.level === "warn").length, c: "#ff9500" } : null} onClick={() => open("resultater")} />
                     <NavItem icon="rapport" name="Månedsrapport" on={tab === "rapport"} badge={reports.some((r) => r.status === "kladde") ? { n: reports.filter((r) => r.status === "kladde").length, c: "#ff9500" } : null} onClick={() => open("rapport")} />
-                    {!site.own && <NavItem icon="gennemsyn" name={STAGE_LABEL.gennemsyn} on={tab === "gennemsyn"} done={flow.done.gennemsyn} badge={newFeedback ? { n: newFeedback, c: "#0071e3" } : null} onClick={() => open("gennemsyn")} />}
+                    <NavItem icon="gennemsyn" name={site.own ? "Midlertidigt link" : STAGE_LABEL.gennemsyn} on={tab === "gennemsyn"} done={!site.own && flow.done.gennemsyn} badge={newFeedback ? { n: newFeedback, c: "#0071e3" } : null} onClick={() => open("gennemsyn")} />
                   </>
                 )}
                 {g === "live" && (
@@ -622,7 +623,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   }}
                 />
               )}
-              {tab === "gennemsyn" && (site.own ? <p className="text-[14px] text-[#6e6e73]">Vores egen side har ingen kunde at sende til gennemsyn.</p> : <ReviewStage siteId={site.id} c={content} edit={edit} go={go} data={review} latest={latest.number} hasDraft={hasDraft} />)}
+              {tab === "gennemsyn" && (site.own ? <OwnSharePanel /> : <ReviewStage siteId={site.id} c={content} edit={edit} go={go} data={review} latest={latest.number} hasDraft={hasDraft} />)}
               {tab === "udgiv" && (
                 <PublishStage
                   site={site}
