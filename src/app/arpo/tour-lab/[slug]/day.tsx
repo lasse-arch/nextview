@@ -13,6 +13,19 @@ import type { TourConfig } from "../tours/types";
 
 type Day = NonNullable<TourConfig["day"]>;
 
+/**
+ * How wide the time column is: room for the longest word in it (a clock time "7.00-" or a word like "aftensmaden"), so a
+ * time written as words ("Efter aftensmaden") never runs into the dot - at least 46 px, at most 104 px.
+ */
+function timeWidth(times: string[]): number {
+  let px = 46;
+  for (const t of times) {
+    const words = /\d/.test(t) ? t.split(/(?<=-)|\s+/) : t.split(/\s+/);
+    for (const w of words) px = Math.max(px, Math.ceil(w.length * (/\d/.test(t) ? 9.2 : 8.2)) + 4);
+  }
+  return Math.min(px, 104);
+}
+
 export function DaySheet({ day, at, onSee, onClose }: { day: Day; at: number | null; onSee: (i: number) => void; onClose: () => void }) {
   const tr = useT();
   return (
@@ -27,10 +40,10 @@ export function DaySheet({ day, at, onSee, onClose }: { day: Day; at: number | n
             ×
           </button>
         </div>
-        <ol>
+        <ol style={{ ["--dy-tw" as string]: `${timeWidth(day.steps.map((s) => s.time))}px` }}>
           {day.steps.map((s, i) => (
             <li key={s.time + s.title} className={i === at ? "dy-at" : ""}>
-              <time>{s.time}</time>
+              <time className={/\d/.test(s.time) ? undefined : "dy-word"}>{s.time}</time>
               <i aria-hidden />
               <span>
                 <b>{s.title}</b>
@@ -86,7 +99,8 @@ export const DAY_CSS = `
 .dy-sheet ol{min-height:0;margin:0;padding:6px 14px 14px;list-style:none;overflow-y:auto;overscroll-behavior:contain}
 .dy-sheet li{position:relative;display:flex;align-items:center;gap:12px;padding:10px 6px;border-radius:14px}
 .dy-sheet li.dy-at{background:var(--c-soft)}
-.dy-sheet time{flex:none;width:46px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;color:var(--c-main)}
+.dy-sheet time{flex:none;width:var(--dy-tw,46px);font-weight:800;font-size:15px;line-height:1.25;font-variant-numeric:tabular-nums;color:var(--c-main);overflow-wrap:break-word;hyphens:auto}
+.dy-sheet time.dy-word{font-size:13px}
 .dy-sheet li>i{position:relative;flex:none;width:12px;height:12px;border-radius:50%;background:var(--c-accent);box-shadow:0 0 0 3px #fff}
 .dy-sheet li:not(:last-child)>i:after{content:"";position:absolute;left:5px;top:15px;width:2px;height:34px;background:#e6e3de}
 .dy-sheet li>span{flex:1;min-width:0}

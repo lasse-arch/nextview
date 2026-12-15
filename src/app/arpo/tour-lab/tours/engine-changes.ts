@@ -9,6 +9,9 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-15", kind: "rettelse", text: "Virtual staging: et billede på en væg bliver ikke længere skåret over af væggen (det så ud, som om det var delt i to, især mens man bevæger sig). Billederne begynder at hente med det samme, touren åbner, så de står klar på væggen." },
+  { date: "2026-12-15", kind: "rettelse", text: "Sådan ser en dag ud: en tid skrevet med ord (fx \"Efter aftensmaden\") løber ikke længere ind i prikken - kolonnen med tiderne bliver bred nok." },
+  { date: "2026-12-15", kind: "rettelse", text: "Mød os: krydset bliver i hjørnet, når man scroller ned gennem personerne eller en profil." },
   { date: "2026-12-15", kind: "rettelse", text: "Mød os: den person, man sidst trykkede på, bliver ikke længere stående i en anden, mørkere farve end de andre (især på telefoner, når man går tilbage til alle). På en computer løfter kortet sig lidt under musen i stedet for at skifte farve." },
   { date: "2026-12-14", kind: "rettelse", text: "En knap i højre side, der fører til luftfotoet (fx \"Se skolen fra luften\"), vises ikke længere, når man allerede er på luftfotoet, eller når touren selv viser knappen til luften nederst til venstre." },
   { date: "2026-12-14", kind: "ny", text: "Logoet på forsiden kan stå på en lys eller mørk plade eller blive hvidt (Start → Forsiden → Logoet på forsiden), så et logo i tourens farve kan ses på en mørk film. nextviewAI kan kigge på forsiden og vælge det pæneste." },

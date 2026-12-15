@@ -46,6 +46,8 @@ export function TeamSheet({
         <button type="button" className="tm-x" aria-label={tr("Luk")} onClick={() => setOpen(null)}>
           ×
         </button>
+        {/* The content scrolls inside, so the cross stays in its corner. */}
+        <div className="tm-rul">
         {person ? <Profile p={person} back={people.length > 1 ? () => setOpen("") : undefined} onGo={onGo} /> : (
           <>
             <h2 className="tm-titel">{title}</h2>
@@ -68,6 +70,7 @@ export function TeamSheet({
             </div>
           </>
         )}
+        </div>
       </div>
     </div>
   );
@@ -124,8 +127,10 @@ function Profile({ p, back, onGo }: { p: TeamPerson; back?: () => void; onGo: (h
 
 export const TEAM_CSS = `
 .tm-bg{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.4);animation:hvFade .25s ease}
-.tm-ark{position:relative;width:min(560px,calc(100% - 32px));max-height:calc(100% - 48px);overflow-y:auto;box-sizing:border-box;padding:24px;border-radius:24px;background:#fff;color:#1d2a30;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:hvUp .35s cubic-bezier(.2,.7,.2,1) both}
-.tm-ark.tm-profil{width:min(860px,calc(100% - 32px));padding:0;overflow:hidden auto}
+.tm-ark{position:relative;display:flex;flex-direction:column;width:min(560px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:hidden;box-sizing:border-box;border-radius:24px;background:#fff;color:#1d2a30;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:hvUp .35s cubic-bezier(.2,.7,.2,1) both}
+.tm-rul{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:24px}
+.tm-ark.tm-profil{width:min(860px,calc(100% - 32px))}
+.tm-profil .tm-rul{padding:0}
 .tm-x{position:absolute;top:12px;right:12px;z-index:2;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:20px;line-height:1;cursor:pointer}
 .tm-titel{margin:0 44px 16px 0;font-size:24px;font-weight:900;color:var(--c-main);font-family:var(--font-heading,inherit)}
 .tm-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
@@ -154,8 +159,9 @@ export const TEAM_CSS = `
 .tm-knap{align-self:flex-start;margin-top:4px;border:0;border-radius:999px;padding:12px 20px;background:var(--c-accent);color:var(--c-on-accent,#fff);font:inherit;font-weight:800;font-size:14.5px;cursor:pointer}
 @media (max-width:760px){
   .tm-bg{align-items:flex-end}
-  .tm-ark,.tm-ark.tm-profil{width:100%;max-height:92%;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom,0px)}
-  .tm-ark{padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .tm-ark,.tm-ark.tm-profil{width:100%;max-height:92%;border-radius:22px 22px 0 0}
+  .tm-rul{padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+  .tm-profil .tm-rul{padding:0 0 env(safe-area-inset-bottom,0px)}
   .tm-p{grid-template-columns:1fr}
   .tm-foto{min-height:0;height:min(48vh,380px)}
   .tm-video{min-height:0;height:min(58vh,480px)}
