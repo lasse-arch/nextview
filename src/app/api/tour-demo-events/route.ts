@@ -4,6 +4,7 @@ import { isBotUserAgent } from "@/lib/bots";
 import { getTeamUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { ringBell } from "@/lib/team-notifications";
+import { LINK_HIT, RANG } from "@/lib/demo-link-hit";
 
 /*
  * What a new customer does on a showcase link (/vis/<token>): the engine sends
@@ -75,7 +76,8 @@ export async function POST(request: NextRequest) {
     .filter((e): e is { name: string; label: string | null; value: number | null } => Boolean(e.name && /^[a-z_]+$/.test(e.name)));
   if (!events.length) return new NextResponse(null, { status: 204 });
   // A new visit: the one who made the link (and sent it) hears at once - a good moment to call.
-  const first = !(await prisma.tourDemoEvent.count({ where: { linkId: link.id, session } }));
+  // …unless the bell already rang for the link being fetched a moment ago (lib/demo-link-hit.ts) - the same opening.
+  const first = !(await prisma.tourDemoEvent.count({ where: { linkId: link.id, session } })) && !(await prisma.tourDemoEvent.count({ where: { linkId: link.id, name: LINK_HIT, label: RANG, createdAt: { gt: new Date(Date.now() - 10 * 60_000) } } }));
   await prisma.tourDemoEvent.createMany({ data: events.map((e) => ({ ...e, linkId: link.id, session, device, city, country, referrer: ref })) });
   if (first) {
     const name = link.deal ? link.deal.displayName || link.deal.companyName : link.label.replace(/ \((SMS|mail)\)$/, "") + (link.note ? ` (${link.note})` : "");

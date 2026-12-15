@@ -22,6 +22,8 @@ export type DemoVisit = {
   did: string[];
   /** Contact buttons pressed (the walk-through's or the tour's). */
   contact: boolean;
+  /** "Linket er åbnet": only the server saw the link fetched - the tour itself never reported (closed before it loaded). */
+  linkOnly?: boolean;
 };
 
 type Ev = {
@@ -66,7 +68,13 @@ const ROOM_EVENTS = new Set([
 ]);
 
 /** The visits in one link's events (oldest first in), newest first out. */
-export function demoVisits(events: Ev[]): DemoVisit[] {
+export function demoVisits(all: Ev[]): DemoVisit[] {
+  // The server's "link fetched" (session "srv:…", lib/demo-link-hit.ts) is the same opening as a browser visit that
+  // started within a few minutes of it - then only the browser's visit is kept.
+  const browserStarts = new Map<string, number>();
+  for (const e of all) if (!e.session.startsWith("srv:")) browserStarts.set(e.session, Math.min(browserStarts.get(e.session) ?? Infinity, e.createdAt.getTime()));
+  const starts = [...browserStarts.values()];
+  const events = all.filter((e) => !e.session.startsWith("srv:") || !starts.some((t) => t >= e.createdAt.getTime() - 60_000 && t <= e.createdAt.getTime() + 5 * 60_000));
   const sessions = new Map<string, Ev[]>();
   for (const e of [...events].sort(
     (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
@@ -122,6 +130,7 @@ export function demoVisits(events: Ev[]): DemoVisit[] {
           e.name === "demo_contact" ||
           e.name === "cta_click",
       ),
+      ...(session.startsWith("srv:") ? { linkOnly: true } : {}),
     };
   });
   return visits.sort((a, b) => b.start.localeCompare(a.start));
