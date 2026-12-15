@@ -45,7 +45,7 @@ const vercelHeader = (v: string | null) => {
 /** The tiny script that reports the opening (to /api/tour-demo-events, like the tour's own events). Values as JSON, "<" escaped. */
 function openBeacon(token: string, slug: string): string {
   const j = (v: string) => JSON.stringify(v).replace(/</g, "\\u003c");
-  return `(function(){try{if(navigator.webdriver)return;var k=${j(`tour-session:${slug}`)},s=null;try{s=sessionStorage.getItem(k);if(!s){s=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).slice(0,18);sessionStorage.setItem(k,s)}}catch(e){return}var r;try{r=document.referrer?new URL(document.referrer).hostname:undefined}catch(e){}var b=JSON.stringify({token:${j(token)},session:s,device:matchMedia("(max-width: 760px)").matches?"mobil":"computer",ref:r,events:[{name:"link_open"}]});if(!(navigator.sendBeacon&&navigator.sendBeacon("/api/tour-demo-events",new Blob([b],{type:"text/plain"}))))fetch("/api/tour-demo-events",{method:"POST",body:b,keepalive:true}).catch(function(){})}catch(e){}})();`;
+  return `(function(){try{if(navigator.webdriver)return;var k=${j(`tour-session:${slug}`)},s=null;try{s=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).slice(0,18);sessionStorage.setItem(k,s)}catch(e){return}var r;try{r=document.referrer?new URL(document.referrer).hostname:undefined}catch(e){}var b=JSON.stringify({token:${j(token)},session:s,device:matchMedia("(max-width: 760px)").matches?"mobil":"computer",ref:r,events:[{name:"link_open"}]});if(!(navigator.sendBeacon&&navigator.sendBeacon("/api/tour-demo-events",new Blob([b],{type:"text/plain"}))))fetch("/api/tour-demo-events",{method:"POST",body:b,keepalive:true}).catch(function(){})}catch(e){}})();`;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
@@ -70,7 +70,8 @@ export default async function DemoTourPage({ params, searchParams }: { params: P
   return (
     <>
       {/* The opening counted straight away, before the tour itself has loaded (a slow phone may be closed before that).
-          Same visit id as the tour uses, so the seller hears about it once. */}
+          Every opening is a visit of its own (a new id each time the link is opened, also in the same tab), so the seller
+          sees how many times they opened it; the tour then measures under the same id. */}
       <script nonce={h.get("x-nonce") ?? undefined} dangerouslySetInnerHTML={{ __html: openBeacon(token, hit.data.tour.slug) }} />
       <Experience
       {...hit.data}
