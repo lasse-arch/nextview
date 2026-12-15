@@ -875,7 +875,9 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
           onSent={() => {
             setMailing(false);
             setMailSent({ at: new Date().toISOString(), by: "dig" });
-            showToast("Mailen er sendt og ligger på dealen");
+            showToast("Mailen er sendt og ligger på dealen - rykket ned i bunden, så den ikke får en til lige med det samme");
+            // Re-sorts the queue so the lead moves to the back, like "Telefonsvar".
+            router.refresh();
           }}
         />
       )}
@@ -1087,9 +1089,10 @@ export function RingelisteClient({
   // phone (ignoring spaces), e-mail, address, CVR and website.
   const query = search.trim().toLowerCase();
   const inArea = (tourOnly ? deals.filter((d) => d.mentionsTour) : deals).filter((d) => !area || (area.startsWith("r:") ? d.place?.region === area.slice(2) : area === "ingen" ? !d.place : d.place?.kommune === area.slice(2)));
-  // Called with no answer ("Telefonsvar") always at the bottom, longest ago first - whichever order is chosen -
+  // Called with no answer ("Telefonsvar") or mailed always at the bottom, longest ago first - whichever order is chosen -
   // so nobody calls them again straight away. Those not tried yet come first, in the chosen order.
-  const tried = (d: QueueDeal) => (d.lastVoicemailAt ? new Date(d.lastVoicemailAt).getTime() : 0);
+  // A mail sent from the list counts the same: the lead has been tried, so it goes to the bottom too.
+  const tried = (d: QueueDeal) => Math.max(d.lastVoicemailAt ? new Date(d.lastVoicemailAt).getTime() : 0, d.lastMail ? new Date(d.lastMail.at).getTime() : 0);
   const byPlace = (a: QueueDeal, b: QueueDeal) =>
     order === "liste" || order === "rundvisning" ? 0 : a.place ? (b.place ? (order === "naer" ? a.place.km - b.place.km : b.place.km - a.place.km) : -1) : b.place ? 1 : 0;
   const ordered = [...inArea].sort((a, b) => {
