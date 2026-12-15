@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { Celebration } from "@/lib/celebrations";
 import { celebrationFaces, type Face } from "@/lib/actions/celebration-faces";
@@ -52,7 +53,12 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
     if (faces.length) setSpin((s) => ({ n: (s?.n ?? 0) + 1, faces }));
   };
 
+  // Only on Arpo's own pages - never over a tour (a tour's page or its editor), which may be shown to a customer.
+  const path = usePathname() ?? "";
+  const onTour = path.startsWith("/arpo/tour-lab/") && !/^\/arpo\/tour-lab\/(personer|papirkurv)(\/|$)/.test(path);
+
   useEffect(() => {
+    if (onTour) return;
     const t = window.setTimeout(() => {
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       setCalm(still);
@@ -66,10 +72,11 @@ export function CelebrationBar({ items }: { items: Celebration[] }) {
       }
     }, 0);
     return () => window.clearTimeout(t);
-  }, [items]);
+  }, [items, onTour]);
 
   const shown = ready ? items.filter((c) => !closed.includes(c.key)) : [];
   const christmas = items.some((c) => c.kind === "jul");
+  if (onTour) return null;
 
   return (
     <>
