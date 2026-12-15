@@ -36,16 +36,17 @@ export default function ImportPage() {
       <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-slate-900">Google Docs / Sheets</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Brug en offentligt publiceret link (Fil → Del → Publicér på nettet → CSV), eller indsæt tabellen som tekst
-          nedenfor.
+          Indsæt linket til arket (delt med &quot;Alle med linket&quot;), eller indsæt tabellen som tekst nedenfor. Firmaer, der
+          allerede findes i Arpo (samme navn, e-mail eller hjemmeside), springes over. Salgsstatus, noter og links kommer
+          med som en note.
         </p>
         <form action={importFromGoogleDocs} className="mt-4 space-y-3">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Publiceret URL (valgfri)</label>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Link til arket (valgfri)</label>
             <input
               name="sourceUrl"
               type="url"
-              placeholder="https://docs.google.com/.../pub?output=csv"
+              placeholder="https://docs.google.com/spreadsheets/d/…"
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
             />
           </div>

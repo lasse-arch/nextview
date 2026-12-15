@@ -10,6 +10,9 @@ import { DuplicateReviewSection } from "./duplicate-review";
 import { DeleteEmptyImportBatchButton } from "./delete-empty-import-batch-button";
 import type { Prisma, DealStage, ImportType } from "@prisma/client";
 
+/** Words in a note that mean the company mentions a virtual tour of some kind. */
+const TOUR_WORDS = ["rundvisning", "rundtur", "360", "virtuel", "virtual tour"];
+
 type SearchParams = {
   owner?: string;
   stage?: string;
@@ -18,6 +21,8 @@ type SearchParams = {
   sort?: string;
   duplicates?: string;
   skipped?: string;
+  existing?: string;
+  rundvisning?: string;
   view?: string;
 };
 
@@ -36,6 +41,9 @@ export default async function DealsPage({
   if (!isBoard && params.stage) where.stage = params.stage as DealStage;
   if (params.importType) where.importType = params.importType as ImportType;
   if (params.importBatchId) where.importBatchId = params.importBatchId;
+  // "Nævner virtuel rundvisning": a note on the deal talks about a virtual tour of some kind (e.g. the research
+  // notes an imported list brings along - "Kalder det 'Virtuel rundtur'", "Rundvisning: <link>").
+  if (params.rundvisning) where.notes = { some: { OR: TOUR_WORDS.map((w) => ({ body: { contains: w, mode: "insensitive" as const } })) } };
 
   const orderBy: Prisma.DealOrderByWithRelationInput =
     params.sort === "oldest"
@@ -65,6 +73,7 @@ export default async function DealsPage({
     if (params.importType) sp.set("importType", params.importType);
     if (params.importBatchId) sp.set("importBatchId", params.importBatchId);
     if (params.sort) sp.set("sort", params.sort);
+    if (params.rundvisning) sp.set("rundvisning", "1");
     if (view === "list") sp.set("view", "list");
     const qs = sp.toString();
     return qs ? `/arpo/deals?${qs}` : "/arpo/deals";
@@ -135,6 +144,13 @@ export default async function DealsPage({
         )
       )}
 
+      {params.existing && (
+        <div className="mt-4 rounded-md bg-slate-100 px-4 py-3 text-sm text-slate-700">
+          {params.existing.split(",").length} findes allerede i Arpo og blev ikke oprettet igen:{" "}
+          <span className="font-medium">{params.existing.split(",").join(", ")}</span>
+        </div>
+      )}
+
       {params.skipped && (
         <div className="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
           {params.skipped.split(",").length} række(r) blev sprunget over pga. manglende salgsbeløb, binding eller
@@ -198,6 +214,11 @@ export default async function DealsPage({
             <option value="company">Firmanavn A-Å</option>
           </select>
         )}
+
+        <label className="flex items-center gap-1.5 rounded-md border border-slate-300 px-2 py-1.5 text-sm text-slate-700">
+          <input type="checkbox" name="rundvisning" value="1" defaultChecked={Boolean(params.rundvisning)} />
+          Nævner virtuel rundvisning
+        </label>
 
         <button type="submit" className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
           Filtrér
