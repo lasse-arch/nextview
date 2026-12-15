@@ -640,6 +640,8 @@ export async function sendBatchReviewMail(slugs: string[], actor: { id: string; 
     if (tours.length < 2) throw new Error("Vælg mindst to tours - én tour sendes fra dens egen side.");
     const live = tours.find((t) => t.liveVersion != null);
     if (live) throw new Error(`"${live.name}" er allerede live.`);
+    const approved = tours.find((t) => t.reviewApprovedAt);
+    if (approved) throw new Error(`"${approved.name}" er godkendt. En admin skal genåbne den, før den kan sendes igen.`);
     for (const t of tours) if ((await filmingTime(t.deal!)).minutes == null) throw new Error(`Udfyld filmtiden for ${dealName(t.deal!)} først - så kan touren gå live af sig selv, når kunden godkender.`);
     for (const t of tours) {
       const people = await peopleReviewProblem(t.slug, t.name);

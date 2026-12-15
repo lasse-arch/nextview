@@ -142,10 +142,12 @@ export type ReviewStatus = {
   /** A second person who gets the same mails (and the customer page). */
   to2: string | null;
   to2Name: string | null;
+  /** An approved tour is locked: only an admin may open it again (Genåbn). */
+  canReopen: boolean;
 };
 
 export async function reviewStatus(slug: string): Promise<ReviewStatus> {
-  await requireTour(slug);
+  const user = await requireTour(slug);
   const t = await prisma.tour.findUnique({
     where: { slug },
     select: { reviewFirstSeenAt: true, reviewLastSeenAt: true, reviewSeen: true, reviewSentAt: true, reviewRemindedAt: true, reviewReminders: true, reviewApprovedAt: true, reviewApprovedBy: true, reviewEmail: true, reviewName: true, reviewEmail2: true, reviewName2: true, deal: { select: { id: true, contactEmail: true, contactName: true, filmingActualMinutes: true } } },
@@ -160,7 +162,7 @@ export async function reviewStatus(slug: string): Promise<ReviewStatus> {
     contact: t?.deal?.contactEmail ?? null,
     dealId: t?.deal?.id ?? null,
     filmingMissing: t?.deal ? (await filmingTime(t.deal)).minutes == null : false,
-    peopleMissing: !t?.reviewSentAt || t.reviewApprovedAt ? await peopleReviewProblem(slug) : null,
+    peopleMissing: !t?.reviewSentAt && !t?.reviewApprovedAt ? await peopleReviewProblem(slug) : null,
     sentAt: t?.reviewSentAt?.toISOString() ?? null,
     remindedAt: t?.reviewRemindedAt?.toISOString() ?? null,
     reminders: t?.reviewReminders ?? 0,
@@ -170,12 +172,15 @@ export async function reviewStatus(slug: string): Promise<ReviewStatus> {
     seenLast: t?.reviewLastSeenAt?.toISOString() ?? null,
     seen: t?.reviewSeen ?? 0,
     open,
+    canReopen: teamCan(user, "admin"),
   };
 }
 
 /** Sends the review mail to the customer - or a reminder. */
 export async function sendForReview(slug: string, reminder: boolean, recipient?: { email: string; name: string }): Promise<{ ok: true; to: string; token: string } | { ok: false; error: string }> {
   const user = await requireTour(slug);
+  // Approved (by the customer or by us) is done: nothing more goes out until an admin opens it again.
+  if ((await prisma.tour.findUnique({ where: { slug }, select: { reviewApprovedAt: true } }))?.reviewApprovedAt) return { ok: false, error: "Touren er godkendt. En admin skal genåbne den, før den kan sendes igen." };
   // Who gets the link that approves (and access to the customer's page) is chosen by admins and sellers only.
   if (recipient && !teamCan(user, "numbers") && !(await sameRecipient(slug, recipient.email))) return { ok: false, error: "Kun en admin eller sælger kan sende gennemgangen til en anden end kundens kontaktperson." };
   try {
@@ -220,7 +225,11 @@ export async function sendBatchForReview(slugs: string[], reminder = false): Pro
 export async function setTourApproved(slug: string, approved: boolean): Promise<void> {
   const user = await requireTour(slug);
   if (approved) await approveTour(slug, { name: user.name, customer: false, actorId: user.id });
-  else await prisma.tour.update({ where: { slug }, data: { reviewApprovedAt: null, reviewApprovedBy: null } });
+  else {
+    // Opened again: only an admin - and back to before it was sent, so a new review can go out.
+    if (!teamCan(user, "admin")) throw new Error("Kun en admin kan genåbne en godkendt tour.");
+    await prisma.tour.update({ where: { slug }, data: { reviewApprovedAt: null, reviewApprovedBy: null, reviewSentAt: null, reviewRemindedAt: null, reviewReminders: 0 } });
+  }
   revalidatePath(`/arpo/tour-lab/${slug}/rediger`);
 }
 
