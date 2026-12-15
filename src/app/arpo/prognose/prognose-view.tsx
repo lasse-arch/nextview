@@ -10,6 +10,18 @@ import { MonthPanel } from "./month-panel";
 import type { ForecastHistory, Plan } from "@/lib/forecast-data";
 import { count, kr, krShort, monthLong, monthShort, ymNow } from "./format";
 
+/** "Møder der tæller" - the choices forecastHistory takes (MeetingBasis). */
+const MEETING_CHOICES = [
+  ["alle", "Alle møder"],
+  ["arpo", "Booket i Arpo"],
+  ["afholdt", "Afholdte møder"],
+] as const;
+const MEETING_HINT: Record<ForecastHistory["meetings"], string> = {
+  alle: "Alle deals med en mødedato, der er passeret.",
+  arpo: "Kun møder booket med Book møde i Arpo.",
+  afholdt: "Kun møder, hvor dealen er kommet videre bagefter (opfølgning, kontrakt, solgt eller tabt). Står den stadig på Møde booket, tæller mødet ikke.",
+};
+
 const FIELDS: Record<keyof Assumptions, { label: string; unit: string; step: number }> = {
   sellers: { label: "Sælgere", unit: "sælgere", step: 1 },
   meetingsPerSellerWeek: { label: "Møder pr. sælger pr. uge", unit: "møder", step: 0.5 },
@@ -52,7 +64,8 @@ export function PrognoseView({ year, month, years, history, plan, nowIso }: { ye
     }),
   ) as Assumptions;
   const goalN = Number(goal) || 0;
-  const dirty = ASSUMPTION_KEYS.some((k) => assumptions[k] !== saved[k]) || history.window !== plan.window || goalN !== plan.salesGoal;
+  const meetingsChanged = history.meetings !== (plan.meetings ?? "alle");
+  const dirty = ASSUMPTION_KEYS.some((k) => assumptions[k] !== saved[k]) || history.window !== plan.window || meetingsChanged || goalN !== plan.salesGoal;
   const base = { assumptions, season: history.season, start: history.start, open: history.open, now, year };
   const results = Object.fromEntries(SCENARIO_KEYS.map((s) => [s, forecastYear({ ...base, scenario: s })])) as Record<ScenarioKey, MonthResult[]>;
   const nowYm = ymNow(now);
@@ -69,14 +82,14 @@ export function PrognoseView({ year, month, years, history, plan, nowIso }: { ye
   function save() {
     const overrides = Object.fromEntries(ASSUMPTION_KEYS.filter((k) => assumptions[k] !== history.assumptions[k]).map((k) => [k, assumptions[k]]));
     start(async () => {
-      const r = await saveForecastAssumptions(year, overrides, { window: history.window, salesGoal: goalN });
+      const r = await saveForecastAssumptions(year, overrides, { window: history.window, meetings: history.meetings, salesGoal: goalN });
       toast(r.ok ? "Gemt - Budget og Min dag regner med de nye tal" : r.error);
       if (r.ok) router.refresh();
     });
   }
   function lock() {
     start(async () => {
-      const r = dirty ? await saveForecastAssumptions(year, Object.fromEntries(ASSUMPTION_KEYS.filter((k) => assumptions[k] !== history.assumptions[k]).map((k) => [k, assumptions[k]])), { window: history.window, salesGoal: goalN }) : { ok: true as const };
+      const r = dirty ? await saveForecastAssumptions(year, Object.fromEntries(ASSUMPTION_KEYS.filter((k) => assumptions[k] !== history.assumptions[k]).map((k) => [k, assumptions[k]])), { window: history.window, meetings: history.meetings, salesGoal: goalN }) : { ok: true as const };
       const l = r.ok ? await lockForecast(year, scenario) : r;
       toast(l.ok ? `Gemt som prognosen for ${year}` : l.error);
       if (l.ok) router.refresh();
@@ -105,7 +118,7 @@ export function PrognoseView({ year, month, years, history, plan, nowIso }: { ye
   const deal = contractValue(assumptions.avgMonthly, assumptions.avgEstablishment, assumptions.bindingMonths);
   const goalMeetings = meetingsForSales(goalN, assumptions);
   // Links keep the months the numbers are read from.
-  const q = `grundlag=${history.window}`;
+  const q = `grundlag=${history.window}&moeder=${history.meetings}`;
   const cur = new Date(now.getFullYear(), now.getMonth(), 1);
   const ymAt = (k: number) => ymNow(new Date(cur.getFullYear(), cur.getMonth() + k, 1));
   const periods: [string, string, boolean][] = [
@@ -142,7 +155,7 @@ export function PrognoseView({ year, month, years, history, plan, nowIso }: { ye
         <span className="font-medium text-slate-700">Tallene bygger på</span>
         <div className="flex gap-1">
           {WINDOWS.map((w) => (
-            <Link key={w} href={`?${here}&grundlag=${w}`} className={`rounded-md px-2.5 py-1 text-sm font-medium ${w === history.window ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+            <Link key={w} href={`?${here}&grundlag=${w}&moeder=${history.meetings}`} className={`rounded-md px-2.5 py-1 text-sm font-medium ${w === history.window ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
               {w === 12 ? "Seneste år" : `Seneste ${w} mdr.`}
             </Link>
           ))}
@@ -151,6 +164,19 @@ export function PrognoseView({ year, month, years, history, plan, nowIso }: { ye
           Fra {new Date(now.getFullYear(), now.getMonth() - history.window, now.getDate()).toLocaleDateString("da-DK", { day: "numeric", month: "long" })} til i dag.{" "}
           {history.window <= 3 ? "Kun de seneste måneder bruges til at regne de næste." : "Vælg kortere, hvis de seneste måneder ligner det, der kommer, bedst."}
           {history.window !== plan.window && " Tryk Gem tallene for at bruge det i Budget og Min dag."}
+        </span>
+        <span className="basis-full" />
+        <span className="font-medium text-slate-700">Møder der tæller</span>
+        <div className="flex gap-1">
+          {MEETING_CHOICES.map(([m, label]) => (
+            <Link key={m} href={`?${here}&grundlag=${history.window}&moeder=${m}`} className={`rounded-md px-2.5 py-1 text-sm font-medium ${m === history.meetings ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}`}>
+              {label}
+            </Link>
+          ))}
+        </div>
+        <span className="text-xs text-slate-500">
+          {MEETING_HINT[history.meetings]}
+          {meetingsChanged && " Tryk Gem tallene for at bruge det i Budget og Min dag."}
         </span>
       </div>
 
