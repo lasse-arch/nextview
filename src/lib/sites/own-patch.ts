@@ -801,7 +801,35 @@ const linksOrder2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026];
+/** "Det kan jeres tour": the first two scenes as screen recordings from real tours (Stidsholt, Nibe Camping) - approved December 2026. */
+const sceneFilms2026: OwnPatch = {
+  tag: "forside-scenefilm-2026-12",
+  title: "Rigtige tour-optagelser i Det kan jeres tour",
+  changes: [
+    "\"Gå rundt, som var I der\" viser en optagelse fra Stidsholts tour i stedet for tegningen",
+    "\"Touren viser, hvad der er ledigt nu\" viser en optagelse fra Nibe Campings tour, og teksten fortæller om Nibe Camping",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const front = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "");
+    for (const b of Array.isArray(front?.blocks) ? (front.blocks as Json[]) : []) {
+      if (b.template !== "scenes" || !Array.isArray(b.items)) continue;
+      const items = b.items as Json[];
+      const walk = items.find((i) => i.visual === "walk") ?? items[0];
+      const live = items.find((i) => i.visual === "live") ?? items[1];
+      if (walk) Object.assign(walk, { video: "/site/video/scene-1-ga-rundt.mp4", image: { src: "/site/img/scene-1-ga-rundt.webp", alt: "Stidsholts tour: velkomsten, gangen og opholdsstuen" } });
+      if (live)
+        Object.assign(live, {
+          video: "/site/video/scene-2-ledigt-nu.mp4",
+          image: { src: "/site/img/scene-2-ledigt-nu.webp", alt: "Nibe Campings tour: ledige hytter og pladser på kortet" },
+          text: "Mens man kigger rundt, ser man det, der er ledigt lige nu, hentet direkte fra jeres egne systemer. Hos Nibe Camping vælger man ankomst og afrejse og ser med det samme, hvilke hytter og pladser der er ledige, lige på kortet over pladsen. Hos Skyum Efterskole finder man den næste rundvisningsaften og tilmelder sig.",
+        });
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

@@ -378,3 +378,9 @@ document.querySelectorAll(".hs").forEach((r) => {
   addEventListener("resize", ask);
   pick();
 });
+
+/* The screen recordings in "Det kan jeres tour": play while on screen, pause when scrolled past. Reduced motion: the still. */
+(function(){var vs=document.querySelectorAll('video[data-scn-film]');if(!vs.length||!('IntersectionObserver' in window))return;
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();});},{threshold:.25});
+vs.forEach(function(v){io.observe(v);});})();

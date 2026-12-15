@@ -14,7 +14,7 @@ const rows = [["Skolen fra luften", 57], ["Værelserne", 105], ["Værkstederne",
 ---
 <section class="sec scn" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
 {b.items.map((i, n) => {
-  const s = sceneOf(i, n);
+  const s = i.video ? "film" : sceneOf(i, n);
   const a = pic(i, 0, s === "walk" ? "/site/img/st-gang.webp" : s === "live" ? "/site/img/ft-stedkort.webp" : "/site/img/ft-book.webp", "");
   const c = pic(i, 1, s === "walk" ? "/site/img/st-lounge.webp" : "/site/img/ft-skyum.webp", "");
   return (
@@ -24,6 +24,9 @@ const rows = [["Skolen fra luften", 57], ["Værelserne", 105], ["Værkstederne",
       {i.text && <p>{i.text}</p>}
       {i.list.length > 0 && <ul class="scn-checks">{i.list.map((l) => <li>{l}</li>)}</ul>}
     </div>
+    {s === "film" && (
+      <div class="scn-stage" aria-hidden="true"><div class="scn-tab scn-film"><video src={i.video} poster={i.image?.src} muted loop playsinline preload="metadata" data-scn-film></video></div></div>
+    )}
     {s === "walk" && (
       <div class="scn-stage" aria-hidden="true"><div class="scn-tab"><img class="scn-w1" data-k="w1" src={a.src} alt="" loading="lazy" decoding="async" /><img class="scn-w2" data-k="w2" src={c.src} alt="" loading="lazy" decoding="async" />
         <span class="scn-dot" data-k="dot"></span>

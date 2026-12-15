@@ -157,6 +157,8 @@ const sectionItem = z.object({
   meta: z.array(z.object({ label: text(40), value: text(160) })).max(6).default([]),
   actions: z.array(link).max(3).default([]),
   visual: z.enum(SECTION_VISUALS).optional(),
+  /** A screen recording from a real tour (.mp4, muted, looped) in place of the drawn scene ("Det kan jeres tour"); image = its still. */
+  video: filmSrc.optional(),
   /** Words the branch search matches, or the kind a filter shows. */
   tags: text(200).optional(),
   /** "Vores arbejde": the logo (images[0]) straight on the picture, made white with a soft shadow - instead of on a white plate. */
