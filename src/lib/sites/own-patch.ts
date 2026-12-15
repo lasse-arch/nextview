@@ -801,13 +801,13 @@ const linksOrder2026: OwnPatch = {
   },
 };
 
-/** "Det kan jeres tour": "Gå rundt" as a phone recording from Stidsholt's tour in the phone frame - approved December 2026. The
+/** "Det kan jeres tour": "Gå rundt" as a phone-format recording of Stidsholt's tour in the phone frame (recorded by script for smooth moves) - approved December 2026. The
  * earlier computer recordings (also in scene 2) are taken off again, should that version have been laid on. */
 const NIBE_TEXT = "Mens man kigger rundt, ser man det, der er ledigt lige nu, hentet direkte fra jeres egne systemer. Hos Nibe Camping vælger man ankomst og afrejse og ser med det samme, hvilke hytter og pladser der er ledige, lige på kortet over pladsen. Hos Skyum Efterskole finder man den næste rundvisningsaften og tilmelder sig.";
 const LIVE_TEXT = "Mens man kigger rundt, ser man det, der er ledigt lige nu, hentet direkte fra jeres egne systemer. Hos Fitness United finder man dagens næste hold i holdsalen og booker en plads. Hos Skyum Efterskole finder man den næste rundvisningsaften og tilmelder sig.";
 const sceneFilms2026: OwnPatch = {
-  tag: "forside-scenefilm-mobil-2026-12",
-  title: "Rigtig tour-optagelse i telefonen i Det kan jeres tour",
+  tag: "forside-scenefilm-tour-2026-12",
+  title: "Ny, glat tour-optagelse i telefonen i Det kan jeres tour",
   changes: ["\"Gå rundt, som var I der\" viser en optagelse fra Stidsholts tour på en telefon, i telefonrammen, i stedet for tegningen"],
   apply(input) {
     const c = structuredClone(input) as Json;
@@ -817,7 +817,7 @@ const sceneFilms2026: OwnPatch = {
       const items = b.items as Json[];
       const walk = items.find((i) => i.visual === "walk") ?? items[0];
       const live = items.find((i) => i.visual === "live") ?? items[1];
-      if (walk) Object.assign(walk, { video: "/site/video/scene-1-ga-rundt-mobil.mp4", videoFrame: "phone", image: { src: "/site/img/scene-1-ga-rundt-mobil.webp", alt: "Stidsholts tour på en telefon: gangen og opholdsstuen" } });
+      if (walk) Object.assign(walk, { video: "/site/video/scene-1-ga-rundt-tour.mp4", videoFrame: "phone", image: { src: "/site/img/scene-1-ga-rundt-tour.webp", alt: "Stidsholts tour på en telefon: gangen og opholdsstuen" } });
       if (live && live.video === "/site/video/scene-2-ledigt-nu.mp4") {
         delete live.video;
         delete live.image;
