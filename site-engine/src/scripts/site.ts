@@ -466,6 +466,64 @@ document.querySelectorAll<HTMLElement>(".wa").forEach((root) => {
   });
 });
 
+// Tour layer (nextview360.dk's skin, TourLayer.astro): a link anywhere on the site to one of our tours opens the
+// tour over the page, with "Ring mig op" under it, instead of leaving the site. Only tour.nextview360.dk/<slug>
+// addresses; "Vores arbejde" and the landing page's laptops have their own layers. The link click itself is counted
+// like every link; nothing else is kept.
+(() => {
+  const dlg = document.querySelector<HTMLDialogElement>("dialog[data-tour-layer]");
+  if (!dlg || typeof dlg.showModal !== "function") return;
+  const stage = dlg.querySelector<HTMLElement>("[data-ts-stage]")!;
+  const name = dlg.querySelector<HTMLElement>("[data-ts-name]")!;
+  const about = dlg.querySelector<HTMLInputElement>("[data-tl-tour]");
+  const TOUR = /^https:\/\/tour\.nextview360\.dk\/([a-z0-9-]+)\/?$/;
+  let stepped = false;
+  // The place's name: data-tour or aria-label on the link, else the end of "Gå rundt hos Halvorsminde", else the slug.
+  const titleOf = (a: HTMLAnchorElement, slug: string) =>
+    (a.dataset.tour || a.getAttribute("aria-label") || "").trim() ||
+    /\b(?:hos|på)\s+(.{2,60})$/i.exec((a.textContent ?? "").trim())?.[1] ||
+    slug.split("-").map((x) => (["og", "i", "på"].includes(x) ? x : x.charAt(0).toUpperCase() + x.slice(1))).join(" ");
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element).closest?.<HTMLAnchorElement>("a[href]");
+    if (!a || a.closest("dialog, [data-tshow], [data-wa-dlg]")) return;
+    const m = TOUR.exec(a.href);
+    if (!m) return;
+    e.preventDefault();
+    const title = titleOf(a, m[1]);
+    const frame = document.createElement("iframe");
+    frame.src = a.href;
+    frame.title = title;
+    frame.allow = "autoplay; fullscreen; xr-spatial-tracking; gyroscope; accelerometer";
+    frame.allowFullscreen = true;
+    frame.referrerPolicy = "strict-origin-when-cross-origin";
+    stage.replaceChildren(frame);
+    name.textContent = title;
+    if (about) about.value = `Fra touren: ${title}`;
+    dlg.showModal();
+    try {
+      history.pushState({ ...(history.state ?? {}), tour: 1 }, "");
+      stepped = true;
+    } catch {
+      stepped = false;
+    }
+  });
+  dlg.querySelector("[data-ts-x]")?.addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => e.target === dlg && dlg.close());
+  dlg.addEventListener("close", () => {
+    stage.replaceChildren();
+    if (stepped) {
+      stepped = false;
+      history.back();
+    }
+  });
+  addEventListener("popstate", () => {
+    if (!dlg.open) return;
+    stepped = false;
+    dlg.close();
+  });
+})();
+
 // Map, video and tour: the frame is made only when the visitor clicks (nothing is fetched from Google,
 // YouTube, Vimeo or Matterport before that). Its address was worked out and checked when the page was built.
 document.querySelectorAll<HTMLElement>("[data-embed]").forEach((box) => {
