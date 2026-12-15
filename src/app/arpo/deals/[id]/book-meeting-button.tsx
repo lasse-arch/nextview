@@ -131,7 +131,7 @@ export function BookMeetingButton({
                           startTransition(async () => {
                             if (!confirm(`Aflys ${m.n ? `${m.n}. møde` : "mødet"} ${when(m.atIso)}?`)) return;
                             const r = m.cancelId === "first" ? await cancelFirstMeeting(dealId) : await cancelFollowUpMeeting(m.cancelId!);
-                            showToast(r.ok ? "Mødet er aflyst i Arpo - husk at aflyse det i Google Kalender." : r.error);
+                            showToast(r.ok ? (m.status === "kommende" ? "Mødet er aflyst i Arpo - husk at aflyse det i Google Kalender." : "Mødet står nu som aflyst.") : r.error);
                             router.refresh();
                           })
                         }

@@ -54,6 +54,7 @@ function danishNow(): Date {
   const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
   return new Date(Date.UTC(get("year"), get("month") - 1, get("day"), get("hour") % 24, get("minute")));
 }
+import { canCancelMeeting } from "@/lib/meeting-cancel";
 import { FilmingBrief } from "./filming-brief";
 import { RefilmingCard } from "./refilming-card";
 import { annualRefilming } from "@/lib/refilming";
@@ -191,11 +192,11 @@ export default async function DealDetailPage({
     const all = [
       ...(meetingDeal?.meetingDate ? [(() => {
             const status = statusOf(meetingDeal.meetingDate, meetingDeal.meetingDurationMinutes, false);
-            return { key: "first", atIso: meetingDeal.meetingDate.toISOString(), status, via: null, cancelId: status === "kommende" ? "first" : undefined };
+            return { key: "first", atIso: meetingDeal.meetingDate.toISOString(), status, via: null, cancelId: canCancelMeeting(meetingDeal.meetingDate, currentUser?.role, wallNow) ? "first" : undefined };
           })()] : []),
       ...meetingRows.map((f) => {
         const status = statusOf(f.at, f.durationMinutes, Boolean(f.cancelledAt));
-        return { key: f.id, atIso: f.at.toISOString(), status, via: (f.cancelledVia as "google" | "arpo" | null) ?? null, cancelId: !f.wasFirst && status === "kommende" ? f.id : undefined };
+        return { key: f.id, atIso: f.at.toISOString(), status, via: (f.cancelledVia as "google" | "arpo" | null) ?? null, cancelId: !f.cancelledAt && (!f.wasFirst || status === "afholdt") && canCancelMeeting(f.at, currentUser?.role, wallNow) ? f.id : undefined };
       }),
     ].sort((x, y) => x.atIso.localeCompare(y.atIso));
     // Numbered in order - a cancelled meeting gets no number.
