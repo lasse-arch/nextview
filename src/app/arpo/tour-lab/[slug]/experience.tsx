@@ -57,7 +57,7 @@ import { INFO_CSS, InfoDots, usePlaceInfo } from "./info";
 import { STAGING_CSS, StagingLayer, StagingSound } from "./staging";
 import { IN_USE_CSS, InUseBox } from "./in-use";
 import { CONTEST_CSS, ContestBox } from "./treasure";
-import { IN_3D, useStaging3d } from "./staging-3d";
+import { IN_3D, preloadStaging, useStaging3d } from "./staging-3d";
 import { DroneMarks } from "./drone-marks";
 import { LINE_DAY_CSS, LineDayCard, LineDayEnd, LineDayPicker, lineDayStops, lineDaysTitle, type LineDayRun } from "./line-day";
 import { YEARWHEEL_CSS, YearWheelPanel } from "./yearwheel";
@@ -1001,6 +1001,8 @@ function TourExperience({
   const [todayDk] = useState(() => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Copenhagen" }));
   const stagingNow = useMemo(() => (T.staging ?? []).filter((i) => i.kind !== "treasure" || (i.contest?.ends ? todayDk <= i.contest.ends : true)), [T.staging, todayDk]);
   const staging3d = useStaging3d(phase === "tour" ? sdk : null, stagingNow, (id) => stagingTap.current(id));
+  // The wall pictures start loading with the page, not when the visitor is already in the room.
+  useEffect(() => preloadStaging(stagingNow), [stagingNow]);
   /** "Skattejagt": the chest found and tapped - its draw is open. */
   const [contest, setContest] = useState<StagingItem | null>(null);
   useEffect(() => {

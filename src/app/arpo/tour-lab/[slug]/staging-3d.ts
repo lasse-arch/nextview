@@ -33,6 +33,23 @@ export const IN_3D = new Set<StagingItem["kind"]>(["image", "video", "sign", "tr
 const playing = new Map<string, HTMLVideoElement>();
 export const stagingVideo = (id: string) => playing.get(id) ?? null;
 
+/**
+ * Starts fetching the pictures for the walls at once - while the tour still loads - so they are in the browser's cache
+ * when the 3D scene asks for them, instead of appearing on the wall after a while. Same CORS mode as the scene's loader,
+ * so the cached copy is the one it uses.
+ */
+const preloaded = new Set<string>();
+export function preloadStaging(items: StagingItem[] | undefined) {
+  for (const i of items ?? []) {
+    if ((i.kind !== "image" && i.kind !== "treasure") || !i.src || preloaded.has(i.src)) continue;
+    preloaded.add(i.src);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.decoding = "async";
+    img.src = i.src;
+  }
+}
+
 /** Where a surface sits: from its one-click place, or worked out from its four corners. */
 export function surfaceOf(item: StagingItem): { center: Point3; normal: Point3; w: number; h: number } | null {
   if (item.place) return item.place;
@@ -100,7 +117,9 @@ function factory() {
       if (!this.mesh) {
         const geo = new THREE.PlaneGeometry(1, 1);
         // Transparent: a PNG sign (white letters, nothing around them) shows just its letters on the wall - not a black box.
-        const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.FrontSide, transparent: true, alphaTest: 0.02, toneMapped: false });
+        // Drawn a little in front of the wall in depth (polygonOffset): Matterport's wall is a rough mesh, so a picture
+        // flat on it was partly hidden behind its triangles - seen as a picture cut in two, mostly while moving.
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.FrontSide, transparent: true, alphaTest: 0.02, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -40 });
         this.mesh = new THREE.Mesh(geo, mat);
         this.outputs.objectRoot = this.mesh;
         this.outputs.collider = this.mesh;
@@ -226,7 +245,8 @@ function factory() {
 /** Puts the plane on its surface: centred, facing the room, w x h metres - the picture filling it ("cover", cropped) or all of it ("contain"). */
 function place(THREE: Three, mesh: Obj3, s: { center: Point3; normal: Point3; w: number; h: number }, tex: Obj3 | undefined, item: StagingItem) {
   const n = new THREE.Vector3(s.normal.x, s.normal.y, s.normal.z).normalize();
-  mesh.position.set(s.center.x + n.x * 0.01, s.center.y + n.y * 0.01, s.center.z + n.z * 0.01);
+  // 2 cm off the surface (with the depth offset above), so the wall's own mesh never cuts through it.
+  mesh.position.set(s.center.x + n.x * 0.02, s.center.y + n.y * 0.02, s.center.z + n.z * 0.02);
   // On a floor or ceiling, "up" on the picture is north.
   mesh.up.set(...(Math.abs(n.y) > 0.9 ? ([0, 0, -1] as const) : ([0, 1, 0] as const)));
   mesh.lookAt(mesh.position.clone().add(n));

@@ -39,10 +39,36 @@ const EXT: Record<string, string> = {
 };
 export const ALLOWED_TYPES = Object.keys(EXT);
 
+/** Longest side of a picture we keep - sharp on a big screen and as a surface on a wall, not a 6000 px photo. */
+const MAX_SIDE = 2400;
+
+/**
+ * A big photo or PNG (e.g. a poster for a wall, 5-10 MB) made light before it is kept: at most 2400 px, WebP (with its
+ * transparency). Only when that is clearly smaller - GIFs (they may move), SVGs and icons stay as they are, and a picture
+ * that can't be read is kept untouched.
+ */
+async function lighter(type: string, bytes: Buffer): Promise<{ type: string; bytes: Buffer }> {
+  if (!["image/png", "image/jpeg", "image/webp", "image/avif"].includes(type) || bytes.length < 300_000) return { type, bytes };
+  try {
+    const { default: sharp } = await import("sharp");
+    const image = sharp(bytes, { failOn: "error", limitInputPixels: 80_000_000 });
+    const meta = await image.metadata();
+    const out = await image
+      .rotate()
+      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
+      .webp(meta.hasAlpha ? { quality: 86, alphaQuality: 90 } : { quality: 82 })
+      .toBuffer();
+    return out.length < bytes.length * 0.8 ? { type: "image/webp", bytes: out } : { type, bytes };
+  } catch {
+    return { type, bytes };
+  }
+}
+
 /** Stores a file for a tour and returns the address the tour uses. */
 export async function storeTourFile(slug: string, name: string, contentType: string, bytes: Buffer, sourceUrl?: string): Promise<string> {
-  const type = contentType.split(";")[0].trim().toLowerCase();
+  let type = contentType.split(";")[0].trim().toLowerCase();
   if (!EXT[type]) throw new Error(`${name}: filtypen ${type || "(ukendt)"} kan ikke bruges (billeder, svg, video og lyd).`);
+  ({ type, bytes } = await lighter(type, bytes));
   if (blobReady()) {
     if (bytes.length > BLOB_MAX) throw new Error(`${name} er for stor (max 200 MB).`);
     const base = name.replace(/\.[a-z0-9]+$/i, "").replace(/[^a-zA-Z0-9-]+/g, "-").slice(0, 60) || "fil";
@@ -84,6 +110,8 @@ export async function copyToTour(slug: string, url: string): Promise<string> {
 export function isOutside(src: string | undefined): src is string {
   if (!src || !/^https?:\/\//i.test(src)) return false;
   const host = new URL(src).hostname;
+  // explore.nextview360.dk is MPSkins (the old tour host), not ours - its files are copied over like any other site's.
+  if (host === "explore.nextview360.dk") return true;
   return !/(^|\.)(arpo\.dk|nextview360\.dk|blob\.vercel-storage\.com|localhost)$/.test(host);
 }
 
@@ -116,6 +144,16 @@ export function fileSlots(c: TourConfig): Slot[] {
   c.inUse?.forEach((i) => {
     if (i.kind === "image") slots.push({ get: () => i.src, set: (v) => (i.src = v) });
     stopImages(i);
+  });
+  // Virtual staging: pictures (and a school's own treasure chest) on the walls - loaded into the 3D scene, so a slow
+  // or large outside file shows as a picture appearing bit by bit on the wall.
+  c.staging?.forEach((i) => {
+    if (i.kind === "image" || i.kind === "treasure") slots.push({ get: () => i.src, set: (v) => (i.src = v) });
+  });
+  // Points that aren't rooms: their photos and their own 360°.
+  c.points?.forEach((p) => {
+    stopImages(p);
+    slots.push({ get: () => p.pano, set: (v) => (p.pano = v) });
   });
   return slots;
 }
