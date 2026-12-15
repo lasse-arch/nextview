@@ -44,7 +44,7 @@ export async function POST(request: Request) {
         const poster = await cached(`placement-poster:v1:${access.slug}`, async () => (await tourPoster(access.T).catch(() => null)) ?? "", 7);
         return JSON.stringify(await previewSuggestion(access.T, s, poster || null, lang));
       },
-      1
+      7 // kept a week: opening it again shows the pictures at once
     );
     return NextResponse.json(JSON.parse(text));
   } catch (err) {
