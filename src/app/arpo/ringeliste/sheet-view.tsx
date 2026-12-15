@@ -32,6 +32,7 @@ export type SheetLead = {
   voicemailCount?: number;
   place: LeadPlace | null;
   lastCallNote?: { body: string; at: string; by: string } | null;
+  importNote?: string | null;
 };
 
 type Field = "name" | "contactName" | "phone" | "contactEmail" | "website" | "note";
@@ -54,6 +55,7 @@ const COLS: Col[] = [
   { key: "contactEmail", label: "E-mail", w: 200, field: "contactEmail", text: (d) => d.contactEmail ?? "" },
   { key: "website", label: "Hjemmeside", w: 170, field: "website", text: (d) => d.websiteUrl ?? "" },
   { key: "note", label: "Seneste note", w: 320, field: "note", text: (d) => d.lastCallNote?.body ?? "" },
+  { key: "importNote", label: "Fra listen", w: 300, text: (d) => (d.importNote ?? "").replace(/\n+/g, "; ") },
   { key: "area", label: "Område", w: 150, text: (d) => (d.place ? `${d.place.kommune} · ${Math.round(d.place.km)} km` : "") },
   { key: "address", label: "Adresse", w: 210, text: (d) => d.address ?? "" },
   { key: "voicemail", label: "Telefonsvar", w: 170, text: (d) => (d.lastVoicemailAt ? `${d.voicemailCount ?? 1}× · ${short(d.lastVoicemailAt)}${d.lastVoicemailBy ? ` · ${d.lastVoicemailBy}` : ""}` : "") },

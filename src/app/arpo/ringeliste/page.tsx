@@ -55,11 +55,20 @@ export default async function RingelistePage({
           lastVoicemailBy: true,
           voicemailCount: true,
           ownerId: true,
+          importBatchId: true,
           // The latest note from a call, shown on the card.
           notes: { where: { body: { startsWith: "Opkald: " } }, orderBy: { createdAt: "desc" }, take: 1, select: { body: true, createdAt: true, author: { select: { name: true, lastName: true, disabledAt: true } } } },
         },
       })
     : [];
+  // Leads that came in by an import (e.g. a sheet of højskoler): the note made with them - status, research, links -
+  // shown on the card, so the seller has it while calling.
+  const imported = deals.filter((d) => d.importBatchId).map((d) => d.id);
+  const firstNotes = imported.length
+    ? await prisma.note.findMany({ where: { dealId: { in: imported }, NOT: { body: { startsWith: "Opkald: " } } }, orderBy: { createdAt: "asc" }, select: { dealId: true, body: true } })
+    : [];
+  const importNote = new Map<string, string>();
+  for (const n of firstNotes) if (!importNote.has(n.dealId)) importNote.set(n.dealId, n.body);
   // The latest mail sent to each lead from the mail generator ("Send mail" here, or Salg → Generator).
   const mails = deals.length
     ? await prisma.salesMail.findMany({ where: { dealId: { in: deals.map((d) => d.id) }, finalHow: "sendt" }, orderBy: { finalAt: "desc" }, select: { dealId: true, finalAt: true, userName: true } })
@@ -103,6 +112,7 @@ export default async function RingelistePage({
         // Each lead with where it is (distance from the office, region, kommune) - from the postcode in its address.
         deals={deals.map(({ notes, ...d }) => ({
           ...d,
+          importNote: importNote.get(d.id) ?? null,
           place: placeOf(d.address),
           lastMail: lastMail.get(d.id) ?? null,
           lastCallNote: notes[0] ? { body: notes[0].body.replace(/^Opkald: /, ""), at: notes[0].createdAt.toISOString(), by: personName(notes[0].author) } : null,

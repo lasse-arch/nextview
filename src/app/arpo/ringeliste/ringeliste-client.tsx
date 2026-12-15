@@ -42,7 +42,26 @@ type QueueDeal = {
   lastMail?: { at: string; by: string } | null;
   /** The latest note written while calling. */
   lastCallNote?: { body: string; at: string; by: string } | null;
+  /** The note an imported lead came with (status, research, links from the sheet). */
+  importNote?: string | null;
 };
+
+/** A note's text with its web addresses as links (opened in a new tab). */
+function Linked({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+        /^https?:\/\//.test(part) ? (
+          <a key={i} href={part} target="_blank" rel="noopener noreferrer" className="break-all text-sky-700 underline-offset-2 hover:underline">
+            {part}
+          </a>
+        ) : (
+          part
+        )
+      )}
+    </>
+  );
+}
 
 type Colleague = { id: string; name: string };
 
@@ -786,6 +805,15 @@ function QueueCard({ deal, users, currentUserId, isAdmin }: { deal: QueueDeal; u
           </div>
         ) : null}
       </div>
+
+      {deal.importNote && !noteOpen && (
+        <p className="mt-2 rounded-md bg-amber-50/70 px-3 py-2 text-xs leading-snug text-slate-600">
+          <span className="font-medium text-slate-500">Fra listen:</span>{" "}
+          <span className="whitespace-pre-line">
+            <Linked text={deal.importNote} />
+          </span>
+        </p>
+      )}
 
       {lastNote && !noteOpen && (
         <p className="mt-2 rounded-md bg-slate-50 px-3 py-2 text-xs leading-snug text-slate-600">
