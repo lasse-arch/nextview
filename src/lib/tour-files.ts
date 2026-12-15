@@ -44,7 +44,7 @@ const MAX_SIDE = 2400;
 
 /**
  * A big photo or PNG (e.g. a poster for a wall, 5-10 MB) made light before it is kept: at most 2400 px, WebP (with its
- * transparency). Only when that is clearly smaller - GIFs (they may move), SVGs and icons stay as they are, and a picture
+ * transparency). 360° photos keep their size. Only when that is clearly smaller - GIFs (they may move), SVGs and icons stay as they are, and a picture
  * that can't be read is kept untouched.
  */
 async function lighter(type: string, bytes: Buffer): Promise<{ type: string; bytes: Buffer }> {
@@ -53,10 +53,11 @@ async function lighter(type: string, bytes: Buffer): Promise<{ type: string; byt
     const { default: sharp } = await import("sharp");
     const image = sharp(bytes, { failOn: "error", limitInputPixels: 80_000_000 });
     const meta = await image.metadata();
-    const out = await image
-      .rotate()
-      .resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true })
-      .webp(meta.hasAlpha ? { quality: 86, alphaQuality: 90 } : { quality: 82 })
+    // A 360° photo (twice as wide as high, e.g. the drone picture) keeps every pixel - shrunk, it's blurred in the tour.
+    const pano = Boolean(meta.width && meta.height && Math.abs(meta.width / meta.height - 2) < 0.05);
+    const turned = image.rotate();
+    const out = await (pano ? turned : turned.resize({ width: MAX_SIDE, height: MAX_SIDE, fit: "inside", withoutEnlargement: true }))
+      .webp(meta.hasAlpha ? { quality: 86, alphaQuality: 90 } : { quality: pano ? 90 : 82 })
       .toBuffer();
     return out.length < bytes.length * 0.8 ? { type: "image/webp", bytes: out } : { type, bytes };
   } catch {
