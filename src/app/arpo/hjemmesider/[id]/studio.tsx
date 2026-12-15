@@ -213,6 +213,15 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
     },
     [localKey, schedule]
   );
+  /** Swaps the whole content for nextviewAI's version (the chat, and the suggestions in Særpræg). */
+  const replaceContent = useCallback(
+    (next: SiteContent) =>
+      edit((d) => {
+        for (const k of Object.keys(d)) delete (d as Record<string, unknown>)[k];
+        Object.assign(d, next);
+      }),
+    [edit]
+  );
   const editStrategy = useCallback(
     (fn: (s: Strategy) => void) => {
       setStrategy((s) => {
@@ -573,6 +582,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   go={go}
                   contract={contract}
                   checking={checking}
+                  ai={{ siteId: site.id, c: content, replace: replaceContent }}
                   onContract={async () => {
                     setChecking(true);
                     const res = await checkSiteContent(JSON.stringify(content)).catch(() => null);
@@ -642,16 +652,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                 </>
               )}
               {tab === "ai" && (
-                <SiteChat
-                  siteId={site.id}
-                  c={content}
-                  replace={(next) =>
-                    edit((d) => {
-                      for (const k of Object.keys(d)) delete (d as Record<string, unknown>)[k];
-                      Object.assign(d, next);
-                    })
-                  }
-                />
+                <SiteChat siteId={site.id} c={content} replace={replaceContent} />
               )}
               {tab === "sprog" && <LanguagesPanel siteId={site.id} c={content} edit={edit} />}
               {tab === "rapport" && <MonthlyReports siteId={site.id} live={Boolean(site.liveVersion)} reports={reports} reportMails={!site.own && site.hasDeal ? { on: site.reportMails } : null} domain={content.domain || "jeres hjemmeside"} />}

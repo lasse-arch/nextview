@@ -10,6 +10,7 @@ import { ImageField, MediaContext } from "./media";
 import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
 import { KodePanel, type KodeAsk } from "./kode-panel";
+import { canSuggest, FixSuggest, type FixAi } from "./fix-suggest";
 import { KeywordPlanView } from "./keyword-plan";
 import { fontLine, OwnFonts, ownFontCss, PremiumFonts } from "./own-fonts";
 import { draftStrategy, suggestStrategy, writeSiteBlock, type StrategyDraft } from "@/lib/actions/site-ai";
@@ -701,7 +702,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
 
 /* ---------- 5. Særpræg ---------- */
 
-export function QualityStage({ findings, s, set, go, contract, onContract, checking }: { findings: Finding[]; s: Strategy; set: EditStrategy; go: Go; contract: { path: string; message: string }[] | null; onContract: () => void; checking: boolean }) {
+export function QualityStage({ findings, s, set, go, contract, onContract, checking, ai }: { findings: Finding[]; s: Strategy; set: EditStrategy; go: Go; contract: { path: string; message: string }[] | null; onContract: () => void; checking: boolean; ai?: FixAi }) {
   const red = findings.filter((f) => f.rule.level === "red");
   const yellow = findings.filter((f) => f.rule.level === "yellow" && f.rule.id !== "manuelt");
   return (
@@ -714,14 +715,14 @@ export function QualityStage({ findings, s, set, go, contract, onContract, check
       {red.length > 0 && (
         <Group title="Skal rettes">
           {red.map((f, i) => (
-            <FindingRow key={i} f={f} go={go} />
+            <FindingRow key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`} f={f} go={go} ai={ai} />
           ))}
         </Group>
       )}
       {yellow.length > 0 && (
         <Group title="Advarsler">
           {yellow.map((f, i) => (
-            <FindingRow key={i} f={f} go={go} />
+            <FindingRow key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`} f={f} go={go} ai={ai} />
           ))}
         </Group>
       )}
@@ -754,7 +755,7 @@ export function QualityStage({ findings, s, set, go, contract, onContract, check
   );
 }
 
-function FindingRow({ f, go }: { f: Finding; go: Go }) {
+function FindingRow({ f, go, ai }: { f: Finding; go: Go; ai?: FixAi }) {
   const red = f.rule.level === "red";
   return (
     <div className="flex items-start gap-2.5">
@@ -763,6 +764,7 @@ function FindingRow({ f, go }: { f: Finding; go: Go }) {
         <div className="text-[14px] font-medium">{f.rule.title}</div>
         <div className="text-[13px] text-[#3a3a3c]">{f.detail}</div>
         <div className="mt-0.5 text-[12px] leading-snug text-[#8e8e93]">{f.rule.why}</div>
+        {ai && canSuggest(f) && <FixSuggest f={f} ai={ai} />}
       </div>
       <button type="button" className={`${smallBtn} flex-none`} onClick={() => go(f.rule.stage, { page: f.page, block: f.block })}>
         Gå til
