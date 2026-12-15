@@ -44,6 +44,8 @@ type QueueDeal = {
   lastCallNote?: { body: string; at: string; by: string } | null;
   /** The note an imported lead came with (status, research, links from the sheet). */
   importNote?: string | null;
+  /** A note on the lead mentions a virtual tour ("Nævner virtuel rundvisning"). */
+  mentionsTour?: boolean;
 };
 
 /** A note's text with its web addresses as links (opened in a new tab). */
@@ -1075,13 +1077,15 @@ export function RingelisteClient({
   /** Order and area: as the list (who's next), nearest the office first, or furthest - and one region/kommune. */
   const [order, setOrder] = useState<"liste" | "naer" | "fjern">("liste");
   const [area, setArea] = useState("");
+  const [tourOnly, setTourOnly] = useState(false);
+  const tourCount = deals.filter((d) => d.mentionsTour).length;
   const regions = [...new Set(deals.map((d) => d.place?.region).filter((r): r is string => Boolean(r)))].sort();
   const kommuner = [...new Set(deals.map((d) => d.place?.kommune).filter((k): k is string => Boolean(k)))].sort((a, b) => a.localeCompare(b, "da"));
   const count = (pick: (d: QueueDeal) => boolean) => deals.filter(pick).length;
   // Searches the whole list, not just what's on screen - name (and kaldenavn),
   // phone (ignoring spaces), e-mail, address, CVR and website.
   const query = search.trim().toLowerCase();
-  const inArea = area ? deals.filter((d) => (area.startsWith("r:") ? d.place?.region === area.slice(2) : area === "ingen" ? !d.place : d.place?.kommune === area.slice(2))) : deals;
+  const inArea = (tourOnly ? deals.filter((d) => d.mentionsTour) : deals).filter((d) => !area || (area.startsWith("r:") ? d.place?.region === area.slice(2) : area === "ingen" ? !d.place : d.place?.kommune === area.slice(2)));
   // Called with no answer ("Telefonsvar") always at the bottom, longest ago first - whichever order is chosen -
   // so nobody calls them again straight away. Those not tried yet come first, in the chosen order.
   const tried = (d: QueueDeal) => (d.lastVoicemailAt ? new Date(d.lastVoicemailAt).getTime() : 0);
@@ -1117,7 +1121,7 @@ export function RingelisteClient({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">
             {selectedListId
-              ? `Tilbage at ringe (${query || area ? `${visibleDeals.length} af ${deals.length}` : deals.length})`
+              ? `Tilbage at ringe (${query || area || tourOnly ? `${visibleDeals.length} af ${deals.length}` : deals.length})`
               : "Vælg eller opret en liste ovenfor"}
           </h2>
           {selectedListId && deals.length > 0 && (
@@ -1149,8 +1153,20 @@ export function RingelisteClient({
             ))}
           </div>
         )}
-        {selectedListId && deals.some((d) => d.place) && (
+        {selectedListId && (deals.some((d) => d.place) || tourCount > 0) && (
           <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            {tourCount > 0 && (
+              <button
+                type="button"
+                aria-pressed={tourOnly}
+                onClick={() => setTourOnly(!tourOnly)}
+                className={`rounded-md border px-2.5 py-1.5 ${tourOnly ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}
+              >
+                Nævner virtuel rundvisning ({tourCount})
+              </button>
+            )}
+            {deals.some((d) => d.place) && (
+              <>
             <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} className="rounded-md border border-slate-300 px-2 py-1.5" aria-label="Rækkefølge">
               <option value="liste">Rækkefølge: som listen</option>
               <option value="naer">Nærmest kontoret først</option>
@@ -1175,6 +1191,8 @@ export function RingelisteClient({
               {deals.some((d) => !d.place) && <option value="ingen">Uden kendt adresse ({count((d) => !d.place)})</option>}
             </select>
             <span className="text-xs text-slate-400">Afstand i luftlinje fra {OFFICE.address}</span>
+              </>
+            )}
           </div>
         )}
         {view === "sheet" && (

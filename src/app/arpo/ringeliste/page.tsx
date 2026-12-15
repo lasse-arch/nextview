@@ -4,7 +4,6 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { RingelisteClient } from "./ringeliste-client";
 import { placeOf } from "@/lib/lead-place";
-import Link from "next/link";
 import { mentionsTourWhere } from "@/lib/tour-mention";
 
 // Only leads not yet worked: once a deal moves on (Kontaktet, Opfølgning,
@@ -18,9 +17,9 @@ export const maxDuration = 300;
 export default async function RingelistePage({
   searchParams,
 }: {
-  searchParams: Promise<{ list?: string; existing?: string; rundvisning?: string }>;
+  searchParams: Promise<{ list?: string; existing?: string }>;
 }) {
-  const { list: listParam, existing, rundvisning } = await searchParams;
+  const { list: listParam, existing } = await searchParams;
   const currentUser = await requireUser();
   // "Kort" (one card per lead) or "Sheet" (a spreadsheet) - as it was left on this computer.
   const view = (await cookies()).get("ringeliste-vis")?.value === "sheet" ? "sheet" : "kort";
@@ -35,7 +34,7 @@ export default async function RingelistePage({
 
   const deals = selectedListId
     ? await prisma.deal.findMany({
-        where: { callListId: selectedListId, stage: { in: [...OPEN_STAGES] }, ...(rundvisning ? { notes: mentionsTourWhere() } : {}) },
+        where: { callListId: selectedListId, stage: { in: [...OPEN_STAGES] } },
         // Not-yet-tried leads first (in the order they were added), then those
         // that went to voicemail - longest ago first, so "Telefonsvar" sends a
         // lead to the back of the queue.
@@ -87,6 +86,10 @@ export default async function RingelistePage({
     // The first note of an imported lead, or else the latest note shaped like an import's.
     if (imported.has(n.dealId) ? !importNote.has(n.dealId) : shaped) importNote.set(n.dealId, n.body);
   }
+  // "Nævner virtuel rundvisning": leads with a note that talks about a virtual tour (a filter on the list).
+  const mentionsTour = new Set(
+    deals.length ? (await prisma.deal.findMany({ where: { id: { in: deals.map((d) => d.id) }, notes: mentionsTourWhere() }, select: { id: true } })).map((d) => d.id) : []
+  );
   // The latest mail sent to each lead from the mail generator ("Send mail" here, or Salg → Generator).
   const mails = deals.length
     ? await prisma.salesMail.findMany({ where: { dealId: { in: deals.map((d) => d.id) }, finalHow: "sendt" }, orderBy: { finalAt: "desc" }, select: { dealId: true, finalAt: true, userName: true } })
@@ -113,17 +116,6 @@ export default async function RingelistePage({
         </div>
       )}
 
-      {selectedListId && (
-        <div className="max-w-3xl">
-          <Link
-            href={`/arpo/ringeliste?list=${selectedListId}${rundvisning ? "" : "&rundvisning=1"}`}
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm ${rundvisning ? "border-slate-900 bg-slate-900 text-white" : "border-slate-300 text-slate-700 hover:bg-slate-50"}`}
-          >
-            Nævner virtuel rundvisning{rundvisning ? ` (${deals.length})` : ""}
-          </Link>
-        </div>
-      )}
-
       <RingelisteClient
         lists={lists.map((l) => ({ id: l.id, name: l.name, openCount: l._count.deals }))}
         selectedListId={selectedListId}
@@ -131,6 +123,7 @@ export default async function RingelistePage({
         deals={deals.map(({ notes, ...d }) => ({
           ...d,
           importNote: importNote.get(d.id) ?? null,
+          mentionsTour: mentionsTour.has(d.id),
           place: placeOf(d.address),
           lastMail: lastMail.get(d.id) ?? null,
           lastCallNote: notes[0] ? { body: notes[0].body.replace(/^Opkald: /, ""), at: notes[0].createdAt.toISOString(), by: personName(notes[0].author) } : null,
