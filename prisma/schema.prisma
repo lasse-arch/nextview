@@ -2683,6 +2683,9 @@ model SeoAudit {
   error          String?
   deal           Deal?     @relation(fields: [dealId], references: [id], onDelete: SetNull)
   dealId         String?
+  /// "Tjek før lancering" (api/sites/[id]/launch-check): the Arpo website it checks on its temporary address before
+  /// launch - findings the engine causes on purpose until launch (noindex, robots.txt) are left out. Null = an ordinary analysis.
+  siteId         String?
   createdBy      User?     @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdById    String?
   /// Scores (lib/seo-audit/checks.ts)
@@ -2711,6 +2714,7 @@ model SeoAudit {
   @@index([dealId, createdAt])
   @@index([createdAt])
   @@index([createdById, createdAt])
+  @@index([siteId, createdAt])
 }
 
 /// A website on the engine (site-engine/): its content lives here as versions, the engine renders it

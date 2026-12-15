@@ -36,6 +36,11 @@ export type AuditResult = {
 };
 
 export const STALE_MS = 10 * 60_000;
+
+/** Findings the Arpo engine causes on purpose until a site is launched on the customer's domain (noindex, robots.txt). */
+export const CLOSED_BEFORE_LAUNCH = new Set(["robots-block", "noindex", "ai-blocked"]);
+export const PRE_LAUNCH =
+  "Tjek før lancering: siden er en ny hjemmeside, vi har bygget, og den ligger på en midlertidig adresse, indtil kundens domæne peger på den. Den er med vilje lukket for Google og AI-crawlere (noindex og robots.txt) til lanceringen - det er ikke en fejl, så nævn det ikke som et problem. Den kan heller ikke findes i søgninger endnu. Vurder, om den er klar til lanceringen: indhold, titler og beskrivelser, overskrifter, hastighed, mobil, tilgængelighed, strukturerede data og hvor godt AI-svar kan citere den.";
 const BUDGET_MS = 285_000;
 
 /** Running, done or failed - a run that never finished (the function was stopped) counts as failed. */
@@ -58,28 +63,33 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
       return [] as Shot[];
     });
     const speed = await Promise.race([speedP, new Promise<null>((r) => setTimeout(() => r(null), 5_000))]);
-    const issues = findIssues(crawl.site, crawl.pages, crawl.shop);
+    // "Tjek før lancering": the site is shut to Google and the AI crawlers on purpose until launch - not a finding.
+    const prelaunch = Boolean(audit.siteId);
+    const issues = findIssues(crawl.site, crawl.pages, crawl.shop).filter((i) => !prelaunch || !CLOSED_BEFORE_LAUNCH.has(i.id));
     const home = crawl.pages[0];
     const name = audit.deal?.displayName || audit.deal?.companyName || home?.org?.name || home?.title.split(/[|\-–:]/)[0].trim() || crawl.site.host;
     const city = audit.deal?.address?.match(/\d{4}\s+([^,]+)/)?.[1]?.trim() ?? null;
     // Google's data on the site and its competitors, while nextviewAI works.
-    const marketP = marketOf(crawl.site.host).catch(() => null);
+    // Before launch: Google's data on the customer's own domain (stored as the audit's host), not the temporary address.
+    const marketHost = prelaunch && audit.host ? audit.host : crawl.site.host;
+    const marketP = marketOf(marketHost).catch(() => null);
     let ai: AiPart | null = null;
     let aiError: string | undefined;
     try {
-      ai = await aiPart({ name, city, site: crawl.site, pages: crawl.pages, issues, homeText: crawl.homeText, userName, shop: crawl.shop, question: audit.question, shots, timeoutMs: BUDGET_MS - (Date.now() - started) });
+      ai = await aiPart({ name, city, site: crawl.site, pages: crawl.pages, issues, homeText: crawl.homeText, userName, shop: crawl.shop, question: prelaunch ? `${PRE_LAUNCH}${audit.question ? `\n\n${audit.question}` : ""}` : audit.question, shots, timeoutMs: BUDGET_MS - (Date.now() - started) });
     } catch (err) {
       aiError = err instanceof Error ? err.message.slice(0, 200) : "nextviewAI svarede ikke";
     }
     let market = await marketP;
-    if (market && BUDGET_MS - (Date.now() - started) > 40_000) market = await marketFromSearches(crawl.site.host, market, (ai?.searches ?? []).map((x) => x.query)).catch(() => market);
+    if (market && BUDGET_MS - (Date.now() - started) > 40_000) market = await marketFromSearches(marketHost, market, (ai?.searches ?? []).map((x) => x.query)).catch(() => market);
     const speedIssues: Issue[] = speed && speed.score < 50 ? [{ id: "pagespeed", area: "tech", severity: speed.score < 30 ? "high" : "medium", title: `Forsiden er langsom på mobil (${speed.score}/100 hos Google)`, detail: "Google måler, hvor hurtigt siden er klar på en telefon. Store billeder og meget JavaScript er de typiske syndere.", pages: [crawl.start] }] : [];
     // Google Lighthouse's other scores on mobile: accessibility (people with poor sight, screen readers) and its own SEO check.
     const lh = speed?.mobile;
     if (lh?.accessibility != null && lh.accessibility < 70) speedIssues.push({ id: "lighthouse-a11y", area: "tech", severity: "medium", title: `Siden er svær at bruge for nogle (tilgængelighed ${lh.accessibility}/100 hos Google Lighthouse)`, detail: "Fx for lille kontrast, billeder uden tekst eller knapper uden navn. Det rammer svagtseende og skærmlæsere, og Google ser på det.", pages: [crawl.start] });
-    if (lh?.seo != null && lh.seo < 80) speedIssues.push({ id: "lighthouse-seo", area: "seo", severity: "medium", title: `Google Lighthouse giver SEO ${lh.seo}/100`, detail: "Googles eget tjek af det grundlæggende: titel, beskrivelse, links med tekst, sider der må vises i Google.", pages: [crawl.start] });
+    if (!prelaunch && lh?.seo != null && lh.seo < 80) speedIssues.push({ id: "lighthouse-seo", area: "seo", severity: "medium", title: `Google Lighthouse giver SEO ${lh.seo}/100`, detail: "Googles eget tjek af det grundlæggende: titel, beskrivelse, links med tekst, sider der må vises i Google.", pages: [crawl.start] });
     const all = [...issues, ...speedIssues];
-    const scores: Scores = scoreOf(all, ai && ai.searches.length ? { found: ai.searches.filter((s) => s.position != null).length, of: ai.searches.length } : null, crawl.shop.isShop, ai?.conversion?.score ?? null);
+    // Before launch the temporary address can't be found in the searches yet: that isn't scored.
+    const scores: Scores = scoreOf(all, !prelaunch && ai && ai.searches.length ? { found: ai.searches.filter((s) => s.position != null).length, of: ai.searches.length } : null, crawl.shop.isShop, ai?.conversion?.score ?? null);
     const { internal, ...forCustomer } = ai ?? { internal: null as Internal | null };
     const result: AuditResult = {
       name,
@@ -96,7 +106,7 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
     };
     await prisma.seoAudit.update({
       where: { id: auditId },
-      data: { status: "DONE", host: crawl.site.host, scores, result: JSON.parse(JSON.stringify(result)), internal: internal ? JSON.parse(JSON.stringify(internal)) : undefined, summary: ai?.summary || null, finishedAt: new Date(), error: null },
+      data: { status: "DONE", host: prelaunch && audit.host ? audit.host : crawl.site.host, scores, result: JSON.parse(JSON.stringify(result)), internal: internal ? JSON.parse(JSON.stringify(internal)) : undefined, summary: ai?.summary || null, finishedAt: new Date(), error: null },
     });
   } catch (err) {
     await prisma.seoAudit.update({ where: { id: auditId }, data: { status: "FAILED", error: (err instanceof Error ? err.message : String(err)).slice(0, 300), finishedAt: new Date() } }).catch(() => {});
