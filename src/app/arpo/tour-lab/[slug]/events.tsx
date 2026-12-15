@@ -89,6 +89,8 @@ export function EventsSpace() {
 }
 
 export const EVENTS_CSS = `
+.ev-glimt{animation:evGlimt 1.3s ease-in-out 2;border-radius:14px}
+@keyframes evGlimt{50%{box-shadow:0 0 0 3px var(--c-accent)}}
 .ev-venter .ev-top i{display:block;width:140px;height:11px;margin:3px 0;border-radius:6px;background:rgba(0,0,0,.07)}
 .ev-venter li{height:62px;min-width:54px;background:rgba(0,0,0,.04);box-shadow:none!important;animation:evPuls 1.4s ease-in-out infinite}
 @keyframes evPuls{50%{opacity:.5}}

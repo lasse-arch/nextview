@@ -993,6 +993,22 @@ function TourExperience({
   }, [T.shop, T.brand]);
   /** "Næste rundvisninger" (T.events): the coming dates, where the tour shows them. */
   const events = useTourEvents(T);
+  // "Det kan touren" → "Se datoerne": the menu opens at "Næste rundvisninger", which lights up for a moment.
+  useEffect(() => {
+    const open = () => {
+      if (!T.events?.menu) return;
+      setMenuOpen(true);
+      window.setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(".ev-menu");
+        if (!el) return;
+        el.scrollIntoView({ block: "center", behavior: "smooth" });
+        el.classList.add("ev-glimt");
+        window.setTimeout(() => el.classList.remove("ev-glimt"), 2600);
+      }, 350);
+    };
+    window.addEventListener("hv-events", open);
+    return () => window.removeEventListener("hv-events", open);
+  }, [T.events?.menu]);
   /** "Holdplan" (T.classes): the coming week's classes. */
   const classes = useTourClasses(T);
   /** The tour opens on the cover welcome: it's there from the very first picture (no flash of the drone scene before it). */
