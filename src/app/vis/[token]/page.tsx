@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { after } from "next/server";
+import { getTeamUser } from "@/lib/auth";
+import { recordLinkHit } from "@/lib/demo-link-hit";
+import { ipOf } from "@/lib/team-network";
 import { Experience } from "@/app/arpo/tour-lab/[slug]/experience";
 import { demoTour } from "@/lib/tour-cache";
 
@@ -29,6 +33,15 @@ function tooMany(ip: string): boolean {
   return ++a.n > 30;
 }
 
+const vercelHeader = (v: string | null) => {
+  if (!v) return null;
+  try {
+    return decodeURIComponent(v).slice(0, 80);
+  } catch {
+    return v.slice(0, 80);
+  }
+};
+
 /** The tiny script that reports the opening (to /api/tour-demo-events, like the tour's own events). Values as JSON, "<" escaped. */
 function openBeacon(token: string, slug: string): string {
   const j = (v: string) => JSON.stringify(v).replace(/</g, "\\u003c");
@@ -50,6 +63,10 @@ export default async function DemoTourPage({ params, searchParams }: { params: P
   const token = (await params).token;
   const hit = await demoTour(token);
   if (!hit?.data) notFound();
+  // "Linket er åbnet": counted on the server too, in case the page is closed before the tour has loaded (lib/demo-link-hit.ts).
+  const team = Boolean(await getTeamUser().catch(() => null));
+  const seen = { token, ip: ipOf(h), ua: h.get("user-agent"), city: vercelHeader(h.get("x-vercel-ip-city")), country: vercelHeader(h.get("x-vercel-ip-country")), team };
+  after(() => recordLinkHit(seen).catch((err) => console.error("[link-hit]", err)));
   return (
     <>
       {/* The opening counted straight away, before the tour itself has loaded (a slow phone may be closed before that).

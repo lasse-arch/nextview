@@ -67,6 +67,7 @@ export async function demoSmsSetup(): Promise<DemoSmsSetup> {
     direct: smsReady(),
     sent: links.map((l) => {
       const e = l.events[0];
+      const details = demoVisits(l.events);
       return {
         id: l.id,
         at: l.createdAt.toISOString(),
@@ -75,9 +76,9 @@ export async function demoSmsSetup(): Promise<DemoSmsSetup> {
         note: l.note,
         tour: names.get(l.tourSlug) ?? l.tourSlug,
         slug: l.tourSlug,
-        details: demoVisits(l.events),
+        details,
         by: people.get(l.createdById) ?? "",
-        visits: new Set(l.events.map((x) => x.session)).size,
+        visits: details.length,
         started: new Set(l.events.filter((x) => STARTED.has(x.name)).map((x) => x.session)).size,
         lastSeen: e?.createdAt.toISOString() ?? null,
         where: e ? [e.city, e.country ? (COUNTRY[e.country] ?? e.country) : null].filter(Boolean).join(", ") || null : null,
