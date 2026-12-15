@@ -10,7 +10,9 @@ import { ImageField, MediaContext } from "./media";
 import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
 import { KodePanel, type KodeAsk } from "./kode-panel";
-import { canSuggest, FixSuggest, type FixAi } from "./fix-suggest";
+import { canSuggest, FixSuggest } from "./fix-suggest";
+import { ProposalBox, type FixAi } from "./proposal";
+import { AllTexts } from "./all-texts";
 import { KeywordPlanView } from "./keyword-plan";
 import { fontLine, OwnFonts, ownFontCss, PremiumFonts } from "./own-fonts";
 import { draftStrategy, suggestStrategy, writeSiteBlock, type StrategyDraft } from "@/lib/actions/site-ai";
@@ -572,8 +574,9 @@ function Contrast({ t }: { t: SiteTheme }) {
 
 /* ---------- 4. Content ---------- */
 
-export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, seenOf, ask = "" }: { c: SiteContent; edit: Edit; page: string; setPage: (s: string) => void; openBlock: number | null; setOpenBlock: (n: number | null) => void; seenOf: (slug: string) => number[] | null; ask?: string }) {
+export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, seenOf, ask = "", ai, focus, findings = [] }: { c: SiteContent; edit: Edit; page: string; setPage: (s: string) => void; openBlock: number | null; setOpenBlock: (n: number | null) => void; seenOf: (slug: string) => number[] | null; ask?: string; ai?: FixAi; /** Brings a block on the page in the preview into view. */ focus?: (slug: string, block: number) => void; findings?: Finding[] }) {
   const [adding, setAdding] = useState(false);
+  const [view, setView] = useState<"blokke" | "tekster">("blokke");
   const list = useRef<HTMLDivElement>(null);
   // Sent here from a suggestion or a finding ("Gå til"): bring the open block into view.
   useEffect(() => {
@@ -629,7 +632,9 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
           <Lines value={b.facts ?? []} onChange={(v) => setB((x) => void (x.facts = v))} />
         </Field>
       </Group>
-      {p && (
+      <Choice value={view} options={[["blokke", "Blokke"], ["tekster", "Alle tekster"]] as const} onChange={setView} />
+      {view === "tekster" && <AllTexts c={c} edit={edit} page={p?.slug ?? ""} setPage={setPage} findings={findings} focus={focus} />}
+      {p && view === "blokke" && (
         <Group title="Blokke" aside={<select className="max-w-[230px] truncate rounded-lg bg-[#e9e9eb] px-2 py-1 text-[13px]" value={p.slug} onChange={(e) => (setPage(e.target.value), setOpenBlock(null))} aria-label="Side">
               {c.pages.map((x) => (
                 <option key={x.slug} value={x.slug}>
@@ -660,7 +665,11 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
                 </div>
                 {openBlock === i && (
                   <div className="space-y-3 border-t border-black/[.06] p-3">
-                    <WriteWithAi key={`${pi}-${i}-${ask}`} c={c} page={pi} block={i} initialAsk={ask} onWritten={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb as typeof bl))} />
+                    {ai ? (
+                      <BlockAi key={`${pi}-${i}-${ask}`} ai={ai} slug={p.slug} block={i} label={blockLabel(bl)} initial={ask} />
+                    ) : (
+                      <WriteWithAi key={`${pi}-${i}-${ask}`} c={c} page={pi} block={i} initialAsk={ask} onWritten={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb as typeof bl))} />
+                    )}
                     <BlockForm block={bl} onChange={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb))} />
                   </div>
                 )}
@@ -782,6 +791,26 @@ export function Intro({ children }: { children: React.ReactNode }) {
  * pictures and the kind of block stay). The result goes into the draft at once and can be undone;
  * what it lacked to write well comes back as questions for the customer.
  */
+/** "Ret med nextviewAI" on one block: a comment, a suggestion shown in the preview, then Godkend, a new comment or Afvis. */
+function BlockAi({ ai, slug, block, label, initial }: { ai: FixAi; slug: string; block: number; label: string; initial: string }) {
+  const [open, setOpen] = useState(Boolean(initial));
+  if (!open)
+    return (
+      <button type="button" className={`${blueBtn} w-full`} onClick={() => setOpen(true)}>
+        Ret med nextviewAI
+      </button>
+    );
+  return (
+    <ProposalBox
+      ai={ai}
+      initial={initial}
+      placeholder={`Hvad skal rettes i "${label}"? Fx "Gør overskriften kortere og mere konkret" eller "Mørk baggrund og knappen først"`}
+      wrap={(t) => `Det gælder blok nr. ${block + 1} ("${label}") på siden /${slug}. Ændr kun den blok, medmindre jeg skriver andet. Tekst og design (de felter, blokken har) må gerne ændres.\n\nØnske: ${t}`}
+      onDone={(used) => !used && setOpen(false)}
+    />
+  );
+}
+
 function WriteWithAi({ c, page, block, initialAsk = "", onWritten }: { c: SiteContent; page: number; block: number; initialAsk?: string; onWritten: (b: unknown) => void }) {
   const { siteId } = useContext(MediaContext);
   const [ask, setAsk] = useState(initialAsk);
