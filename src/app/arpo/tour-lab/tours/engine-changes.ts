@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-15", kind: "ny", text: "Find vej-knappen kan få hovedfarven, som Menu og knappen til luftfotoet (Layout, Knapper på touren)." },
   { date: "2026-12-15", kind: "ny", text: "Knappen til luftfotoet inde i touren kan få accentfarven, som Find vej (Luftfoto og kort, Knappens farve)." },
   { date: "2026-12-15", kind: "rettelse", text: "Et punkt på luftfotoet eller kortet lukker menuen, så den ikke ligger hen over punktets kort." },
   { date: "2026-12-15", kind: "rettelse", text: "Sendte links (SMS og mail): åbningen meldes med det samme, før touren er hentet, og målingen sendes også når telefonen lægger touren væk - så flere åbninger bliver set." },
