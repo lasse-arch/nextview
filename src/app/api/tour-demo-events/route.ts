@@ -56,8 +56,11 @@ export async function POST(request: NextRequest) {
   if (!token || !session || !Array.isArray(body.events)) return new NextResponse(null, { status: 400 });
   const link = await prisma.tourDemoLink.findUnique({ where: { token }, select: { id: true, label: true, note: true, disabledAt: true, tourSlug: true, createdById: true, dealId: true, deal: { select: { companyName: true, displayName: true } } } });
   if (!link || link.disabledAt) return new NextResponse(null, { status: 404 });
-  // We looked at it ourselves (checking the link before sending it): not a visit.
-  if ((await getTeamUser().catch(() => null)) || (await isTeamNetwork(ipOf(request.headers)))) return new NextResponse(null, { status: 204 });
+  // We looked at it ourselves (checking the link before sending it): not a visit. The team's networks are only trusted for
+  // a computer: a phone on mobile data shares its address with many others (a seller's laptop on a hotspot may have made
+  // it "ours"), and a customer opening the SMS on their phone was then never seen.
+  const phone = /Android|iPhone|iPad|iPod|Mobile/i.test(request.headers.get("user-agent") ?? "");
+  if ((await getTeamUser().catch(() => null)) || (!phone && (await isTeamNetwork(ipOf(request.headers))))) return new NextResponse(null, { status: 204 });
   const device = body.device === "mobil" ? "mobil" : "computer";
   const ref = typeof body.ref === "string" && /^[a-z0-9.-]{1,100}$/i.test(body.ref) ? body.ref.toLowerCase() : null;
   const city = header(request, "x-vercel-ip-city");
