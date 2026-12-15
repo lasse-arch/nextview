@@ -59,7 +59,10 @@ const UA_PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWe
 const ALLOWED_TYPES = new Set(["document", "stylesheet", "image", "media", "font", "script", "xhr", "fetch", "other"]);
 
 /** Every request the page makes goes through here - a page (or a redirect, or a picture on it) pointing inside a network is stopped. */
-async function guard(page: Page) {
+/** Not needed for a picture, and what keeps a page busy longest: analytics, ads, chat widgets, consent boxes (hidden anyway). */
+const BUSY_HOSTS = /(^|\.)(google-analytics\.com|googletagmanager\.com|doubleclick\.net|googlesyndication\.com|googleadservices\.com|facebook\.net|facebook\.com|connect\.facebook\.net|hotjar\.com|clarity\.ms|linkedin\.com|licdn\.com|tiktok\.com|snapchat\.com|pinterest\.com|intercom\.io|intercomcdn\.com|tawk\.to|zendesk\.com|zdassets\.com|hubspot\.com|hs-scripts\.com|hs-analytics\.net|leadinfo\.net|leadfeeder\.com|cookiebot\.com|cookieinformation\.com|cookie-script\.com|usercentrics\.eu|onetrust\.com|cookielaw\.org|youtube\.com|vimeo\.com|matterport\.com|trustpilot\.com|siteimproveanalytics\.com|siteimprove\.com)$/i;
+
+async function guard(page: Page, light = false) {
   await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
   page.on("request", (req) => {
@@ -76,6 +79,7 @@ async function guard(page: Page) {
           !u.password &&
           req.method() === "GET" &&
           ALLOWED_TYPES.has(req.resourceType()) &&
+          !(light && (req.resourceType() === "media" || BUSY_HOSTS.test(u.hostname))) &&
           (await isPublicHost(u.hostname));
       } catch {
         ok = false;
@@ -108,19 +112,29 @@ const HIDE_CONSENT = `(() => {
   document.body.style.setProperty("overflow", "auto", "important");
 })()`;
 
-export async function openPublicPage(browser: Browser, url: string, phone: boolean): Promise<Page> {
+/**
+ * `light`: for a picture only - videos, analytics, chat and consent scripts aren't fetched, the page counts as there when
+ * it has loaded (plus a moment's quiet, at most 2.5 s, instead of waiting for the network to calm down), and it isn't
+ * scrolled through first (the picture is taken further down, where it scrolls to anyway).
+ */
+export async function openPublicPage(browser: Browser, url: string, phone: boolean, light = false): Promise<Page> {
   const page = await browser.newPage();
   await page.setViewport(phone ? { ...PHONE, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { ...DESKTOP, deviceScaleFactor: 1 });
   if (phone) await page.setUserAgent(UA_PHONE);
-  await guard(page);
+  await guard(page, light);
   page.setDefaultTimeout(20_000);
-  await page.goto(url, { waitUntil: "networkidle2", timeout: 25_000 }).catch(async (err: unknown) => {
+  await page.goto(url, { waitUntil: light ? "load" : "networkidle2", timeout: light ? 15_000 : 25_000 }).catch(async (err: unknown) => {
     // A page that keeps talking (chat widgets, analytics) is still there - only a page that never came is a failure.
     if (!(await page.evaluate("document.body ? document.body.children.length : 0").catch(() => 0))) throw err;
   });
   const final = new URL(page.url());
   if (!/^https?:$/.test(final.protocol) || !(await isPublicHost(final.hostname))) throw new Error("Siden kunne ikke åbnes.");
   await page.addStyleTag({ content: HIDE_CSS }).catch(() => {});
+  if (light) {
+    await page.waitForNetworkIdle({ idleTime: 400, timeout: 2500 }).catch(() => {});
+    await page.evaluate(HIDE_CONSENT).catch(() => {});
+    return page;
+  }
   // Down the page and back, so pictures and parts that load as one scrolls are there.
   await page.evaluate(`(async () => { const h = document.documentElement.scrollHeight; for (let y = 0; y < Math.min(h, 12000); y += innerHeight * 0.8) { scrollTo(0, y); await new Promise(r => setTimeout(r, 120)); } scrollTo(0, 0); })()`).catch(() => {});
   await new Promise((r) => setTimeout(r, 500));
@@ -347,7 +361,7 @@ function boxCss(size: PlacementSize): string {
 
 /** Put the tour in after the chosen part and photograph the screen there. */
 async function shoot(browser: Browser, s: Suggestion, html: string, phone: boolean): Promise<string> {
-  const page = await openPublicPage(browser, s.page, phone);
+  const page = await openPublicPage(browser, s.page, phone, true);
   try {
     await page.evaluate(
       `((path, at, html) => {
@@ -373,7 +387,8 @@ async function shoot(browser: Browser, s: Suggestion, html: string, phone: boole
     );
     const go = `(() => { const el = document.getElementById("nv360-tour-preview"); const y = el.getBoundingClientRect().top + scrollY; window.scrollTo({ top: Math.max(0, y - innerHeight * ${phone ? 0.2 : 0.28}), behavior: "instant" }); })()`;
     await page.evaluate(go);
-    await new Promise((r) => setTimeout(r, 700));
+    // The pictures that load as they come into view, there: until it's quiet (at most 1.5 s).
+    await page.waitForNetworkIdle({ idleTime: 300, timeout: 1500 }).catch(() => {});
     // Parts that came in as it scrolled can have moved it a little: once more, then the consent boxes that came late.
     await page.evaluate(go);
     await page.evaluate(HIDE_CONSENT).catch(() => {});
