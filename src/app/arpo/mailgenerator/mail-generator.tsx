@@ -103,13 +103,7 @@ export function MailGenerator({ deals, tours, signature: mine, learned, senders,
         if (!d) return;
         if (d.industry && d.industry !== "Andet") setIndustry((x) => x || d.industry);
         if (d.website) setWebsite((x) => x || d.website);
-        // Two tours from the same industry to show, out on the net already - ours first (they go as showcase links,
-        // so the seller hears when the lead looks). Never one that isn't out yet: that's the seller's own choice.
-        if (d.industry && d.industry !== "Andet") {
-          const same = tours.filter((t) => t.industry === d.industry && !t.demoOnly && t.url);
-          const best = [...same.filter((t) => t.slug), ...same.filter((t) => !t.slug)].slice(0, 2).map((t) => t.key);
-          if (best.length) setPicked((x) => (x.length ? x : best));
-        }
+        // No tours are picked for the seller: they choose them in "Tours at vise" (the industry's own are listed first).
       })
       .catch(() => {});
     // Once, as it opens.
