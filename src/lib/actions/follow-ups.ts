@@ -7,6 +7,7 @@ import { logActivity } from "@/lib/activity";
 import { sendFollowUpInvite, type CalendarSyncResult } from "@/lib/calendar-service";
 import { dealName } from "@/lib/labels";
 import { todayDk } from "@/lib/hr";
+import { canCancelMeeting, SELLER_CANCEL_DAYS } from "@/lib/meeting-cancel";
 
 /*
  * "Book nyt møde": a customer's next meeting (no. 2, 3 …) when it takes longer to close. Its own record
@@ -52,6 +53,7 @@ export async function cancelFollowUpMeeting(id: string): Promise<{ ok: true } | 
   const user = await requireUser();
   const f = await prisma.followUpMeeting.findUnique({ where: { id: String(id) } });
   if (!f || f.cancelledAt) return { ok: false, error: "Mødet findes ikke." };
+  if (!canCancelMeeting(f.at, user.role)) return { ok: false, error: `Møder kan aflyses op til ${SELLER_CANCEL_DAYS} dage efter. Spørg en admin.` };
   await prisma.followUpMeeting.update({ where: { id: f.id }, data: { cancelledAt: new Date(), cancelledVia: "arpo" } });
   const when = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", timeZone: "UTC" }).format(f.at);
   await prisma.note.create({ data: { dealId: f.dealId, authorId: user.id, kind: "MANUAL", body: `Mødet ${when} aflyst af ${user.name}.` } });
@@ -60,7 +62,7 @@ export async function cancelFollowUpMeeting(id: string): Promise<{ ok: true } | 
 }
 
 /**
- * Cancels the customer's first meeting in Arpo, the same way as when it is deleted in Google Calendar: the deal no
+ * Cancels the customer's first meeting in Arpo (also afterwards: see lib/meeting-cancel.ts), the same way as when it is deleted in Google Calendar: the deal no
  * longer has a meeting date, and the meeting stays in the history as cancelled. The invitation is cancelled in Google
  * Calendar by hand.
  */
@@ -68,6 +70,7 @@ export async function cancelFirstMeeting(dealId: string): Promise<{ ok: true } |
   const user = await requireUser();
   const d = await prisma.deal.findUnique({ where: { id: String(dealId) }, select: { id: true, meetingDate: true, meetingDurationMinutes: true, googleCalendarEventId: true, meetingInviterId: true } });
   if (!d?.meetingDate) return { ok: false, error: "Mødet findes ikke." };
+  if (!canCancelMeeting(d.meetingDate, user.role)) return { ok: false, error: `Møder kan aflyses op til ${SELLER_CANCEL_DAYS} dage efter. Spørg en admin.` };
   const when = new Intl.DateTimeFormat("da-DK", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "UTC" }).format(d.meetingDate);
   await prisma.$transaction([
     prisma.deal.update({ where: { id: d.id }, data: { meetingDate: null, googleCalendarEventId: null } }),
