@@ -4173,7 +4173,7 @@ function TourExperience({
       {phase === "tour" && (
         <>
           {OV && (T.droneStart !== false ? T.droneButton !== false : Boolean(T.droneButton)) && (
-          <button type="button" className="hv-luften" onClick={() => backToDrone()}>
+          <button type="button" className={`hv-luften${T.droneButton && T.droneButton.color === "accent" ? " hv-luften-accent" : ""}`} onClick={() => backToDrone()}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M5 5l4 4M19 5l-4 4M5 19l4-4M19 19l-4-4M9 9h6v6H9z" />
             </svg>
@@ -5490,6 +5490,7 @@ html:has(.hv.fixed),html:has(.hv.fixed) body{overflow:hidden;overscroll-behavior
 .hv-signatur:hover{color:#1d2a30}
 .hv-luften{position:absolute;left:16px;bottom:20px;z-index:6;display:flex;align-items:center;gap:8px;background:var(--c-main);color:#fff;border:0;border-radius:999px;padding:11px 18px;font:800 14px inherit;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.3)}
 .hv-luften svg{width:18px;height:18px}
+.hv-luften.hv-luften-accent{background:var(--c-accent);color:var(--c-on-accent,#fff)}
 .hv-sidectas{position:absolute;right:0;top:56%;z-index:7;display:flex;flex-direction:column;align-items:flex-end;gap:8px;translate:0 -50%}
 .hv-sidecta{display:flex;align-items:center;gap:10px;padding:13px 22px 13px 18px;border:0;border-radius:999px 0 0 999px;background:var(--c-main);color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 22px rgba(0,0,0,.28);transition:padding .2s ease,background .2s ease;animation:hvFade .4s ease}
 .hv-sidecta-2{background:#fff;color:var(--c-main)}
