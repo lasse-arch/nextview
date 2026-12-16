@@ -8,8 +8,8 @@ export const runtime = "nodejs";
 // The extended analysis runs after the answer (after()), within this function's time.
 export const maxDuration = 300;
 
-/** Extended analyses the team may start an hour, and at the same time (each reads 40 pages and runs three nextviewAI parts). */
-const PER_HOUR = 6;
+/** Extended analyses the team may start an hour, and at the same time (each reads 40 pages and runs three nextviewAI parts). Every new analysis starts one by itself. */
+const PER_HOUR = 12;
 const AT_ONCE = 2;
 
 /*

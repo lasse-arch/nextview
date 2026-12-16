@@ -5,13 +5,13 @@ import { prisma } from "@/lib/db";
 import { dealName } from "@/lib/labels";
 import { auditState, type AuditResult } from "@/lib/seo-audit/run";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
-import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES } from "@/lib/seo-audit/labels";
+import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, wordPlace } from "@/lib/seo-audit/labels";
 import { CONVERSION_POINTS, type Internal } from "@/lib/seo-audit/ai";
 import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
 import { NewAudit } from "../new-audit";
 import { ScorePill } from "../score";
 import { AuditActions, DeepCard, Poll } from "./audit-actions";
-import { deepState } from "@/lib/seo-audit/deep-state";
+import { autoDeep, deepState } from "@/lib/seo-audit/deep-state";
 
 export const metadata = { title: "SEO-analyse" };
 
@@ -24,6 +24,7 @@ const pathOf = (u: string) => {
   }
 };
 const SEV: Record<Severity, string> = { high: "bg-rose-50 text-rose-700", medium: "bg-amber-50 text-amber-800", low: "bg-slate-100 text-slate-600" };
+const PLACE = { good: "bg-emerald-50 text-emerald-700", ok: "bg-amber-50 text-amber-700", bad: "bg-rose-50 text-rose-700", none: "bg-slate-100 text-slate-600" } as const;
 const PRIO: Record<1 | 2 | 3, string> = { 1: "bg-rose-50 text-rose-700", 2: "bg-amber-50 text-amber-800", 3: "bg-slate-100 text-slate-600" };
 
 /** A Lighthouse score as Google colours it: 90+ green, 50-89 orange, under 50 red. */
@@ -82,7 +83,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
       <div className="space-y-6">
         {head}
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{a.error ?? "Analysen blev ikke færdig."}</div>
-        <NewAudit dealId={a.dealId ?? undefined} initialUrl={a.url} initialQuestion={a.question ?? ""} label="Prøv igen" />
+        <NewAudit dealId={a.dealId ?? undefined} initialUrl={a.url} initialQuestion={a.question ?? ""} initialKind={a.kind} initialAbout={a.about ?? ""} label="Prøv igen" />
       </div>
     );
 
@@ -109,17 +110,21 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         defaultTo={a.deal?.contactEmail ?? ""}
         mailApproved={SEO_AUDIT_MAIL_APPROVED}
         question={a.question}
+        kind={a.kind}
+        about={a.about}
       />
 
-      <DeepCard id={a.id} state={deepState(a)} error={a.deepError} finishedAt={a.deepFinishedAt?.toISOString() ?? null} />
+      <DeepCard id={a.id} state={deepState(a)} error={a.deepError} finishedAt={a.deepFinishedAt?.toISOString() ?? null} auto={autoDeep(a)} />
 
-      {(internal || a.question) && (
+      {(internal || a.question || a.about || a.kind) && (
         <section className="rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/60 p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-slate-900">Kun til os</h2>
             <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-800">Kommer aldrig i PDF&apos;en eller hos kunden</span>
             {internal && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${VERDICT[internal.verdict]}`}>Kan vi gøre en forskel: {internal.verdict}</span>}
           </div>
+          {a.about && <p className="mt-2 text-sm text-slate-500">Virksomheden: <span className="text-slate-700">{a.about}</span></p>}
+          {a.kind && <p className="mt-1 text-sm text-slate-500">Webshop: <span className="text-slate-700">{a.kind === "shop" ? "ja, markeret af jer" : "nej, markeret af jer"}</span></p>}
           {a.question && <p className="mt-2 text-sm text-slate-500">Spørgsmål: <span className="text-slate-700">{a.question}</span></p>}
           {internal ? (
             <div className="mt-3 space-y-4 text-[15px] leading-relaxed text-slate-800">
@@ -256,18 +261,26 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         >
           {r.market.words.length > 0 && (
             <>
-              <h3 className="mb-1 text-sm font-semibold text-slate-700">{r.market.source === "google" ? "Deres vigtigste søgeord, og hvem der ligger over" : "Søgningerne, og hvem der ligger øverst"}</h3>
+              <h3 className="mb-1 text-sm font-semibold text-slate-700">{r.market.source === "google" ? "Deres søgeord og kundernes søgninger, og hvem der ligger over" : "Søgningerne, og hvem der ligger øverst"}</h3>
               <ul className="mb-4 divide-y divide-slate-100">
                 {r.market.words.map((w) => (
                   <li key={w.keyword} className="py-2.5 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-3">
                       <span className="min-w-0">
-                        <span className="block text-[15px] text-slate-900">{w.keyword}</span>
+                        <span className="block text-[15px] text-slate-900">
+                          {w.keyword}
+                          {w.brand && <span className="ml-2 rounded-full bg-slate-100 px-1.5 py-0.5 align-middle text-[11px] font-medium text-slate-600">Deres navn</span>}
+                          {w.from === "ai" && <span className="ml-2 rounded-full bg-violet-50 px-1.5 py-0.5 align-middle text-[11px] font-medium text-violet-700">Kundesøgning</span>}
+                        </span>
                         <span className="block text-xs text-slate-500">{w.volume != null ? `${w.volume.toLocaleString("da-DK")} søgninger om måneden` : "Søgninger ukendt"}</span>
                       </span>
-                      {w.position != null ? <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${w.position <= 3 ? "bg-emerald-50 text-emerald-700" : w.position <= 10 ? "bg-amber-50 text-amber-700" : "bg-rose-50 text-rose-700"}`}>Nr. {w.position}</span> : <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">Ikke i top 20</span>}
+                      {(() => {
+                        const pl = wordPlace(w);
+                        return <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${PLACE[pl.tone]}`}>{pl.text}</span>;
+                      })()}
                     </div>
-                    {w.above.length > 0 && <div className="mt-0.5 text-xs text-slate-500">{w.position != null ? "Over dem" : "Øverst"}: {w.above.map((x) => `${x.domain} (${x.rank})`).join(", ")}</div>}
+                    {w.above.length > 0 && <div className="mt-0.5 text-xs text-slate-500">{w.position != null ? "Over dem" : "Øverst"}: {w.above.map((x) => `${x.domain} (${x.rank})${x.portal ? ", portal" : ""}`).join(", ")}</div>}
+                    {w.checked === "google" && w.labs != null && <div className="mt-0.5 text-xs text-slate-400">Googles data ellers: nr. {w.labs}. Tallet ovenfor er målt nu.</div>}
                   </li>
                 ))}
               </ul>
@@ -281,7 +294,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
                   <thead>
                     <tr className="text-left text-xs text-slate-500">
                       <th className="py-1 pr-3 font-medium">Side</th>
-                      <th className="py-1 pr-3 text-right font-medium">Besøg fra Google om måneden</th>
+                      <th className="py-1 pr-3 text-right font-medium">{r.market.sharedEtv ? "Besøg fra de samme søgninger om måneden" : "Besøg fra Google om måneden"}</th>
                       <th className="py-1 pr-3 text-right font-medium">Fælles søgeord</th>
                       <th className="py-1 text-right font-medium">Gns. placering</th>
                     </tr>
@@ -289,7 +302,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
                   <tbody className="divide-y divide-slate-100">
                     {r.market.own && (
                       <tr className="font-semibold text-slate-900">
-                        <td className="py-1.5 pr-3">{r.site.host} (dem)</td>
+                        <td className="py-1.5 pr-3">{r.site.host} (dem{r.market.sharedEtv ? ", alle søgninger" : ""})</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{r.market.own.etv.toLocaleString("da-DK")}</td>
                         <td className="py-1.5 pr-3 text-right">-</td>
                         <td className="py-1.5 text-right">-</td>
@@ -297,7 +310,10 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
                     )}
                     {r.market.rivals.map((x) => (
                       <tr key={x.domain} className="text-slate-700">
-                        <td className="py-1.5 pr-3">{x.domain}</td>
+                        <td className="py-1.5 pr-3">
+                          {x.domain}
+                          {x.portal && <span className="ml-2 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">Portal</span>}
+                        </td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{x.etv.toLocaleString("da-DK")}</td>
                         <td className="py-1.5 pr-3 text-right tabular-nums">{x.shared}</td>
                         <td className="py-1.5 text-right tabular-nums">{x.avgPosition.toLocaleString("da-DK")}</td>
@@ -306,7 +322,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
                   </tbody>
                 </table>
               </div>
-              <p className="mt-2 text-xs text-slate-500">Besøgene er Googles data omregnet til et skøn, ikke målte tal.</p>
+              <p className="mt-2 text-xs text-slate-500">Besøgene er Googles data omregnet til et skøn, ikke målte tal.{r.market.sharedEtv ? " For de andre sider tæller kun de søgninger, de deler med kunden. Portaler som Tripadvisor og Wolt er med, men er ikke konkurrenter på samme måde." : ""}</p>
             </>
           )}
         </Section>
@@ -319,7 +335,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
               <li key={i} className="py-2.5 first:pt-0 last:pb-0">
                 <div className="flex items-start justify-between gap-3">
                   <span className="text-[15px] text-slate-900">{x.query}</span>
-                  {x.position != null ? <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Nr. {x.position}</span> : <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">Ikke fundet</span>}
+                  {x.position != null ? <span className="shrink-0 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Nr. {x.position}{x.google ? " på Google" : ""}</span> : <span className="shrink-0 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700">Ikke fundet</span>}
                 </div>
                 <div className="mt-0.5 truncate text-xs text-slate-500">{x.top.filter((t) => t.host !== r.site.host).slice(0, 4).map((t) => t.host).join(", ")}</div>
               </li>

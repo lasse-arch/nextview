@@ -3,12 +3,21 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/** Start an analysis: a website (prefilled from the customer), then on to the report while it runs. */
-export function NewAudit({ dealId, initialUrl = "", initialQuestion = "", compact = false, label = "Analysér" }: { dealId?: string; initialUrl?: string; initialQuestion?: string; compact?: boolean; label?: string }) {
+type Kind = "" | "shop" | "noshop";
+const KINDS: { v: Kind; label: string }[] = [
+  { v: "", label: "Find selv" },
+  { v: "shop", label: "Ja" },
+  { v: "noshop", label: "Nej" },
+];
+
+/** Start an analysis: a website (prefilled from the customer), what the business is, webshop or not, then on to the report while it runs. */
+export function NewAudit({ dealId, initialUrl = "", initialQuestion = "", initialKind = null, initialAbout = "", compact = false, label = "Analysér" }: { dealId?: string; initialUrl?: string; initialQuestion?: string; initialKind?: string | null; initialAbout?: string; compact?: boolean; label?: string }) {
   const router = useRouter();
   const [url, setUrl] = useState(initialUrl);
   const [question, setQuestion] = useState(initialQuestion);
   const [asking, setAsking] = useState(Boolean(initialQuestion));
+  const [kind, setKind] = useState<Kind>(initialKind === "shop" || initialKind === "noshop" ? initialKind : "");
+  const [about, setAbout] = useState(initialAbout);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -17,7 +26,7 @@ export function NewAudit({ dealId, initialUrl = "", initialQuestion = "", compac
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/seo-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, dealId, question: asking ? question : "" }) });
+      const res = await fetch("/api/seo-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, dealId, question: asking ? question : "", kind, about }) });
       const body = (await res.json().catch(() => null)) as { id?: string; error?: string } | null;
       if (!res.ok || !body?.id) throw new Error(body?.error ?? "Kunne ikke starte analysen.");
       router.push(`/arpo/seo/${body.id}`);
@@ -44,6 +53,32 @@ export function NewAudit({ dealId, initialUrl = "", initialQuestion = "", compac
         <button type="submit" disabled={busy || url.trim().length < 4} className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40">
           {busy ? "Starter…" : label}
         </button>
+      </div>
+      <textarea
+        value={about}
+        onChange={(e) => setAbout(e.target.value)}
+        maxLength={600}
+        rows={2}
+        placeholder="Hvad er det for en virksomhed? Fx: Indisk restaurant og takeaway i Aalborg. Bestilling online, ingen webshop."
+        aria-label="Hvad er det for en virksomhed?"
+        className="mt-2 block w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2.5 text-[15px] focus:border-slate-900 focus:outline-none"
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+        <span className="text-slate-600">Webshop:</span>
+        <div role="radiogroup" aria-label="Webshop" className="inline-flex rounded-xl border border-slate-300 bg-white p-0.5">
+          {KINDS.map((k) => (
+            <button
+              key={k.v || "auto"}
+              type="button"
+              role="radio"
+              aria-checked={kind === k.v}
+              onClick={() => setKind(k.v)}
+              className={`rounded-[10px] px-3 py-1 text-sm font-medium ${kind === k.v ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-50"}`}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
       </div>
       {asking ? (
         <textarea

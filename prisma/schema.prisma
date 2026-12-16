@@ -2692,6 +2692,10 @@ model SeoAudit {
   scores         Json?
   /// What the team asked ("Hvad vil I vide?")
   question       String?
+  /// Webshop or not, set by the team: "shop" | "noshop" (null = found by the analysis)
+  kind           String?
+  /// What the business is, in the team's words ("Hvad er det for en virksomhed?") - nextviewAI reads it
+  about          String?
   /// Site facts, pages, findings, AI searches and recommendations - may reach the customer (the PDF)
   result         Json?
   /// nextviewAI's assessment for the team only (can we make a difference, the pitch) - never in the PDF, the mail or /kunde

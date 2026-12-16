@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { deleteSeoAudit, linkSeoAuditDeal, sendSeoAudit, shareSeoAudit } from "@/lib/actions/seo-audit";
 import { findDeals, type DealHit } from "@/lib/actions/deal-search";
@@ -19,7 +19,7 @@ export function Poll() {
 const btn = "rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-40";
 
 /** The buttons on a finished analysis: PDF, send, show in /kunde, the customer, run again, delete. */
-export function AuditActions(p: { id: string; url: string; dealId: string | null; dealLabel: string | null; shared: boolean; sentAt: string | null; sentTo: string | null; defaultTo: string; mailApproved: boolean; question: string | null }) {
+export function AuditActions(p: { id: string; url: string; dealId: string | null; dealLabel: string | null; shared: boolean; sentAt: string | null; sentTo: string | null; defaultTo: string; mailApproved: boolean; question: string | null; kind: string | null; about: string | null }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -97,14 +97,14 @@ export function AuditActions(p: { id: string; url: string; dealId: string | null
         </div>
       )}
 
-      {panel === "again" && <NewAudit dealId={p.dealId ?? undefined} initialUrl={p.url} initialQuestion={p.question ?? ""} compact label="Kør igen" />}
+      {panel === "again" && <NewAudit dealId={p.dealId ?? undefined} initialUrl={p.url} initialQuestion={p.question ?? ""} initialKind={p.kind} initialAbout={p.about ?? ""} compact label="Kør igen" />}
       {error && <p className="text-sm text-rose-600">{error}</p>}
     </div>
   );
 }
 
-/** "Udvidet": start, follow and open the extended analysis (lib/seo-audit/deep.ts). */
-export function DeepCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "FAILED"; error: string | null; finishedAt: string | null }) {
+/** "Udvidet": start, follow and open the extended analysis (lib/seo-audit/deep.ts). `auto`: starts by itself on a new analysis, so every analysis gets it. */
+export function DeepCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "FAILED"; error: string | null; finishedAt: string | null; auto?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -116,6 +116,14 @@ export function DeepCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "
       if (!res?.ok) setError(j?.error || "Det gik ikke. Prøv igen.");
       router.refresh();
     });
+  // Once per page view: the server's claim (updateMany) stops a second start from another tab.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!p.auto || p.state !== "NONE" || autoStarted.current) return;
+    autoStarted.current = true;
+    begin();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [p.auto, p.state]);
   return (
     <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 to-slate-700 p-4 text-white sm:p-5">
       {p.state === "RUNNING" && <Poll />}

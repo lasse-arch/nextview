@@ -16,7 +16,7 @@ import type { Shot } from "@/lib/seo-audit/shots";
  * instructions.
  */
 
-export type AiSearch = { query: string; position: number | null; mentioned: boolean; top: { title: string; host: string }[]; /** The address of the site's own result, when it came in. */ hit?: string | null };
+export type AiSearch = { query: string; position: number | null; mentioned: boolean; top: { title: string; host: string }[]; /** The address of the site's own result, when it came in. */ hit?: string | null; /** The place is Google's own (DataForSEO), not the AI search engine's. */ google?: boolean };
 export type Recommendation = { title: string; why: string; how: string; area: "seo" | "geo" | "tech" | "content" | "shop" | "ux"; priority: 1 | 2 | 3 };
 /** What nextviewAI saw in the pictures: how it is to find your way and buy - for the customer's report too. */
 export type UxNote = { title: string; detail: string; where: string; device: "mobil" | "computer" | "begge" };

@@ -282,18 +282,23 @@ export async function rankedKeywords(domain: string, limit = 20): Promise<Ranked
     .filter((w) => w.keyword && w.position > 0);
 }
 
-export type Rival = { domain: string; shared: number; avgPosition: number; etv: number; words: number };
+/**
+ * A site found on the same searches: `etv` = its estimated visits a month from the searches it shares with the
+ * customer's site (comparable with the customer), `etvAll` = from all its searches (a portal like Tripadvisor has
+ * millions - not comparable).
+ */
+export type Rival = { domain: string; shared: number; avgPosition: number; etv: number; words: number; etvAll?: number };
 
-/** The domains found on the same Google searches as this one, with their estimated visits a month. */
+/** The domains found on the same Google searches as this one, with their estimated visits a month from those searches. */
 export async function competitorDomains(domain: string, limit = 10): Promise<Rival[]> {
   type M = { organic?: { etv?: number; count?: number } };
-  type R = { items?: { domain?: string; avg_position?: number; intersections?: number; full_domain_metrics?: M }[] | null };
+  type R = { items?: { domain?: string; avg_position?: number; intersections?: number; metrics?: M; full_domain_metrics?: M }[] | null };
   const target = bare(domain);
   const { result } = await call<R>("/dataforseo_labs/google/competitors_domain/live", { target, ...DK, item_types: ["organic"], limit: limit + 1, exclude_top_domains: true });
   return (result[0]?.items ?? [])
     .filter((i) => i.domain && bare(i.domain) !== target)
     .slice(0, limit)
-    .map((i) => ({ domain: bare(i.domain!), shared: i.intersections ?? 0, avgPosition: Math.round((i.avg_position ?? 0) * 10) / 10, etv: Math.round(i.full_domain_metrics?.organic?.etv ?? 0), words: i.full_domain_metrics?.organic?.count ?? 0 }));
+    .map((i) => ({ domain: bare(i.domain!), shared: i.intersections ?? 0, avgPosition: Math.round((i.avg_position ?? 0) * 10) / 10, etv: Math.round(i.metrics?.organic?.etv ?? 0), words: i.full_domain_metrics?.organic?.count ?? 0, etvAll: Math.round(i.full_domain_metrics?.organic?.etv ?? 0) }));
 }
 
 export type DomainOverview = { etv: number; words: number; top3: number; top10: number };
