@@ -13,10 +13,33 @@ import { placeForCustomerMap } from "@/lib/actions/customer-map";
  * (lib/geocode.ts), so distances are about.
  */
 
-/** The outline's projection (site-engine dk-map.ts); Bornholm is not drawn, its customers get a chip instead. */
+/** The outline's projection (site-engine dk-map.ts). The outline reaches past DK_W with Bornholm, so the drawing is wider. */
 const L0 = 7.9, L1 = 12.85, B0 = 54.52, B1 = 57.8;
+const VIEW_W = 1480;
 const toMap = (lat: number, lon: number) => ({ x: ((lon - L0) / (L1 - L0)) * DK_W, y: ((B1 - lat) / (B1 - B0)) * DK_H });
-const onMap = (lat: number, lon: number) => lon >= L0 - 0.3 && lon <= L1 + 0.3 && lat >= B0 - 0.2 && lat <= B1 + 0.2;
+const onMap = (lat: number, lon: number) => lon >= L0 - 0.3 && lon <= 15.3 && lat >= B0 - 0.2 && lat <= B1 + 0.2;
+
+/**
+ * A spot on land: positions are the town's middle, and a coastal town (or the dots spread around it) can fall in the
+ * water on a drawing this coarse - then the nearest point on land, looked for in widening rings.
+ */
+function toLand(land: SVGGeometryElement, x: number, y: number, taken: { x: number; y: number }[]) {
+  // The whole dot on land (its middle and its edge all round), not just its middle on the coastline.
+  const inside = (px: number, py: number) =>
+    land.isPointInFill(new DOMPoint(px, py)) &&
+    Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2).every((a) => land.isPointInFill(new DOMPoint(px + 10 * Math.cos(a), py + 10 * Math.sin(a))));
+  const free = (px: number, py: number) => inside(px, py) && !taken.some((t) => (t.x - px) ** 2 + (t.y - py) ** 2 < 15 ** 2);
+  if (free(x, y)) return { x, y };
+  for (let r = 4; r <= 120; r += 4) {
+    const steps = Math.max(12, Math.round(r / 2));
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const px = x + r * Math.cos(a), py = y + r * Math.sin(a);
+      if (free(px, py)) return { x: px, y: py };
+    }
+  }
+  return { x, y };
+}
 /** How far apart the dots of one town lie (a sunflower spiral, as on the website). */
 const SPREAD = 17;
 /** How many of the nearest customers are marked on the map (the list scrolls on through all of them). */
@@ -35,6 +58,8 @@ export function DenmarkMap({ points }: { points: CustomerMapPoint[] }) {
   const [spot, setSpot] = useState<{ lat: number; lon: number; label: string } | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [busy, start] = useTransition();
+  // The outline, once drawn, so dots can be kept on land (isPointInFill).
+  const [land, setLand] = useState<SVGPathElement | null>(null);
 
   // One dot per customer: the first on its spot, the rest around it, so none hides another.
   const positions = useMemo(() => {
@@ -45,16 +70,19 @@ export function DenmarkMap({ points }: { points: CustomerMapPoint[] }) {
       groups.set(key, [...(groups.get(key) ?? []), p]);
     }
     const out = new Map<string, { x: number; y: number }>();
+    const taken: { x: number; y: number }[] = [];
     for (const g of groups.values()) {
       const c = toMap(g[0].lat, g[0].lon);
       g.forEach((p, k) => {
         const r = SPREAD * Math.sqrt(k), a = k * 2.39996;
-        out.set(p.id, { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) });
+        const at = { x: c.x + r * Math.cos(a), y: c.y + r * Math.sin(a) };
+        const placed = land ? toLand(land, at.x, at.y, taken) : at;
+        taken.push(placed);
+        out.set(p.id, placed);
       });
     }
     return out;
-  }, [points]);
-  const bornholm = points.filter((p) => !onMap(p.lat, p.lon) && p.lon > 14);
+  }, [points, land]);
 
   const ranked = useMemo(() => (spot ? points.map((p) => ({ p, d: km(spot, p) })).sort((a, b) => a.d - b.d) : []), [points, spot]);
   const nearest = ranked.slice(0, NEAREST);
@@ -84,14 +112,9 @@ export function DenmarkMap({ points }: { points: CustomerMapPoint[] }) {
           <i className="h-3 w-3 rounded-full bg-[#2C47C4] shadow-[0_0_0_3px_#AEC6FF]" aria-hidden="true" />
           {points.length} kunder
         </p>
-        {bornholm.length > 0 && (
-          <p className="absolute bottom-5 right-5 z-[1] rounded-xl bg-white px-3 py-2 text-[12px] font-semibold text-[#121D3B] shadow-[0_6px_18px_-10px_rgba(18,29,59,.35)]">
-            Bornholm: {bornholm.length}
-          </p>
-        )}
-        <div className="relative mx-auto w-full max-w-[460px]">
-          <svg viewBox={`0 0 ${DK_W} ${DK_H}`} className="block h-auto w-full overflow-visible" role="img" aria-label="Danmarkskort med en prik for hver kunde">
-            <path d={DK_PATH} fill="#fff" stroke="#E0D7FB" strokeWidth={2} style={{ filter: "drop-shadow(0 24px 40px rgba(18,29,59,.10))" }} />
+        <div className="relative mx-auto mt-8 w-full max-w-[620px]">
+          <svg viewBox={`0 0 ${VIEW_W} ${DK_H}`} className="block h-auto w-full overflow-visible" role="img" aria-label="Danmarkskort med en prik for hver kunde">
+            <path ref={setLand} d={DK_PATH} fill="#fff" stroke="#E0D7FB" strokeWidth={2} style={{ filter: "drop-shadow(0 24px 40px rgba(18,29,59,.10))" }} />
             {pin && ring > 0 && <circle cx={pin.x} cy={pin.y} r={ring + 14} fill="#2C47C4" fillOpacity={0.06} stroke="#2C47C4" strokeOpacity={0.35} strokeWidth={2} strokeDasharray="8 8" />}
             {points.map((p) => {
               const pos = positions.get(p.id);
@@ -126,7 +149,7 @@ export function DenmarkMap({ points }: { points: CustomerMapPoint[] }) {
           {hovered && hoveredPos && (
             <div
               className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg bg-[#121D3B] px-2.5 py-1.5 text-xs font-semibold text-white shadow-lg"
-              style={{ left: `${(hoveredPos.x / DK_W) * 100}%`, top: `${(hoveredPos.y / DK_H) * 100}%`, marginTop: "-10px" }}
+              style={{ left: `${(hoveredPos.x / VIEW_W) * 100}%`, top: `${(hoveredPos.y / DK_H) * 100}%`, marginTop: "-10px" }}
             >
               {hovered.name}
               {spot && <span className="ml-1.5 font-normal text-white/70">ca. {Math.round(km(spot, hovered))} km</span>}
