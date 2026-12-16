@@ -828,7 +828,24 @@ const sceneFilms2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026];
+const bookFilm2026: OwnPatch = {
+  tag: "forside-scenefilm-book-2026-12",
+  title: "Rigtig optagelse fra Halvorsmindes tour i Touren fører folk videre",
+  changes: ["\"Touren fører folk videre\" viser en optagelse på en telefon, i telefonrammen: en finger trykker \"Book en rundvisning\" i Halvorsmindes tour og scroller ned til tilmeldingen, i stedet for tegningen"],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const front = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "");
+    for (const b of Array.isArray(front?.blocks) ? (front.blocks as Json[]) : []) {
+      if (b.template !== "scenes" || !Array.isArray(b.items)) continue;
+      const items = b.items as Json[];
+      const book = items.find((i) => i.visual === "book") ?? items[2];
+      if (book) Object.assign(book, { video: "/site/video/scene-3-forer-videre.mp4", videoFrame: "phone", image: { src: "/site/img/scene-3-forer-videre.webp", alt: "Halvorsmindes tour på en telefon: Book en rundvisning fører til tilmeldingen" } });
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
