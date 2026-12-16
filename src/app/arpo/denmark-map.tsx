@@ -19,7 +19,7 @@ const toMap = (lat: number, lon: number) => ({ x: ((lon - L0) / (L1 - L0)) * DK_
 const onMap = (lat: number, lon: number) => lon >= L0 - 0.3 && lon <= L1 + 0.3 && lat >= B0 - 0.2 && lat <= B1 + 0.2;
 /** How far apart the dots of one town lie (a sunflower spiral, as on the website). */
 const SPREAD = 17;
-/** How many customers "Kunder tæt på" lists. */
+/** How many of the nearest customers are marked on the map (the list scrolls on through all of them). */
 const NEAREST = 10;
 
 function km(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
@@ -56,10 +56,8 @@ export function DenmarkMap({ points }: { points: CustomerMapPoint[] }) {
   }, [points]);
   const bornholm = points.filter((p) => !onMap(p.lat, p.lon) && p.lon > 14);
 
-  const nearest = useMemo(
-    () => (spot ? points.map((p) => ({ p, d: km(spot, p) })).sort((a, b) => a.d - b.d).slice(0, NEAREST) : []),
-    [points, spot],
-  );
+  const ranked = useMemo(() => (spot ? points.map((p) => ({ p, d: km(spot, p) })).sort((a, b) => a.d - b.d) : []), [points, spot]);
+  const nearest = ranked.slice(0, NEAREST);
   const near = new Set(nearest.map((n) => n.p.id));
 
   const search = (e: React.FormEvent) => {
@@ -131,7 +129,7 @@ export function DenmarkMap({ points }: { points: CustomerMapPoint[] }) {
               style={{ left: `${(hoveredPos.x / DK_W) * 100}%`, top: `${(hoveredPos.y / DK_H) * 100}%`, marginTop: "-10px" }}
             >
               {hovered.name}
-              {spot && near.has(hovered.id) && <span className="ml-1.5 font-normal text-white/70">ca. {Math.round(km(spot, hovered))} km</span>}
+              {spot && <span className="ml-1.5 font-normal text-white/70">ca. {Math.round(km(spot, hovered))} km</span>}
             </div>
           )}
         </div>
@@ -161,18 +159,18 @@ export function DenmarkMap({ points }: { points: CustomerMapPoint[] }) {
                 Ryd
               </button>
             </div>
-            <ol className="mt-2 divide-y divide-slate-100">
-              {nearest.map(({ p, d }, i) => (
+            <ol className="mt-2 max-h-[440px] divide-y divide-slate-100 overflow-y-auto overscroll-contain pr-1">
+              {ranked.map(({ p, d }, i) => (
                 <li key={p.id} onMouseEnter={() => setHoveredId(p.id)} onMouseLeave={() => setHoveredId((cur) => (cur === p.id ? null : cur))}>
                   <Link href={`/arpo/deals/${p.id}`} className="flex items-center gap-3 rounded-lg px-1.5 py-2 hover:bg-[#F1ECFF]/60">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#2C47C4] text-[11px] font-bold text-white">{i + 1}</span>
+                    <span className={`grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1 text-[11px] font-bold ${i < NEAREST ? "bg-[#2C47C4] text-white" : "bg-slate-100 text-slate-500"}`}>{i + 1}</span>
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{p.name}</span>
                     <span className="shrink-0 text-[13px] tabular-nums text-slate-500">{d < 1 ? "samme by" : `ca. ${Math.round(d)} km`}</span>
                   </Link>
                 </li>
               ))}
             </ol>
-            <p className="mt-3 text-[11px] text-slate-400">Afstande er målt i luftlinje fra byen.</p>
+            <p className="mt-3 text-[11px] text-slate-400">Alle {ranked.length} kunder, nærmeste først. De 10 nærmeste er markeret på kortet. Afstande er målt i luftlinje fra byen.</p>
           </>
         )}
         {!spot && !notFound && (
