@@ -103,7 +103,10 @@ export function AuditActions(p: { id: string; url: string; dealId: string | null
   );
 }
 
-/** "Udvidet": start, follow and open the extended analysis (lib/seo-audit/deep.ts). `auto`: starts by itself on a new analysis, so every analysis gets it. */
+/**
+ * The analysis's second half ("i dybden") at the top of the report: running, failed (try again) or done (a link down
+ * to it). The server starts it by itself (deep-start.ts); `auto` starts it from here if that didn't happen.
+ */
 export function DeepCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "FAILED"; error: string | null; finishedAt: string | null; auto?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -113,10 +116,10 @@ export function DeepCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "
       setError(null);
       const res = await fetch(`/api/seo-audit/${p.id}/deep`, { method: "POST" }).catch(() => null);
       const j = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
-      if (!res?.ok) setError(j?.error || "Det gik ikke. Prøv igen.");
+      if (!res?.ok && res?.status !== 409) setError(j?.error || "Det gik ikke. Prøv igen.");
       router.refresh();
     });
-  // Once per page view: the server's claim (updateMany) stops a second start from another tab.
+  // Once per page view: the server's claim stops a second start from another tab or the server's own start.
   const autoStarted = useRef(false);
   useEffect(() => {
     if (!p.auto || p.state !== "NONE" || autoStarted.current) return;
@@ -124,34 +127,38 @@ export function DeepCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "
     begin();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [p.auto, p.state]);
+
+  if (p.state === "DONE")
+    return (
+      <a href="#dybden" className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm hover:border-slate-400">
+        <span className="text-slate-700"><span className="font-semibold text-slate-900">Hele analysen er klar.</span> Under rapporten står hvert punkt i dybden med færdige tekster og kode.</span>
+        <span className="shrink-0 font-medium text-slate-900">Gå til I dybden ↓</span>
+      </a>
+    );
+  const running = p.state === "RUNNING" || (p.state === "NONE" && p.auto && !error);
   return (
-    <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-900 to-slate-700 p-4 text-white sm:p-5">
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
       {p.state === "RUNNING" && <Poll />}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h2 className="text-lg font-semibold">Udvidet analyse</h2>
-          <p className="mt-0.5 text-sm text-slate-200">
-            {p.state === "DONE"
-              ? `Klar ${p.finishedAt ? new Date(p.finishedAt).toLocaleString("da-DK", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : ""}. Hvert punkt i dybden: trin for trin, færdige tekster og kode, side for side, konkurrenterne og flere søgninger.`
-              : p.state === "RUNNING"
-                ? "Kører nu: flere sider læses, konkurrenterne tjekkes, og nextviewAI går hvert punkt igennem. Det tager 3-5 minutter, og siden opdaterer sig selv."
-                : "Går i dybden med hvert punkt i rapporten: trin for trin, færdige tekster og kode, side for side, konkurrenterne og flere søgninger. Tager 3-5 minutter."}
-          </p>
-          {p.state === "FAILED" && <p className="mt-1 text-sm text-rose-200">Sidste forsøg blev ikke færdigt{p.error ? `: ${p.error}` : "."}</p>}
-          {error && <p className="mt-1 text-sm text-rose-200">{error}</p>}
+        <div className="flex min-w-0 items-start gap-3">
+          {running && <span className="mt-0.5 h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-slate-900" />}
+          <div className="min-w-0">
+            <h2 className="font-semibold text-slate-900">{running ? "Analysen går nu i dybden" : p.state === "FAILED" ? "Dybdedelen blev ikke færdig" : "Dybdedelen mangler"}</h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {running
+                ? "Flere sider læses, konkurrenterne tjekkes, og nextviewAI går hvert punkt igennem. Det tager 3-5 minutter. Det første står allerede herunder, og siden opdaterer sig selv."
+                : p.state === "FAILED"
+                  ? `${p.error ?? "Den stoppede undervejs."} Rapporten herunder er klar.`
+                  : "Analysen er fra før, hvor dybden kom med automatisk. Hvert punkt trin for trin, side for side, konkurrenterne og flere søgninger."}
+            </p>
+            {error && <p className="mt-1 text-sm text-rose-600">{error}</p>}
+          </div>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          {p.state === "RUNNING" ? (
-            <span className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-medium"><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />Kører</span>
-          ) : p.state === "DONE" ? (
-            <>
-              <a href={`/arpo/seo/${p.id}/udvidet`} className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-900">Åbn udvidet analyse</a>
-              <button type="button" onClick={begin} disabled={pending} className="rounded-xl border border-white/30 px-3.5 py-2 text-sm font-medium hover:bg-white/10 disabled:opacity-40">Lav den igen</button>
-            </>
-          ) : (
-            <button type="button" onClick={begin} disabled={pending} className="rounded-xl bg-white px-3.5 py-2 text-sm font-semibold text-slate-900 disabled:opacity-40">{p.state === "FAILED" ? "Prøv igen" : "Lav udvidet analyse"}</button>
-          )}
-        </div>
+        {!running && (
+          <button type="button" onClick={begin} disabled={pending} className="shrink-0 rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-40">
+            {p.state === "FAILED" || error ? "Prøv igen" : "Lav den"}
+          </button>
+        )}
       </div>
     </section>
   );

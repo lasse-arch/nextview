@@ -96,7 +96,7 @@ export function NewAudit({ dealId, initialUrl = "", initialQuestion = "", initia
         </button>
       )}
       {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
-      {!compact && <p className="mt-2 text-xs text-slate-500">Læser op til 20 sider, tager skærmbilleder på mobil og computer, tjekker Google, AI-tjenesterne og en eventuel webshop og søger som en kunde. Spørgsmålet og svaret på det ses kun af teamet. Tager 2-4 minutter.</p>}
+      {!compact && <p className="mt-2 text-xs text-slate-500">Læser op til 20 sider, tager skærmbilleder på mobil og computer, tjekker Google, AI-tjenesterne og en eventuel webshop og søger som en kunde. Derefter går den i dybden: op til 40 sider, konkurrenterne og hvert punkt trin for trin med færdige tekster. Spørgsmålet og svaret på det ses kun af teamet. Tager 5-9 minutter i alt.</p>}
     </form>
   );
 }

@@ -102,12 +102,12 @@ export function LaunchCheck({ siteId }: { siteId: string }) {
                   Se hele rapporten
                 </a>
                 {c.deep === "DONE" && (
-                  <a href={`/arpo/seo/${c.id}/udvidet`} target="_blank" rel="noreferrer" className={smallBtn}>
-                    Se den udvidede
+                  <a href={`/arpo/seo/${c.id}#dybden`} target="_blank" rel="noreferrer" className={smallBtn}>
+                    Gå til I dybden
                   </a>
                 )}
               </div>
-              {c.deep !== "DONE" && <p className="text-[12px] text-[#8e8e93]">Vil du helt i dybden, så tryk Udvidet i rapporten: 40 sider, side for side og konkurrenterne.</p>}
+              {c.deep !== "DONE" && <p className="text-[12px] text-[#8e8e93]">Analysen går selv i dybden bagefter (40 sider, side for side og konkurrenterne) og står under rapporten, når den er klar.</p>}
             </div>
           )}
           {running && <p className="text-[13px] text-[#6e6e73]">Tjekket kører. Det tager 3-5 minutter, og du kan godt arbejde videre imens.</p>}
