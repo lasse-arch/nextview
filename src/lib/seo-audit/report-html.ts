@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
-import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone } from "@/lib/seo-audit/labels";
+import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone, wordPlace } from "@/lib/seo-audit/labels";
 import type { AuditResult } from "@/lib/seo-audit/run";
 import type { PageSpeed } from "@/lib/seo-audit/crawl";
 import type { DeepResult } from "@/lib/seo-audit/deep";
@@ -162,8 +162,8 @@ export function seoReportHtml(a: { createdAt: Date; scores: Scores; result: Audi
 
   ${r.market && (r.market.words.length || r.market.rivals.length) ? `<h2>Konkurrenterne på Google</h2>
   <p class="muted">Googles egne resultater i Danmark.${r.market.own ? ` Jeres side får anslået ${r.market.own.etv.toLocaleString("da-DK")} besøg om måneden fra Google og er i top 10 på ${r.market.own.top10} søgeord.` : ""}</p>
-  ${r.market.words.length ? `<table><thead><tr><th style="width:34%">Søgeord</th><th style="width:16%">Søgninger/md.</th><th style="width:14%">Jeres side</th><th>Ligger over jer</th></tr></thead><tbody>${r.market.words.map((w) => `<tr><td>${esc(w.keyword)}</td><td>${w.volume != null ? w.volume.toLocaleString("da-DK") : "-"}</td><td>${w.position != null ? `<span class="badge ${w.position <= 3 ? "ok-b" : "medium"}">Nr. ${w.position}</span>` : `<span class="badge high">Ikke i top 20</span>`}</td><td class="muted">${esc(w.above.map((x) => x.domain).join(", "))}</td></tr>`).join("")}</tbody></table>` : ""}
-  ${r.market.rivals.length ? `<table style="margin-top:10px"><thead><tr><th>Side på de samme søgninger</th><th style="width:22%">Besøg fra Google/md.</th><th style="width:18%">Fælles søgeord</th></tr></thead><tbody>${r.market.own ? `<tr><td><b>${esc(r.site.host)} (jer)</b></td><td><b>${r.market.own.etv.toLocaleString("da-DK")}</b></td><td>-</td></tr>` : ""}${r.market.rivals.map((x) => `<tr><td>${esc(x.domain)}</td><td>${x.etv.toLocaleString("da-DK")}</td><td>${x.shared}</td></tr>`).join("")}</tbody></table><p class="muted">Besøgene er et skøn ud fra Googles data, ikke målte tal.</p>` : ""}` : ""}
+  ${r.market.words.length ? `<table><thead><tr><th style="width:34%">Søgeord</th><th style="width:16%">Søgninger/md.</th><th style="width:14%">Jeres side</th><th>Ligger over jer</th></tr></thead><tbody>${r.market.words.map((w) => `<tr><td>${esc(w.keyword)}</td><td>${w.volume != null ? w.volume.toLocaleString("da-DK") : "-"}</td><td>${((pl) => `<span class="badge ${pl.tone === "good" ? "ok-b" : pl.tone === "ok" ? "medium" : pl.tone === "none" ? "low" : "high"}">${esc(pl.text)}</span>`)(wordPlace(w))}</td><td class="muted">${esc(w.above.map((x) => x.domain).join(", "))}</td></tr>`).join("")}</tbody></table>` : ""}
+  ${r.market.rivals.length ? `<table style="margin-top:10px"><thead><tr><th>Side på de samme søgninger</th><th style="width:22%">${r.market.sharedEtv ? "Besøg fra de samme søgninger/md." : "Besøg fra Google/md."}</th><th style="width:18%">Fælles søgeord</th></tr></thead><tbody>${r.market.own ? `<tr><td><b>${esc(r.site.host)} (jer${r.market.sharedEtv ? ", alle søgninger" : ""})</b></td><td><b>${r.market.own.etv.toLocaleString("da-DK")}</b></td><td>-</td></tr>` : ""}${r.market.rivals.map((x) => `<tr><td>${esc(x.domain)}${x.portal ? ` <span class="badge low">Portal</span>` : ""}</td><td>${x.etv.toLocaleString("da-DK")}</td><td>${x.shared}</td></tr>`).join("")}</tbody></table><p class="muted">Besøgene er et skøn ud fra Googles data, ikke målte tal.${r.market.sharedEtv ? " For de andre sider tæller kun de søgninger, I deler." : ""}</p>` : ""}` : ""}
 
   ${ai?.searches.length ? `<h2>Bliver I fundet, når kunder spørger?</h2>
   <p>Vi søgte på ${ai.searches.length} spørgsmål, som jeres kunder kunne stille Google eller en AI-assistent. Jeres side var blandt resultaterne i <b>${found} af ${ai.searches.length}</b>.</p>

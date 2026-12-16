@@ -7,3 +7,7 @@ export function deepState(a: { deepStatus: string | null; deepStartedAt: Date | 
   if (a.deepStatus === "RUNNING" && (!a.deepStartedAt || Date.now() - a.deepStartedAt.getTime() > DEEP_STALE_MS)) return "FAILED";
   return a.deepStatus === "DONE" ? "DONE" : a.deepStatus === "FAILED" ? "FAILED" : "RUNNING";
 }
+
+/** The extended analysis starts by itself on analyses finished within this time, so every new analysis gets it (older ones keep the button). */
+const AUTO_DEEP_MS = 7 * 24 * 3_600_000;
+export const autoDeep = (a: { finishedAt: Date | null }) => Boolean(a.finishedAt && Date.now() - a.finishedAt.getTime() < AUTO_DEEP_MS);

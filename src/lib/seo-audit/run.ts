@@ -37,6 +37,22 @@ export type AuditResult = {
 
 export const STALE_MS = 10 * 60_000;
 
+/** Webshop or not: the team's choice ("shop" | "noshop") over what the analysis found. */
+export function shopAsSet(shop: ShopFacts, kind: string | null | undefined): ShopFacts {
+  return kind === "shop" ? { ...shop, isShop: true } : kind === "noshop" ? { ...shop, isShop: false } : shop;
+}
+
+/** What nextviewAI is told by the team: before launch, what the business is, webshop or not, and their question. */
+export function teamNote(p: { prelaunch: boolean; about: string | null; kind: string | null; question: string | null }): string | null {
+  const parts = [
+    p.prelaunch ? PRE_LAUNCH : "",
+    p.about ? `Hvad virksomheden er, skrevet af teamet (stol på det frem for dit eget gæt): ${p.about}` : "",
+    p.kind === "noshop" ? "Teamet har markeret, at siden IKKE er en webshop (fx bestilling af takeaway eller booking). Bedøm den ikke som webshop." : p.kind === "shop" ? "Teamet har markeret, at siden er en webshop." : "",
+    p.question ?? "",
+  ].filter(Boolean);
+  return parts.length ? parts.join("\n\n") : null;
+}
+
 /** Findings the Arpo engine causes on purpose until a site is launched on the customer's domain (noindex, robots.txt). */
 export const CLOSED_BEFORE_LAUNCH = new Set(["robots-block", "noindex", "ai-blocked"]);
 export const PRE_LAUNCH =
@@ -58,6 +74,8 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
     // Pages that only show a wait page to plain requests are opened in a real browser (browser-read.ts).
     const reader = new BrowserReader();
     const crawl = await crawlSite(audit.url, undefined, reader).finally(() => reader.close());
+    // The team's word beats the guess: a takeaway on WooCommerce isn't a webshop.
+    crawl.shop = shopAsSet(crawl.shop, audit.kind);
     const shots = await takeShots(shotPages(crawl.pages, crawl.shop.isShop), 75_000).catch((err) => {
       console.error("[seo-audit] skærmbilleder", err instanceof Error ? err.message : err);
       return [] as Shot[];
@@ -76,12 +94,17 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
     let ai: AiPart | null = null;
     let aiError: string | undefined;
     try {
-      ai = await aiPart({ name, city, site: crawl.site, pages: crawl.pages, issues, homeText: crawl.homeText, userName, shop: crawl.shop, question: prelaunch ? `${PRE_LAUNCH}${audit.question ? `\n\n${audit.question}` : ""}` : audit.question, shots, timeoutMs: BUDGET_MS - (Date.now() - started) });
+      ai = await aiPart({ name, city, site: crawl.site, pages: crawl.pages, issues, homeText: crawl.homeText, userName, shop: crawl.shop, question: teamNote({ prelaunch, about: audit.about, kind: audit.kind, question: audit.question }), shots, timeoutMs: BUDGET_MS - (Date.now() - started) });
     } catch (err) {
       aiError = err instanceof Error ? err.message.slice(0, 200) : "nextviewAI svarede ikke";
     }
     let market = await marketP;
     if (market && BUDGET_MS - (Date.now() - started) > 40_000) market = await marketFromSearches(marketHost, market, (ai?.searches ?? []).map((x) => x.query)).catch(() => market);
+    // nextviewAI's searches that were also looked up in Google: Google's real place counts (its own search engine can differ).
+    if (ai && market) {
+      const real = new Map(market.words.filter((w) => w.checked === "google").map((w) => [w.keyword.toLowerCase(), w.position]));
+      ai.searches = ai.searches.map((x) => (real.has(x.query.trim().toLowerCase()) ? { ...x, position: real.get(x.query.trim().toLowerCase()) ?? null, google: true } : x));
+    }
     const speedIssues: Issue[] = speed && speed.score < 50 ? [{ id: "pagespeed", area: "tech", severity: speed.score < 30 ? "high" : "medium", title: `Forsiden er langsom på mobil (${speed.score}/100 hos Google)`, detail: "Google måler, hvor hurtigt siden er klar på en telefon. Store billeder og meget JavaScript er de typiske syndere.", pages: [crawl.start] }] : [];
     // Google Lighthouse's other scores on mobile: accessibility (people with poor sight, screen readers) and its own SEO check.
     const lh = speed?.mobile;

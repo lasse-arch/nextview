@@ -8,7 +8,7 @@ import { crawlSite, readOnePage } from "@/lib/seo-audit/crawl";
 import { takeShots, type Shot } from "@/lib/seo-audit/shots";
 import { searchesOf, type AiSearch } from "@/lib/seo-audit/ai";
 import type { PageFacts } from "@/lib/seo-audit/checks";
-import { PRE_LAUNCH, type AuditResult } from "@/lib/seo-audit/run";
+import { shopAsSet, teamNote, type AuditResult } from "@/lib/seo-audit/run";
 
 /*
  * "Udvidet": the extended analysis, started from a finished report. It reads
@@ -212,7 +212,7 @@ const NOT_COMPETITORS = /(^|\.)(google|youtube|facebook|instagram|linkedin|wikip
 export async function runDeepAudit(auditId: string, userName: string): Promise<void> {
   const started = Date.now();
   const left = () => BUDGET_MS - (Date.now() - started);
-  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, select: { id: true, url: true, status: true, deepStatus: true, result: true, siteId: true, deal: { select: { address: true } } } });
+  const audit = await prisma.seoAudit.findUnique({ where: { id: auditId }, select: { id: true, url: true, status: true, deepStatus: true, result: true, siteId: true, kind: true, about: true, deal: { select: { address: true } } } });
   if (!audit || audit.status !== "DONE" || audit.deepStatus !== "RUNNING" || !audit.result) return;
   const base = audit.result as unknown as AuditResult;
   try {
@@ -226,6 +226,7 @@ export async function runDeepAudit(auditId: string, userName: string): Promise<v
       crawlSite(audit.url, DEEP_PAGES),
       Promise.all(rivals.map((h) => readOnePage(`https://${h}/`).catch(() => null))),
     ]);
+    crawl.shop = shopAsSet(crawl.shop, audit.kind);
     const shots = await takeShots(deepShotTargets(crawl.pages), Math.min(60_000, left() - 170_000)).catch(() => [] as Shot[]);
     const competitorFacts: CompetitorFacts[] = rivalPages.flatMap((r, i) =>
       r ? [{ host: rivals[i], title: r.page.title, description: r.page.description, words: r.page.words, schema: r.page.schema, faq: r.page.schema.includes("FAQPage"), questions: r.page.questions, h1: r.page.h1[0] ?? "" }] : [],
@@ -233,7 +234,12 @@ export async function runDeepAudit(auditId: string, userName: string): Promise<v
 
     const name = base.name;
     const city = audit.deal?.address?.match(/\d{4}\s+([^,]+)/)?.[1]?.trim() ?? null;
-    const head = `${audit.siteId ? `${PRE_LAUNCH}\n\n` : ""}Virksomhed: ${name}\nHjemmeside: ${crawl.site.host}${city ? `\nBy/område: ${city}` : ""}\nSystem: ${crawl.shop.platform ?? "ukendt"}. Webshop: ${crawl.shop.isShop ? "ja" : "nej"}.`;
+    // Google's real places (DataForSEO) from the first report, so nextviewAI builds on measured numbers, not guesses.
+    const googleWords = (base.market?.words ?? [])
+      .map((w) => `- "${w.keyword}"${w.volume != null ? ` (${w.volume} søgninger/md.)` : ""}: ${w.checked === "failed" ? "kunne ikke tjekkes" : w.position != null ? `nr. ${w.position}${w.checked === "estimate" ? " (skøn)" : ""}` : `ikke i top ${w.depth ?? 20}`}${w.above.length ? `. Over: ${w.above.slice(0, 3).map((x) => x.domain).join(", ")}` : ""}`)
+      .join("\n");
+    const note = teamNote({ prelaunch: Boolean(audit.siteId), about: audit.about, kind: audit.kind, question: null });
+    const head = `${note ? `${note}\n\n` : ""}Virksomhed: ${name}\nHjemmeside: ${crawl.site.host}${city ? `\nBy/område: ${city}` : ""}\nSystem: ${crawl.shop.platform ?? "ukendt"}. Webshop: ${crawl.shop.isShop ? "ja" : "nej"}.${googleWords ? `\n\nGoogles egne placeringer i Danmark (målt, DataForSEO - brug dem, gæt ikke andre):\n${googleWords}` : ""}`;
     const issuesText = base.issues.map((i) => `- [${i.severity}, ${i.area}] ${i.title}: ${i.detail}${i.pages.length ? `\n  sider: ${i.pages.slice(0, 8).map(path).join(", ")}${i.pages.length > 8 ? ` (+${i.pages.length - 8})` : ""}` : ""}`).join("\n");
     const recsText = (base.ai?.recommendations ?? []).map((r) => `- [prioritet ${r.priority}, ${r.area}] ${r.title}: ${r.why} ${r.how}`).join("\n");
     const siteText = [
