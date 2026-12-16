@@ -157,11 +157,27 @@ export function FeedbackPanel({
               {status.reminders ? ` · ${status.reminders} påmindelse${status.reminders === 1 ? "" : "r"} (sidst ${when(status.remindedAt!)})` : ""}
               {status.open ? ` · ${status.open} rettelse${status.open === 1 ? "" : "r"} fra kunden` : ""}
             </p>
-            <p className={`mt-1 text-[12px] font-medium ${status.seenFirst ? "text-[#1f7a35]" : "text-[#7a5a2a]"}`}>
-              {status.seenFirst
-                ? `👀 Set af kunden ${when(status.seenFirst)}${status.seen > 1 && status.seenLast ? ` · ${status.seen} besøg, sidst ${when(status.seenLast)}` : ""}`
-                : "Ikke åbnet endnu"}
-            </p>
+            {(() => {
+              // Opened within a minute of sending: most likely the customer's mail filter checking the link, not a person.
+              const filter = Boolean(status.seenFirst && new Date(status.seenFirst).getTime() - new Date(status.sentAt).getTime() < 60_000);
+              // Seen again later (a new visit, or still there a minute on): that was a person.
+              const later = Boolean(status.seenLast && status.seenFirst && new Date(status.seenLast).getTime() - new Date(status.seenFirst).getTime() > 60_000);
+              const people = Math.max(status.seen - (filter ? 1 : 0), later ? 1 : 0);
+              if (!status.seenFirst) return <p className="mt-1 text-[12px] font-medium text-[#7a5a2a]">Ikke åbnet endnu</p>;
+              if (filter && people < 1)
+                return (
+                  <p className="mt-1 text-[12px] font-medium text-[#7a5a2a]" title="Mange firmaers mailsystemer åbner links i baggrunden for at tjekke dem, lige når mailen kommer.">
+                    Muligvis mailfilter: åbnet {when(status.seenFirst)}, lige efter afsendelse
+                  </p>
+                );
+              return (
+                <p className="mt-1 text-[12px] font-medium text-[#1f7a35]">
+                  {filter
+                    ? `👀 Set af kunden ${when(status.seenLast!)}${people > 1 ? ` (${people} besøg)` : ""}`
+                    : `👀 Set af kunden ${when(status.seenFirst)}${status.seen > 1 && status.seenLast ? ` - ${status.seen} besøg, sidst ${when(status.seenLast)}` : ""}`}
+                </p>
+              );
+            })()}
           </div>
         ) : (
           <p className="text-[13px] leading-snug text-[#6e6e73]">

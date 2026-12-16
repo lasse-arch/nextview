@@ -99,13 +99,27 @@ export function FeedbackLayer({
       .then((r) => (r.ok ? r.json() : []))
       .then(setNotes)
       .catch(() => {});
-  // The customer has the tour up: noted a few seconds in (a link checker that only fetches the page never gets here).
+  // The customer has the tour up: noted only once someone actually touches it - drags in the tour, scrolls, taps or types.
+  // A mail filter (Microsoft Defender, Mimecast …) opens links in a real browser to check them, but never touches the page.
+  // A drag in the 3D tour happens inside Matterport's frame and doesn't reach this page: the page losing focus to that
+  // frame is the sign. Once per page load (the server counts a new visit after 10 minutes away).
   useEffect(() => {
-    const t = window.setTimeout(() => {
-      if (document.visibilityState === "visible")
-        void fetch(apiUrl("/api/tour-review"), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }), keepalive: true }).catch(() => {});
-    }, 4000);
-    return () => window.clearTimeout(t);
+    let sent = false;
+    const note = () => {
+      if (sent || document.visibilityState !== "visible") return;
+      sent = true;
+      stop();
+      void fetch(apiUrl("/api/tour-review"), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }), keepalive: true }).catch(() => {});
+    };
+    const intoFrame = () => window.setTimeout(() => document.activeElement?.tagName === "IFRAME" && note(), 0);
+    const kinds = ["pointerdown", "touchstart", "wheel", "keydown", "scroll"] as const;
+    const stop = () => {
+      for (const k of kinds) window.removeEventListener(k, note, true);
+      window.removeEventListener("blur", intoFrame);
+    };
+    for (const k of kinds) window.addEventListener(k, note, { capture: true, passive: true });
+    window.addEventListener("blur", intoFrame);
+    return stop;
   }, [token]);
   useEffect(() => {
     load();
