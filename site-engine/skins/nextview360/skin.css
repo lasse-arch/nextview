@@ -2808,3 +2808,8 @@ button.wa-go .wa-gl{font-size:0;gap:0;padding:6px}
 .scn-phone-film { width: 290px; }
 .scn-phone-film video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 @media (max-width: 760px) { .scn-phone-film { width: 240px; } }
+/* "I taler med dem, der laver arbejdet" after the white list of services (the front page): its own soft-grey band, the
+   card white on it, so a new section begins - as the tinted bands do elsewhere on the site. Only after .links-sec: on
+   other pages the section already sits between tinted bands. Each section may sit in its own wrapper (data-b). */
+:is(.links-sec + .iteam3, :has(> .links-sec) + * > .iteam3){background:#F5F6FA;border-block:1px solid #E6E8F0;padding-block:clamp(56px,7vw,96px)}
+:is(.links-sec + .iteam3, :has(> .links-sec) + * > .iteam3) .it3-card{background:#fff;box-shadow:0 30px 60px -40px rgba(18,29,59,.25)}
