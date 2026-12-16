@@ -6,6 +6,7 @@ import { crawlSite, pageSpeed, type PageSpeed } from "@/lib/seo-audit/crawl";
 import { findIssues, scoreOf, type Issue, type PageFacts, type Scores, type ShopFacts, type SiteFacts } from "@/lib/seo-audit/checks";
 import { aiPart, type AiPart, type Internal } from "@/lib/seo-audit/ai";
 import { shotPages, takeShots, type Shot } from "@/lib/seo-audit/shots";
+import { startDeepAfterAudit } from "@/lib/seo-audit/deep-start";
 
 /*
  * One analysis from start to end: crawl (crawl.ts), findings and scores
@@ -131,6 +132,8 @@ export async function runSeoAudit(auditId: string, userName: string): Promise<vo
       where: { id: auditId },
       data: { status: "DONE", host: prelaunch && audit.host ? audit.host : crawl.site.host, scores, result: JSON.parse(JSON.stringify(result)), internal: internal ? JSON.parse(JSON.stringify(internal)) : undefined, summary: ai?.summary || null, finishedAt: new Date(), error: null },
     });
+    // The second half ("i dybden") is part of every analysis: started now, in its own function call.
+    await startDeepAfterAudit(auditId).catch(() => {});
   } catch (err) {
     await prisma.seoAudit.update({ where: { id: auditId }, data: { status: "FAILED", error: (err instanceof Error ? err.message : String(err)).slice(0, 300), finishedAt: new Date() } }).catch(() => {});
   }

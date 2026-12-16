@@ -12,6 +12,8 @@ import { NewAudit } from "../new-audit";
 import { ScorePill } from "../score";
 import { AuditActions, DeepCard, Poll } from "./audit-actions";
 import { autoDeep, deepState } from "@/lib/seo-audit/deep-state";
+import type { DeepResult } from "@/lib/seo-audit/deep";
+import { DeepReport } from "./deep-report";
 
 export const metadata = { title: "SEO-analyse" };
 
@@ -73,7 +75,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center">
           <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-slate-900" />
           <p className="mt-3 font-medium text-slate-900">Analysen kører</p>
-          <p className="mt-1 text-sm text-slate-500">Siderne læses, og nextviewAI søger som en kunde. Det tager 1-3 minutter, og siden opdaterer sig selv.</p>
+          <p className="mt-1 text-sm text-slate-500">Siderne læses, og nextviewAI søger som en kunde. Rapporten kommer om 2-4 minutter, og derefter går analysen i dybden i 3-5 minutter mere. Siden opdaterer sig selv, og I kan godt gå fra den imens.</p>
         </div>
       </div>
     );
@@ -448,6 +450,8 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
           ))}
         </ul>
       </Section>
+
+      {deepState(a) === "DONE" && a.deep ? <DeepReport r={r} d={a.deep as unknown as DeepResult} /> : null}
     </div>
   );
 }
