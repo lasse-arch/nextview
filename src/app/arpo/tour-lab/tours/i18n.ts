@@ -229,6 +229,8 @@ export const UI_STRINGS = [
   "Se stedet",
   "Her nu",
   "Se hele dagen",
+  "Spørgsmål og svar",
+  "Svar på det, alle nye spørger om",
   "Bagefter: {tid}",
   "Du er her",
   "Søg…",

@@ -127,6 +127,23 @@ Fx specialefterskoler (ADHD, autisme, nedsat kognitivt funktionsniveau):
 - **Forældre og fagfolk** er dem, der handler: giv dem en flise og en menugruppe
   (book rundvisning, optagelse, særlig støtte).
 
+## Skolestart: tryghed for barnet og forældrene
+
+Fx en stor folkeskole med 0. klasse og børnehave, hvor det første møde kan være overvældende:
+- **Barnets tur** (en ekstra rundvisning med `kids: true`): 4-6 stop i barnets øjenhøjde -
+  hvor jakken hænger, klassen, toilettet, legepladsen, DUS. Et billedtegn pr. stop (`icon`),
+  få ord, og den venter altid på Næste. Giv den gerne en varm, rolig stemme (`voice` på guiden).
+  Skriv, som man taler til et barn på 5-6 år.
+- **Dagen med skolens egne piktogrammer** (`day.steps[].icon`): de samme billedkort, som
+  hænger på tavlen i klassen, så barnet kender dem igen første dag. Kun skolens egne kort
+  eller nogle, de må bruge.
+- **Spørgsmål og svar** (`faq`): madpakke og frugt, DUS-tider, hvad barnet skal have med,
+  hvordan forældre hører fra skolen (Aula). Grupper dem (fx Hverdagen, DUS, Før første
+  skoledag), og læg den i menuen.
+- **Privatliv**: ingen børns navne eller genkendelige ansigter uden forældrenes skriftlige
+  samtykke; slør tavler med elevnavne i scanningerne; medarbejderes navne og billeder kun med
+  hver enkeltes ja.
+
 ## Stedkort og "Din plads venter"
 
 - **Tider i teksten** (åbningstider, bemanding, sauna): aldrig i én lang

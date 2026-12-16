@@ -8,7 +8,9 @@ import type { TourConfig } from "../tours/types";
  * and a "Se stedet" that shows where it happens. Made for visitors who like
  * to know what's coming (e.g. a special efterskole): no timers, nothing
  * moves by itself, and while looking at a place a small bar says which part
- * of the day it is and what comes next.
+ * of the day it is and what comes next. With the place's own picture cards
+ * (a step's `icon`, e.g. a school's pictograms from the board in the
+ * classroom) the day reads like that board: each card big beside its time.
  */
 
 type Day = NonNullable<TourConfig["day"]>;
@@ -28,6 +30,7 @@ function timeWidth(times: string[]): number {
 
 export function DaySheet({ day, at, onSee, onClose }: { day: Day; at: number | null; onSee: (i: number) => void; onClose: () => void }) {
   const tr = useT();
+  const pictograms = day.steps.some((s) => s.icon);
   return (
     <div className="dy" onClick={onClose}>
       <div className="dy-sheet" role="dialog" aria-label={day.title} onClick={(e) => e.stopPropagation()}>
@@ -40,11 +43,16 @@ export function DaySheet({ day, at, onSee, onClose }: { day: Day; at: number | n
             ×
           </button>
         </div>
-        <ol style={{ ["--dy-tw" as string]: `${timeWidth(day.steps.map((s) => s.time))}px` }}>
+        <ol className={pictograms ? "dy-pikto" : undefined} style={{ ["--dy-tw" as string]: `${timeWidth(day.steps.map((s) => s.time))}px` }}>
           {day.steps.map((s, i) => (
             <li key={s.time + s.title} className={i === at ? "dy-at" : ""}>
               <time className={/\d/.test(s.time) ? undefined : "dy-word"}>{s.time}</time>
-              <i aria-hidden />
+              {pictograms ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                s.icon ? <img className="dy-kort" src={s.icon} alt="" loading="lazy" /> : <i className="dy-kort dy-tom" aria-hidden />
+              ) : (
+                <i aria-hidden />
+              )}
               <span>
                 <b>{s.title}</b>
                 {s.text && <small>{s.text}</small>}
@@ -70,6 +78,8 @@ export function DayBar({ day, at, onNext, onOpen, onClose }: { day: Day; at: num
   return (
     <div className="dy-bar">
       <button type="button" className="dy-bar-now" onClick={onOpen}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {step.icon && <img className="dy-bar-kort" src={step.icon} alt="" />}
         <time>{step.time}</time>
         <span>
           <b>{step.title}</b>
@@ -104,6 +114,12 @@ export const DAY_CSS = `
 .dy-sheet li>i{position:relative;flex:none;width:12px;height:12px;border-radius:50%;background:var(--c-accent);box-shadow:0 0 0 3px #fff}
 .dy-sheet li:not(:last-child)>i:after{content:"";position:absolute;left:5px;top:15px;width:2px;height:34px;background:#e6e3de}
 .dy-sheet li>span{flex:1;min-width:0}
+.dy-pikto li{padding:8px 6px}
+.dy-pikto .dy-kort{flex:none;width:64px;height:64px;border-radius:12px;object-fit:contain;background:#fff;box-shadow:0 0 0 1px #e6e3de,0 2px 6px rgba(0,0,0,.08)}
+.dy-pikto .dy-tom{background:#f4f2ee;box-shadow:none}
+.dy-pikto li.dy-at .dy-kort{box-shadow:0 0 0 3px var(--c-accent),0 2px 6px rgba(0,0,0,.12)}
+.dy-pikto li b{font-size:17px}
+.dy-bar-kort{flex:none;width:40px;height:40px;border-radius:9px;object-fit:contain;background:#fff;box-shadow:0 0 0 1px #e6e3de}
 .dy-sheet li b{display:block;font-size:16px}
 .dy-sheet li small{display:block;margin-top:1px;font-size:13.5px;line-height:1.4;color:#56636a}
 .dy-sheet .hv-btn{flex:none;padding:9px 14px;font-size:13px}
@@ -123,5 +139,6 @@ export const DAY_CSS = `
   .dy-bar{left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:none}
   .dy-bar-now{flex:1;min-width:0}
   .dy-bar-next{max-width:46%}
+  .dy-pikto .dy-kort{width:54px;height:54px}
 }
 `;

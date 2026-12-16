@@ -36,7 +36,10 @@ export function GuidePlayer({
   stopLabel,
   onPhotos,
   openProfiles = true,
+  kids = false,
 }: {
+  /** "Barnets tur" (GuideSetup.kids): a big, friendly card - the stop's picture-sign large, short words in big letters, a big Næste. */
+  kids?: boolean;
   /** A tap on a person on the stop opens their profile in "Mød os" (TourConfig.team.openFromFaces). */
   openProfiles?: boolean;
   /** A tap on one of the stop's photos: show them big, from that one. */
@@ -151,7 +154,7 @@ export function GuidePlayer({
           </span>
         ))}
       </div>
-      <div className={`gd-card gd-${phone && sizeMobile ? sizeMobile : size}`} key={index}>
+      <div className={`gd-card ${kids ? "gd-kids" : `gd-${phone && sizeMobile ? sizeMobile : size}`}`} key={index}>
         {stop.video?.src && (
           <div className="gd-video">
             <PointVideo key={stop.video.src} video={stop.video} name={stop.title} />
@@ -160,9 +163,14 @@ export function GuidePlayer({
         <div className="gd-count">
           {index + 1} / {stops.length}
         </div>
+        {kids && stop.icon?.trim() && (
+          <div className="gd-ikon" aria-hidden>
+            {stop.icon.trim()}
+          </div>
+        )}
         <h3>{stop.title}</h3>
-        {/* The card's own short text when it has one - the voice still reads `text`. */}
-        {(stop.short || stop.text) && <StopText text={stop.short || stop.text} onOpen={() => timed && setPaused(true)} />}
+        {/* The card's own short text when it has one - the voice still reads `text`. A child's card shows it all, big (it is short). */}
+        {(stop.short || stop.text) && (kids ? <p className="gd-barn-txt">{stop.short || stop.text}</p> : <StopText text={stop.short || stop.text} onOpen={() => timed && setPaused(true)} />)}
         {stop.images?.length ? <CardPhotos images={stop.images} onOpen={(at) => onPhotos?.(stop.images!, at)} /> : null}
         {/* Who you meet here (the stop's own people, or the place card's at the same spot). */}
         {(stop.people ?? []).filter((p) => p.image).length > 0 && (
@@ -194,7 +202,7 @@ export function GuidePlayer({
           </div>
         )}
         {held && timed && <div className="gd-next">{tr("På pause - du kigger selv rundt")}</div>}
-        {walkHint && !held && index < walkHintStops && (
+        {walkHint && !kids && !held && index < walkHintStops && (
           <div className="gd-selv">
             <svg viewBox="0 0 24 24" aria-hidden>
               <path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-.6a6 6 0 0 1-4.6-2.2L4.6 15a1.5 1.5 0 0 1 2.3-1.9L9 15" />
@@ -382,6 +390,18 @@ export const GUIDE_CSS = `
 .gd-ctrl .gd-pause.paa{background:var(--c-main);color:#fff;letter-spacing:0}
 .gd-ctrl .gd-stop{margin-left:auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;background:none;font-size:13px;font-weight:700;color:#56636a;padding:0 4px}
 .gd-stop-x{display:none}
+/* "Barnets tur": one big, calm card - the picture-sign on top, few words in big letters, a big Næste. */
+.gd-kids{width:min(440px,calc(100% - 48px));padding:18px 22px 16px;border-radius:26px;text-align:center}
+.gd-kids .gd-ikon{font-size:72px;line-height:1;margin:2px 0 8px;animation:gdIkon .5s cubic-bezier(.2,.9,.3,1.3) both}
+@keyframes gdIkon{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.gd-kids h3{font-size:30px;margin:2px 0 8px}
+.gd-kids p.gd-barn-txt{margin:0 0 14px;font-size:20px;line-height:1.45;color:#2b383e;text-wrap:pretty}
+.gd-kids .gd-next{display:none}
+.gd-kids .gd-ctrl{justify-content:center;gap:10px}
+.gd-kids .gd-ctrl button{height:48px;min-width:48px;font-size:20px}
+.gd-kids .gd-ctrl .gd-play{flex:1;max-width:220px;font-size:20px;border-radius:999px}
+.gd-kids .gd-ctrl .gd-stop{flex:none;margin-left:0;width:48px;padding:0;background:#eef1f2;font-size:16px}
+.gd-kids .gd-stop-tekst{display:none}.gd-kids .gd-stop-x{display:inline}
 .hv-guide-knap{display:flex;align-items:center;gap:10px;width:calc(100% - 44px);margin:14px 22px 4px;padding:12px 16px;border:0;border-radius:14px;background:var(--c-accent);color:var(--c-on-accent,#fff);font:inherit;font-weight:800;font-size:15px;cursor:pointer;text-align:left}
 .hv-guide-knap small{display:block;font-weight:600;font-size:12px;opacity:.85}
 .hv-wel-guide{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;margin-top:14px;border:0;border-radius:999px;background:var(--c-main);color:#fff;padding:11px 18px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
@@ -410,6 +430,10 @@ export const GUIDE_CSS = `
   .gd-folk:has(figure+figure) span{font-size:11px;line-height:1.2;-webkit-line-clamp:1}
   /* A card with people on it is full: the hint to drag and walk goes (it's on the first stops only anyway). */
   .gd-card:has(.gd-folk) .gd-selv{display:none}
+  .gd-kids{padding:14px 16px 12px}
+  .gd-kids .gd-ikon{font-size:60px;margin-bottom:4px}
+  .gd-kids h3{font-size:25px}
+  .gd-kids p.gd-barn-txt{font-size:18px;margin-bottom:12px}
   .gd-mellem{right:auto;width:min(84vw,340px);padding:11px 14px 10px;border-radius:15px}
   .gd-mellem h3{font-size:clamp(16px,4.6vw,18px);margin:2px 0 4px}
   .gd-mellem p{font-size:clamp(12.5px,3.5vw,13.5px);line-height:1.45;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}

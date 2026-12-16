@@ -161,7 +161,7 @@ export function allGuides(T: TourConfig): { id: string | null; title: string; li
 /** The guided tours the visitor can find in the tour - all but those only a link starts (`linkOnly`). */
 export const shownGuides = (T: TourConfig) => allGuides(T).filter((g) => !g.linkOnly);
 
-export type GuideStop = { href: string; title: string; text: string; audio?: string; audioText?: string; short?: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode; button?: { label: string; href: string }; button2?: { label: string; href: string }; people?: CardPerson[]; images?: string[]; video?: { src: string; poster?: string } };
+export type GuideStop = { href: string; title: string; text: string; icon?: string; audio?: string; audioText?: string; short?: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode; button?: { label: string; href: string }; button2?: { label: string; href: string }; people?: CardPerson[]; images?: string[]; video?: { src: string; poster?: string } };
 
 const sameWords = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
 /**
@@ -252,6 +252,7 @@ export function withoutDeadAerialLinks<T extends TourConfig>(c: T): T {
     if (h === "#linjedag" || h.startsWith("#linjedag:")) return !c.lineDays?.lines.length;
     if (h === "#aarshjul") return !c.yearWheel;
     if (h === "#dag") return !c.day;
+    if (h === "#spoergsmaal") return !c.faq?.items.some((x) => x.q.trim());
     if (h === "#skema") return !c.schedule;
     if (h === "#vej") return !c.commute;
     if (h === "#mod" || h.startsWith("#mod:")) return !c.team?.people.some((p) => h === "#mod" || h === `#mod:${p.id}`);

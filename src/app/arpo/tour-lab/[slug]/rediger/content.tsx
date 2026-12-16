@@ -1079,14 +1079,15 @@ export function GuideEditor({ config, edit, preview, onEditPoint, slug, onCloudf
           </>
         )}
       </Group>
-      <GuideSetupEditor key={extra?.id ?? ""} config={view} edit={editPicked} preview={preview} onEditPoint={onEditPoint} />
+      <GuideSetupEditor key={extra?.id ?? ""} config={view} edit={editPicked} preview={preview} onEditPoint={onEditPoint} own={Boolean(extra)} />
       <DayEditor config={config} edit={edit} preview={preview} />
+      <FaqEditor config={config} edit={edit} />
     </>
   );
 }
 
 /** One guided tour's settings and stops (shown as `config.guide`). */
-function GuideSetupEditor({ config, edit, preview, onEditPoint }: Omit<Props, "slug"> & { onEditPoint?: (id: string) => void }) {
+function GuideSetupEditor({ config, edit, preview, onEditPoint, own = false }: Omit<Props, "slug"> & { onEditPoint?: (id: string) => void; /** A guided tour other than the main one (it may have its own voice). */ own?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const stops = config.guide?.stops ?? [];
@@ -1109,6 +1110,14 @@ function GuideSetupEditor({ config, edit, preview, onEditPoint }: Omit<Props, "s
         <p className="text-[14px] leading-snug text-[#1d1d1f]">&quot;Vis mig rundt&quot; flyver fra stop til stop med en kort tekst ved hvert - og en stemme, hvis stoppet har en lydfil. Som en rundvisning med en medarbejder.</p>
         <p className={small}>Hold den kort: 4-7 stop, der fortæller en historie og slutter der, hvor man skal handle (fx book, bliv elev).</p>
         {(stops.length > 0 || fromMenu) && <MenuPlace value={config.guide?.menu} onChange={(v) => edit((d) => void (d.guide = { ...d.guide!, menu: v }))} link="#rundvisning" />}
+        {!fromMenu && (
+          <Toggle
+            on={Boolean(config.guide?.kids)}
+            onChange={(on) => edit((d) => void (d.guide = { ...(d.guide ?? { stops: [] }), kids: on ? true : undefined }))}
+            title="Barnets tur"
+            hint="Til et barn, der skal starte: et stort, venligt kort med et billedtegn øverst (fx 🧥), få ord med store bogstaver og en stor Næste-knap - den venter altid på barnet. Hold den på 4-6 stop, fx jakken, klassen, toilettet, legepladsen, DUS. Skriv, som man taler til et barn på 5-6 år."
+          />
+        )}
         <Toggle
           on={fromMenu}
           onChange={(on) => edit((d) => void (d.guide = on ? { ...d.guide, stops: d.guide?.stops ?? [], fromMenu: true } : d.guide?.stops.length ? { ...d.guide, fromMenu: undefined, menuPlaces: undefined, menuTurns: undefined } : undefined))}
@@ -1194,7 +1203,7 @@ function GuideSetupEditor({ config, edit, preview, onEditPoint }: Omit<Props, "s
           </Field>
         )}
       </Group>
-      {!fromMenu && <VoiceGroup config={config} edit={edit} />}
+      {!fromMenu && <VoiceGroup config={config} edit={edit} own={own} />}
       {fromMenu ? (
         <Group title={`Steder fra menuen (${(config.guide?.menuPlaces ?? places.map((p) => p.key)).filter((n) => places.some((p) => p.key === n)).length} af ${places.length})`}>
           {places.length === 0 && <p className={small}>Menuen har ingen steder i touren endnu.</p>}
@@ -1273,6 +1282,7 @@ function GuideSetupEditor({ config, edit, preview, onEditPoint }: Omit<Props, "s
                 <Field title={s.audio ? "Tekst - det stemmen siger" : "Tekst"} hint={s.audio ? "Retter du den, holder stemmen op med at spille. Skal skærmen sige det kortere, så brug feltet herunder." : "1-2 korte sætninger."}>
                   <textarea className={`${textarea} bg-white`} value={s.text} onChange={(e) => set({ ...s, text: e.target.value })} />
                 </Field>
+                {config.guide?.kids && <KidIcon value={s.icon} title={s.title} onChange={(icon) => set({ ...s, icon })} />}
                 <Field title="Kort tekst på skærmen (valgfri)" hint="Vises på kortet i stedet for teksten ovenfor - stemmen spiller videre som før. Fx korte, konkrete sætninger med én ting i hver.">
                   <textarea className={`${textarea} bg-white`} value={s.short ?? ""} placeholder="Tom: teksten ovenfor vises" onChange={(e) => set({ ...s, short: e.target.value || undefined })} />
                 </Field>
@@ -1415,6 +1425,92 @@ function StopPicture({ config, edit, url, onChange }: { config: TourConfig; edit
 type DayStep = NonNullable<TourConfig["day"]>["steps"][number];
 
 /** "Sådan ser en dag ud": a timeline of the day, each step optionally shown in the tour. */
+/** The picture-sign on a stop of a child's tour: an emoji, picked from a few that fit a school or a kindergarten, or typed. */
+const KID_ICONS = ["🧥", "🎒", "🏫", "📚", "✏️", "🚻", "🧼", "🍎", "🥪", "🛝", "⚽", "🎨", "🎵", "🧸", "🏃", "👋", "⭐", "🚪"];
+function KidIcon({ value, title, onChange }: { value?: string; title: string; onChange: (icon: string | undefined) => void }) {
+  return (
+    <Field title="Billedtegn" hint={`Står stort øverst på kortet ved "${title || "stoppet"}". Tryk på et, eller skriv dit eget.`}>
+      <div className="flex flex-wrap gap-1">
+        {KID_ICONS.map((e) => (
+          <button key={e} type="button" onClick={() => onChange(value === e ? undefined : e)} className={`h-9 w-9 rounded-lg text-[20px] ${value === e ? "bg-[#0071e3]/15 ring-2 ring-[#0071e3]" : "bg-white ring-1 ring-black/[.06] hover:bg-black/[.03]"}`}>
+            {e}
+          </button>
+        ))}
+      </div>
+      <input className={`${input} mt-1.5 w-24 bg-white text-center text-[18px]`} maxLength={8} placeholder="Eget" value={value && !KID_ICONS.includes(value) ? value : ""} onChange={(e) => onChange(e.target.value.trim() || undefined)} />
+    </Field>
+  );
+}
+
+type FaqItem = NonNullable<TourConfig["faq"]>["items"][number];
+/** "Spørgsmål og svar": the questions every new visitor has - written once, opened from the menu or "#spoergsmaal". */
+function FaqEditor({ config, edit }: Pick<Props, "config" | "edit">) {
+  const faq = config.faq;
+  if (!faq)
+    return (
+      <Group title="Spørgsmål og svar">
+        <p className={small}>Ét sted med svar på det, alle nye spørger om - fx for en skole: madpakke og frugt, DUS-tider, hvad barnet skal have med, og hvordan I hører fra skolen.</p>
+        <button
+          type="button"
+          className={`${linkButton} w-full`}
+          onClick={() => edit((d) => void (d.faq = { items: [{ q: "Hvad skal mit barn have med?", a: "" }] }))}
+        >
+          + Lav spørgsmål og svar
+        </button>
+      </Group>
+    );
+  const groups = [...new Set(faq.items.map((x) => x.group?.trim()).filter((g): g is string => Boolean(g)))];
+  return (
+    <Group title="Spørgsmål og svar">
+      <Field title="Overskrift" hint="Tom: Spørgsmål og svar.">
+        <input className={input} value={faq.title ?? ""} placeholder="Spørgsmål og svar" onChange={(e) => edit((d) => void (d.faq!.title = e.target.value || undefined))} />
+      </Field>
+      <Field title="Kort intro (valgfri)">
+        <input className={input} value={faq.lead ?? ""} onChange={(e) => edit((d) => void (d.faq!.lead = e.target.value || undefined))} />
+      </Field>
+      <MenuPlace value={faq.menu} onChange={(v) => edit((d) => void (d.faq!.menu = v))} link="#spoergsmaal" />
+      <Rows<FaqItem>
+        items={faq.items}
+        onChange={(items) => edit((d) => void (d.faq!.items = items))}
+        icon={["bg-[#34c759]", '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>']}
+        title={(x) => x.q || "Uden spørgsmål"}
+        subtitle={(x) => [x.group, x.a.slice(0, 60)].filter(Boolean).join(" - ")}
+        empty="Ingen spørgsmål endnu."
+        editor={(x, set) => (
+          <>
+            <Field title="Spørgsmål">
+              <input className={`${input} bg-white`} value={x.q} onChange={(e) => set({ ...x, q: e.target.value })} />
+            </Field>
+            <Field title="Svar" hint="Kort og konkret - det, man skal vide.">
+              <textarea className={`${textarea} bg-white`} value={x.a} onChange={(e) => set({ ...x, a: e.target.value })} />
+            </Field>
+            <Field title="Gruppe (valgfri)" hint="Spørgsmål med samme gruppe står sammen under den, fx Hverdagen, DUS, Før første skoledag.">
+              <input className={`${input} bg-white`} list="faq-grupper" value={x.group ?? ""} onChange={(e) => set({ ...x, group: e.target.value || undefined })} />
+              <datalist id="faq-grupper">
+                {groups.map((g) => (
+                  <option key={g} value={g} />
+                ))}
+              </datalist>
+            </Field>
+            <Field title="Link (valgfri)" hint="Fx skolens side om DUS, eller et sted i touren.">
+              <input className={`${input} bg-white`} placeholder="Tekst på linket" value={x.link?.label ?? ""} onChange={(e) => set({ ...x, link: e.target.value || x.link?.href ? { label: e.target.value, href: x.link?.href ?? "" } : undefined })} />
+              <LinkInput className="mt-1.5 bg-white" value={x.link?.href ?? ""} onChange={(href) => set({ ...x, link: href || x.link?.label ? { label: x.link?.label ?? "", href } : undefined })} />
+            </Field>
+          </>
+        )}
+      />
+      <div className="flex gap-2">
+        <button type="button" className={`${linkButton} flex-1`} onClick={() => edit((d) => void d.faq!.items.push({ q: "", a: "" }))}>
+          + Spørgsmål
+        </button>
+        <button type="button" className="px-2 text-[13px] text-[#ff3b30] hover:underline" onClick={() => confirm("Fjern alle spørgsmål og svar?") && edit((d) => void (d.faq = undefined))}>
+          Fjern
+        </button>
+      </div>
+    </Group>
+  );
+}
+
 function DayEditor({ config, edit, preview }: Omit<Props, "slug">) {
   const day = config.day;
   if (!day)
@@ -1456,6 +1552,18 @@ function DayEditor({ config, edit, preview }: Omit<Props, "slug">) {
             </div>
             <Field title="Tekst (valgfri)" hint="Én kort, konkret sætning.">
               <input className={`${input} bg-white`} value={s.text ?? ""} onChange={(e) => set({ ...s, text: e.target.value || undefined })} />
+            </Field>
+            <Field title="Piktogram (valgfri)" hint="Stedets eget billedkort - fx skolens kort &quot;Morgensang&quot; fra tavlen i klassen, så barnet kender det igen. Brug kun stedets egne kort eller nogle, de har lov til at bruge. Står stort ved tiden.">
+              {s.icon && (
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={s.icon} alt="" className="h-16 w-16 rounded-xl bg-white object-contain ring-1 ring-black/[.08]" />
+                  <button type="button" className="text-[13px] text-[#ff3b30] hover:underline" onClick={() => set({ ...s, icon: undefined })}>
+                    Fjern
+                  </button>
+                </div>
+              )}
+              <UploadButton accept="image/*" shrink={600} label={s.icon ? "Skift piktogram" : "Upload piktogram"} onDone={(icon) => set({ ...s, icon })} />
             </Field>
             {(config.points?.length ?? 0) > 0 && (
               <Field title="Hvor tidspunktet viser hen">

@@ -9,6 +9,9 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-16", kind: "ny", text: "Spørgsmål og svar: et ark med de spørgsmål, alle nye stiller (fx madpakke, DUS-tider, hvad barnet skal have med, Aula), i grupper og med ét svar åbent ad gangen. Åbnes fra menuen eller et link #spoergsmaal (Vis mig rundt → Spørgsmål og svar)." },
+  { date: "2026-12-16", kind: "ny", text: "Sådan ser en dag ud kan vise stedets egne piktogrammer ved hvert tidspunkt (fx skolens billedkort fra tavlen) - også i bjælken, der viser, hvad der kommer." },
+  { date: "2026-12-16", kind: "ny", text: "Barnets tur: en rundvisning til børn med et stort billedtegn på hvert stop, få ord, store knapper, og den venter altid på Næste. Den kan have sin egen stemme (Vis mig rundt → Barnets tur)." },
   { date: "2026-12-15", kind: "rettelse", text: "\"Det kan touren\": Vis mig rundt kører nu selv fra stop til stop. Stedkort går fra rum til rum, så man ser kortet skifte med stedet. Starter med film viser tourens egen film. Sidste kort fortæller, at vi følger tallene og hjælper undervejs." },
   { date: "2026-12-15", kind: "rettelse", text: "\"Det kan touren\" viser Næste rundvisninger: et trin, der åbner menuen ved datoerne og lyser dem op. En live-boks om de samme besøg (fx Ledige besøgsdage) springes så over, så gæsten ikke ser \"0 lige nu\"." },
   { date: "2026-12-15", kind: "ny", text: "Find vej-knappen kan få hovedfarven, som Menu og knappen til luftfotoet (Layout, Knapper på touren)." },
