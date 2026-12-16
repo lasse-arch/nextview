@@ -240,7 +240,7 @@ export default async function DashboardPage() {
       {customerMapPoints.length > 0 && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-900">Vores kunder i Danmark</h2>
-          <p className="mt-1 text-xs text-slate-500">Kunder med underskrevet aftale. Hold musen over en prik for at se hvem det er.</p>
+          <p className="mt-1 text-xs text-slate-500">Kunder med underskrevet aftale. Hold musen over en prik for at se, hvem det er.</p>
           <div className="mt-4">
             <DenmarkMap points={customerMapPoints} />
           </div>
