@@ -391,7 +391,7 @@ export const GUIDE_CSS = `
 .gd-ctrl .gd-stop{margin-left:auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;background:none;font-size:13px;font-weight:700;color:#56636a;padding:0 4px}
 .gd-stop-x{display:none}
 /* "Barnets tur": one big, calm card - the picture-sign on top, few words in big letters, a big Næste. */
-.gd-kids{width:min(440px,calc(100% - 48px));padding:18px 22px 16px;border-radius:26px;text-align:center}
+.gd-kids{width:min(440px,calc(100% - 48px));padding:18px 22px 16px;border-radius:26px;text-align:center;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.6)}
 .gd-kids .gd-ikon{font-size:72px;line-height:1;margin:2px 0 8px;animation:gdIkon .5s cubic-bezier(.2,.9,.3,1.3) both}
 @keyframes gdIkon{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .gd-kids h3{font-size:30px;margin:2px 0 8px}
@@ -430,10 +430,18 @@ export const GUIDE_CSS = `
   .gd-folk:has(figure+figure) span{font-size:11px;line-height:1.2;-webkit-line-clamp:1}
   /* A card with people on it is full: the hint to drag and walk goes (it's on the first stops only anyway). */
   .gd-card:has(.gd-folk) .gd-selv{display:none}
-  .gd-kids{padding:14px 16px 12px}
-  .gd-kids .gd-ikon{font-size:60px;margin-bottom:4px}
-  .gd-kids h3{font-size:25px}
-  .gd-kids p.gd-barn-txt{font-size:18px;margin-bottom:12px}
+  /* A child's card on a phone: small and see-through, so the room shows - the picture-sign beside the words. */
+  .gd-kids{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:10px 12px 10px;border-radius:22px;text-align:left}
+  .gd-kids>*{grid-column:1/-1}
+  .gd-kids .gd-count{margin-bottom:2px}
+  .gd-kids .gd-ikon{grid-column:1;grid-row:span 2;font-size:40px;margin:0}
+  .gd-kids h3{grid-column:2;font-size:20px;margin:0 0 2px}
+  .gd-kids p.gd-barn-txt{grid-column:2;font-size:16px;line-height:1.35;margin:0}
+  .gd-kids:not(:has(.gd-ikon)){display:block}
+  .gd-kids .gd-ctrl{margin-top:10px}
+  .gd-kids .gd-ctrl button{height:42px;min-width:42px;font-size:18px}
+  .gd-kids .gd-ctrl .gd-play{font-size:18px}
+  .gd-kids .gd-ctrl .gd-stop{width:42px}
   .gd-mellem{right:auto;width:min(84vw,340px);padding:11px 14px 10px;border-radius:15px}
   .gd-mellem h3{font-size:clamp(16px,4.6vw,18px);margin:2px 0 4px}
   .gd-mellem p{font-size:clamp(12.5px,3.5vw,13.5px);line-height:1.45;margin-bottom:8px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}

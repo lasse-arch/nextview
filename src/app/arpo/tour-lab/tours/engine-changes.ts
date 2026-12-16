@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-16", kind: "rettelse", text: "Barnets tur: kortet er mindre på telefonen (billedtegnet ved siden af ordene) og gennemsigtigt, så man kan se rummet bag det." },
   { date: "2026-12-16", kind: "ny", text: "Spørgsmål og svar: et ark med de spørgsmål, alle nye stiller (fx madpakke, DUS-tider, hvad barnet skal have med, Aula), i grupper og med ét svar åbent ad gangen. Åbnes fra menuen eller et link #spoergsmaal (Vis mig rundt → Spørgsmål og svar)." },
   { date: "2026-12-16", kind: "ny", text: "Sådan ser en dag ud kan vise stedets egne piktogrammer ved hvert tidspunkt (fx skolens billedkort fra tavlen) - også i bjælken, der viser, hvad der kommer." },
   { date: "2026-12-16", kind: "ny", text: "Barnets tur: en rundvisning til børn med et stort billedtegn på hvert stop, få ord, store knapper, og den venter altid på Næste. Den kan have sin egen stemme (Vis mig rundt → Barnets tur)." },
