@@ -23,6 +23,38 @@ export function dataForSeoReady(): boolean {
 
 export class DataForSeoError extends Error {}
 
+/*
+ * Out of money: DataForSEO answers 402, or a 402xx status code / a message about funds, balance or payment, when the
+ * account is empty - and every placing, volume and competitor check stops. Arpo keeps that it happened (an
+ * IntegrationSetting, the time it was first seen) so the admins see a red notice at the top of Arpo (layout.tsx) until
+ * a call goes through again, which clears it. Nothing about the account or the keys is kept, only the time.
+ */
+const NO_FUNDS_KEY = "DATAFORSEO_NO_FUNDS";
+const NO_FUNDS_TEXT = "Der er ikke flere penge på DataForSEO-kontoen. Fyld op på app.dataforseo.com - indtil da opdateres placeringer og søgevolumen ikke.";
+const isNoFunds = (code: number, message: string) => code === 402 || (code >= 40200 && code < 40300) || /fund|balance|payment|insufficient|money/i.test(message);
+/** Known in this server: the notice is there (skips a write on every call that goes through). */
+let noFundsKnown: boolean | null = null;
+
+async function markNoFunds(): Promise<never> {
+  noFundsKnown = true;
+  await prisma.integrationSetting.upsert({ where: { key: NO_FUNDS_KEY }, create: { key: NO_FUNDS_KEY, value: new Date().toISOString() }, update: {} }).catch(() => {});
+  throw new DataForSeoError(NO_FUNDS_TEXT);
+}
+
+async function clearNoFunds() {
+  if (noFundsKnown === false) return;
+  noFundsKnown = false;
+  await prisma.integrationSetting.deleteMany({ where: { key: NO_FUNDS_KEY } }).catch(() => {});
+}
+
+/** Since when DataForSEO has been out of money (null: it isn't, as far as Arpo knows). For the notice in Arpo. */
+export async function dataForSeoOutOfFunds(): Promise<Date | null> {
+  if (!dataForSeoReady()) return null;
+  const row = await prisma.integrationSetting.findUnique({ where: { key: NO_FUNDS_KEY }, select: { value: true } }).catch(() => null);
+  const at = row?.value ? new Date(row.value) : null;
+  return at && !Number.isNaN(at.getTime()) ? at : null;
+}
+
 type Task<T> = { status_code: number; status_message: string; cost?: number; result: T[] | null };
 type Envelope<T> = { status_code: number; status_message: string; cost?: number; tasks?: Task<T>[] };
 
@@ -44,7 +76,7 @@ async function call<T>(path: string, task: object | null, timeoutMs = 60_000): P
     throw new DataForSeoError("DataForSEO svarede ikke.");
   }
   if (res.status === 401) throw new DataForSeoError("DataForSEO afviste login (tjek API-login og API-password i Vercel).");
-  if (res.status === 402) throw new DataForSeoError("Der er ikke flere penge på DataForSEO-kontoen.");
+  if (res.status === 402) return markNoFunds();
   const body = await readLimited(res, 20_000_000).catch(() => Buffer.alloc(0));
   let env: Envelope<T>;
   try {
@@ -53,8 +85,10 @@ async function call<T>(path: string, task: object | null, timeoutMs = 60_000): P
     throw new DataForSeoError(`DataForSEO svarede ${res.status}.`);
   }
   const t = env.tasks?.[0];
+  if (isNoFunds(Number(env.status_code), String(env.status_message ?? "")) || (t && isNoFunds(Number(t.status_code), String(t.status_message ?? "")))) return markNoFunds();
   if (env.status_code !== 20000 || !t) throw new DataForSeoError(`DataForSEO: ${String(env.status_message ?? res.status).slice(0, 120)}`);
   if (t.status_code !== 20000) throw new DataForSeoError(`DataForSEO: ${String(t.status_message).slice(0, 120)}`);
+  await clearNoFunds();
   return { result: t.result ?? [], cost: Number(t.cost ?? env.cost ?? 0) };
 }
 
