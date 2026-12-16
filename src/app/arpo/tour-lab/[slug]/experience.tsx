@@ -42,6 +42,7 @@ import { FULLSCREEN_BUTTON_CSS, FULLSCREEN_CSS, FullscreenButton, FullscreenOnUs
 import { SHARE_CSS, ShareButton } from "./share-button";
 import { CONTACT_CSS, CONTACT_HREF, ContactForm } from "./contact-form";
 import { DAY_CSS, DayBar, DaySheet } from "./day";
+import { FAQ_CSS, FaqSheet } from "./faq";
 import { SHOP_CSS, ShopSheet } from "./shop";
 import { PointVideo } from "./point-video";
 import { EVENTS_CSS, EventsBlock, EventsSpace, useTourEvents } from "./events";
@@ -944,6 +945,13 @@ function TourExperience({
     const open = (e: Event) => setBoxOpen(String((e as CustomEvent).detail ?? ""));
     window.addEventListener("hv-boks", open);
     return () => window.removeEventListener("hv-boks", open);
+  }, []);
+  /** "Spørgsmål og svar" is open - from its menu button and any link "#spoergsmaal". */
+  const [faqOpen, setFaqOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setFaqOpen(true);
+    window.addEventListener("hv-spoergsmaal", open);
+    return () => window.removeEventListener("hv-spoergsmaal", open);
   }, []);
   /** "Vej til skolen" is open - from any link "#vej". */
   const [commuteOpen, setCommuteOpen] = useState(false);
@@ -3763,6 +3771,15 @@ function TourExperience({
             </span>
           </button>
         )}
+        {T.faq?.items.some((x) => x.q.trim()) && here(T.faq.menu) && (
+          <button type="button" className="hv-day-knap" onClick={() => (track("faq_open", { from: "menu" }), setMenuOpen(false), setFaqOpen(true))}>
+            ?
+            <span>
+              {T.faq.title?.trim() || tx("Spørgsmål og svar")}
+              <small>{tx("Svar på det, alle nye spørger om")}</small>
+            </span>
+          </button>
+        )}
         {T.day && here(T.day.menu) && (
           <button type="button" className="hv-day-knap" onClick={() => openDay("menu")}>
             ◷
@@ -3829,7 +3846,7 @@ function TourExperience({
       {[...new Set([...fontHrefs(T.font, [400, 600, 700, 800, 900]), ...(T.fontHeading ? fontHrefs(T.fontHeading, [500, 600]) : [])])].map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}
-      <style>{CSS + LITE_CSS + TOUR_LOGO_CSS + CONTACT_CSS + STORIES_CSS + LIGHTBOX_CSS + DESIGNS_CSS + LINKS_CSS + GUIDE_CSS + ONBOARDING_CSS + MENU_HINT_CSS + INFO_CSS + STAGING_CSS + (T.staging?.some((i) => i.kind === "treasure") ? CONTEST_CSS : "") + (T.inUse?.length ? IN_USE_CSS : "") + (T.lineDays ? LINE_DAY_CSS : "") + (T.yearWheel ? YEARWHEEL_CSS : "") + (T.schedule ? SCHEDULE_CSS : "") + MAP_CSS + (T.sitePlan?.overlay ? SITE_PLAN_CSS + SITE_PLAN_360_CSS : "") + ROUTE_CSS + MEASURES_CSS + CARDS_CSS + DAY_CSS + (T.events ? EVENTS_CSS : "") + (T.classes ? CLASSES_CSS : "") + (T.contact?.hours?.length ? HOURS_CSS : "") + (T.boxes?.length ? BOXES_CSS : "") + (T.invite ? INVITE_CSS : "") + RICH_TEXT_CSS + (T.shop || T.points.some((p) => p.shop) ? SHOP_CSS : "") + SIMPLE_CSS + BENTO_CSS + LOGO_RIGHT_CSS + LANG_CSS + WEATHER_CSS + COMMUTE_CSS + FEATURES_CSS + FINDER_CSS + FULLSCREEN_BUTTON_CSS + SHARE_CSS + (T.design?.menu === "float" ? FLOAT_DOCK_CSS : "") + (T.team?.people.length ? TEAM_CSS : "") + (T.design?.menu === "glass" ? GLASS_MENU_CSS : "") + (review ? FEEDBACK_CSS : "")}</style>
+      <style>{CSS + LITE_CSS + TOUR_LOGO_CSS + CONTACT_CSS + STORIES_CSS + LIGHTBOX_CSS + DESIGNS_CSS + LINKS_CSS + GUIDE_CSS + ONBOARDING_CSS + MENU_HINT_CSS + INFO_CSS + STAGING_CSS + (T.staging?.some((i) => i.kind === "treasure") ? CONTEST_CSS : "") + (T.inUse?.length ? IN_USE_CSS : "") + (T.lineDays ? LINE_DAY_CSS : "") + (T.yearWheel ? YEARWHEEL_CSS : "") + (T.schedule ? SCHEDULE_CSS : "") + MAP_CSS + (T.sitePlan?.overlay ? SITE_PLAN_CSS + SITE_PLAN_360_CSS : "") + ROUTE_CSS + MEASURES_CSS + CARDS_CSS + DAY_CSS + (T.events ? EVENTS_CSS : "") + (T.classes ? CLASSES_CSS : "") + (T.contact?.hours?.length ? HOURS_CSS : "") + (T.boxes?.length ? BOXES_CSS : "") + (T.faq ? FAQ_CSS : "") + (T.invite ? INVITE_CSS : "") + RICH_TEXT_CSS + (T.shop || T.points.some((p) => p.shop) ? SHOP_CSS : "") + SIMPLE_CSS + BENTO_CSS + LOGO_RIGHT_CSS + LANG_CSS + WEATHER_CSS + COMMUTE_CSS + FEATURES_CSS + FINDER_CSS + FULLSCREEN_BUTTON_CSS + SHARE_CSS + (T.design?.menu === "float" ? FLOAT_DOCK_CSS : "") + (T.team?.people.length ? TEAM_CSS : "") + (T.design?.menu === "glass" ? GLASS_MENU_CSS : "") + (review ? FEEDBACK_CSS : "")}</style>
       {/* The tour's own design on top (written by Claude or by hand under Avanceret). */}
       {T.customCss && <style>{T.customCss.replace(/<\/?style/gi, "")}</style>}
 
@@ -4818,6 +4835,17 @@ function TourExperience({
           }}
         />
       ) : null}
+      {faqOpen && T.faq && (
+        <FaqSheet
+          faq={T.faq}
+          onClose={() => setFaqOpen(false)}
+          onOpen={(q) => track("faq_question", { label: q })}
+          onLink={(label, href) => {
+            setFaqOpen(false);
+            ctaClick(label, href, "faq");
+          }}
+        />
+      )}
       {boxOpen && T.boxes?.some((b) => b.id === boxOpen) && (
         <BoxSheet
           box={T.boxes.find((b) => b.id === boxOpen)!}
@@ -4899,7 +4927,8 @@ function TourExperience({
           size={T.guideCardSize}
           sizeMobile={T.guideCardSizeMobile}
           seconds={guideReel ? Math.min(G?.seconds ?? 9, 7) : (G?.seconds ?? 9)}
-          manual={guideReel ? false : G?.manual}
+          manual={guideReel ? false : G?.manual || G?.kids}
+          kids={Boolean(G?.kids) && !guideReel}
           voiceDelay={T.voiceDelay}
           held={guideHeld}
           // The hint to walk and look around is for the 3D tour - not over a picture (a 180°/360° photo), where it only fills the card.

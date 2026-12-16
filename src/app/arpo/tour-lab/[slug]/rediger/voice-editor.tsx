@@ -26,7 +26,11 @@ export const voiceState = (s: TextStop): "none" | "old" | "ok" => (!s.audio ? "n
 /** The voices, fetched once per editor. */
 let voicesOnce: ReturnType<typeof voiceOptions> | null = null;
 
-export function VoiceGroup({ config, edit }: { config: TourConfig; edit: Edit }) {
+/**
+ * The voice that reads the guide's stops. `own`: a guided tour other than the main one - it may have its own voice
+ * (e.g. a warm, calm one for "Barnets tur"), set on that guide; left out it uses the tour's.
+ */
+export function VoiceGroup({ config, edit, own = false }: { config: TourConfig; edit: Edit; own?: boolean }) {
   const { slug } = useContext(FilesContext);
   const [voices, setVoices] = useState<Voice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -52,9 +56,10 @@ export function VoiceGroup({ config, edit }: { config: TourConfig; edit: Edit })
   }, []);
 
   const stops = config.guide?.stops ?? [];
+  const ownVoice = own ? config.guide?.voice : undefined;
   // Only stops without a voice - a voice made from older words keeps playing (see StopVoice), it's made again from its own button.
   const todo = stops.flatMap((s, i) => ("text" in s && s.text.trim() && voiceState(s) === "none" ? [i] : []));
-  const voice = config.voice;
+  const voice = ownVoice ?? config.voice;
   const listen = (url: string | null) => {
     player.current?.pause();
     if (!url) return;
@@ -88,18 +93,19 @@ export function VoiceGroup({ config, edit }: { config: TourConfig; edit: Edit })
       <p className={small}>En stemme fra ElevenLabs læser teksten op ved hvert stop. Hver tour har sin egen stemme. Lyden spilles kun på dansk - i de andre sprog vises teksten som altid.</p>
       {error && <p className="px-1 text-[12px] leading-snug text-[#ff3b30]">{error}</p>}
       {voices && (
-        <Field title="Tourens stemme">
+        <Field title={own ? "Rundvisningens stemme" : "Tourens stemme"} hint={own ? "Fx en varm, rolig stemme til Barnets tur. Som touren: den samme som Vis mig rundt." : undefined}>
           <div className="flex gap-1.5">
             <select
               className="w-full rounded-[10px] bg-[#f2f2f7] px-3 py-2 text-[15px]"
-              value={voice?.id ?? ""}
+              value={own ? (ownVoice?.id ?? "") : (voice?.id ?? "")}
               onChange={(e) => {
                 const v = voices.find((x) => x.id === e.target.value);
-                edit((d) => void (d.voice = v ? { id: v.id, name: v.name } : undefined));
+                if (own) edit((d) => void (d.guide && (d.guide.voice = v ? { id: v.id, name: v.name } : undefined)));
+                else edit((d) => void (d.voice = v ? { id: v.id, name: v.name } : undefined));
                 listen(v?.preview ?? null);
               }}
             >
-              <option value="">Ingen stemme</option>
+              <option value="">{own ? (config.voice ? `Som touren (${config.voice.name})` : "Som touren (ingen stemme)") : "Ingen stemme"}</option>
               {voice && !voices.some((v) => v.id === voice.id) && <option value={voice.id}>{voice.name}</option>}
               {voices.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -151,7 +157,8 @@ export function StopVoice({ config, stop, set, upload }: { config: TourConfig; s
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const state = voiceState(stop);
-  const voice = config.voice;
+  // The guide's own voice (a guided tour other than the main one may have one), else the tour's.
+  const voice = config.guide?.voice ?? config.voice;
   async function make() {
     if (!voice) return;
     setBusy(true);

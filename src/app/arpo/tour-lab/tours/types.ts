@@ -26,6 +26,16 @@ export type WelcomeGo = { drone: string | null; view?: { desktop?: DroneView; mo
 /** One guided tour ("Vis mig rundt"): its stops and how it runs. */
 export type GuideSetup = {
   seconds?: number;
+  /**
+   * "Barnets tur": the guide made for a child about to start (or a new child in
+   * a kindergarten) - a big, friendly card with each stop's `icon` large on
+   * top, short words in big letters, a big "Næste" (no timer: it waits for the
+   * child) and few stops ("Her hænger du din jakke", "Her er dit klasselokale").
+   * Its voice can be its own (`voice`, e.g. a warm, calm one), else the tour's.
+   */
+  kids?: true;
+  /** This guide's own voice (ElevenLabs) for making its stops' sound - left out: the tour's `voice`. */
+  voice?: { id: string; name: string };
   /** Where its button is in the menu: at the top (left out), at the bottom, or not there (then started from a tile, a point or a button - "#rundvisning"). */
   menu?: "bottom" | false;
   /** The hint "Træk i billedet …" on the guide's card: on every stop ("all"), none ("none"), or the first N (left out: the first 2). */
@@ -53,7 +63,7 @@ export type GuideSetup = {
    */
   turnMode?: Exclude<GuideTurnMode, "once">;
   /** A stop: where (empty href = stay, e.g. a closing card; a picture "#billede:<address>" = shown full screen, a 2:1 one as 360°, e.g. a drone photo), its text, and optionally a voice (an audio file) that plays there. */
-  stops: ({ point: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode } | { href: string; title: string; text: string; audio?: string; /** The text a made voice (ElevenLabs) was read from - it only plays while the stop says just that (not after a change, not in another language). */ audioText?: string; /** What the card shows instead of `text` - e.g. short, concrete words (one thing per sentence) for a special school. `text` stays what the voice says, so the voice keeps playing; left out = `text` is shown. When a stop has a voice, rewrite this - never `text`. */ short?: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode; /** The stop's own button, e.g. "Se alle linjer" to the school's page - on the last stop instead of the tour's main button. */ button?: { label: string; href: string }; /** A second button beside it (e.g. "Book" and "Se priser") - shown as a lighter one. */ button2?: { label: string; href: string }; /** Photos on the stop's card, a small row (a tap shows them big) - e.g. the football team on the pitch. */ images?: string[]; /** The people met at the stop (up to 3: photo, name, role), e.g. the dance teacher. Left out: the people on the place card where the stop stands (same scan point), if it has any; [] = none. */ people?: CardPerson[] })[];
+  stops: ({ point: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode } | { href: string; title: string; text: string; audio?: string; /** The text a made voice (ElevenLabs) was read from - it only plays while the stop says just that (not after a change, not in another language). */ audioText?: string; /** What the card shows instead of `text` - e.g. short, concrete words (one thing per sentence) for a special school. `text` stays what the voice says, so the voice keeps playing; left out = `text` is shown. When a stop has a voice, rewrite this - never `text`. */ short?: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode; /** The stop's own button, e.g. "Se alle linjer" to the school's page - on the last stop instead of the tour's main button. */ button?: { label: string; href: string }; /** A second button beside it (e.g. "Book" and "Se priser") - shown as a lighter one. */ button2?: { label: string; href: string }; /** Photos on the stop's card, a small row (a tap shows them big) - e.g. the football team on the pitch. */ images?: string[]; /** A big picture-sign for the stop on a child's tour (`kids`): an emoji, e.g. 🧥 for the coat hooks, 🚻 for the toilet. */ icon?: string; /** The people met at the stop (up to 3: photo, name, role), e.g. the dance teacher. Left out: the people on the place card where the stop stands (same scan point), if it has any; [] = none. */ people?: CardPerson[] })[];
 };
 
 /** A real spot in the tour with a photo of it (e.g. one of the model's own Matterport photos). */
@@ -913,7 +923,22 @@ export type TourConfig = {
     note?: string;
     visit?: { label: string; href: string };
   };
-  day?: { title: string; lead?: string; /** Its place in the menu, as a guided tour's. */ menu?: "bottom" | false; steps: { time: string; title: string; text?: string; /** Where "Se stedet" goes: a place in the tour (a Matterport link), a point on the drone scene / map ("#punkt:<id>" - its card opens), or that point's 360° photo ("#punkt:<id>/360"). Left out: no place. */ href?: string }[] };
+  day?: { title: string; lead?: string; /** Its place in the menu, as a guided tour's. */ menu?: "bottom" | false; steps: { time: string; title: string; text?: string; /** The place's own picture card for the step - e.g. the school's pictogram "Morgensang" from the board in the classroom, so a child knows it again on the first day. Shown big in place of the dot (an uploaded picture: the school's own, or one they may use). */ icon?: string; /** Where "Se stedet" goes: a place in the tour (a Matterport link), a point on the drone scene / map ("#punkt:<id>" - its card opens), or that point's 360° photo ("#punkt:<id>/360"). Left out: no place. */ href?: string }[] };
+  /**
+   * "Spørgsmål og svar": the questions every new visitor has, in one place -
+   * e.g. for a school: madpakke og frugt, DUS-tider, hvad skal barnet have med,
+   * hvordan hører vi fra skolen (Aula). A question folds open on a tap; items
+   * with the same `group` stand together under it (groups in the order they
+   * first appear). An answer can have a link (a page, or a place in the tour).
+   * Opened from its button in the menu and any link "#spoergsmaal". `title` left out: "Spørgsmål og svar".
+   */
+  faq?: {
+    title?: string;
+    lead?: string;
+    /** Its button in the menu: top (left out), "bottom", or false = not in the menu (opened by links "#spoergsmaal"). */
+    menu?: "bottom" | false;
+    items: { q: string; a: string; group?: string; link?: { label: string; href: string } }[];
+  };
   /**
    * Info points: small pulsing dots on things in the room; a tap opens a card.
    * `position` is a spot in the 3D model (placed with "Placér infopunkt" in the

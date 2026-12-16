@@ -100,6 +100,11 @@ export function SimpleMenu({
                 {T.day.title}
               </button>
             )}
+            {T.faq?.items.some((x) => x.q.trim()) && T.faq.menu !== false && (
+              <button type="button" className="sp-btn" onClick={() => (setOpen(false), window.dispatchEvent(new Event("hv-spoergsmaal")))}>
+                {T.faq.title?.trim() || tr("Spørgsmål og svar")}
+              </button>
+            )}
             {T.menu.filter((m) => !("items" in m) || m.items.length > 0).map((m) =>
               "href" in m ? (
                 item(m.title, "", m.href)
