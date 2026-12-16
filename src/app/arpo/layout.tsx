@@ -28,6 +28,7 @@ import { WeekNumberHint } from "@/components/week-number-hint";
 import { BusyProgress } from "@/components/busy-progress";
 import { celebrations } from "@/lib/celebrations";
 import { CelebrationBar } from "./celebration";
+import { dataForSeoOutOfFunds } from "@/lib/dataforseo";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // Every team member gets the frame; what's in the menu follows their role (src/lib/team-roles.ts), and each page checks again.
@@ -62,6 +63,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   // HR: everybody has "Mig"; a leader also "Mit team" (approving the team's hours and absence).
   const leads = (await prisma.employee.count({ where: { managerId: user.id } }).catch(() => 0)) > 0;
   // Leads from the website's contact form that no seller has yet - shown to the admins, who give them out.
+  // DataForSEO out of money (lib/dataforseo.ts): a red notice for the admins until a call goes through again.
+  const dfsEmpty = admin && !presenting ? await dataForSeoOutOfFunds() : null;
   const webWaiting = admin && sales ? await prisma.deal.count({ where: { inLeadInbox: true, fromWebsiteAt: { not: null }, assignedAt: null, stage: { in: ["LEAD", "CONTACTED"] } } }).catch(() => 0) : 0;
   const meSection = {
     section: "Mig",
@@ -238,6 +241,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           )}
           {party.length > 0 && <CelebrationBar items={party} />}
+          {dfsEmpty && (
+            <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-800 sm:px-6 md:px-10">
+              <b className="font-semibold">Der er ikke flere penge på DataForSEO.</b>
+              <span>Placeringer, søgevolumen og konkurrenter opdateres ikke, før kontoen er fyldt op (siden {dfsEmpty.toLocaleDateString("da-DK", { day: "numeric", month: "long", timeZone: "Europe/Copenhagen" })}).</span>
+              <a href="https://app.dataforseo.com/" target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2 hover:text-red-950">
+                Fyld op hos DataForSEO
+              </a>
+            </div>
+          )}
           <main className="arpo-main min-w-0 flex-1 overflow-x-clip px-4 pb-10 pt-4 sm:px-6 md:px-10">{children}</main>
         </div>
       </div>
