@@ -184,7 +184,7 @@ export function SeoStage({ c, edit, s, findings, liveUrl }: { c: SiteContent; ed
 
       <BacklinksView />
 
-      <Group title="SEO-analysen" hint="Den samme analyse, Arpo laver af alle sider: hastighed, mobil, indhold og hvad AI-tjenester ser.">
+      <Group title="Analysen" hint="Den samme analyse, Arpo laver af alle sider: hastighed, mobil, indhold og hvad AI-tjenester ser.">
         {liveUrl ? <NewAudit initialUrl={liveUrl} compact label="Analysér den udgivne side" /> : <p className="text-[14px] text-[#8e8e93]">Kan køres, når siden er udgivet.</p>}
       </Group>
     </>

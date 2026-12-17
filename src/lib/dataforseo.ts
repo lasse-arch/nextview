@@ -55,11 +55,11 @@ export async function dataForSeoOutOfFunds(): Promise<Date | null> {
   return at && !Number.isNaN(at.getTime()) ? at : null;
 }
 
-type Task<T> = { status_code: number; status_message: string; cost?: number; result: T[] | null };
+type Task<T> = { id?: string; status_code: number; status_message: string; cost?: number; result: T[] | null };
 type Envelope<T> = { status_code: number; status_message: string; cost?: number; tasks?: Task<T>[] };
 
 /** One live task. Throws DataForSeoError with a short Danish reason (never the credentials). */
-async function call<T>(path: string, task: object | null, timeoutMs = 60_000): Promise<{ result: T[]; cost: number }> {
+export async function call<T>(path: string, task: object | null, timeoutMs = 60_000): Promise<{ result: T[]; cost: number; id: string | null }> {
   const login = process.env.DATAFORSEO_LOGIN;
   const password = process.env.DATAFORSEO_PASSWORD;
   if (!login || !password) throw new DataForSeoError("DataForSEO er ikke sat op (DATAFORSEO_LOGIN og DATAFORSEO_PASSWORD i Vercel).");
@@ -87,9 +87,10 @@ async function call<T>(path: string, task: object | null, timeoutMs = 60_000): P
   const t = env.tasks?.[0];
   if (isNoFunds(Number(env.status_code), String(env.status_message ?? "")) || (t && isNoFunds(Number(t.status_code), String(t.status_message ?? "")))) return markNoFunds();
   if (env.status_code !== 20000 || !t) throw new DataForSeoError(`DataForSEO: ${String(env.status_message ?? res.status).slice(0, 120)}`);
-  if (t.status_code !== 20000) throw new DataForSeoError(`DataForSEO: ${String(t.status_message).slice(0, 120)}`);
+  // 20100: a queued task was created (task_post) - its result is fetched later with its id.
+  if (t.status_code !== 20000 && t.status_code !== 20100) throw new DataForSeoError(`DataForSEO: ${String(t.status_message).slice(0, 120)}`);
   await clearNoFunds();
-  return { result: t.result ?? [], cost: Number(t.cost ?? env.cost ?? 0) };
+  return { result: t.result ?? [], cost: Number(t.cost ?? env.cost ?? 0), id: t.id ?? null };
 }
 
 // ---- Google's results ----
