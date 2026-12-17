@@ -11,6 +11,8 @@
  * never runs scripts - nodes taken from it are inert.
  */
 
+import { markdownOf } from "./text-leaves";
+
 /** What the frame's page looked like when we last fetched it, per frame. */
 const last = new WeakMap<HTMLIFrameElement, { url: string; html: string }>();
 
@@ -264,11 +266,9 @@ export function installPicker(frame: HTMLIFrameElement, p: Picker): () => void {
     editing = el;
     tag.style.display = "none";
     const before = el.innerHTML;
-    const was = (el.innerText || "").trim();
-    try {
-      el.contentEditable = "plaintext-only";
-    } catch {}
-    if (el.contentEditable !== "plaintext-only") el.contentEditable = "true";
+    // Edited with its formatting: Ctrl/Cmd+B and +I work, and the text goes back as **fed** / *kursiv* (markdownOf).
+    const was = markdownOf(el);
+    el.contentEditable = "true";
     el.style.outline = `2px dashed ${BLUE}`;
     el.style.outlineOffset = "3px";
     el.style.cursor = "text";
@@ -281,12 +281,13 @@ export function installPicker(frame: HTMLIFrameElement, p: Picker): () => void {
     const done = (keep: boolean) => {
       el.removeEventListener("keydown", key);
       el.removeEventListener("blur", blur);
+      el.removeEventListener("paste", paste);
       el.removeAttribute("contenteditable");
       el.style.outline = "";
       el.style.outlineOffset = "";
       el.style.cursor = "";
       editing = null;
-      const now = (el.innerText || "").replace(/\s+/g, " ").trim();
+      const now = markdownOf(el);
       if (!keep || !now || now === was) {
         el.innerHTML = before;
         return;
@@ -294,6 +295,17 @@ export function installPicker(frame: HTMLIFrameElement, p: Picker): () => void {
       save(now);
     };
     const key = (e: KeyboardEvent) => {
+      const k = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (k === "b" || k === "i")) {
+        e.preventDefault();
+        doc.execCommand(k === "b" ? "bold" : "italic");
+        return;
+      }
+      // Only these two formats: underline and the like aren't in the content's format.
+      if ((e.ctrlKey || e.metaKey) && k === "u") {
+        e.preventDefault();
+        return;
+      }
       if (e.key === "Escape") {
         e.preventDefault();
         done(false);
@@ -303,8 +315,15 @@ export function installPicker(frame: HTMLIFrameElement, p: Picker): () => void {
       }
     };
     const blur = () => done(true);
+    // Pasted text comes in as plain text (never another page's HTML).
+    const paste = (e: ClipboardEvent) => {
+      e.preventDefault();
+      const t = (e.clipboardData?.getData("text/plain") ?? "").replace(/\s+/g, " ");
+      if (t) doc.execCommand("insertText", false, t);
+    };
     el.addEventListener("keydown", key);
     el.addEventListener("blur", blur);
+    el.addEventListener("paste", paste);
   };
 
   doc.addEventListener("mousemove", move, true);

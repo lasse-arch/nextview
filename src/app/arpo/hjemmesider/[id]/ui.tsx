@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { markKey } from "./text-leaves";
 
 /* The Website-builder's building blocks - the same Apple-style fields as the tour editor. */
 
@@ -84,12 +85,12 @@ export function Choice<T extends string>({ value, options, onChange }: { value: 
 
 /** A list of short texts, one per line. */
 export function Lines({ value, onChange, placeholder, rows = 3 }: { value: string[]; onChange: (v: string[]) => void; placeholder?: string; rows?: number }) {
-  return <textarea className={`${input} min-h-0 leading-snug`} rows={Math.max(rows, value.length + 1)} value={value.join("\n")} placeholder={placeholder} onChange={(e) => onChange(e.target.value.split("\n"))} />;
+  return <textarea className={`${input} min-h-0 leading-snug`} rows={Math.max(rows, value.length + 1)} value={value.join("\n")} placeholder={placeholder} onChange={(e) => onChange(e.target.value.split("\n"))} onKeyDown={(e) => { const v = markKey(e); if (v != null) onChange(v.split("\n")); }} />;
 }
 
 /** Text that grows with what's written. */
 export function Area({ value, onChange, placeholder, rows = 3 }: { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number }) {
-  return <textarea className={`${input} leading-snug`} rows={Math.max(rows, Math.min(16, Math.ceil(value.length / 48) + 1))} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />;
+  return <textarea className={`${input} leading-snug`} rows={Math.max(rows, Math.min(16, Math.ceil(value.length / 48) + 1))} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { const v = markKey(e); if (v != null) onChange(v); }} />;
 }
 
 /** Something folded away under a heading line. */

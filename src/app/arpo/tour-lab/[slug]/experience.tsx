@@ -1872,6 +1872,27 @@ function TourExperience({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  /*
+   * A tour that starts inside (Matterport first) gets its drone/map photo once Matterport is ready and the device has
+   * a moment - or at once when the visitor opens it. Fetched at the start (2-3 MB on a computer), it competed with
+   * Matterport for the connection and made the tour slow to appear, above all inside a customer's website.
+   */
+  const [droneLater, setDroneLater] = useState(false);
+  // Once opened it stays built (going back into the tour mustn't throw it away).
+  if (phase === "drone" && !droneLater) setDroneLater(true);
+  const droneOn = droneLater || phase === "drone";
+  useEffect(() => {
+    if (droneOn || !T.drone) return;
+    let t: ReturnType<typeof setTimeout>;
+    const idle = (fn: () => void) => ("requestIdleCallback" in window ? window.requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 500));
+    const wait = () => {
+      if (!tourReady()) return void (t = setTimeout(wait, 1000));
+      t = setTimeout(() => idle(() => setDroneLater(true)), 2500);
+    };
+    wait();
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- tourReady reads a ref
+  }, [droneOn, Boolean(T.drone)]);
   /** The drone picture that has finished loading - until then its points and boxes wait, so nothing floats on black. */
   const [droneLoaded, setDroneLoaded] = useState<string | null>(null);
   const droneWaiting = Boolean(T.drone && !T.map) && droneLoaded !== droneKey;
@@ -1888,7 +1909,7 @@ function TourExperience({
     const openPoint = (p: Point) => openPointRef.current(p);
     mobile.current = window.innerWidth <= 760;
     const D = T.drone;
-    if (!D || T.map) return;
+    if (!D || T.map || !droneOn) return;
     let cancelled = false;
     let declutter = 0;
     let sized: ResizeObserver | null = null;
@@ -2113,7 +2134,7 @@ function TourExperience({
       drone.current?.destroy();
       drone.current = null;
     };
-  }, [droneKey]);
+  }, [droneKey, droneOn]);
 
   // Category filter: hide/show the points of a category.
   useEffect(() => {

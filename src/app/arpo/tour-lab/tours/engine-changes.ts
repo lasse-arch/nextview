@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-17", kind: "hastighed", text: "Touren kommer hurtigere frem, når den starter inde i Matterport: luftfotoet til kortet (2-3 MB på en computer) hentes først, når Matterport kører, eller når man åbner kortet, i stedet for samtidig med Matterport. Mærkes mest, når touren ligger på kundens egen hjemmeside." },
   { date: "2026-12-16", kind: "rettelse", text: "Barnets tur: kortet hopper ikke længere op og ned ved hvert stop. Det bliver stående, og kun billedtegnet og ordene skifter med en blød overgang." },
   { date: "2026-12-16", kind: "rettelse", text: "Barnets tur: kortet er mindre på telefonen (billedtegnet ved siden af ordene) og gennemsigtigt, så man kan se rummet bag det." },
   { date: "2026-12-16", kind: "ny", text: "Spørgsmål og svar: et ark med de spørgsmål, alle nye stiller (fx madpakke, DUS-tider, hvad barnet skal have med, Aula), i grupper og med ét svar åbent ad gangen. Åbnes fra menuen eller et link #spoergsmaal (Vis mig rundt → Spørgsmål og svar)." },

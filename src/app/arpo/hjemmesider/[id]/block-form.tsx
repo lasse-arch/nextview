@@ -7,6 +7,7 @@ import { TEMPLATES } from "@/lib/sites/block-templates";
 import { LogoBandEditor } from "./logo-band";
 import { FileField, HeroFilmField, ImageField, TourLinkContext, tourLinkOf, VideoField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
+import { markKey } from "./text-leaves";
 
 /*
  * Editing a block: a form drawn from the block itself - texts, lists,
@@ -301,7 +302,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
     return (
       <div className="space-y-1.5">
         {title}
-        {LONG.has(name) ? <Area value={value} onChange={onChange} rows={name === "body" || name === "a" ? 5 : 2} /> : <input className={input} value={value} onChange={(e) => onChange(e.target.value)} />}
+        {LONG.has(name) ? <Area value={value} onChange={onChange} rows={name === "body" || name === "a" ? 5 : 2} /> : <input className={input} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { const v = markKey(e); if (v != null) onChange(v); }} />}
         {hint}
       </div>
     );
@@ -345,7 +346,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
                   ))}
                 </TourLinkContext.Provider>
               ) : (
-                <input className={input} value={String(item ?? "")} onChange={(e) => onChange(value.map((it, j) => (j === i ? e.target.value : it)))} />
+                <input className={input} value={String(item ?? "")} onChange={(e) => onChange(value.map((it, j) => (j === i ? e.target.value : it)))} onKeyDown={(e) => { const v = markKey(e); if (v != null) onChange(value.map((it, j) => (j === i ? v : it))); }} />
               )}
               {shape && typeof shape === "object" && item && typeof item === "object" && (
                 <div className="flex flex-wrap gap-1.5">
