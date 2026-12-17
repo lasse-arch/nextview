@@ -69,7 +69,10 @@ export function shortestPath(graph: RouteGraph, from: string, to: string): strin
       // A door is a few steps: into another room more than ~4 m away is most likely through glass (a window, a closed glass door).
       const step = Math.hypot(graph[cur].p[0] - graph[nb].p[0], graph[cur].p[1] - graph[nb].p[1]);
       const otherRoom = Boolean(graph[cur].r && graph[nb].r && graph[cur].r !== graph[nb].r);
-      const penalty = otherRoom ? (step > 10 ? 50 : step > 4 ? 20 : 1) : step > 12 ? 4 : 1;
+      // Inside a room, short steps first: the scan points stand where people walk, so a chain of them goes round the
+      // tables. A long jump is one the camera (1.5 m up) saw over the tables - e.g. across Stidsholt's dining hall - and
+      // is taken only when there's no way in short steps.
+      const penalty = otherRoom ? (step > 10 ? 50 : step > 4 ? 20 : 1) : step > 8 ? 40 : step > 5 ? 12 : step > 3.5 ? 3 : 1;
       const alt = dist[cur] + d(cur, nb) ** 1.6 * penalty;
       if (dist[nb] == null || alt < dist[nb]) {
         dist[nb] = alt;
