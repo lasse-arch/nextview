@@ -1123,7 +1123,7 @@ function GuideSetupEditor({ config, edit, preview, onEditPoint, own = false }: O
             on={Boolean(config.guide?.follow)}
             onChange={(on) => edit((d) => void (d.guide = { ...d.guide!, follow: on ? true : undefined }))}
             title="Følg barnet"
-            hint="En tegnet figur står på gulvet der, hvor næste stop er. Den hopper, vinker og siger &quot;Kom med mig!&quot;, og trykker barnet på den, går turen videre. Matterports grå cirkler er skjult, mens turen kører. Figuren er vores egen tegning, ikke et rigtigt barn."
+            hint="En tegnet figur står på gulvet der, hvor næste stop er. Den hopper, vinker og siger &quot;Kom med mig!&quot;, og trykker barnet på den, går turen videre. Matterports grå cirkler bliver til små tegnede børn på gulvet - et tryk på et af dem går derhen. Figuren er vores egen tegning, ikke et rigtigt barn."
           />
         )}
         <Toggle

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { CameraPose, MpSdk, Vec3 } from "../matterport";
 import { inFront } from "./info";
 
@@ -116,10 +116,13 @@ function draw(g: CanvasRenderingContext2D, label: string, hop: number, wave: num
   g.restore();
 }
 
+/** A small child on each scan point around (instead of Matterport's grey circle) - this much of the guiding one. */
+const MARKER = 0.55;
+
 /** The component Matterport runs for the child (its component style: inputs, onInit, onTick, onEvent …). */
 function factory() {
   return function KidGuide(this: {
-    inputs: { at: Vec3 | null; from: Vec3 | null; label: string; still: boolean; onTap: (() => void) | null };
+    inputs: { at: Vec3 | null; from: Vec3 | null; label: string; still: boolean; onTap: (() => void) | null; marker?: boolean };
     outputs: { objectRoot: unknown; collider: unknown };
     events: Record<string, boolean>;
     context: { three: Obj3; camera?: Obj3 };
@@ -129,6 +132,7 @@ function factory() {
     texture?: Obj3;
     shownAt?: number;
     lastDraw?: number;
+    drawn?: boolean;
     onInit(): void;
     onTick(): void;
     onInputsUpdated(): void;
@@ -144,9 +148,11 @@ function factory() {
       this.canvas.height = CH;
       this.texture = new THREE.CanvasTexture(this.canvas);
       this.texture.colorSpace = THREE.SRGBColorSpace;
-      const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, depthTest: false });
-      // Drawn over the room: its spot was checked free from where the visitor stands (feet to head), so nothing is in
-      // front of it there - and the speech bubble is never cut by a door frame. It hides as soon as the camera moves.
+      // The guiding child is drawn over the room: its spot was checked free from where the visitor stands (feet to
+      // head), so nothing is in front of it there - and the speech bubble is never cut by a door frame. It hides as soon
+      // as the camera moves. A small child on a scan point (`marker`) is hidden by the room like anything else.
+      const marker = Boolean(this.inputs.marker);
+      const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, depthTest: marker });
       this.kid = new THREE.Mesh(new THREE.PlaneGeometry(PLANE_W, PLANE_H), mat);
       this.root = new THREE.Group();
       this.root.add(this.kid);
@@ -185,13 +191,18 @@ function factory() {
       const t = performance.now();
       const since = (t - (this.shownAt ?? t)) / 1000;
       const grow = this.inputs.still ? 1 : Math.min(1, since / 0.35);
-this.root.scale.setScalar(0.6 + 0.4 * (1 - (1 - grow) ** 3));
+      this.root.scale.setScalar((this.inputs.marker ? MARKER : 1) * (0.6 + 0.4 * (1 - (1 - grow) ** 3)));
       // About 25 frames a second is plenty for a drawing.
       if (t - (this.lastDraw ?? 0) < 40) return;
       this.lastDraw = t;
       const g = this.canvas.getContext("2d");
       if (!g) return;
-      if (this.inputs.still) draw(g, this.inputs.label, 0, 0.6, 1);
+      // A marker is one still drawing: arm down, no bubble.
+      if (this.inputs.marker) {
+        if (this.drawn) return;
+        this.drawn = true;
+        draw(g, "", 0, 0, 0);
+      } else if (this.inputs.still) draw(g, this.inputs.label, 0, 0.6, 1);
       else {
         const s = t / 1000;
         // The bubble shows for 3.5 s, then rests 2.5 s.
@@ -407,4 +418,70 @@ export function useKidGuide3d(
     void settings.update("features/sweep_pucks", false).catch(() => {});
     return () => void settings.update("features/sweep_pucks", true).catch(() => {});
   }, [sdk, on]);
+  /** Where the guiding child stands now (null = nowhere). */
+  return useCallback(() => spot.current, []);
+}
+
+/** A scan point the visitor can walk to, with the spot on the floor where its circle would be. */
+export type KidMarker = { id: string; at: Vec3 };
+
+/**
+ * On a child's tour: a small child stands on every scan point around - in place of Matterport's grey circles (hidden
+ * while the tour runs) - also when the visitor walks about on their own. A tap walks there (`onWalk`). `markers` is
+ * asked twice a second (the scan points are Matterport's, not React's); `avoid` is where the guiding child stands, so
+ * the two never stand in the same place.
+ */
+export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => KidMarker[], avoid: () => Vec3 | null, onWalk: (id: string) => void) {
+  const scene = (sdk as unknown as { Scene?: Scene } | null)?.Scene;
+  const ask = useRef(markers);
+  const away = useRef(avoid);
+  const walk = useRef(onWalk);
+  useEffect(() => {
+    ask.current = markers;
+    away.current = avoid;
+    walk.current = onWalk;
+  });
+  useEffect(() => {
+    if (!scene || !on) return;
+    const objects = new Map<string, SceneObject>();
+    let alive = true;
+    let busy = false;
+    const sync = async () => {
+      if (!registered.has(scene)) {
+        registered.add(scene);
+        const Kid = factory() as unknown as new () => object;
+        await scene.register("nv.kid", () => new Kid());
+      }
+      const not = away.current();
+      const want = ask.current().filter((m) => !not || flat(m.at, not) > 0.6);
+      const ids = new Set(want.map((m) => m.id));
+      for (const [id, o] of objects) {
+        if (!ids.has(id)) {
+          o.stop();
+          objects.delete(id);
+        }
+      }
+      for (const m of want) {
+        if (objects.has(m.id)) continue;
+        const [o] = await scene.createObjects(1);
+        if (!alive) return o.stop();
+        o.addNode().addComponent("nv.kid", { at: m.at, from: null, label: "", still: true, marker: true, onTap: () => walk.current(m.id) });
+        o.start();
+        objects.set(m.id, o);
+      }
+    };
+    const timer = setInterval(() => {
+      if (busy) return;
+      busy = true;
+      sync()
+        .catch((err: unknown) => console.warn("Følg barnet: figurerne kunne ikke laves", err))
+        .finally(() => (busy = false));
+    }, 500);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+      for (const o of objects.values()) o.stop();
+      objects.clear();
+    };
+  }, [scene, on]);
 }
