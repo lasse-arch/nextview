@@ -188,6 +188,8 @@ export async function importOwnSiteFile(siteId: string): Promise<Result<{ number
   const note = ownFileNote(file.tag);
   const done = await prisma.siteVersion.findFirst({ where: { siteId, note: { contains: note } }, select: { number: true } });
   if (done) return { ok: true, number: done.number };
+  // Never over the team's own texts: the whole file only goes in on a site with no versions yet. Changes after that come as patches.
+  if (await prisma.siteVersion.count({ where: { siteId } })) return { ok: false, error: "Siden har allerede jeres egne rettelser. Nye ting fra udviklingen kommer som rettelser oven på dem." };
   const res = await saveChecked(siteId, file.raw, note, user.name);
   if (res.ok) revalidatePath(`/arpo/hjemmesider/${siteId}`);
   return res;

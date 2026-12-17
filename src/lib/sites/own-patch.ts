@@ -3,6 +3,11 @@
  * top of the content as it is now (the draft, if there is one) - so what the team has written in Arpo stays. Each has
  * a tag; a version saved from it carries the tag in its note, so it is offered once. Plain functions on the content
  * (no database), so the engine's own file can be brought along the same way.
+ *
+ * The team edits the texts in the builder (December 2026), so a patch never replaces a text they may have changed:
+ * it adds, moves or removes what it is about, sets pictures, films and links, and changes a text only where it still
+ * has the old wording (compare first, else leave it). Never a whole page's blocks again. The whole content file
+ * ("Hent den ind") only goes in on a site with no versions yet.
  */
 
 import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
