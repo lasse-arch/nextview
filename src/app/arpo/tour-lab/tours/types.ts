@@ -35,9 +35,8 @@ export type GuideSetup = {
    */
   kids?: true;
   /**
-   * "Følg barnet" on a child's tour (`kids`): a drawn child (ours, not a real one) stands on the floor where the next
-   * stop is - hops, waves and says "Kom med mig!" - and a tap on it goes there (as "Næste"). Matterport's grey
-   * circles become small drawn children while the guide runs (a tap walks there), so the child is what to follow. Left out: Matterport's circles as always.
+   * "Følg barnet" on a child's tour (`kids`): while the guide runs, Matterport's grey circles become small drawn
+   * children (ours, not real ones) standing on the floor; a tap on one walks there. Left out: Matterport's circles as always.
    */
   follow?: true;
   /** This guide's own voice (ElevenLabs) for making its stops' sound - left out: the tour's `voice`. */
