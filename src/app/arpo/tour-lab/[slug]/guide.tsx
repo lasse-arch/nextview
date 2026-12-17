@@ -37,7 +37,10 @@ export function GuidePlayer({
   onPhotos,
   openProfiles = true,
   kids = false,
+  tapKids = false,
 }: {
+  /** "Følg barnet": the small children on the floor are how to walk - said on the first stop's card. */
+  tapKids?: boolean;
   /** "Barnets tur" (GuideSetup.kids): a big, friendly card - the stop's picture-sign large, short words in big letters, a big Næste. */
   kids?: boolean;
   /** A tap on a person on the stop opens their profile in "Mød os" (TourConfig.team.openFromFaces). */
@@ -203,6 +206,11 @@ export function GuidePlayer({
           </div>
         )}
         {held && timed && <div className="gd-next">{tr("På pause - du kigger selv rundt")}</div>}
+        {kids && tapKids && index === 0 && (
+          <div className="gd-barn-hint">
+            <span aria-hidden>🧒</span> {tr("Tryk på et barn for at gå derhen")}
+          </div>
+        )}
         {walkHint && !kids && !held && index < walkHintStops && (
           <div className="gd-selv">
             <svg viewBox="0 0 24 24" aria-hidden>
@@ -399,6 +407,7 @@ export const GUIDE_CSS = `
 .gd-kids h3{font-size:30px;margin:2px 0 8px}
 .gd-kids p.gd-barn-txt{margin:0 0 14px;font-size:20px;line-height:1.45;color:#2b383e;text-wrap:pretty}
 .gd-kids .gd-next{display:none}
+.gd-kids .gd-barn-hint{margin:-6px 0 12px;font-size:16px;font-weight:600;color:var(--c-accent,#0e7a8a)}
 .gd-kids .gd-ctrl{justify-content:center;gap:10px}
 .gd-kids .gd-ctrl button{height:48px;min-width:48px;font-size:20px}
 .gd-kids .gd-ctrl .gd-play{flex:1;max-width:220px;font-size:20px;border-radius:999px}
@@ -441,6 +450,7 @@ export const GUIDE_CSS = `
   .gd-kids p.gd-barn-txt{grid-column:2;font-size:16px;line-height:1.35;margin:0;min-height:2.7em}
   .gd-kids:not(:has(.gd-ikon)){display:block}
   .gd-kids .gd-ctrl{margin-top:10px}
+  .gd-kids .gd-barn-hint{margin:8px 0 0;font-size:14px}
   .gd-kids .gd-ctrl button{height:42px;min-width:42px;font-size:18px}
   .gd-kids .gd-ctrl .gd-play{font-size:18px}
   .gd-kids .gd-ctrl .gd-stop{width:42px}

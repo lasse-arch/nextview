@@ -217,6 +217,7 @@ export const UI_STRINGS = [
   "Pause",
   "Næste",
   "Forrige",
+  "Tryk på et barn for at gå derhen",
   "Næste ›",
   "Næste: {sted}",
   "På pause - du kigger selv rundt",
@@ -559,7 +560,7 @@ const BUILT_IN: Record<string, Record<string, string>> = {
     "Søg rum eller boksnummer…": "Search a room or unit number…", "Søg…": "Search…", "Ingen fundet - prøv et boksnummer, fx 160.": "Nothing found - try a unit number, e.g. 160.", "Ingen fundet.": "Nothing found.",
     "Du er fremme": "You have arrived", "På vej: {n} af {m}": "On the way: {n} of {m}", Stoppet: "Stopped", Stop: "Stop", Luk: "Close", "Læs mere": "Read more", Tilbage: "Back",
     "Præsenteret af": "Presented by", "Spring over": "Skip", "Tilbage til 360°-billedet": "Back to the 360° view", "Tilbage til luften": "Back to the aerial view",
-    "Tryk på et sted for at se mere - eller gå direkte ind.": "Tap a place to see more - or go straight in.", Pause: "Pause", Fortsæt: "Continue", Næste: "Next", Forrige: "Previous",
+    "Tryk på et sted for at se mere - eller gå direkte ind.": "Tap a place to see more - or go straight in.", Pause: "Pause", Fortsæt: "Continue", Næste: "Next", Forrige: "Previous", "Tryk på et barn for at gå derhen": "Tap a child to go there",
     "Zoom ind": "Zoom in", "Zoom ud": "Zoom out", "Skjul rumvælgeren": "Hide the room picker",
     "Vælg fag": "Choose a subject", Skift: "Change", "Ryd skema": "Clear timetable", "{n} af {m} fag valgt": "{n} of {m} subjects chosen", Valgt: "Chosen", "Vælg {fag}": "Choose {fag}", "Dit skema er klar.": "Your timetable is ready.", "Vælg dine fag, og se din uge": "Choose your subjects and see your week",
   },
@@ -576,7 +577,7 @@ const BUILT_IN: Record<string, Record<string, string>> = {
     "Søg rum eller boksnummer…": "Raum oder Nummer suchen…", "Søg…": "Suchen…", "Ingen fundet - prøv et boksnummer, fx 160.": "Nichts gefunden - versuchen Sie eine Nummer, z. B. 160.", "Ingen fundet.": "Nichts gefunden.",
     "Du er fremme": "Sie sind angekommen", "På vej: {n} af {m}": "Unterwegs: {n} von {m}", Stoppet: "Angehalten", Stop: "Stopp", Luk: "Schließen", "Læs mere": "Mehr lesen", Tilbage: "Zurück",
     "Præsenteret af": "Präsentiert von", "Spring over": "Überspringen", "Tilbage til 360°-billedet": "Zurück zum 360°-Bild", "Tilbage til luften": "Zurück zur Luftansicht",
-    "Tryk på et sted for at se mere - eller gå direkte ind.": "Tippen Sie auf einen Ort, um mehr zu sehen - oder gehen Sie direkt hinein.", Pause: "Pause", Fortsæt: "Weiter", Næste: "Weiter", Forrige: "Zurück",
+    "Tryk på et sted for at se mere - eller gå direkte ind.": "Tippen Sie auf einen Ort, um mehr zu sehen - oder gehen Sie direkt hinein.", Pause: "Pause", Fortsæt: "Weiter", Næste: "Weiter", Forrige: "Zurück", "Tryk på et barn for at gå derhen": "Tippe auf ein Kind, um dorthin zu gehen",
     "Zoom ind": "Vergrößern", "Zoom ud": "Verkleinern", "Skjul rumvælgeren": "Raumauswahl ausblenden",
   },
   sv: {
@@ -586,7 +587,7 @@ const BUILT_IN: Record<string, Record<string, string>> = {
     "Hvor langt har du til os?": "Hur långt har du till oss?", "Find din vej til": "Hitta vägen till", "Din adresse eller dit postnummer": "Din adress eller ditt postnummer", "Mere": "Mer", "Find vej fra min placering": "Hitta vägen från min plats", "Finder din placering …": "Hittar din plats …", "Din placering": "Din plats", "din placering": "din plats", "Placeringen blev ikke delt - skriv din adresse i stedet.": "Platsen delades inte - skriv din adress i stället.", "Din placering kunne ikke findes - skriv din adresse i stedet.": "Din plats kunde inte hittas - skriv din adress i stället.", "Din browser kan ikke finde din placering - skriv din adresse i stedet.": "Din webbläsare kan inte hitta din plats - skriv din adress i stället.", "Du ser ud til at være uden for Danmark - skriv en adresse i stedet.": "Du verkar vara utanför Danmark - skriv en adress i stället.", "Finder vejen …": "Hittar vägen …", "Kunne ikke finde vejen lige nu - prøv igen.": "Kunde inte hitta vägen just nu - försök igen.", "Fra": "Från", "I bil": "Med bil", "På cykel": "Med cykel", "Til fods": "Till fots", "Vi mødes kl.": "Vi träffas kl.", "Se hvilken bus eller hvilket tog du skal tage - Google Maps finder den bedste rejse.": "Se vilken buss eller vilket tåg du ska ta - Google Maps hittar den bästa resan.", "Se rejsen med bus og tog": "Se resan med buss och tåg", "Tiderne er cirka. Din adresse gemmes ikke.": "Tiderna är ungefärliga. Din adress sparas inte.",
     "Vis mig rundt": "Visa mig runt", "{n} steder, ca. {min} min": "{n} platser, ca. {min} min", "Start rundturen": "Starta rundturen", "Find vej": "Hitta vägen",
     "Du er fremme": "Du är framme", "På vej: {n} af {m}": "På väg: {n} av {m}", Stoppet: "Stoppad", Luk: "Stäng", "Læs mere": "Läs mer", Tilbage: "Tillbaka", "Præsenteret af": "Presenteras av", "Spring over": "Hoppa över",
-    "Tilbage til 360°-billedet": "Tillbaka till 360°-bilden", "Tilbage til luften": "Tillbaka till flygbilden", Fortsæt: "Fortsätt", Næste: "Nästa", Forrige: "Föregående",
+    "Tilbage til 360°-billedet": "Tillbaka till 360°-bilden", "Tilbage til luften": "Tillbaka till flygbilden", Fortsæt: "Fortsätt", Næste: "Nästa", Forrige: "Föregående", "Tryk på et barn for at gå derhen": "Tryck på ett barn för att gå dit",
   },
   nb: {
     "Åbn i Google Maps": "Åpne i Google Maps",
@@ -595,7 +596,7 @@ const BUILT_IN: Record<string, Record<string, string>> = {
     "Hvor langt har du til os?": "Hvor langt har du til oss?", "Find din vej til": "Finn veien til", "Din adresse eller dit postnummer": "Din adresse eller ditt postnummer", "Mere": "Mer", "Find vej fra min placering": "Finn veien fra min posisjon", "Finder din placering …": "Finner posisjonen din …", "Din placering": "Din posisjon", "din placering": "din posisjon", "Placeringen blev ikke delt - skriv din adresse i stedet.": "Posisjonen ble ikke delt - skriv adressen din i stedet.", "Din placering kunne ikke findes - skriv din adresse i stedet.": "Posisjonen din kunne ikke finnes - skriv adressen din i stedet.", "Din browser kan ikke finde din placering - skriv din adresse i stedet.": "Nettleseren din kan ikke finne posisjonen din - skriv adressen din i stedet.", "Du ser ud til at være uden for Danmark - skriv en adresse i stedet.": "Du ser ut til å være utenfor Danmark - skriv en adresse i stedet.", "Finder vejen …": "Finner veien …", "Kunne ikke finde vejen lige nu - prøv igen.": "Kunne ikke finne veien akkurat nå - prøv igjen.", "Fra": "Fra", "I bil": "Med bil", "På cykel": "På sykkel", "Til fods": "Til fots", "Vi mødes kl.": "Vi møtes kl.", "Se hvilken bus eller hvilket tog du skal tage - Google Maps finder den bedste rejse.": "Se hvilken buss eller hvilket tog du skal ta - Google Maps finner den beste reisen.", "Se rejsen med bus og tog": "Se reisen med buss og tog", "Tiderne er cirka. Din adresse gemmes ikke.": "Tidene er omtrentlige. Adressen din lagres ikke.",
     "Vis mig rundt": "Vis meg rundt", "{n} steder, ca. {min} min": "{n} steder, ca. {min} min", "Start rundturen": "Start omvisningen", "Find vej": "Finn veien",
     "Du er fremme": "Du er fremme", "På vej: {n} af {m}": "På vei: {n} av {m}", Stoppet: "Stoppet", Luk: "Lukk", "Læs mere": "Les mer", Tilbage: "Tilbake", "Præsenteret af": "Presentert av", "Spring over": "Hopp over",
-    "Tilbage til 360°-billedet": "Tilbake til 360°-bildet", "Tilbage til luften": "Tilbake til luftfotoet", Fortsæt: "Fortsett", Næste: "Neste", Forrige: "Forrige",
+    "Tilbage til 360°-billedet": "Tilbake til 360°-bildet", "Tilbage til luften": "Tilbake til luftfotoet", Fortsæt: "Fortsett", Næste: "Neste", Forrige: "Forrige", "Tryk på et barn for at gå derhen": "Trykk på et barn for å gå dit",
   },
 };
 

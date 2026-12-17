@@ -4983,6 +4983,7 @@ function TourExperience({
           seconds={guideReel ? Math.min(G?.seconds ?? 9, 7) : (G?.seconds ?? 9)}
           manual={guideReel ? false : G?.manual || G?.kids}
           kids={Boolean(G?.kids) && !guideReel}
+          tapKids={kidOn}
           voiceDelay={T.voiceDelay}
           held={guideHeld}
           // The hint to walk and look around is for the 3D tour - not over a picture (a 180°/360° photo), where it only fills the card.
