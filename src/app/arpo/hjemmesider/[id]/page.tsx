@@ -7,7 +7,7 @@ import type { SiteContent } from "@/lib/sites/content";
 import { strategyOf } from "@/lib/sites/strategy";
 import { siteFiles } from "@/lib/sites/files";
 import { siteResults } from "@/lib/sites/results";
-import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
+import { OWN_SITE_SLUG } from "@/lib/sites/own-site";
 import { OWN_PATCHES, ownPatchNote } from "@/lib/sites/own-patch";
 import { siteProfiles } from "@/lib/sites/profiles-db";
 import { designOf } from "@/lib/sites/design-db";
@@ -100,14 +100,13 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   const row = (r: (typeof reports)[number]) => ({ ...r, text: textOf(r.text), numbers: r.numbers as unknown as ReportNumbers | LaunchNumbers, approvedAt: r.approvedAt?.toISOString() ?? null, updatedAt: r.updatedAt.toISOString() });
   const launchRow = launchWatch.launchDay ? reports.find((r) => r.kind === "lancering" && r.month === launchWatch.launchDay) : undefined;
   const content = (site.draft ?? newest!.content) as unknown as SiteContent;
-  // Site #0: a newer content file from development, not brought in yet (lib/sites/own-site.ts).
-  const file = site.slug === OWN_SITE_SLUG ? await ownSiteFile() : null;
   // A change from development laid on top of the content as it is (lib/sites/own-patch.ts) - offered before the whole file.
   const patches = site.slug === OWN_SITE_SLUG ? OWN_PATCHES : [];
   const patchDone = patches.length ? await prisma.siteVersion.findMany({ where: { siteId: id, OR: patches.map((p) => ({ note: { startsWith: ownPatchNote(p.tag) } })) }, select: { note: true } }) : [];
   const pending = patches.find((p) => !patchDone.some((v) => v.note?.startsWith(ownPatchNote(p.tag))));
   const ownPatch = pending ? { tag: pending.tag, title: pending.title, changes: pending.changes } : null;
-  const newFile = !ownPatch && file && !(await prisma.siteVersion.findFirst({ where: { siteId: id, note: { contains: ownFileNote(file.tag) } }, select: { number: true } })) ? { pages: file.pages } : null;
+  // The engine's whole content file is never offered over the team's own texts (it would replace them) - changes come as patches.
+  const newFile = null;
 
   return (
     <SiteStudio
