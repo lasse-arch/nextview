@@ -199,8 +199,11 @@ function factory() {
       // Hidden while the visitor stands on (or flies through) the spot - it is the next place, not this one.
       const from = this.inputs.from;
       const near = !at || !cam || Math.hypot(cam.x - at.x, cam.z - at.z) < 1.2 || (from != null && Math.hypot(cam.x - from.x, cam.y - from.y, cam.z - from.z) > 0.3);
-      this.root.visible = !near;
-      if (near) return;
+      // Only once Matterport has landed on a scan point and shown it - not on the black screen while it loads or moves.
+      const shown = landedAt != null ? performance.now() - landedAt : -1;
+      this.root.visible = !near && shown > 700;
+      if (!this.root.visible) return;
+      this.kid.material.opacity = Math.min(1, (shown - 700) / 300);
       // Turned to the visitor around the upright axis only (it never tips).
       const p = this.root.position;
       this.kid.lookAt(cam.x, p.y + this.kid.position.y, cam.z);
@@ -247,6 +250,8 @@ const registered = new WeakSet<object>();
 
 /** Where the camera stands now (from the SDK's own pose) - the child turns to it, and hides when the visitor is there. */
 let cameraAt: Vec3 | null = null;
+/** When Matterport last landed on a scan point (null while it loads or moves between two). */
+let landedAt: number | null = null;
 
 /** A scan point the visitor can walk to, with the spot on the floor where its circle would be. */
 /**
@@ -362,6 +367,18 @@ export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => Kid
       cameraAt = pose.position;
     });
     return () => sub.cancel();
+  }, [sdk, on]);
+  // Where Matterport stands: the children wait while it loads or moves (the room is black or half drawn then).
+  useEffect(() => {
+    const current = (sdk as unknown as { Sweep?: { current?: { subscribe(cb: (s: { sid?: string }) => void): { cancel(): void } } } } | null)?.Sweep?.current;
+    if (!current || !on) return;
+    const sub = current.subscribe((s) => {
+      landedAt = s?.sid ? performance.now() : null;
+    });
+    return () => {
+      sub.cancel();
+      landedAt = null;
+    };
   }, [sdk, on]);
   // Matterport's own circles off while the children stand in their place - back when the tour is done.
   useEffect(() => {
