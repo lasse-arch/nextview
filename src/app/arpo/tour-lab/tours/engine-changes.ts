@@ -9,6 +9,8 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-17", kind: "rettelse", text: "Find vej: stregen ligger nu i selve 3D-rummet som et bånd på gulvet, så borde, stole og vægge dækker den, hvor de står foran. Den følger også scanpunkterne hele vejen (hvor der er fri gulvplads) i stedet for at skære lige over rummet." },
+  { date: "2026-12-17", kind: "ny", text: "Følg barnet i Barnets tur: en tegnet figur står på gulvet der, hvor næste stop er. Den hopper, vinker og siger \"Kom med mig!\", og et tryk på den går videre. Matterports grå cirkler er skjult, mens turen kører. Slås til under Vis mig rundt." },
   { date: "2026-12-17", kind: "hastighed", text: "Touren kommer hurtigere frem, når den starter inde i Matterport: luftfotoet til kortet (2-3 MB på en computer) hentes først, når Matterport kører, eller når man åbner kortet, i stedet for samtidig med Matterport. Mærkes mest, når touren ligger på kundens egen hjemmeside." },
   { date: "2026-12-16", kind: "rettelse", text: "Barnets tur: kortet hopper ikke længere op og ned ved hvert stop. Det bliver stående, og kun billedtegnet og ordene skifter med en blød overgang." },
   { date: "2026-12-16", kind: "rettelse", text: "Barnets tur: kortet er mindre på telefonen (billedtegnet ved siden af ordene) og gennemsigtigt, så man kan se rummet bag det." },

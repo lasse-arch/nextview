@@ -134,6 +134,8 @@ Fx en stor folkeskole med 0. klasse og børnehave, hvor det første møde kan v�
   hvor jakken hænger, klassen, toilettet, legepladsen, DUS. Et billedtegn pr. stop (`icon`),
   få ord, og den venter altid på Næste. Giv den gerne en varm, rolig stemme (`voice` på guiden).
   Skriv, som man taler til et barn på 5-6 år.
+  Slå "Følg barnet" til (`follow: true`): en tegnet figur står der, hvor næste stop er, og barnet
+  trykker på den for at gå videre. Det virker bedst, når næste stop kan ses fra det forrige.
 - **Dagen med skolens egne piktogrammer** (`day.steps[].icon`): de samme billedkort, som
   hænger på tavlen i klassen, så barnet kender dem igen første dag. Kun skolens egne kort
   eller nogle, de må bruge.

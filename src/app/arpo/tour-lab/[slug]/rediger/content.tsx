@@ -1118,6 +1118,14 @@ function GuideSetupEditor({ config, edit, preview, onEditPoint, own = false }: O
             hint="Til et barn, der skal starte: et stort, venligt kort med et billedtegn øverst (fx 🧥), få ord med store bogstaver og en stor Næste-knap - den venter altid på barnet. Hold den på 4-6 stop, fx jakken, klassen, toilettet, legepladsen, DUS. Skriv, som man taler til et barn på 5-6 år."
           />
         )}
+        {!fromMenu && config.guide?.kids && (
+          <Toggle
+            on={Boolean(config.guide?.follow)}
+            onChange={(on) => edit((d) => void (d.guide = { ...d.guide!, follow: on ? true : undefined }))}
+            title="Følg barnet"
+            hint="En tegnet figur står på gulvet der, hvor næste stop er. Den hopper, vinker og siger &quot;Kom med mig!&quot;, og trykker barnet på den, går turen videre. Matterports grå cirkler er skjult, mens turen kører. Figuren er vores egen tegning, ikke et rigtigt barn."
+          />
+        )}
         <Toggle
           on={fromMenu}
           onChange={(on) => edit((d) => void (d.guide = on ? { ...d.guide, stops: d.guide?.stops ?? [], fromMenu: true } : d.guide?.stops.length ? { ...d.guide, fromMenu: undefined, menuPlaces: undefined, menuTurns: undefined } : undefined))}
