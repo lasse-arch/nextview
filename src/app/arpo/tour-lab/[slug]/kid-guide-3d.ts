@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { MpSdk, Vec3 } from "../matterport";
+import type { CameraPose, MpSdk, Vec3 } from "../matterport";
+import { inFront } from "./info";
 
 /*
  * "Følg barnet" (GuideSetup.follow) on a child's tour: a drawn child (ours - not a real one) stands on the floor where
@@ -181,7 +182,9 @@ function factory() {
       const t = performance.now();
       const since = (t - (this.shownAt ?? t)) / 1000;
       const grow = this.inputs.still ? 1 : Math.min(1, since / 0.35);
-      this.root.scale.setScalar(0.6 + 0.4 * (1 - (1 - grow) ** 3));
+      // Far off it grows (up to 2x), so it is still a child you can see and tap - not a dot at the end of the hall.
+      const far = Math.min(2, Math.max(1, Math.hypot(cam.x - at.x, cam.z - at.z) / 5));
+      this.root.scale.setScalar(far * (0.6 + 0.4 * (1 - (1 - grow) ** 3)));
       // About 25 frames a second is plenty for a drawing.
       if (t - (this.lastDraw ?? 0) < 40) return;
       this.lastDraw = t;
@@ -216,30 +219,94 @@ const registered = new WeakSet<object>();
 /** Where the camera stands now (from the SDK's own pose) - the child turns to it, and hides when the visitor is there. */
 let cameraAt: Vec3 | null = null;
 
-type Want = { at: Vec3 | null; label: string };
-function apply(c: { inputs: Record<string, unknown> } | null, w: Want) {
-  if (!c) return;
-  const had = c.inputs.at as Vec3 | null;
-  if (c.inputs.label !== w.label) c.inputs.label = w.label;
-  if (w.at?.x !== had?.x || w.at?.y !== had?.y || w.at?.z !== had?.z) c.inputs.at = w.at;
+/** Where the child may stand, best first: the next stop's spot on the floor, then the scan points on the way there. */
+export type KidSpots = { next: Vec3 | null; route: Vec3[]; floorY: number | null };
+
+type Renderer = { getWorldPositionData?(screen: { x: number; y: number }, height?: number, hidden?: boolean): Promise<{ position?: Vec3 }> };
+
+const flat = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.z - b.z);
+
+/** Is a spot in view: in front of the camera and well inside the picture (not at its very edge, nor under the card). */
+function inView(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, p: Vec3): { x: number; y: number } | null {
+  if (!sdk.Conversion || !inFront(pose, p)) return null;
+  const w = frame.clientWidth;
+  const h = frame.clientHeight;
+  const s = sdk.Conversion.worldToScreen({ x: p.x, y: p.y + 0.5, z: p.z }, pose, { w, h });
+  return s.x > w * 0.08 && s.x < w * 0.92 && s.y > h * 0.1 && s.y < h * 0.92 ? { x: s.x, y: s.y } : null;
+}
+
+/** Is something in front of it (a wall, a shelf)? Asked of Matterport's model at the child's middle. */
+async function hidden(sdk: MpSdk, pose: CameraPose, at: { x: number; y: number }, p: Vec3): Promise<boolean> {
+  const r = (sdk as unknown as { Renderer?: Renderer }).Renderer;
+  if (!r?.getWorldPositionData) return false;
+  const hit = await r.getWorldPositionData(at).catch(() => null);
+  const hp = hit?.position;
+  if (!hp) return false;
+  const c = pose.position;
+  return Math.hypot(hp.x - c.x, hp.y - c.y, hp.z - c.z) < Math.hypot(p.x - c.x, p.y + 0.5 - c.y, p.z - c.z) - 0.6;
 }
 
 /**
- * Shows the child at the spot `where` gives (a spot on the floor, or null = not shown) - asked after every render, as
- * the scan points' data is Matterport's, not React's. One scene object for the tour's life, moved as
- * the guide goes on. Matterport's grey circles are hidden while `on` and come back after.
+ * Where the child stands now - always somewhere the visitor sees it: the next stop, if it is in view; else the first
+ * scan point on the way there that is; else a free bit of floor in the picture (a few metres ahead).
  */
-export function useKidGuide3d(sdk: MpSdk | null, on: boolean, where: () => Vec3 | null, label: string, onTap: () => void) {
+async function pickSpot(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, spots: KidSpots): Promise<Vec3 | null> {
+  const cam = pose.position;
+  for (const p of [spots.next, ...spots.route]) {
+    if (!p) continue;
+    const d = flat(p, cam);
+    if (d < 1.4 || d > 14) continue;
+    const at = inView(sdk, pose, frame, p);
+    if (at && !(await hidden(sdk, pose, at, p))) return p;
+  }
+  // The floor in the picture: a few spots in its lower part, left and right of the card's side first.
+  const r = (sdk as unknown as { Renderer?: Renderer }).Renderer;
+  if (!r?.getWorldPositionData || spots.floorY == null) return null;
+  const w = frame.clientWidth;
+  const h = frame.clientHeight;
+  for (const [fx, fy] of [[0.72, 0.8], [0.6, 0.78], [0.82, 0.74], [0.5, 0.72], [0.66, 0.68], [0.35, 0.78]]) {
+    const hit = await r.getWorldPositionData({ x: w * fx, y: h * fy }).catch(() => null);
+    const p = hit?.position;
+    if (!p || Math.abs(p.y - spots.floorY) > 0.25) continue;
+    const d = flat(p, cam);
+    if (d >= 1.4 && d <= 5) return p;
+  }
+  return null;
+}
+
+/**
+ * The child on a child's tour: from each stop (`stop`, its index) it stands where the visitor sees it, towards the
+ * next stop (`spots`, asked when it picks a place). It picks again when the visitor has turned it out of view.
+ * Matterport's grey circles are hidden while `on` and come back after.
+ */
+export function useKidGuide3d(
+  sdk: MpSdk | null,
+  on: boolean,
+  stop: number | null,
+  spots: () => KidSpots,
+  frame: React.RefObject<HTMLIFrameElement | null>,
+  label: string,
+  onTap: () => void
+) {
   const scene = (sdk as unknown as { Scene?: Scene } | null)?.Scene;
   const comp = useRef<{ inputs: Record<string, unknown> } | null>(null);
   const tap = useRef(onTap);
-  const want = useRef<Want>({ at: null, label: "" });
-  // The newest wishes, handed to the child as they change.
+  const ask = useRef(spots);
+  const labelNow = useRef(label);
+  const spot = useRef<Vec3 | null>(null);
   useEffect(() => {
     tap.current = onTap;
-    want.current = { at: on ? where() : null, label };
-    apply(comp.current, want.current);
+    ask.current = spots;
+    labelNow.current = label;
+    if (comp.current && comp.current.inputs.label !== label) comp.current.inputs.label = label;
   });
+  const put = (p: Vec3 | null) => {
+    spot.current = p;
+    const c = comp.current;
+    if (!c) return;
+    const had = c.inputs.at as Vec3 | null;
+    if (p?.x !== had?.x || p?.y !== had?.y || p?.z !== had?.z) c.inputs.at = p;
+  };
   // Made the first time it's needed, gone with the tour.
   useEffect(() => {
     if (!scene || !on || comp.current) return;
@@ -255,9 +322,8 @@ export function useKidGuide3d(sdk: MpSdk | null, on: boolean, where: () => Vec3 
       if (!alive) return o.stop();
       obj = o;
       const still = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-      comp.current = o.addNode().addComponent("nv.kid", { at: null, label: "", still, onTap: () => tap.current() });
+      comp.current = o.addNode().addComponent("nv.kid", { at: spot.current, label: labelNow.current, still, onTap: () => tap.current() });
       o.start();
-      apply(comp.current, want.current);
     })().catch((err: unknown) => console.warn("Følg barnet: figuren kunne ikke laves", err));
     return () => {
       alive = false;
@@ -265,14 +331,46 @@ export function useKidGuide3d(sdk: MpSdk | null, on: boolean, where: () => Vec3 
       comp.current = null;
     };
   }, [scene, on]);
-  // The camera, from the SDK's own pose.
+  // Places it, stop by stop: once the view has settled, and again when it has been out of view for a moment.
   useEffect(() => {
-    if (!sdk?.Camera?.pose || !on) return;
-    const sub = sdk.Camera.pose.subscribe((pose) => {
-      cameraAt = pose.position;
+    put(null);
+    if (!sdk?.Camera?.pose || !on || stop == null) return;
+    let pose: CameraPose | null = null;
+    let movedAt = performance.now();
+    let offSince = 0;
+    let busy = false;
+    const sub = sdk.Camera.pose.subscribe((p) => {
+      cameraAt = p.position;
+      const was = pose;
+      pose = p;
+      if (!was || flat(was.position, p.position) > 0.01 || Math.abs(was.rotation.x - p.rotation.x) + Math.abs(was.rotation.y - p.rotation.y) > 0.3) movedAt = performance.now();
     });
-    return () => sub.cancel();
-  }, [sdk, on]);
+    const timer = setInterval(() => {
+      const el = frame.current;
+      const now = performance.now();
+      if (busy || !pose || !el || now - movedAt < 700) return;
+      const cur = spot.current;
+      if (cur && flat(cur, pose.position) >= 1.2 && inView(sdk, pose, el, cur)) {
+        offSince = 0;
+        return;
+      }
+      if (cur && !offSince) offSince = now;
+      if (cur && now - offSince < 1500) return;
+      busy = true;
+      const at = pose;
+      void pickSpot(sdk, at, el, ask.current())
+        .then((p) => {
+          offSince = 0;
+          // Nowhere better to stand: it stays where it was (it comes back in view when the visitor turns).
+          if (p || !cur) put(p);
+        })
+        .finally(() => (busy = false));
+    }, 500);
+    return () => {
+      sub.cancel();
+      clearInterval(timer);
+    };
+  }, [sdk, on, stop, frame]);
   // Matterport's own circles off while the child shows the way - back when it's done.
   useEffect(() => {
     const settings = (sdk as unknown as { Settings?: { update(key: string, value: unknown): Promise<unknown> } } | null)?.Settings;

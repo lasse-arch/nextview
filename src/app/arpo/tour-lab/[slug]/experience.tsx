@@ -1579,14 +1579,24 @@ function TourExperience({
   useKidGuide3d(
     kidOn ? sdk : null,
     kidOn,
+    guideAt,
     () => {
       const next = guideAtRef.current != null ? GUIDE[guideAtRef.current + 1] : undefined;
       const target = next?.href ? uLinkTarget(next.href) : null;
-      const sweep = target ? sweepForSs(target.ss) : null;
-      const info = sweep ? sweepData.current[sweep] : undefined;
-      // Where Matterport draws its circle; else about a standing eye height under the scan point.
-      return info?.puckPosition ?? (info?.position ? { ...info.position, y: info.position.y - 1.5 } : null);
+      const goal = target ? sweepForSs(target.ss) : null;
+      const from = currentSweep.current;
+      const here = from ? floorPoint(from) : null;
+      if (!goal || goal === from) return { next: null, route: [], floorY: here?.y ?? null };
+      // The scan points on the way there (the walk Find vej would take), so it can stand where the visitor looks.
+      const net = routeNetwork(routeGraph, sweepData.current);
+      const path = net && from ? shortestPath(net, from, goal) : null;
+      return {
+        next: floorPoint(goal),
+        route: (path ?? []).slice(1, -1).map(floorPoint).filter((p): p is Vec3 => p != null),
+        floorY: here?.y ?? null,
+      };
     },
+    iframe,
     tx("Kom med mig!"),
     () => {
       const i = guideAtRef.current;
