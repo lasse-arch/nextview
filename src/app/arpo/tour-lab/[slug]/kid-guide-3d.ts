@@ -119,7 +119,7 @@ function draw(g: CanvasRenderingContext2D, label: string, hop: number, wave: num
 /** The component Matterport runs for the child (its component style: inputs, onInit, onTick, onEvent …). */
 function factory() {
   return function KidGuide(this: {
-    inputs: { at: Vec3 | null; label: string; still: boolean; onTap: (() => void) | null };
+    inputs: { at: Vec3 | null; from: Vec3 | null; label: string; still: boolean; onTap: (() => void) | null };
     outputs: { objectRoot: unknown; collider: unknown };
     events: Record<string, boolean>;
     context: { three: Obj3; camera?: Obj3 };
@@ -135,7 +135,7 @@ function factory() {
     onEvent(type: string): void;
     onDestroy(): void;
   }) {
-    this.inputs = { at: null, label: "", still: false, onTap: null };
+    this.inputs = { at: null, from: null, label: "", still: false, onTap: null };
     this.events = { "INTERACTION.CLICK": true };
     this.onInit = function () {
       const THREE = this.context.three;
@@ -144,7 +144,9 @@ function factory() {
       this.canvas.height = CH;
       this.texture = new THREE.CanvasTexture(this.canvas);
       this.texture.colorSpace = THREE.SRGBColorSpace;
-      const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false, depthWrite: false });
+      const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, depthTest: false });
+      // Drawn over the room: its spot was checked free from where the visitor stands (feet to head), so nothing is in
+      // front of it there - and the speech bubble is never cut by a door frame. It hides as soon as the camera moves.
       this.kid = new THREE.Mesh(new THREE.PlaneGeometry(PLANE_W, PLANE_H), mat);
       this.root = new THREE.Group();
       this.root.add(this.kid);
@@ -172,7 +174,8 @@ function factory() {
       const at = this.inputs.at;
       const cam = cameraAt ?? this.context.camera?.position;
       // Hidden while the visitor stands on (or flies through) the spot - it is the next place, not this one.
-      const near = !at || !cam || Math.hypot(cam.x - at.x, cam.z - at.z) < 1.2;
+      const from = this.inputs.from;
+      const near = !at || !cam || Math.hypot(cam.x - at.x, cam.z - at.z) < 1.2 || (from != null && Math.hypot(cam.x - from.x, cam.y - from.y, cam.z - from.z) > 0.3);
       this.root.visible = !near;
       if (near) return;
       // Turned to the visitor around the upright axis only (it never tips).
@@ -182,9 +185,7 @@ function factory() {
       const t = performance.now();
       const since = (t - (this.shownAt ?? t)) / 1000;
       const grow = this.inputs.still ? 1 : Math.min(1, since / 0.35);
-      // Far off it grows (up to 2x), so it is still a child you can see and tap - not a dot at the end of the hall.
-      const far = Math.min(2, Math.max(1, Math.hypot(cam.x - at.x, cam.z - at.z) / 5));
-      this.root.scale.setScalar(far * (0.6 + 0.4 * (1 - (1 - grow) ** 3)));
+this.root.scale.setScalar(0.6 + 0.4 * (1 - (1 - grow) ** 3));
       // About 25 frames a second is plenty for a drawing.
       if (t - (this.lastDraw ?? 0) < 40) return;
       this.lastDraw = t;
@@ -263,6 +264,9 @@ async function hidden(sdk: MpSdk, pose: CameraPose, at: Sample[]): Promise<boole
   return false;
 }
 
+/** Spots on the floor to try (parts of the picture), best first: a little ahead, on the side away from the guide's card. */
+const FLOOR_TRIES: [number, number][] = [0.78, 0.72, 0.84, 0.66, 0.9, 0.62].flatMap((fy) => [0.7, 0.8, 0.6, 0.88, 0.5, 0.4, 0.3, 0.22].map((fx): [number, number] => [fx, fy]));
+
 /**
  * Where the child stands now - always somewhere the visitor sees it: the next stop, if it is in view; else the first
  * scan point on the way there that is; else a free bit of floor in the picture (a few metres ahead).
@@ -272,7 +276,7 @@ async function pickSpot(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, spots:
   for (const p of [spots.next, ...spots.route]) {
     if (!p) continue;
     const d = flat(p, cam);
-    if (d < 1.4 || d > 14) continue;
+    if (d < 1.4 || d > 9) continue;
     const at = inView(sdk, pose, frame, p);
     if (at && !(await hidden(sdk, pose, at))) return p;
   }
@@ -281,12 +285,12 @@ async function pickSpot(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, spots:
   if (!r?.getWorldPositionData || spots.floorY == null) return null;
   const w = frame.clientWidth;
   const h = frame.clientHeight;
-  for (const [fx, fy] of [[0.72, 0.8], [0.6, 0.78], [0.82, 0.74], [0.5, 0.72], [0.66, 0.68], [0.8, 0.64], [0.55, 0.62], [0.35, 0.78], [0.3, 0.66]]) {
+  for (const [fx, fy] of FLOOR_TRIES) {
     const hit = await r.getWorldPositionData({ x: w * fx, y: h * fy }).catch(() => null);
     const p = hit?.position;
     if (!p || Math.abs(p.y - spots.floorY) > 0.25) continue;
     const d = flat(p, cam);
-    if (d < 1.4 || d > 5) continue;
+    if (d < 1.3 || d > 6) continue;
     // Its head free too (floor under a table is no place to stand).
     const v = inView(sdk, pose, frame, p);
     if (v && !(await hidden(sdk, pose, v))) return p;
@@ -320,10 +324,13 @@ export function useKidGuide3d(
     labelNow.current = label;
     if (comp.current && comp.current.inputs.label !== label) comp.current.inputs.label = label;
   });
-  const put = (p: Vec3 | null) => {
+  const from = useRef<Vec3 | null>(null);
+  const put = (p: Vec3 | null, cam: Vec3 | null = null) => {
     spot.current = p;
+    from.current = p ? cam : null;
     const c = comp.current;
     if (!c) return;
+    c.inputs.from = from.current;
     const had = c.inputs.at as Vec3 | null;
     if (p?.x !== had?.x || p?.y !== had?.y || p?.z !== had?.z) c.inputs.at = p;
   };
@@ -342,7 +349,7 @@ export function useKidGuide3d(
       if (!alive) return o.stop();
       obj = o;
       const still = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
-      comp.current = o.addNode().addComponent("nv.kid", { at: spot.current, label: labelNow.current, still, onTap: () => tap.current() });
+      comp.current = o.addNode().addComponent("nv.kid", { at: spot.current, from: from.current, label: labelNow.current, still, onTap: () => tap.current() });
       o.start();
     })().catch((err: unknown) => console.warn("Følg barnet: figuren kunne ikke laves", err));
     return () => {
@@ -369,6 +376,8 @@ export function useKidGuide3d(
       const el = frame.current;
       const now = performance.now();
       if (busy || !pose || !el || now - movedAt < 700) return;
+      // The visitor has walked off (or flies on): a new place, checked from where they stand now.
+      if (from.current && flat(from.current, pose.position) > 0.3) put(null);
       const cur = spot.current;
       if (cur && flat(cur, pose.position) >= 1.2 && inView(sdk, pose, el, cur)) {
         offSince = 0;
@@ -382,7 +391,7 @@ export function useKidGuide3d(
         .then((p) => {
           offSince = 0;
           // Nowhere better to stand: it stays where it was (it comes back in view when the visitor turns).
-          if (p || !cur) put(p);
+          if (p || !cur) put(p, at.position);
         })
         .finally(() => (busy = false));
     }, 500);
