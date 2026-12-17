@@ -59,7 +59,7 @@ import { STAGING_CSS, StagingLayer, StagingSound } from "./staging";
 import { IN_USE_CSS, InUseBox } from "./in-use";
 import { CONTEST_CSS, ContestBox } from "./treasure";
 import { IN_3D, preloadStaging, useStaging3d } from "./staging-3d";
-import { useKidGuide3d, useKidMarkers } from "./kid-guide-3d";
+import { useKidMarkers } from "./kid-guide-3d";
 import { useRoute3d } from "./route-3d";
 import { DroneMarks } from "./drone-marks";
 import { LINE_DAY_CSS, LineDayCard, LineDayEnd, LineDayPicker, lineDayStops, lineDaysTitle, type LineDayRun } from "./line-day";
@@ -1572,41 +1572,10 @@ function TourExperience({
   );
 
   /*
-   * "Følg barnet" (GuideSetup.follow): on a child's tour, a drawn child stands on the floor where the next stop is,
-   * and a tap on it goes there - as "Næste" (kid-guide-3d.ts).
+   * "Følg barnet" (GuideSetup.follow): on a child's tour, a small drawn child stands on every scan point around, in
+   * place of Matterport's circles. A tap walks there, as a tap on a circle would (kid-guide-3d.ts).
    */
   const kidOn = Boolean(G?.kids && G.follow) && guideAt != null && !guideReel && phase === "tour";
-  const kidSpot = useKidGuide3d(
-    kidOn ? sdk : null,
-    kidOn,
-    guideAt,
-    () => {
-      const next = guideAtRef.current != null ? GUIDE[guideAtRef.current + 1] : undefined;
-      const target = next?.href ? uLinkTarget(next.href) : null;
-      const goal = target ? sweepForSs(target.ss) : null;
-      const from = currentSweep.current;
-      const here = from ? floorPoint(from) : null;
-      if (!goal || goal === from) return { next: null, route: [], floorY: here?.y ?? null };
-      // The scan points on the way there (the walk Find vej would take), so it can stand where the visitor looks.
-      const net = routeNetwork(routeGraph, sweepData.current);
-      const path = net && from ? shortestPath(net, from, goal) : null;
-      return {
-        next: floorPoint(goal),
-        route: (path ?? []).slice(1, -1).map(floorPoint).filter((p): p is Vec3 => p != null),
-        floorY: here?.y ?? null,
-      };
-    },
-    iframe,
-    tx("Kom med mig!"),
-    () => {
-      const i = guideAtRef.current;
-      if (i == null || i + 1 >= GUIDE.length) return;
-      track("guide_step", { how: "figur", stop: i + 2, title: GUIDE[i + 1].title, guide: guideKey() });
-      guideGoRef.current(i + 1);
-    }
-  );
-  // ... and a small child on every scan point around, in place of Matterport's circles - also when the child walks
-  // about on their own. A tap walks there, as a tap on a circle would.
   useKidMarkers(
     kidOn ? sdk : null,
     kidOn,
@@ -1620,7 +1589,6 @@ function TourExperience({
         .map((id) => ({ id, at: floorPoint(id) }))
         .filter((m): m is { id: string; at: Vec3 } => m.at != null && Math.hypot(m.at.x - pos.x, m.at.z - pos.z) <= 10);
     },
-    kidSpot,
     (id) => {
       if (sdk) void sdk.Sweep.moveTo(id, { transition: sdk.Sweep.Transition.FLY }).catch(() => {});
     }
