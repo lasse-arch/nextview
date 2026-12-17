@@ -226,29 +226,39 @@ type Renderer = { getWorldPositionData?(screen: { x: number; y: number }, height
 
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Is a spot in view: the child there (feet to head) in front of the camera and well inside the picture - not at its edge. */
-function inView(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, p: Vec3): { x: number; y: number }[] | null {
+/** A point on the child: where on the screen, and where in the room. */
+type Sample = { x: number; y: number; at: Vec3 };
+
+/** Is a spot in view: the child there (feet, middle, both sides, head) in front of the camera, well inside the picture and not under the guide's card. */
+function inView(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, p: Vec3): Sample[] | null {
   if (!sdk.Conversion || !inFront(pose, p)) return null;
   const w = frame.clientWidth;
   const h = frame.clientHeight;
-  const out: { x: number; y: number }[] = [];
-  for (const up of [0.12, 0.5, 0.9]) {
-    const s = sdk.Conversion.worldToScreen({ x: p.x, y: p.y + up, z: p.z }, pose, { w, h });
+  const fr = frame.getBoundingClientRect();
+  const card = document.querySelector(".gd-card")?.getBoundingClientRect();
+  // Sideways on the screen: across the line from the camera to the spot.
+  const d = Math.hypot(p.x - pose.position.x, p.z - pose.position.z) || 1;
+  const sx = -(p.z - pose.position.z) / d;
+  const sz = (p.x - pose.position.x) / d;
+  const out: Sample[] = [];
+  for (const [up, side] of [[0.12, 0], [0.5, 0], [0.5, 0.17], [0.5, -0.17], [0.92, 0]]) {
+    const at = { x: p.x + sx * side, y: p.y + up, z: p.z + sz * side };
+    const s = sdk.Conversion.worldToScreen(at, pose, { w, h });
     if (!(s.x > w * 0.08 && s.x < w * 0.92 && s.y > h * 0.08 && s.y < h * 0.95)) return null;
-    out.push({ x: s.x, y: s.y });
+    if (card && s.x + fr.left > card.left - 16 && s.x + fr.left < card.right + 16 && s.y + fr.top > card.top - 16 && s.y + fr.top < card.bottom + 16) return null;
+    out.push({ x: s.x, y: s.y, at });
   }
   return out;
 }
 
-/** Is anything in front of it (a wall, a cupboard)? Asked of Matterport's model at its feet, middle and head - all must be free. */
-async function hidden(sdk: MpSdk, pose: CameraPose, at: { x: number; y: number }[], p: Vec3): Promise<boolean> {
+/** Is anything in front of it (a wall, a cupboard)? Asked of Matterport's model at its feet, middle, sides and head - all must be free. */
+async function hidden(sdk: MpSdk, pose: CameraPose, at: Sample[]): Promise<boolean> {
   const r = (sdk as unknown as { Renderer?: Renderer }).Renderer;
   if (!r?.getWorldPositionData) return false;
   const c = pose.position;
-  const far = Math.hypot(p.x - c.x, p.y + 0.5 - c.y, p.z - c.z);
   for (const s of at) {
-    const hp = (await r.getWorldPositionData(s).catch(() => null))?.position;
-    if (hp && Math.hypot(hp.x - c.x, hp.y - c.y, hp.z - c.z) < far - 0.45) return true;
+    const hp = (await r.getWorldPositionData({ x: s.x, y: s.y }).catch(() => null))?.position;
+    if (hp && Math.hypot(hp.x - c.x, hp.y - c.y, hp.z - c.z) < Math.hypot(s.at.x - c.x, s.at.y - c.y, s.at.z - c.z) - 0.25) return true;
   }
   return false;
 }
@@ -264,14 +274,14 @@ async function pickSpot(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, spots:
     const d = flat(p, cam);
     if (d < 1.4 || d > 14) continue;
     const at = inView(sdk, pose, frame, p);
-    if (at && !(await hidden(sdk, pose, at, p))) return p;
+    if (at && !(await hidden(sdk, pose, at))) return p;
   }
   // The floor in the picture: a few spots in its lower part, left and right of the card's side first.
   const r = (sdk as unknown as { Renderer?: Renderer }).Renderer;
   if (!r?.getWorldPositionData || spots.floorY == null) return null;
   const w = frame.clientWidth;
   const h = frame.clientHeight;
-  for (const [fx, fy] of [[0.72, 0.8], [0.6, 0.78], [0.82, 0.74], [0.5, 0.72], [0.66, 0.68], [0.35, 0.78]]) {
+  for (const [fx, fy] of [[0.72, 0.8], [0.6, 0.78], [0.82, 0.74], [0.5, 0.72], [0.66, 0.68], [0.8, 0.64], [0.55, 0.62], [0.35, 0.78], [0.3, 0.66]]) {
     const hit = await r.getWorldPositionData({ x: w * fx, y: h * fy }).catch(() => null);
     const p = hit?.position;
     if (!p || Math.abs(p.y - spots.floorY) > 0.25) continue;
@@ -279,7 +289,7 @@ async function pickSpot(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, spots:
     if (d < 1.4 || d > 5) continue;
     // Its head free too (floor under a table is no place to stand).
     const v = inView(sdk, pose, frame, p);
-    if (v && !(await hidden(sdk, pose, v, p))) return p;
+    if (v && !(await hidden(sdk, pose, v))) return p;
   }
   return null;
 }
