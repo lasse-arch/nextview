@@ -226,24 +226,31 @@ type Renderer = { getWorldPositionData?(screen: { x: number; y: number }, height
 
 const flat = (a: Vec3, b: Vec3) => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Is a spot in view: in front of the camera and well inside the picture (not at its very edge, nor under the card). */
-function inView(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, p: Vec3): { x: number; y: number } | null {
+/** Is a spot in view: the child there (feet to head) in front of the camera and well inside the picture - not at its edge. */
+function inView(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, p: Vec3): { x: number; y: number }[] | null {
   if (!sdk.Conversion || !inFront(pose, p)) return null;
   const w = frame.clientWidth;
   const h = frame.clientHeight;
-  const s = sdk.Conversion.worldToScreen({ x: p.x, y: p.y + 0.5, z: p.z }, pose, { w, h });
-  return s.x > w * 0.08 && s.x < w * 0.92 && s.y > h * 0.1 && s.y < h * 0.92 ? { x: s.x, y: s.y } : null;
+  const out: { x: number; y: number }[] = [];
+  for (const up of [0.12, 0.5, 0.9]) {
+    const s = sdk.Conversion.worldToScreen({ x: p.x, y: p.y + up, z: p.z }, pose, { w, h });
+    if (!(s.x > w * 0.08 && s.x < w * 0.92 && s.y > h * 0.08 && s.y < h * 0.95)) return null;
+    out.push({ x: s.x, y: s.y });
+  }
+  return out;
 }
 
-/** Is something in front of it (a wall, a shelf)? Asked of Matterport's model at the child's middle. */
-async function hidden(sdk: MpSdk, pose: CameraPose, at: { x: number; y: number }, p: Vec3): Promise<boolean> {
+/** Is anything in front of it (a wall, a cupboard)? Asked of Matterport's model at its feet, middle and head - all must be free. */
+async function hidden(sdk: MpSdk, pose: CameraPose, at: { x: number; y: number }[], p: Vec3): Promise<boolean> {
   const r = (sdk as unknown as { Renderer?: Renderer }).Renderer;
   if (!r?.getWorldPositionData) return false;
-  const hit = await r.getWorldPositionData(at).catch(() => null);
-  const hp = hit?.position;
-  if (!hp) return false;
   const c = pose.position;
-  return Math.hypot(hp.x - c.x, hp.y - c.y, hp.z - c.z) < Math.hypot(p.x - c.x, p.y + 0.5 - c.y, p.z - c.z) - 0.6;
+  const far = Math.hypot(p.x - c.x, p.y + 0.5 - c.y, p.z - c.z);
+  for (const s of at) {
+    const hp = (await r.getWorldPositionData(s).catch(() => null))?.position;
+    if (hp && Math.hypot(hp.x - c.x, hp.y - c.y, hp.z - c.z) < far - 0.45) return true;
+  }
+  return false;
 }
 
 /**
@@ -269,7 +276,10 @@ async function pickSpot(sdk: MpSdk, pose: CameraPose, frame: HTMLElement, spots:
     const p = hit?.position;
     if (!p || Math.abs(p.y - spots.floorY) > 0.25) continue;
     const d = flat(p, cam);
-    if (d >= 1.4 && d <= 5) return p;
+    if (d < 1.4 || d > 5) continue;
+    // Its head free too (floor under a table is no place to stand).
+    const v = inView(sdk, pose, frame, p);
+    if (v && !(await hidden(sdk, pose, v, p))) return p;
   }
   return null;
 }
