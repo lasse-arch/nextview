@@ -1587,7 +1587,17 @@ function TourExperience({
       return (here.neighbors ?? [])
         .filter((id) => sweepData.current[id]?.enabled !== false && !hiddenSweeps.includes(id))
         .map((id) => ({ id, at: floorPoint(id) }))
-        .filter((m): m is { id: string; at: Vec3 } => m.at != null && Math.hypot(m.at.x - pos.x, m.at.z - pos.z) <= 10);
+        .filter((m): m is { id: string; at: Vec3 } => m.at != null && Math.hypot(m.at.x - pos.x, m.at.z - pos.z) <= 10)
+        .map((m) => ({ ...m, far: Math.hypot(m.at.x - pos.x, m.at.z - pos.z), dir: Math.atan2(m.at.x - pos.x, m.at.z - pos.z) }))
+        .sort((a, b) => a.far - b.far)
+        // Two children in the same direction stand behind each other - only the nearest shows (a tap there, then the next).
+        .filter((m, i, all) =>
+          all.slice(0, i).every((n) => {
+            const turn = Math.abs(((m.dir - n.dir + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+            return turn > Math.max(0.17, Math.atan2(0.6, n.far));
+          })
+        )
+        .map(({ id, at }) => ({ id, at }));
     },
     (id) => {
       if (sdk) void sdk.Sweep.moveTo(id, { transition: sdk.Sweep.Transition.FLY }).catch(() => {});

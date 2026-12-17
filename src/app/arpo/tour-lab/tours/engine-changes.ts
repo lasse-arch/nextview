@@ -9,6 +9,7 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-17", kind: "rettelse", text: "Følg barnet: står to børn bag hinanden i samme retning, vises kun det nærmeste - så de ikke klumper sammen." },
   { date: "2026-12-17", kind: "rettelse", text: "Følg barnet: børnene viser sig først, når rummet er tegnet - ikke på den sorte skærm, mens Matterport henter eller flytter sig. De toner blødt frem." },
   { date: "2026-12-17", kind: "ny", text: "Følg barnet: kortet ved første stop siger \"Tryk på et barn for at gå derhen\", så barnet ved, hvordan man går rundt." },
   { date: "2026-12-17", kind: "ny", text: "Følg barnet: børnene kan få stedets egen trøje - farve, krave og et mærke på brystet (fx skolens eller kommunens våben, vist i hvidt). Sættes under Vis mig rundt → Børnenes trøje." },
