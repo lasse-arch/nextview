@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { MpSdk, Vec3 } from "../matterport";
+import type { CameraPose, MpSdk, Vec3 } from "../matterport";
+import { inFront } from "./info";
 
 /*
  * "Følg barnet" (GuideSetup.follow) on a child's tour: Matterport's grey circles become small drawn children (ours -
  * not real ones). Each stands on the floor where the scan point is, as a real object in Matterport's own 3D scene
- * (Scene API, as staging-3d.ts): the room's walls hide it and it turns to face the visitor. A tap walks there.
+ * (Scene API, as staging-3d.ts) and turns to face the visitor. A tap walks there. Matterport doesn't draw its room
+ * into the depth buffer while it shows a 360° picture, so walls don't hide the children by themselves: each one is
+ * checked against Matterport's 3D model (a ray from the camera) and shown only when nothing stands in front of it.
  */
 
 // Matterport's own THREE (context.three) - its types aren't installed here, so loosely typed.
@@ -133,13 +136,20 @@ function draw(g: CanvasRenderingContext2D, label: string, hop: number, wave: num
   g.restore();
 }
 
-/** A small child on each scan point around (instead of Matterport's grey circle) - this much of the guiding one. */
-const MARKER = 0.55;
+/** The children's size: about 0.58 m tall in the room. */
+const SCALE = 0.55;
+/** Height above the floor (m) of the points checked for walls in front: middle and head of the child. */
+const CHECK_AT = [0.3, 0.52];
+/** How long after Matterport lands on a scan point the children show (the picture needs a moment), and fade in. */
+const SETTLE_MS = 250;
+const FADE_MS = 200;
 
-/** The component Matterport runs for the child (its component style: inputs, onInit, onTick, onEvent …). */
+type Comp = { inputs: { at: Vec3 | null; seen: boolean | null; look: KidLook | null; onTap: (() => void) | null } };
+
+/** The component Matterport runs for each child (its component style: inputs, onInit, onTick, onEvent …). */
 function factory() {
-  return function KidGuide(this: {
-    inputs: { at: Vec3 | null; from: Vec3 | null; label: string; still: boolean; onTap: (() => void) | null; marker?: boolean; look?: KidLook };
+  return function Kid(this: {
+    inputs: Comp["inputs"];
     outputs: { objectRoot: unknown; collider: unknown };
     events: Record<string, boolean>;
     context: { three: Obj3; camera?: Obj3 };
@@ -147,16 +157,15 @@ function factory() {
     kid?: Obj3;
     canvas?: HTMLCanvasElement;
     texture?: Obj3;
-    shownAt?: number;
-    lastDraw?: number;
-    drawn?: boolean;
+    placed?: Vec3 | null;
+    look?: KidLook | null;
+    shownAt?: number | null;
     onInit(): void;
     onTick(): void;
-    onInputsUpdated(): void;
     onEvent(type: string): void;
     onDestroy(): void;
   }) {
-    this.inputs = { at: null, from: null, label: "", still: false, onTap: null };
+    this.inputs = { at: null, seen: null, look: null, onTap: null };
     this.events = { "INTERACTION.CLICK": true };
     this.onInit = function () {
       const THREE = this.context.three;
@@ -165,72 +174,45 @@ function factory() {
       this.canvas.height = CH;
       this.texture = new THREE.CanvasTexture(this.canvas);
       this.texture.colorSpace = THREE.SRGBColorSpace;
-      // The guiding child is drawn over the room: its spot was checked free from where the visitor stands (feet to
-      // head), so nothing is in front of it there - and the speech bubble is never cut by a door frame. It hides as soon
-      // as the camera moves. A small child on a scan point (`marker`) is hidden by the room like anything else.
-      const marker = Boolean(this.inputs.marker);
-      const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false, depthWrite: false, depthTest: marker });
+      const mat = new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, toneMapped: false, depthWrite: false });
       this.kid = new THREE.Mesh(new THREE.PlaneGeometry(PLANE_W, PLANE_H), mat);
+      // The plane's bottom edge a few cm under the feet (the canvas has a margin under them), standing on the floor.
+      this.kid.position.set(0, PLANE_H / 2 - ((CH - FEET) / CH) * PLANE_H, 0);
       this.root = new THREE.Group();
       this.root.add(this.kid);
+      this.root.scale.setScalar(SCALE);
       this.root.visible = false;
       this.outputs.objectRoot = this.root;
       this.outputs.collider = this.kid;
-      this.onInputsUpdated();
-    };
-    this.onInputsUpdated = function () {
-      if (!this.root || !this.kid) return;
-      const at = this.inputs.at;
-      if (!at) {
-        this.root.visible = false;
-        return;
-      }
-      // The plane's bottom edge a few cm under the feet (the canvas has a margin under them), standing on the floor.
-      const below = ((CH - FEET) / CH) * PLANE_H;
-      this.root.position.set(at.x, at.y, at.z);
-      this.kid.position.set(0, PLANE_H / 2 - below, 0);
-      this.shownAt = performance.now();
-      this.lastDraw = 0;
     };
     this.onTick = function () {
       if (!this.root || !this.kid || !this.canvas || !this.texture) return;
       const at = this.inputs.at;
-      const cam = cameraAt ?? this.context.camera?.position;
-      // Hidden while the visitor stands on (or flies through) the spot - it is the next place, not this one.
-      const from = this.inputs.from;
-      const near = !at || !cam || Math.hypot(cam.x - at.x, cam.z - at.z) < 1.2 || (from != null && Math.hypot(cam.x - from.x, cam.y - from.y, cam.z - from.z) > 0.3);
-      // Only once Matterport has landed on a scan point and shown it - not on the black screen while it loads or moves.
-      const shown = landedAt != null ? performance.now() - landedAt : -1;
-      this.root.visible = !near && shown > 700;
-      if (!this.root.visible) return;
-      this.kid.material.opacity = Math.min(1, (shown - 700) / 300);
-      // Turned to the visitor around the upright axis only (it never tips).
-      const p = this.root.position;
-      this.kid.lookAt(cam.x, p.y + this.kid.position.y, cam.z);
-      // Pops up when it arrives at a new spot.
-      const t = performance.now();
-      const since = (t - (this.shownAt ?? t)) / 1000;
-      const grow = this.inputs.still ? 1 : Math.min(1, since / 0.35);
-      this.root.scale.setScalar((this.inputs.marker ? MARKER : 1) * (0.6 + 0.4 * (1 - (1 - grow) ** 3)));
-      // About 25 frames a second is plenty for a drawing.
-      if (t - (this.lastDraw ?? 0) < 40) return;
-      this.lastDraw = t;
-      const g = this.canvas.getContext("2d");
-      if (!g) return;
-      // A marker is one still drawing: arm down, no bubble.
-      if (this.inputs.marker) {
-        if (this.drawn) return;
-        this.drawn = true;
-        draw(g, "", 0, 0, 0, this.inputs.look);
-      } else if (this.inputs.still) draw(g, this.inputs.label, 0, 0.6, 1);
-      else {
-        const s = t / 1000;
-        // The bubble shows for 3.5 s, then rests 2.5 s.
-        const cycle = since % 6;
-        const bubble = cycle < 0.3 ? cycle / 0.3 : cycle < 3.5 ? 1 : cycle < 3.8 ? (3.8 - cycle) / 0.3 : 0;
-        draw(g, this.inputs.label, Math.abs(Math.sin(s * Math.PI * 2)), (1 - Math.cos(s * Math.PI * 2)) / 2, bubble);
+      // Moved to another scan point (the children are reused as the visitor walks): stand there.
+      if (at !== this.placed) {
+        this.placed = at;
+        if (at) this.root.position.set(at.x, at.y, at.z);
       }
-      this.texture.needsUpdate = true;
+      if (this.inputs.look !== this.look) {
+        this.look = this.inputs.look;
+        const g = this.canvas.getContext("2d");
+        if (g) draw(g, "", 0, 0, 0, this.look ?? undefined);
+        this.texture.needsUpdate = true;
+      }
+      const cam = cameraAt ?? this.context.camera?.position;
+      const t = performance.now();
+      // Shown when Matterport has landed and shows the room, nothing stands in front of it, and the visitor isn't on it.
+      const show = at != null && cam != null && this.inputs.seen === true && landedAt != null && t - landedAt > SETTLE_MS && Math.hypot(cam.x - at.x, cam.z - at.z) >= 1.2;
+      if (!show) {
+        this.root.visible = false;
+        this.shownAt = null;
+        return;
+      }
+      this.shownAt ??= t;
+      this.root.visible = true;
+      this.kid.material.opacity = Math.min(1, (t - this.shownAt) / FADE_MS);
+      // Turned to the visitor around the upright axis only (it never tips).
+      this.kid.lookAt(cam.x, this.root.position.y + this.kid.position.y * SCALE, cam.z);
     };
     this.onEvent = function (type: string) {
       if (type === "INTERACTION.CLICK" && this.inputs.at && this.root?.visible) this.inputs.onTap?.();
@@ -248,12 +230,39 @@ function factory() {
 
 const registered = new WeakSet<object>();
 
-/** Where the camera stands now (from the SDK's own pose) - the child turns to it, and hides when the visitor is there. */
+/** The camera (from the SDK's own pose) - the children turn to it, and walls are checked from it. */
 let cameraAt: Vec3 | null = null;
-/** When Matterport last landed on a scan point (null while it loads or moves between two). */
+let poseNow: CameraPose | null = null;
+/** The scan point Matterport stands on and when it landed there (null while it loads or moves between two). */
 let landedAt: number | null = null;
+let landedOn: string | null = null;
+/** Can a child on scan point B be seen from scan point A ("A>B")? Asked once per pair - the building doesn't move. */
+const seenFrom = new Map<string, boolean>();
 
-/** A scan point the visitor can walk to, with the spot on the floor where its circle would be. */
+type Renderer = { getWorldPositionData?(screen: { x: number; y: number }): Promise<{ position?: Vec3 }> };
+
+/**
+ * Is anything in front of the child (a wall, a door)? A ray from the camera through its middle and its head into
+ * Matterport's 3D model: free when the model is hit no nearer than the child. Null when it is not on the screen now
+ * (asked again when the visitor turns to it).
+ */
+async function inSight(sdk: MpSdk, pose: CameraPose, size: { w: number; h: number }, at: Vec3): Promise<boolean | null> {
+  const r = (sdk as unknown as { Renderer?: Renderer }).Renderer;
+  if (!r?.getWorldPositionData || !sdk.Conversion) return true;
+  const c = pose.position;
+  let asked = 0;
+  for (const up of CHECK_AT) {
+    const p = { x: at.x, y: at.y + up, z: at.z };
+    if (!inFront(pose, p)) continue;
+    const s = sdk.Conversion.worldToScreen(p, pose, size);
+    if (!(s.x > 2 && s.x < size.w - 2 && s.y > 2 && s.y < size.h - 2)) continue;
+    asked++;
+    const hit = (await r.getWorldPositionData({ x: s.x, y: s.y }).catch(() => null))?.position;
+    if (!hit || Math.hypot(hit.x - c.x, hit.y - c.y, hit.z - c.z) >= Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z) - 0.3) return true;
+  }
+  return asked ? false : null;
+}
+
 /**
  * The chest mark as a white picture: dark parts of the upload become white, light parts and the background clear - so a
  * coloured emblem on white or on nothing both work. Only pictures we host (our own files), never an outside address;
@@ -302,9 +311,17 @@ export type KidMarker = { id: string; at: Vec3 };
 /**
  * On a child's tour: a small child stands on every scan point around - in place of Matterport's grey circles (hidden
  * while the tour runs) - also when the visitor walks about on their own. A tap walks there (`onWalk`). `markers` is
- * asked twice a second (the scan points are Matterport's, not React's). `shirt` dresses them (GuideSetup.shirt).
+ * asked five times a second (the scan points are Matterport's, not React's). `shirt` dresses them (GuideSetup.shirt).
+ * `frame` is Matterport's iframe (its size, for the wall check).
  */
-export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => KidMarker[], onWalk: (id: string) => void, shirt?: { color?: string; collar?: string; badge?: string }) {
+export function useKidMarkers(
+  sdk: MpSdk | null,
+  on: boolean,
+  markers: () => KidMarker[],
+  onWalk: (id: string) => void,
+  shirt: { color?: string; collar?: string; badge?: string } | undefined,
+  frame: { current: HTMLElement | null }
+) {
   const scene = (sdk as unknown as { Scene?: Scene } | null)?.Scene;
   const ask = useRef(markers);
   const walk = useRef(onWalk);
@@ -316,8 +333,9 @@ export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => Kid
   const collar = shirt?.collar;
   const badge = shirt?.badge;
   useEffect(() => {
-    if (!scene || !on) return;
-    const objects = new Map<string, SceneObject>();
+    if (!scene || !sdk || !on) return;
+    // Children are made once and moved from scan point to scan point as the visitor walks - quicker than new ones.
+    const slots: { obj: SceneObject; comp: Comp; id: string | null }[] = [];
     let alive = true;
     let busy = false;
     // The clothes first (the mark is a picture to load), so every child is drawn once, dressed.
@@ -329,21 +347,48 @@ export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => Kid
         const Kid = factory() as unknown as new () => object;
         await scene.register("nv.kid", () => new Kid());
       }
-      const want = ask.current();
+      const want = landedOn ? ask.current() : [];
       const ids = new Set(want.map((m) => m.id));
-      for (const [id, o] of objects) {
-        if (!ids.has(id)) {
-          o.stop();
-          objects.delete(id);
+      for (const s of slots) {
+        if (s.id && !ids.has(s.id)) {
+          s.id = null;
+          s.comp.inputs.at = null;
+          s.comp.inputs.seen = null;
         }
       }
-      for (const m of want) {
-        if (objects.has(m.id)) continue;
-        const [o] = await scene.createObjects(1);
-        if (!alive) return o.stop();
-        o.addNode().addComponent("nv.kid", { at: m.at, from: null, label: "", still: true, marker: true, look: dressed, onTap: () => walk.current(m.id) });
-        o.start();
-        objects.set(m.id, o);
+      const fresh = want.filter((m) => !slots.some((s) => s.id === m.id));
+      const missing = fresh.length - slots.filter((s) => !s.id).length;
+      if (missing > 0) {
+        const made = await scene.createObjects(missing);
+        if (!alive) return made.forEach((o) => o.stop());
+        for (const obj of made) {
+          const slot = { obj, comp: null as unknown as Comp, id: null as string | null };
+          slot.comp = obj.addNode().addComponent("nv.kid", { at: null, seen: null, look: dressed, onTap: () => slot.id && walk.current(slot.id) }) as unknown as Comp;
+          obj.start();
+          slots.push(slot);
+        }
+      }
+      for (const m of fresh) {
+        const slot = slots.find((s) => !s.id);
+        if (!slot) break;
+        slot.id = m.id;
+        slot.comp.inputs.look = dressed;
+        slot.comp.inputs.seen = seenFrom.get(`${landedOn}>${m.id}`) ?? null;
+        slot.comp.inputs.at = m.at;
+      }
+      // The wall check, for the children not asked about from here yet - once the camera stands still on the point.
+      const pose = poseNow;
+      const el = frame.current;
+      if (!pose || !el || landedAt == null || performance.now() - landedAt < SETTLE_MS) return;
+      const from = landedOn;
+      const size = { w: el.clientWidth, h: el.clientHeight };
+      for (const s of slots) {
+        if (!s.id || s.comp.inputs.seen != null || !s.comp.inputs.at) continue;
+        const id = s.id;
+        const seen = await inSight(sdk, pose, size, s.comp.inputs.at);
+        if (seen == null || landedOn !== from || s.id !== id) continue;
+        seenFrom.set(`${from}>${id}`, seen);
+        s.comp.inputs.seen = seen;
       }
     };
     const timer = setInterval(() => {
@@ -352,32 +397,31 @@ export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => Kid
       sync()
         .catch((err: unknown) => console.warn("Følg barnet: figurerne kunne ikke laves", err))
         .finally(() => (busy = false));
-    }, 500);
+    }, 200);
     return () => {
       alive = false;
       clearInterval(timer);
-      for (const o of objects.values()) o.stop();
-      objects.clear();
+      for (const s of slots) s.obj.stop();
+      slots.length = 0;
     };
-  }, [scene, on, color, collar, badge]);
-  // The camera, from the SDK's own pose: each child turns to it, and the one where the visitor stands hides.
-  useEffect(() => {
-    if (!sdk?.Camera?.pose || !on) return;
-    const sub = sdk.Camera.pose.subscribe((pose) => {
-      cameraAt = pose.position;
-    });
-    return () => sub.cancel();
-  }, [sdk, on]);
-  // Where Matterport stands: the children wait while it loads or moves (the room is black or half drawn then).
+  }, [scene, sdk, on, color, collar, badge, frame]);
+  // The camera, from the SDK's own pose; and where Matterport stands - the children wait while it loads or moves.
   useEffect(() => {
     const current = (sdk as unknown as { Sweep?: { current?: { subscribe(cb: (s: { sid?: string }) => void): { cancel(): void } } } } | null)?.Sweep?.current;
-    if (!current || !on) return;
-    const sub = current.subscribe((s) => {
+    if (!sdk?.Camera?.pose || !current || !on) return;
+    const a = sdk.Camera.pose.subscribe((pose) => {
+      poseNow = pose;
+      cameraAt = pose.position;
+    });
+    const b = current.subscribe((s) => {
       landedAt = s?.sid ? performance.now() : null;
+      landedOn = s?.sid || null;
     });
     return () => {
-      sub.cancel();
+      a.cancel();
+      b.cancel();
       landedAt = null;
+      landedOn = null;
     };
   }, [sdk, on]);
   // Matterport's own circles off while the children stand in their place - back when the tour is done.

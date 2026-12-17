@@ -1602,7 +1602,8 @@ function TourExperience({
     (id) => {
       if (sdk) void sdk.Sweep.moveTo(id, { transition: sdk.Sweep.Transition.FLY }).catch(() => {});
     },
-    G?.shirt
+    G?.shirt,
+    iframe
   );
 
   const flyTo = useCallback(
