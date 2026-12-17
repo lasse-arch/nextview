@@ -7,7 +7,7 @@ import { ScorePill } from "../../seo/score";
 export function SeoSection({ dealId, websiteUrl, audits }: { dealId: string; websiteUrl: string | null; audits: { id: string; host: string; status: string; createdAt: Date; scores: unknown; sharedAt: Date | null; sentAt: Date | null }[] }) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-      <h2 className="text-base font-semibold text-slate-900">SEO og AI-synlighed</h2>
+      <h2 className="text-base font-semibold text-slate-900">Analyse</h2>
       <p className="mt-0.5 text-sm text-slate-500">Hvordan deres hjemmeside klarer sig på Google, og om den bliver fundet, når kunder spørger AI.</p>
       {audits.length > 0 && (
         <ul className="mt-3 divide-y divide-slate-100">

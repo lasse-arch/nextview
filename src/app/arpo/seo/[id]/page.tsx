@@ -15,7 +15,7 @@ import { autoDeep, deepState } from "@/lib/seo-audit/deep-state";
 import type { DeepResult } from "@/lib/seo-audit/deep";
 import { DeepReport } from "./deep-report";
 
-export const metadata = { title: "SEO-analyse" };
+export const metadata = { title: "Analyse" };
 
 const pathOf = (u: string) => {
   try {
@@ -58,7 +58,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
   const state = auditState(a);
   const head = (
     <div>
-      <Link href="/arpo/seo" className="text-sm text-slate-500 hover:text-slate-900">← SEO og AI-synlighed</Link>
+      <Link href="/arpo/seo" className="text-sm text-slate-500 hover:text-slate-900">← Analyse</Link>
       <h1 className="mt-1 break-words text-[26px] font-semibold tracking-tight text-slate-900">{a.host}</h1>
       <p className="mt-0.5 text-sm text-slate-500">
         {a.deal ? <Link href={`/arpo/deals/${a.deal.id}`} className="underline-offset-2 hover:underline">{dealName(a.deal)}</Link> : "Ikke koblet til en kunde"}

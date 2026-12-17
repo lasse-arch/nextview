@@ -99,7 +99,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: "/arpo/generator", label: "Generator", icon: "mail" },
       ],
     },
-    { section: "Kunder", items: [{ href: "/arpo/kunder", label: "Live kunder", icon: "users" }, { href: "/arpo/seo", label: "SEO og AI", icon: "growth" }] },
+    { section: "Kunder", items: [{ href: "/arpo/kunder", label: "Live kunder", icon: "users" }, { href: "/arpo/seo", label: "Analyse", icon: "growth" }] },
     meSection,
     {
       section: "Tour-builder",

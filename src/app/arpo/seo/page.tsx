@@ -8,7 +8,7 @@ import type { Scores } from "@/lib/seo-audit/checks";
 import { NewAudit } from "./new-audit";
 import { ScorePill } from "./score";
 
-export const metadata = { title: "SEO og AI-synlighed" };
+export const metadata = { title: "Analyse" };
 
 /*
  * SEO/GEO analyses (lib/seo-audit): start one for any website - a customer's,
@@ -27,7 +27,7 @@ export default async function SeoPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[28px] font-semibold tracking-tight text-slate-900">SEO og AI-synlighed</h1>
+        <h1 className="text-[28px] font-semibold tracking-tight text-slate-900">Analyse</h1>
         <p className="mt-1 text-sm text-slate-500">Hvordan en hjemmeside klarer sig på Google, og om den bliver fundet, når kunder spørger AI.</p>
       </div>
 
