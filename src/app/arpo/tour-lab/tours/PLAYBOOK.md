@@ -136,6 +136,8 @@ Fx en stor folkeskole med 0. klasse og børnehave, hvor det første møde kan v�
   Skriv, som man taler til et barn på 5-6 år.
   Slå "Følg barnet" til (`follow: true`): Matterports grå cirkler bliver til små tegnede børn på
   gulvet, og barnet trykker på et af dem for at gå derhen.
+  Giv børnene stedets trøje (`shirt`): skolens farve, en krave og et enkelt, fyldt mærke - kun med
+  ejerens ja til mærket. Ord (fx skolens navn) kan ikke læses på en telefon, så brug et tegn.
 - **Dagen med skolens egne piktogrammer** (`day.steps[].icon`): de samme billedkort, som
   hænger på tavlen i klassen, så barnet kender dem igen første dag. Kun skolens egne kort
   eller nogle, de må bruge.

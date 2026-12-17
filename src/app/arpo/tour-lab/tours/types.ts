@@ -39,6 +39,13 @@ export type GuideSetup = {
    * children (ours, not real ones) standing on the floor; a tap on one walks there. Left out: Matterport's circles as always.
    */
   follow?: true;
+  /**
+   * The small children's clothes with "Følg barnet" (`follow`): `color` the shirt (default a clear blue), `collar` a
+   * coloured collar, `badge` a picture we host (uploaded in the editor) shown white on the chest - e.g. the school's or
+   * the municipality's emblem. A simple, solid mark works best: it is only a few pixels on a phone. Only with the
+   * owner's yes to use the mark.
+   */
+  shirt?: { color?: string; collar?: string; badge?: string };
   /** This guide's own voice (ElevenLabs) for making its stops' sound - left out: the tour's `voice`. */
   voice?: { id: string; name: string };
   /** Where its button is in the menu: at the top (left out), at the bottom, or not there (then started from a tile, a point or a button - "#rundvisning"). */

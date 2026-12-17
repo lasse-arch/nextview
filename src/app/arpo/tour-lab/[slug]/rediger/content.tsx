@@ -1126,6 +1126,45 @@ function GuideSetupEditor({ config, edit, preview, onEditPoint, own = false }: O
             hint="Matterports grå cirkler bliver til små tegnede børn på gulvet, mens turen kører - et tryk på et af dem går derhen. Børnene er vores egen tegning, ikke rigtige børn."
           />
         )}
+        {!fromMenu && config.guide?.kids && config.guide?.follow && (
+          <Field title="Børnenes trøje" hint="Trøjens og kravens farve, og et mærke på brystet (fx skolens eller kommunens våben). Mærket vises hvidt, så et enkelt, fyldt mærke virker bedst - på en telefon er det kun få pixels. Brug kun et mærke, ejeren har sagt ja til.">
+            <div className="flex flex-wrap items-center gap-3">
+              {(
+                [
+                  ["color", "Trøje", "#2f7de1"],
+                  ["collar", "Krave", "#ffffff"],
+                ] as const
+              ).map(([k, label, def]) => (
+                <label key={k} className="flex items-center gap-2 text-[13px] text-black/70">
+                  <input
+                    type="color"
+                    aria-label={label}
+                    className="h-8 w-8 flex-none cursor-pointer rounded-lg border-0 bg-transparent p-0"
+                    value={config.guide?.shirt?.[k] ?? def}
+                    onChange={(e) => edit((d) => void (d.guide = { ...d.guide!, shirt: { ...d.guide!.shirt, [k]: e.target.value } }))}
+                  />
+                  {label}
+                  {k === "collar" && config.guide?.shirt?.collar && (
+                    <button type="button" className="text-[12px] text-black/45 underline" onClick={() => edit((d) => void (d.guide = { ...d.guide!, shirt: { ...d.guide!.shirt, collar: undefined } }))}>
+                      Ingen
+                    </button>
+                  )}
+                </label>
+              ))}
+              {config.guide?.shirt?.badge ? (
+                <span className="flex items-center gap-2 text-[13px] text-black/70">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={config.guide.shirt.badge} alt="" className="h-8 w-8 rounded-lg bg-black/5 object-contain p-0.5" />
+                  <button type="button" className="text-[12px] text-black/45 underline" onClick={() => edit((d) => void (d.guide = { ...d.guide!, shirt: { ...d.guide!.shirt, badge: undefined } }))}>
+                    Fjern mærke
+                  </button>
+                </span>
+              ) : (
+                <UploadButton accept="image/png,image/webp,image/jpeg" label="Mærke på trøjen" onDone={(url) => edit((d) => void (d.guide = { ...d.guide!, shirt: { ...d.guide!.shirt, badge: url } }))} />
+              )}
+            </div>
+          </Field>
+        )}
         <Toggle
           on={fromMenu}
           onChange={(on) => edit((d) => void (d.guide = on ? { ...d.guide, stops: d.guide?.stops ?? [], fromMenu: true } : d.guide?.stops.length ? { ...d.guide, fromMenu: undefined, menuPlaces: undefined, menuTurns: undefined } : undefined))}

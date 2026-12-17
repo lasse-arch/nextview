@@ -37,8 +37,12 @@ function round(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   g.fill();
 }
 
+/** The child's clothes (GuideSetup.shirt): shirt colour, a collar and a white mark on the chest. */
+export type KidLook = { color: string; collar: string | null; badge: HTMLCanvasElement | null };
+const PLAIN: KidLook = { color: "#2f7de1", collar: null, badge: null };
+
 /** One frame of the child: `hop` 0..1 (up), `wave` 0..1 (arm up), `bubble` 0..1 (shown). */
-function draw(g: CanvasRenderingContext2D, label: string, hop: number, wave: number, bubble: number) {
+function draw(g: CanvasRenderingContext2D, label: string, hop: number, wave: number, bubble: number, look: KidLook = PLAIN) {
   g.clearRect(0, 0, CW, CH);
   g.save();
   g.translate(CW / 2, FEET);
@@ -52,7 +56,7 @@ function draw(g: CanvasRenderingContext2D, label: string, hop: number, wave: num
   g.fill();
   g.restore();
   g.translate(0, -hop * 8);
-  round(g, -20, -62, 40, 44, 16, "#2f7de1"); // body
+  round(g, -20, -62, 40, 44, 16, look.color); // body
   round(g, -24, -60, 14, 30, 6, "#ffb020"); // school bag
   round(g, -14, -20, 11, 22, 5, "#27407a"); // legs
   round(g, 3, -20, 11, 22, 5, "#27407a");
@@ -60,12 +64,27 @@ function draw(g: CanvasRenderingContext2D, label: string, hop: number, wave: num
   g.save();
   g.translate(21, -58);
   g.rotate((-150 * Math.PI * wave) / 180);
-  round(g, -5, -2, 10, 30, 5, "#2f7de1");
+  round(g, -5, -2, 10, 30, 5, look.color);
   g.beginPath();
   g.arc(0, 28, 6, 0, Math.PI * 2);
   g.fillStyle = "#f2c29b";
   g.fill();
   g.restore();
+  if (look.collar) {
+    g.beginPath();
+    g.moveTo(-9, -62);
+    g.quadraticCurveTo(0, -54, 9, -62);
+    g.lineWidth = 4;
+    g.lineCap = "round";
+    g.strokeStyle = look.collar;
+    g.stroke();
+  }
+  // The mark on the chest, between the bag and the arm.
+  if (look.badge) {
+    const b = look.badge;
+    const k = Math.min(22 / b.width, 22 / b.height);
+    g.drawImage(b, 2 - (b.width * k) / 2, -41 - (b.height * k) / 2, b.width * k, b.height * k);
+  }
   // Head, hair, eyes, smile.
   g.beginPath();
   g.arc(0, -82, 22, 0, Math.PI * 2);
@@ -120,7 +139,7 @@ const MARKER = 0.55;
 /** The component Matterport runs for the child (its component style: inputs, onInit, onTick, onEvent …). */
 function factory() {
   return function KidGuide(this: {
-    inputs: { at: Vec3 | null; from: Vec3 | null; label: string; still: boolean; onTap: (() => void) | null; marker?: boolean };
+    inputs: { at: Vec3 | null; from: Vec3 | null; label: string; still: boolean; onTap: (() => void) | null; marker?: boolean; look?: KidLook };
     outputs: { objectRoot: unknown; collider: unknown };
     events: Record<string, boolean>;
     context: { three: Obj3; camera?: Obj3 };
@@ -199,7 +218,7 @@ function factory() {
       if (this.inputs.marker) {
         if (this.drawn) return;
         this.drawn = true;
-        draw(g, "", 0, 0, 0);
+        draw(g, "", 0, 0, 0, this.inputs.look);
       } else if (this.inputs.still) draw(g, this.inputs.label, 0, 0.6, 1);
       else {
         const s = t / 1000;
@@ -230,15 +249,57 @@ const registered = new WeakSet<object>();
 let cameraAt: Vec3 | null = null;
 
 /** A scan point the visitor can walk to, with the spot on the floor where its circle would be. */
+/**
+ * The chest mark as a white picture: dark parts of the upload become white, light parts and the background clear - so a
+ * coloured emblem on white or on nothing both work. Only pictures we host (our own files), never an outside address;
+ * null when it can't be read.
+ */
+function whiteMark(src: string): Promise<HTMLCanvasElement | null> {
+  let url: URL;
+  try {
+    url = new URL(src, location.href);
+  } catch {
+    return Promise.resolve(null);
+  }
+  if (url.origin !== location.origin && !/\.blob\.vercel-storage\.com$/.test(url.hostname)) return Promise.resolve(null);
+  return new Promise((done) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onerror = () => done(null);
+    img.onload = () => {
+      try {
+        const k = Math.min(1, 96 / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k));
+        c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        const g = c.getContext("2d");
+        if (!g) return done(null);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        const d = g.getImageData(0, 0, c.width, c.height);
+        const px = d.data;
+        for (let i = 0; i < px.length; i += 4) {
+          const light = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+          px[i + 3] = Math.round(px[i + 3] * Math.min(1, Math.max(0, (0.85 - light) / 0.5)));
+          px[i] = px[i + 1] = px[i + 2] = 255;
+        }
+        g.putImageData(d, 0, 0);
+        done(c);
+      } catch {
+        done(null);
+      }
+    };
+    img.src = url.href;
+  });
+}
+
 export type KidMarker = { id: string; at: Vec3 };
 
 /**
  * On a child's tour: a small child stands on every scan point around - in place of Matterport's grey circles (hidden
  * while the tour runs) - also when the visitor walks about on their own. A tap walks there (`onWalk`). `markers` is
- * asked twice a second (the scan points are Matterport's, not React's); `avoid` is where the guiding child stands, so
- * the two never stand in the same place.
+ * asked twice a second (the scan points are Matterport's, not React's). `shirt` dresses them (GuideSetup.shirt).
  */
-export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => KidMarker[], onWalk: (id: string) => void) {
+export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => KidMarker[], onWalk: (id: string) => void, shirt?: { color?: string; collar?: string; badge?: string }) {
   const scene = (sdk as unknown as { Scene?: Scene } | null)?.Scene;
   const ask = useRef(markers);
   const walk = useRef(onWalk);
@@ -246,12 +307,18 @@ export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => Kid
     ask.current = markers;
     walk.current = onWalk;
   });
+  const color = shirt?.color;
+  const collar = shirt?.collar;
+  const badge = shirt?.badge;
   useEffect(() => {
     if (!scene || !on) return;
     const objects = new Map<string, SceneObject>();
     let alive = true;
     let busy = false;
+    // The clothes first (the mark is a picture to load), so every child is drawn once, dressed.
+    const look = (async (): Promise<KidLook> => ({ color: color || PLAIN.color, collar: collar || null, badge: badge ? await whiteMark(badge) : null }))();
     const sync = async () => {
+      const dressed = await look;
       if (!registered.has(scene)) {
         registered.add(scene);
         const Kid = factory() as unknown as new () => object;
@@ -269,7 +336,7 @@ export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => Kid
         if (objects.has(m.id)) continue;
         const [o] = await scene.createObjects(1);
         if (!alive) return o.stop();
-        o.addNode().addComponent("nv.kid", { at: m.at, from: null, label: "", still: true, marker: true, onTap: () => walk.current(m.id) });
+        o.addNode().addComponent("nv.kid", { at: m.at, from: null, label: "", still: true, marker: true, look: dressed, onTap: () => walk.current(m.id) });
         o.start();
         objects.set(m.id, o);
       }
@@ -287,7 +354,7 @@ export function useKidMarkers(sdk: MpSdk | null, on: boolean, markers: () => Kid
       for (const o of objects.values()) o.stop();
       objects.clear();
     };
-  }, [scene, on]);
+  }, [scene, on, color, collar, badge]);
   // The camera, from the SDK's own pose: each child turns to it, and the one where the visitor stands hides.
   useEffect(() => {
     if (!sdk?.Camera?.pose || !on) return;
