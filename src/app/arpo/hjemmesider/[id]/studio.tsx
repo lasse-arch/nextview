@@ -39,7 +39,7 @@ import { AdsPanel } from "./ads-panel";
 import { AdsStudio } from "./ads-studio";
 import { focusBlock, installPicker, rememberFrame, showInFrame, slugOfFrame, updateFrame } from "./live-preview";
 import type { Suggestion } from "./proposal";
-import { keepStars, setAt, shownText, textLeaves } from "./text-leaves";
+import { setAt, shownText, textLeaves } from "./text-leaves";
 import { blockLabel } from "@/lib/sites/distinct";
 import { AdOverview } from "./ad-overview";
 import type { UptimeView } from "@/lib/sites/uptime";
@@ -781,7 +781,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                 }}
                 onText={(slug, block, path, before, text) => edit((d) => {
                   const pg = d.pages.find((x) => x.slug === slug);
-                  if (pg?.blocks[block]) setAt(pg.blocks[block], path, keepStars(before, text));
+                  if (pg?.blocks[block]) setAt(pg.blocks[block], path, text);
                 })}
               />
             </div>

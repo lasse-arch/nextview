@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { pageLabel, type SiteContent } from "@/lib/sites/content";
 import { blockLabel, type Finding } from "@/lib/sites/distinct";
-import { fieldName, setAt, shownText, textLeaves } from "./text-leaves";
+import { fieldName, setAt, shownText, textLeaves, markKey } from "./text-leaves";
 import { Group, input } from "./ui";
 
 type Edit = (fn: (d: SiteContent) => void) => void;
@@ -73,6 +73,10 @@ export function AllTexts({ c, edit, page, setPage, findings, focus }: { c: SiteC
                     onChange={(e) => {
                       const v = e.target.value;
                       edit((d) => setAt(d.pages[pi].blocks[bi], l.path, v));
+                    }}
+                    onKeyDown={(e) => {
+                      const v = markKey(e);
+                      if (v != null) edit((d) => setAt(d.pages[pi].blocks[bi], l.path, v));
                     }}
                   />
                 </label>
