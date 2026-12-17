@@ -59,6 +59,8 @@ import { STAGING_CSS, StagingLayer, StagingSound } from "./staging";
 import { IN_USE_CSS, InUseBox } from "./in-use";
 import { CONTEST_CSS, ContestBox } from "./treasure";
 import { IN_3D, preloadStaging, useStaging3d } from "./staging-3d";
+import { useKidGuide3d } from "./kid-guide-3d";
+import { useRoute3d } from "./route-3d";
 import { DroneMarks } from "./drone-marks";
 import { LINE_DAY_CSS, LineDayCard, LineDayEnd, LineDayPicker, lineDayStops, lineDaysTitle, type LineDayRun } from "./line-day";
 import { YEARWHEEL_CSS, YearWheelPanel } from "./yearwheel";
@@ -1247,6 +1249,8 @@ function TourExperience({
   const routeRun = useRef(0);
   /** The route still ahead, drawn on the floor. */
   const [routeLine, setRouteLine] = useState<Vec3[]>([]);
+  // In Matterport's own 3D scene, so tables and walls hide it (route-3d.ts); the flat line over the picture without it.
+  const route3d = useRoute3d(phase === "tour" ? sdk : null, phase === "tour" ? routeLine : [], T.colors.accent);
   /** Which guided tour runs (or ran last): null = the main one ("Vis mig rundt"), else one of `guides` by id. */
   const [guideId, setGuideId] = useState<string | null>(null);
   const guideIdRef = useRef<string | null>(null);
@@ -1565,6 +1569,31 @@ function TourExperience({
       return s?.sid ?? s?.id ?? null;
     })(),
     [sweepBySs]
+  );
+
+  /*
+   * "Følg barnet" (GuideSetup.follow): on a child's tour, a drawn child stands on the floor where the next stop is,
+   * and a tap on it goes there - as "Næste" (kid-guide-3d.ts).
+   */
+  const kidOn = Boolean(G?.kids && G.follow) && guideAt != null && !guideReel && phase === "tour";
+  useKidGuide3d(
+    kidOn ? sdk : null,
+    kidOn,
+    () => {
+      const next = guideAtRef.current != null ? GUIDE[guideAtRef.current + 1] : undefined;
+      const target = next?.href ? uLinkTarget(next.href) : null;
+      const sweep = target ? sweepForSs(target.ss) : null;
+      const info = sweep ? sweepData.current[sweep] : undefined;
+      // Where Matterport draws its circle; else about a standing eye height under the scan point.
+      return info?.puckPosition ?? (info?.position ? { ...info.position, y: info.position.y - 1.5 } : null);
+    },
+    tx("Kom med mig!"),
+    () => {
+      const i = guideAtRef.current;
+      if (i == null || i + 1 >= GUIDE.length) return;
+      track("guide_step", { how: "figur", stop: i + 2, title: GUIDE[i + 1].title, guide: guideKey() });
+      guideGoRef.current(i + 1);
+    }
   );
 
   const flyTo = useCallback(
@@ -3620,7 +3649,10 @@ function TourExperience({
   }
   /** A scan point's spot on the floor, in the viewer's coordinates (for the route line). */
   function floorPoint(sid: string): Vec3 | null {
-    const p = sweepData.current[sid]?.position;
+    const info = sweepData.current[sid];
+    // Where Matterport draws its circle is the floor itself.
+    if (info?.puckPosition) return info.puckPosition;
+    const p = info?.position;
     const g = routeGraph?.[sid]?.p;
     if (!p) return null;
     // The network's height is the floor; the viewer's may be the camera's - take the lower.
@@ -3652,14 +3684,16 @@ function TourExperience({
     const path = openPath ?? (net && goal && from ? shortestPath(net, from, goal) : null);
     const flights = path && net ? straighten(net, path) : null;
     track("route_start", { destination: dest.name, group: dest.group ?? "", flights: flights ? flights.length - 1 : 0 });
-    if (!sdk || !net || !flights || flights.length < 2) {
+    if (!sdk || !net || !path || !flights || flights.length < 2) {
       // No route to walk (already there, or no network): just go there.
       await flyTo(dest.href, "fly");
       setRoute({ dest, step: 1, steps: 1, arrived: true });
       return;
     }
     const steps = flights.length - 1;
-    const line = (from: number) => flights.slice(from).map(floorPoint).filter((p): p is Vec3 => p != null);
+    // The line goes over every scan point on the way (where people have stood - free floor), not straight across the
+    // room between the flights' stops, which can cross a table.
+    const line = (from: number) => path.slice(Math.max(0, path.indexOf(flights[from]))).map(floorPoint).filter((p): p is Vec3 => p != null);
     setRoute({ dest, step: 0, steps, arrived: false });
     setRouteLine(line(0));
     // A moment to see the way before setting off - and look down it.
@@ -4704,7 +4738,7 @@ function TourExperience({
           </button>
         </>
       )}
-      {routeLine.length > 1 && phase === "tour" && <RouteLine sdk={sdk} points={routeLine} frame={iframe} />}
+      {routeLine.length > 1 && phase === "tour" && !route3d && <RouteLine sdk={sdk} points={routeLine} frame={iframe} />}
       {routeOpen && <RouteSheet destinations={DESTINATIONS} boxes={T.wayfinding?.boxes} lead={T.wayfinding?.lead} search={T.wayfinding?.search} onGo={walkTo} onClose={() => setRouteOpen(false)} />}
       {route && (
         <RouteStatus
