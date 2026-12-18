@@ -1,7 +1,7 @@
 "use client";
 
 import type { SiteContent } from "@/lib/sites/content";
-import { DESC_GOOD, headingOf, keywordCoverage, SCHEMA_KINDS, TAGS, TITLE_GOOD, type SeoFinding } from "@/lib/sites/seo";
+import { DESC_GOOD, headingOf, keywordCoverage, openLandings, SCHEMA_KINDS, TAGS, TITLE_GOOD, type SeoFinding } from "@/lib/sites/seo";
 import type { Strategy } from "@/lib/sites/strategy";
 import { searchConsoleStatus } from "@/lib/actions/site-seo-watch";
 import { useEffect, useState } from "react";
@@ -32,6 +32,8 @@ export function SeoStage({ siteId, c, edit, s, findings, liveUrl }: { siteId: st
       d.tags = t;
     });
   const cover = keywordCoverage(c, s.keywords);
+  const landings = openLandings(c, s);
+  const hide = (slugs: string[]) => edit((d) => d.pages.forEach((p) => void (slugs.includes(p.slug) && (p.noindex = true))));
   // Sites about health or well-being (special schools, care homes, clinics) never send Meta its own click events.
   const health = /special|bosted|botilbud|klinik|psyk|behandl|terapi|sundhed/i.test(`${s.profile} ${c.business.kind ?? ""}`);
   const known = SCHEMA_KINDS.some(([k]) => k === (c.business.kind ?? "LocalBusiness"));
@@ -40,6 +42,24 @@ export function SeoStage({ siteId, c, edit, s, findings, liveUrl }: { siteId: st
   return (
     <>
       <Intro>Det, Google og AI-svar ser. Sitemap, robots.txt, llms.txt, kanoniske adresser og strukturerede data laver motoren selv. Her sørger vi for, at titler, beskrivelser og søgeord passer, og at målingen er sat op. Røde punkter skal rettes, gule er råd.</Intro>
+
+      {landings.length > 0 && (
+        <Group title="Kampagnesider, Google kan se" hint="Sider, der er lavet til en annonce (uden menu, brugt af en kampagne eller en kopi af en side), skal skjules for Google. Ellers konkurrerer de med jeres rigtige sider og ligner dobbeltindhold. Annoncerne virker stadig, og siden kan stadig besøges via linket.">
+          {landings.map((p) => (
+            <div key={p.slug} className="flex items-center justify-between gap-3 text-[14px]">
+              <span className="min-w-0 truncate">/{p.slug}</span>
+              <button type="button" className={smallBtn} onClick={() => hide([p.slug])}>
+                Skjul for Google
+              </button>
+            </div>
+          ))}
+          {landings.length > 1 && (
+            <button type="button" className={smallBtn} onClick={() => hide(landings.map((p) => p.slug))}>
+              Skjul alle {landings.length}
+            </button>
+          )}
+        </Group>
+      )}
 
       {findings.length > 0 && (
         <Group title={`Tjek (${findings.filter((f) => f.level === "red").length} røde, ${findings.filter((f) => f.level === "yellow").length} gule)`}>

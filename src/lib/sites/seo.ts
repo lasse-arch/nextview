@@ -51,6 +51,26 @@ export function keywordCoverage(c: SiteContent, keywords: string[]) {
     });
 }
 
+/**
+ * Campaign and landing pages that Google can still see: pages without the menu ("Landingsside uden menu"), the landing
+ * page built for an ad campaign when it isn't in the menu, and numbered copies of a page ("-2", "-3") outside the menu. Those
+ * are written for one ad and only compete with the real pages in Google, so they must be hidden (noindex).
+ */
+export function openLandings(c: SiteContent, s: Pick<Strategy, "campaigns">): SitePage[] {
+  const pages = c.pages ?? [];
+  const slugs = new Set(pages.map((p) => p.slug));
+  const targets = new Set<string>();
+  for (const k of s.campaigns ?? []) {
+    // Only the landing page built for the campaign - a campaign may also send to a real page Google should see.
+    if (k.landing) targets.add(k.landing);
+  }
+  return pages.filter((p) => {
+    if (!p.slug || p.noindex || p.nav) return false;
+    const copy = /-\d+$/.test(p.slug) && slugs.has(p.slug.replace(/-\d+$/, ""));
+    return Boolean(p.bare) || targets.has(p.slug) || copy;
+  });
+}
+
 export function seoCheck(c: SiteContent, s: Strategy): SeoFinding[] {
   const out: SeoFinding[] = [];
   const pages = c.pages ?? [];
@@ -67,6 +87,7 @@ export function seoCheck(c: SiteContent, s: Strategy): SeoFinding[] {
     if (d.length >= 50 && (d.length < DESC_GOOD[0] || d.length > DESC_GOOD[1])) out.push({ level: "yellow", text: `Beskrivelsen på ${where(p)} er ${d.length} tegn (bedst ${DESC_GOOD[0]}-${DESC_GOOD[1]})`, page: p.slug });
     if (!p.noindex && !opens(p.blocks[0])) out.push({ level: "yellow", text: `${where(p)} starter ikke med en åbning, så den har ingen hovedoverskrift (H1)`, page: p.slug });
   }
+  for (const p of openLandings(c, s)) out.push({ level: "red", text: `Kampagnesiden ${where(p)} kan ses af Google. Skjul den for Google`, page: p.slug });
   for (const group of byTitle.values()) if (group.length > 1) out.push({ level: "red", text: `Samme titel på ${group.map(where).join(", ")}`, page: group[1].slug });
   for (const group of byDesc.values()) if (group.length > 1) out.push({ level: "red", text: `Samme beskrivelse på ${group.map(where).join(", ")}`, page: group[1].slug });
 
