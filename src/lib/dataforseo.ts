@@ -109,8 +109,17 @@ export async function googleResults(keyword: string, depth = 30): Promise<{ item
 
 /** Where `host` (or a subdomain of it) is in the results, the first hit. */
 export function placeOf(items: SerpItem[], host: string): SerpItem | null {
-  const h = host.replace(/^www\./, "").toLowerCase();
-  return items.find((i) => i.domain === h || i.domain.endsWith(`.${h}`)) ?? null;
+  const h = bare(host).replace(/:\d+$/, "");
+  if (!h) return null;
+  const hostOf = (i: SerpItem) => {
+    // The result's own address too, in case Google's list names the domain differently (or not at all).
+    let u = "";
+    try {
+      u = new URL(i.url).hostname.replace(/^www\./, "").toLowerCase();
+    } catch {}
+    return [i.domain, u].filter(Boolean);
+  };
+  return items.find((i) => hostOf(i).some((d) => d === h || d.endsWith(`.${h}`))) ?? null;
 }
 
 // ---- On a phone, from the customer's town ----

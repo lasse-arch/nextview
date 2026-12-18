@@ -86,7 +86,14 @@ async function above(host: string, words: { keyword: string; volume: number | nu
         .filter((i) => !seen.has(i.domain) && seen.add(i.domain))
         .slice(0, 5)
         .map((i) => ({ domain: i.domain, title: i.title, rank: i.rank, ...(isPortal(i.domain) ? { portal: true } : {}) }));
-      return { ...base, position: me?.rank ?? null, above: over, checked: "google", depth, labs: w.labs != null && w.labs !== (me?.rank ?? null) ? w.labs : null };
+      const word: MarketWord = { ...base, position: me?.rank ?? null, above: over, checked: "google", depth, labs: w.labs != null && w.labs !== (me?.rank ?? null) ? w.labs : null };
+      // A list that says "not there" while Google's own data has the site on page 1, or with nobody above it, isn't
+      // trusted (labels.ts settled): Google's data as an estimate, or "kunne ikke tjekkes" - never "Ikke i top N".
+      if (!me && ((w.labs != null && w.labs <= 10) || over.length === 0)) {
+        console.warn("[seo-audit] Google-listen passer ikke", { keyword: w.keyword, host, labs: w.labs, domains: items.slice(0, 5).map((i) => i.domain) });
+        return { ...word, ...(w.labs != null ? { position: w.labs, checked: "estimate" as const } : { checked: "failed" as const }) };
+      }
+      return word;
     }),
   );
 }

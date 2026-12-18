@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { dealName } from "@/lib/labels";
 import { auditState, type AuditResult } from "@/lib/seo-audit/run";
 import type { Scores, Severity } from "@/lib/seo-audit/checks";
-import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, wordPlace } from "@/lib/seo-audit/labels";
+import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, settled, wordPlace } from "@/lib/seo-audit/labels";
 import { CONVERSION_POINTS, type Internal } from "@/lib/seo-audit/ai";
 import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
 import { NewAudit } from "../new-audit";
@@ -280,7 +280,13 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
                       })()}
                     </div>
                     {w.above.length > 0 && <div className="mt-0.5 text-xs text-slate-500">{w.position != null ? "Over dem" : "Øverst"}: {w.above.map((x) => `${x.domain} (${x.rank})${x.portal ? ", portal" : ""}`).join(", ")}</div>}
-                    {w.checked === "google" && w.labs != null && <div className="mt-0.5 text-xs text-slate-400">Googles data ellers: nr. {w.labs}. Tallet ovenfor er målt nu.</div>}
+                    {(() => {
+                      const sw = settled(w);
+                      if (sw.checked === "google" && w.labs != null) return <div className="mt-0.5 text-xs text-slate-400">Googles data ellers: nr. {w.labs}. Tallet ovenfor er målt nu.</div>;
+                      if (sw.checked === "estimate" && w.checked === "google") return <div className="mt-0.5 text-xs text-slate-400">Opslaget i Google lige nu kunne ikke bekræfte placeringen, så tallet er Googles egne data.</div>;
+                      if (sw.checked === "failed" && w.checked === "google") return <div className="mt-0.5 text-xs text-slate-400">Googles liste kom ikke ordentligt tilbage. Kør analysen igen for at måle søgningen.</div>;
+                      return null;
+                    })()}
                   </li>
                 ))}
               </ul>
