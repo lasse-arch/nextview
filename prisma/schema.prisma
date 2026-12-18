@@ -2708,6 +2708,14 @@ model SeoAudit {
   deepError      String?
   deepStartedAt  DateTime?
   deepFinishedAt DateTime?
+  /// "Udvidet analyse" (lib/seo-audit/extended.ts), started by the team: AI assistants, Trustpilot, the whole site
+  /// crawled, the same search on two pages, trust - customer-safe like result, except `costUsd` (shown only in Arpo).
+  extended           Json?
+  /// RUNNING | DONE | FAILED (null = never started)
+  extendedStatus     String?
+  extendedError      String?
+  extendedStartedAt  DateTime?
+  extendedFinishedAt DateTime?
   /// Visible to the customer in /kunde from this time
   sharedAt       DateTime?
   sentAt         DateTime?

@@ -177,3 +177,52 @@ export function CopyButton({ text }: { text: string }) {
     </button>
   );
 }
+
+/** "Udvidet analyse": started by the team, costs about `price` kr. Shows its state while it runs. */
+export function ExtendedCard(p: { id: string; state: "NONE" | "RUNNING" | "DONE" | "FAILED"; error: string | null; price: number; deepReady: boolean }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const begin = () =>
+    start(async () => {
+      setError(null);
+      const res = await fetch(`/api/seo-audit/${p.id}/extended`, { method: "POST" }).catch(() => null);
+      const j = (await res?.json().catch(() => ({}))) as { error?: string } | undefined;
+      if (!res?.ok && res?.status !== 409) setError(j?.error || "Det gik ikke. Prøv igen.");
+      router.refresh();
+    });
+  if (p.state === "DONE")
+    return (
+      <a href="#udvidet" className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm hover:border-slate-400">
+        <span className="text-slate-700"><span className="font-semibold text-slate-900">Den udvidede analyse er klar.</span> AI-assistenterne, Trustpilot, hele siden og tillid.</span>
+        <span className="shrink-0 font-medium text-slate-900">Gå til Udvidet ↓</span>
+      </a>
+    );
+  const running = p.state === "RUNNING";
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+      {running && <Poll />}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          {running && <span className="mt-0.5 h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-slate-900" />}
+          <div className="min-w-0">
+            <h2 className="font-semibold text-slate-900">{running ? "Den udvidede analyse kører" : p.state === "FAILED" ? "Den udvidede analyse blev ikke færdig" : "Udvidet analyse"}</h2>
+            <p className="mt-0.5 text-sm text-slate-500">
+              {running
+                ? "Spørgsmålene stilles til ChatGPT, Gemini, Claude og Perplexity, Trustpilot hentes, og hele hjemmesiden gennemgås. Det tager 5-15 minutter, og siden opdaterer sig selv."
+                : p.state === "FAILED"
+                  ? `${p.error ?? "Den stoppede undervejs."}`
+                  : "Hvad ChatGPT, Gemini, Claude og Perplexity svarer, når kunderne spørger. Trustpilot, hele hjemmesiden gennemgået (døde links, ens sider, sider Google ikke viser), søgninger hvor to af deres sider konkurrerer, og om siden viser, hvem der står bag."}
+            </p>
+            {error && <p className="mt-1 text-sm text-rose-600">{error}</p>}
+          </div>
+        </div>
+        {!running && (
+          <button type="button" onClick={begin} disabled={pending || !p.deepReady} title={p.deepReady ? undefined : "Vent til analysen er helt færdig"} className="shrink-0 rounded-xl bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-40">
+            {p.state === "FAILED" || error ? "Prøv igen" : "Lav udvidet analyse"} <span className="font-normal text-white/70">(ca. {p.price} kr.)</span>
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -48,6 +48,7 @@ export function DeepReport({ r, d, team = true }: { r: AuditResult; d: DeepResul
   const nav = [
     ["overblik", "Overblik"],
     ...(d.google ? googleNav(d.google, d.googleAdvice) : []),
+    d.findings.length > 1 && ["effekt", "Effekt og arbejde"],
     d.plan.length > 0 && ["plan", "Plan"],
     d.findings.length > 0 && ["fund", `Fund i dybden (${d.findings.length})`],
     d.pages.length > 0 && ["sider", `Side for side (${d.pages.length})`],
@@ -80,6 +81,8 @@ export function DeepReport({ r, d, team = true }: { r: AuditResult; d: DeepResul
       </Section>
 
       {d.google && <GoogleReport g={d.google} a={d.googleAdvice} team={team} />}
+
+      {d.findings.length > 1 && <EffortImpact findings={d.findings} />}
 
       {d.plan.length > 0 && (
         <Section id="plan" title="Plan" sub="Rækkefølgen, der giver mest først.">
@@ -238,5 +241,37 @@ export function DeepReport({ r, d, team = true }: { r: AuditResult; d: DeepResul
         </Section>
       )}
     </div>
+  );
+}
+
+/** The findings sorted by what they give against what they take: quick wins first. */
+function EffortImpact({ findings }: { findings: DeepResult["findings"] }) {
+  const big = (x: DeepResult["findings"][number]) => x.impact === "høj" || (x.impact === "mellem" && x.priority === 1);
+  const groups: [string, string, DeepResult["findings"]][] = [
+    ["Hurtige gevinster", "Giver meget og tager lidt. Start her.", findings.filter((x) => big(x) && x.effort === "lille")],
+    ["Store løft", "Giver meget, men tager tid. Planlæg dem.", findings.filter((x) => big(x) && x.effort !== "lille")],
+    ["Små forbedringer", "Giver mindre, men er hurtige.", findings.filter((x) => !big(x) && x.effort !== "stor")],
+    ["Kan vente", "Giver mindre og tager tid.", findings.filter((x) => !big(x) && x.effort === "stor")],
+  ];
+  const tone = ["border-emerald-200 bg-emerald-50/60", "border-sky-200 bg-sky-50/60", "border-slate-200 bg-slate-50", "border-slate-200 bg-white"];
+  return (
+    <Section id="effekt" title="Effekt og arbejde" sub="Alle fund sorteret efter, hvad de giver, og hvor meget arbejde de kræver.">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {groups.map(([title, sub, list], i) => (
+          <div key={title} className={`rounded-xl border p-3 ${tone[i]}`}>
+            <div className="flex items-baseline justify-between gap-2">
+              <div className="text-sm font-semibold text-slate-900">{title}</div>
+              <div className="text-xs text-slate-500">{list.length}</div>
+            </div>
+            <div className="text-xs text-slate-500">{sub}</div>
+            {list.length > 0 ? (
+              <ul className="mt-2 space-y-1 text-sm text-slate-800">{list.map((x, k) => <li key={k} className="flex gap-2"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-slate-400" />{x.title}</li>)}</ul>
+            ) : (
+              <p className="mt-2 text-sm text-slate-400">Ingen</p>
+            )}
+          </div>
+        ))}
+      </div>
+    </Section>
   );
 }

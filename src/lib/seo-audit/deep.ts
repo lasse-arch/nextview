@@ -98,7 +98,7 @@ export type DeepResult = z.infer<typeof partA> &
     missing: string[];
   };
 
-const RULES = `Regler:
+export const RULES = `Regler:
 - Alt du skriver går til virksomhedens ejer og kan stå i en rapport til dem. Almindeligt, konkret dansk. Forklar fagord første gang. Ingen omtale af Nextview360's salg eller priser.
 - Byg kun på det, du får (fund, sidedata, skærmbilleder, søgeresultater). Opfind ikke tal, priser, anmeldelser eller fakta om virksomheden. Mangler du noget, så skriv hvad de skal finde frem.
 - Vær så konkret som muligt: hvilken side (sti), hvilken tekst, hvilket felt i deres system. Eksempler skal kunne bruges som de står.
@@ -189,7 +189,7 @@ function googleText(g: GoogleData): string {
 type Usage = { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; cache_creation_input_tokens: number };
 
 /** One part: streamed, a pause_turn continued, usage logged. Returns the text and every block (for the searches). */
-async function ask(client: Anthropic, opts: { system: string; content: Anthropic.ContentBlockParam[]; search: number; timeoutMs: number; userName: string }): Promise<{ text: string; blocks: Anthropic.ContentBlock[] }> {
+export async function ask(client: Anthropic, opts: { system: string; content: Anthropic.ContentBlockParam[]; search: number; timeoutMs: number; userName: string }): Promise<{ text: string; blocks: Anthropic.ContentBlock[] }> {
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: opts.content }];
   const blocks: Anthropic.ContentBlock[] = [];
   const usage: Usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 };
@@ -227,7 +227,7 @@ async function ask(client: Anthropic, opts: { system: string; content: Anthropic
   return { text: blocks.filter((b) => b.type === "text").map((b) => b.text).join(""), blocks };
 }
 
-function jsonOf<T>(text: string, schema: z.ZodType<T>): T | null {
+export function jsonOf<T>(text: string, schema: z.ZodType<T>): T | null {
   const raw = /```json\s*([\s\S]*?)```/i.exec(text)?.[1] ?? /\{[\s\S]*\}/.exec(text)?.[0];
   if (!raw) return null;
   try {
