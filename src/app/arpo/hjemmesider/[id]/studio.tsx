@@ -16,6 +16,7 @@ import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
 import { PrelaunchPanel } from "./prelaunch";
 import { SeoCheck } from "./seo-check";
+import { SpeedCheck } from "./speed-check";
 import { LaunchStage, type Missing } from "./launch-stage";
 import { DesignRounds, type DesignData } from "./design-rounds";
 import { ReviewStage, type ReviewData } from "./review-stage";
@@ -638,6 +639,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "seo" && <SeoStage siteId={site.id} c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} toCheck={() => open("saerpraeg")} />}
               {tab === "saerpraeg" && <PrelaunchPanel siteId={site.id} c={content} s={strategy} edit={edit} go={go} flush={flush} ai={ai} />}
               {tab === "saerpraeg" && <SeoCheck findings={flow.seo} c={content} s={strategy} edit={edit} go={go} ai={ai} />}
+              {tab === "saerpraeg" && <SpeedCheck siteId={site.id} published={Boolean(site.liveUrl)} hasDraft={liveInfo.hasDraft || liveInfo.latest !== site.liveVersion} />}
               {tab === "saerpraeg" && <h3 className="px-1 pt-4 text-[13px] font-semibold uppercase tracking-wide text-[#6e6e73]">Særpræg og regler</h3>}
               {tab === "saerpraeg" && (
                 <QualityStage
