@@ -3,7 +3,8 @@
 import { useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import type { Finding } from "@/lib/sites/distinct";
-import { ProposalBox, type FixAi } from "./proposal";
+import { keptProposal, ProposalBox, type FixAi } from "./proposal";
+import { findingKey } from "@/lib/sites/distinct";
 
 export type { FixAi } from "./proposal";
 
@@ -27,7 +28,9 @@ function requestFor(f: Finding, c: SiteContent): string {
 
 /** "Lav forslag med nextviewAI" under a finding in Særpræg. */
 export function FixSuggest({ f, ai }: { f: Finding; ai: FixAi }) {
-  const [start, setStart] = useState<string | null>(null);
+  const keep = `fund:${findingKey(f)}`;
+  // A suggestion made earlier and not yet approved or turned down is shown again.
+  const [start, setStart] = useState<string | null>(() => (typeof window !== "undefined" && keptProposal(ai.siteId, keep) ? requestFor(f, ai.c) : null));
   if (!start)
     return (
       <button type="button" className="mt-1.5 text-[12px] font-medium text-[#0071e3] hover:underline" onClick={() => setStart(requestFor(f, ai.c))}>
@@ -36,7 +39,7 @@ export function FixSuggest({ f, ai }: { f: Finding; ai: FixAi }) {
     );
   return (
     <div className="mt-2">
-      <ProposalBox ai={ai} start={start} onDone={(used) => !used && setStart(null)} />
+      <ProposalBox ai={ai} start={start} keep={keep} onDone={(used) => !used && setStart(null)} />
     </div>
   );
 }

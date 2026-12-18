@@ -1,5 +1,5 @@
 import type { SiteContent } from "./content";
-import { distinctCheck, type Finding } from "./distinct";
+import { distinctCheck, findingKey, type Finding } from "./distinct";
 import { strategyGaps, type Strategy } from "./strategy";
 import { LAUNCH_CHECKLIST, missingOf } from "./profiles";
 import { seoCheck, type SeoFinding } from "./seo";
@@ -35,7 +35,9 @@ export type FlowState = { done: Record<FlowStage, boolean>; current: FlowStage |
  * approved an udkast (lib/sites/design.ts); live.siteApproved: the customer approved the whole site in a review (lib/sites/review.ts).
  */
 export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVersion: number | null; latest: number; hasDraft: boolean; own?: boolean; designApproved?: boolean; siteApproved?: boolean }): FlowState {
-  const findings = distinctCheck(content, strategy);
+  // Warnings the team has kept as they are ("Det er fint") no longer count; red ones always do.
+  const fine = new Set(strategy.fine ?? []);
+  const findings = distinctCheck(content, strategy).filter((f) => f.rule.level === "red" || !fine.has(findingKey(f)));
   const red = findings.filter((f) => f.rule.level === "red");
   const redIn = (stage: string) => red.some((f) => f.rule.stage === stage);
   const pages = content.pages ?? [];

@@ -8,6 +8,11 @@
  * it adds, moves or removes what it is about, sets pictures, films and links, and changes a text only where it still
  * has the old wording (compare first, else leave it). Never a whole page's blocks again. The whole content file
  * ("Hent den ind") only goes in on a site with no versions yet.
+ *
+ * Pictures and films the team chose themselves (uploaded, /site/u/..., or their own https links) are never replaced:
+ * keepTeamMedia() puts them back after every patch, and a new phone film (reel) isn't laid over them. A new film or
+ * picture from development gets a new file name - a file already on the site is never overwritten in place. The team
+ * can skip a patch ("Spring over", Strategy.skippedPatches).
  */
 
 import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
@@ -19,6 +24,54 @@ type Json = Record<string, unknown>;
 const isObj = (v: unknown): v is Json => Boolean(v) && typeof v === "object" && !Array.isArray(v);
 
 export type OwnPatch = { tag: string; title: string; changes: string[]; apply: (content: Json) => Json };
+
+/** A picture or film the team put in themselves: uploaded in Arpo (/site/u/...) or a link of their own (https://). */
+const teamMedia = (v: unknown): v is string => typeof v === "string" && (v.startsWith("/site/u/") || /^https:\/\//i.test(v));
+const MEDIA_KEYS = new Set(["src", "video", "videoHd", "poster"]);
+
+/**
+ * After a patch: every picture and film the team chose themselves is put back where the patch replaced it, so a
+ * change from development never overwrites the team's own media (December 2026, after a patch replaced their film).
+ * Only where the same block is still in the same place (same page, same kind of block) - a block the patch removed
+ * stays removed. Returns how many were kept.
+ */
+export function keepTeamMedia(before: Json, after: Json): number {
+  let kept = 0;
+  const pageOk = (path: (string | number)[]) => {
+    if (path[0] !== "pages") return true;
+    const [pi, bi] = [Number(path[1]), Number(path[3])];
+    const pb = (before.pages as Json[] | undefined)?.[pi];
+    const pa = (after.pages as Json[] | undefined)?.[pi];
+    if (!isObj(pb) || !isObj(pa) || pb.slug !== pa.slug) return false;
+    if (path[2] !== "blocks" || Number.isNaN(bi)) return true;
+    const bb = (pb.blocks as Json[] | undefined)?.[bi];
+    const ba = (pa.blocks as Json[] | undefined)?.[bi];
+    return isObj(bb) && isObj(ba) && bb.type === ba.type && bb.template === ba.template;
+  };
+  const at = (root: unknown, path: (string | number)[]) => path.reduce<unknown>((o, k) => (o && typeof o === "object" ? (o as Record<string | number, unknown>)[k] : undefined), root);
+  const walk = (v: unknown, path: (string | number)[]) => {
+    if (Array.isArray(v)) return v.forEach((x, i) => walk(x, [...path, i]));
+    if (!isObj(v)) return;
+    // A film in a phone (reel) is shown instead of the picture/film: not laid over one the team chose themselves.
+    const own = teamMedia(v.video) || (isObj(v.image) && teamMedia(v.image.src));
+    const host = at(after, path);
+    if (own && !v.reel && isObj(host) && host.reel && pageOk(path)) {
+      delete host.reel;
+      kept++;
+    }
+    for (const [k, x] of Object.entries(v)) {
+      if (MEDIA_KEYS.has(k) && teamMedia(x)) {
+        const host = at(after, path);
+        if (isObj(host) && host[k] !== x && pageOk(path)) {
+          host[k] = x;
+          kept++;
+        }
+      } else walk(x, [...path, k]);
+    }
+  };
+  walk(before, []);
+  return kept;
+}
 
 /** A heading without the full stop at the end (not "..." and not "?"/"!"), with any *emphasis* kept. */
 const noStop = (t: unknown) => (typeof t === "string" ? t.replace(/(?<!\.)\.(\*?)\s*$/, "$1").trimEnd() : t);

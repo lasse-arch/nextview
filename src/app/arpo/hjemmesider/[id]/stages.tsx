@@ -3,7 +3,7 @@
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { FONTS, pageLabel, type SiteContent, type SitePage, type SiteTheme } from "@/lib/sites/content";
 import { contrast, PRESETS, themeFromBrand } from "@/lib/sites/design-presets";
-import { blockLabel, type Finding } from "@/lib/sites/distinct";
+import { blockLabel, findingKey, fromFindingKey, type Finding } from "@/lib/sites/distinct";
 import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites/strategy";
 import { BlockForm, TEMPLATES } from "./block-form";
 import { SiteLinksContext, siteLinksOf } from "./link-field";
@@ -12,7 +12,7 @@ import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
 import { KodePanel, type KodeAsk } from "./kode-panel";
 import { canSuggest, FixSuggest } from "./fix-suggest";
-import { ProposalBox, type FixAi } from "./proposal";
+import { keptProposal, ProposalBox, type FixAi } from "./proposal";
 import { AllTexts } from "./all-texts";
 import { KeywordPlanView } from "./keyword-plan";
 import { fontLine, OwnFonts, ownFontCss, PremiumFonts } from "./own-fonts";
@@ -716,7 +716,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
 
 /* ---------- 5. Særpræg ---------- */
 
-export function QualityStage({ findings, s, set, go, contract, onContract, checking, ai }: { findings: Finding[]; s: Strategy; set: EditStrategy; go: Go; contract: { path: string; message: string }[] | null; onContract: () => void; checking: boolean; ai?: FixAi }) {
+export function QualityStage({ findings, s, set, go, show, contract, onContract, checking, ai }: { findings: Finding[]; s: Strategy; set: EditStrategy; go: Go; /** Shows a block in the preview without leaving this panel. */ show?: (page: string, block: number) => void; contract: { path: string; message: string }[] | null; onContract: () => void; checking: boolean; ai?: FixAi }) {
   const red = findings.filter((f) => f.rule.level === "red");
   const yellow = findings.filter((f) => f.rule.level === "yellow" && f.rule.id !== "manuelt");
   return (
@@ -729,15 +729,41 @@ export function QualityStage({ findings, s, set, go, contract, onContract, check
       {red.length > 0 && (
         <Group title="Skal rettes">
           {red.map((f, i) => (
-            <FindingRow key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`} f={f} go={go} ai={ai} />
+            <FindingRow key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`} f={f} go={go} show={show} ai={ai} />
           ))}
         </Group>
       )}
       {yellow.length > 0 && (
         <Group title="Advarsler">
           {yellow.map((f, i) => (
-            <FindingRow key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`} f={f} go={go} ai={ai} />
+            <FindingRow
+              key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`}
+              f={f}
+              go={go}
+              show={show}
+              ai={ai}
+              onFine={() => set((d) => void (d.fine = [...new Set([...(d.fine ?? []), findingKey(f)])]))}
+            />
           ))}
+        </Group>
+      )}
+      {(s.fine ?? []).length > 0 && (
+        <Group title={`Det er fint (${s.fine.length})`} hint="Advarsler, I har set på og beholder, som de er. De tæller ikke med længere. Fortryd, hvis en skal med igen.">
+          {s.fine.map((k) => {
+            const x = fromFindingKey(k);
+            return (
+              <div key={k} className="flex items-start gap-2.5">
+                <span className="mt-1.5 h-2 w-2 flex-none rounded-full bg-[#c7c7cc]" />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-medium text-[#6e6e73]">{x.rule?.title ?? "Advarsel"}</div>
+                  <div className="text-[13px] text-[#8e8e93]">{x.detail}</div>
+                </div>
+                <button type="button" className={`${smallBtn} flex-none`} onClick={() => set((d) => void (d.fine = (d.fine ?? []).filter((y) => y !== k)))}>
+                  Fortryd
+                </button>
+              </div>
+            );
+          })}
         </Group>
       )}
       <Group title="Menneskelige tjek" hint="Det stærkeste værn: maskinen kan finde floskler, men kun et menneske kan se, om siden er kundens.">
@@ -769,8 +795,9 @@ export function QualityStage({ findings, s, set, go, contract, onContract, check
   );
 }
 
-function FindingRow({ f, go, ai }: { f: Finding; go: Go; ai?: FixAi }) {
+function FindingRow({ f, go, show, ai, onFine }: { f: Finding; go: Go; show?: (page: string, block: number) => void; ai?: FixAi; /** Yellow only: keep it as it is. */ onFine?: () => void }) {
   const red = f.rule.level === "red";
+  const at = show && f.page != null && f.block != null ? { page: f.page, block: f.block } : null;
   return (
     <div className="flex items-start gap-2.5">
       <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${red ? "bg-[#ff3b30]" : "bg-[#ff9500]"}`} />
@@ -779,10 +806,22 @@ function FindingRow({ f, go, ai }: { f: Finding; go: Go; ai?: FixAi }) {
         <div className="text-[13px] text-[#3a3a3c]">{f.detail}</div>
         <div className="mt-0.5 text-[12px] leading-snug text-[#8e8e93]">{f.rule.why}</div>
         {ai && canSuggest(f) && <FixSuggest f={f} ai={ai} />}
+        {onFine && (
+          <button type="button" className="mt-1.5 block text-[12px] font-medium text-[#6e6e73] hover:underline" onClick={onFine}>
+            Det er fint, som det er
+          </button>
+        )}
       </div>
-      <button type="button" className={`${smallBtn} flex-none`} onClick={() => go(f.rule.stage, { page: f.page, block: f.block })}>
-        Gå til
-      </button>
+      <span className="flex flex-none flex-col items-end gap-1.5">
+        {at && (
+          <button type="button" className={smallBtn} title="Vis stedet i forhåndsvisningen" onClick={() => show!(at.page, at.block)}>
+            Vis
+          </button>
+        )}
+        <button type="button" className={smallBtn} title={at ? "Åbn blokken og ret den" : undefined} onClick={() => go(f.rule.stage, { page: f.page, block: f.block })}>
+          {at ? "Ret" : "Gå til"}
+        </button>
+      </span>
     </div>
   );
 }
@@ -798,7 +837,8 @@ export function Intro({ children }: { children: React.ReactNode }) {
  */
 /** "Ret med nextviewAI" on one block: a comment, a suggestion shown in the preview, then Godkend, a new comment or Afvis. */
 function BlockAi({ ai, slug, block, label, initial }: { ai: FixAi; slug: string; block: number; label: string; initial: string }) {
-  const [open, setOpen] = useState(Boolean(initial));
+  const keep = `blok:${slug}:${block}`;
+  const [open, setOpen] = useState(() => Boolean(initial) || (typeof window !== "undefined" && Boolean(keptProposal(ai.siteId, keep))));
   if (!open)
     return (
       <button type="button" className={`${blueBtn} w-full`} onClick={() => setOpen(true)}>
@@ -808,6 +848,7 @@ function BlockAi({ ai, slug, block, label, initial }: { ai: FixAi; slug: string;
   return (
     <ProposalBox
       ai={ai}
+      keep={keep}
       initial={initial}
       placeholder={`Hvad skal rettes i "${label}"? Fx "Gør overskriften kortere og mere konkret" eller "Mørk baggrund og knappen først"`}
       wrap={(t) => `Det gælder blok nr. ${block + 1} ("${label}") på siden /${slug}. Ændr kun den blok, medmindre jeg skriver andet. Tekst og design (de felter, blokken har) må gerne ændres.\n\nØnske: ${t}`}

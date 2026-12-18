@@ -103,7 +103,9 @@ export default async function SitePage({ params, searchParams }: { params: Promi
   // A change from development laid on top of the content as it is (lib/sites/own-patch.ts) - offered before the whole file.
   const patches = site.slug === OWN_SITE_SLUG ? OWN_PATCHES : [];
   const patchDone = patches.length ? await prisma.siteVersion.findMany({ where: { siteId: id, OR: patches.map((p) => ({ note: { startsWith: ownPatchNote(p.tag) } })) }, select: { note: true } }) : [];
-  const pending = patches.find((p) => !patchDone.some((v) => v.note?.startsWith(ownPatchNote(p.tag))));
+  // "Spring over" (Strategy.skippedPatches): not offered again.
+  const skipped = new Set(strategyOf(site.strategy).skippedPatches);
+  const pending = patches.find((p) => !skipped.has(p.tag) && !patchDone.some((v) => v.note?.startsWith(ownPatchNote(p.tag))));
   const ownPatch = pending ? { tag: pending.tag, title: pending.title, changes: pending.changes } : null;
   // The engine's whole content file is never offered over the team's own texts (it would replace them) - changes come as patches.
   const newFile = null;

@@ -46,16 +46,72 @@ function where(path: string, c: SiteContent): string {
 
 const short = (t: string) => (t.length > 240 ? `${t.slice(0, 240)}…` : t);
 
+/*
+ * A suggestion is kept in this browser until it is approved or turned down (not put in the draft), so leaving the
+ * panel and coming back finds it again. The content it was made from is kept as a fingerprint with the keys in a fixed
+ * order (the saved draft comes back with its keys in another order), so a page changed since is still seen as changed.
+ */
+const KEPT = "nv-forslag:";
+const MAX_KEPT = 6;
+type Kept = { at: number; baseHash: string; content: string; reply: string; history: SiteChatTurn[] };
+function sorted(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(sorted);
+  if (v && typeof v === "object") return Object.fromEntries(Object.keys(v as object).sort().map((k) => [k, sorted((v as Record<string, unknown>)[k])]));
+  return v;
+}
+function fingerprint(c: unknown): string {
+  const s = JSON.stringify(sorted(c));
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
+  return `${s.length}-${(h >>> 0).toString(36)}`;
+}
+const keptKey = (siteId: string, keep: string) => `${KEPT}${siteId}:${keep}`;
+export function keptProposal(siteId: string, keep: string): Kept | null {
+  try {
+    const raw = localStorage.getItem(keptKey(siteId, keep));
+    return raw ? (JSON.parse(raw) as Kept) : null;
+  } catch {
+    return null;
+  }
+}
+function keepProposal(siteId: string, keep: string, k: Kept | null) {
+  try {
+    if (!k) return localStorage.removeItem(keptKey(siteId, keep));
+    // Only the newest few, so the browser's storage never fills up.
+    const all = Object.keys(localStorage)
+      .filter((x) => x.startsWith(KEPT) && x !== keptKey(siteId, keep))
+      .map((x) => {
+        try {
+          return { x, at: (JSON.parse(localStorage.getItem(x) ?? "{}") as Kept).at ?? 0 };
+        } catch {
+          return { x, at: 0 };
+        }
+      })
+      .sort((a, b) => b.at - a.at);
+    for (const old of all.slice(MAX_KEPT - 1)) localStorage.removeItem(old.x);
+    localStorage.setItem(keptKey(siteId, keep), JSON.stringify(k));
+  } catch {
+    // Full or blocked storage: the suggestion just isn't kept.
+  }
+}
+
 /**
  * One suggestion from nextviewAI that nothing touches until it is approved: it is shown in the preview, the changes are
  * listed before and after, a comment makes a new one from it, and "Godkend" puts it in the draft. `start` = the first
  * request, sent at once; without it the team writes the first comment.
  */
-export function ProposalBox({ ai, start, placeholder, initial = "", wrap, onDone }: { ai: FixAi; start?: string; placeholder?: string; /** Text already in the comment field. */ initial?: string; /** Puts the team's words in context (e.g. which block) before they go to nextviewAI. */ wrap?: (text: string) => string; onDone?: (used: boolean) => void }) {
+export function ProposalBox({ ai, start, placeholder, initial = "", wrap, onDone, keep }: { ai: FixAi; start?: string; placeholder?: string; /** Text already in the comment field. */ initial?: string; /** Puts the team's words in context (e.g. which block) before they go to nextviewAI. */ wrap?: (text: string) => string; onDone?: (used: boolean) => void; /** A lasting name for what the suggestion is about: it is kept until approved or turned down. */ keep?: string }) {
   const owner = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [p, setP] = useState<Proposal | null>(null);
+  const [p, setP] = useState<Proposal | null>(() => {
+    if (!keep || typeof window === "undefined") return null;
+    const k = keptProposal(ai.siteId, keep);
+    if (!k) return null;
+    const now = JSON.stringify(ai.c);
+    // Made from the page as it is: shown as before. Changed since: shown as changed (a new one is made from a comment).
+    return { base: fingerprint(ai.c) === k.baseHash ? now : "", content: k.content, reply: k.reply, history: k.history };
+  });
   const [comment, setComment] = useState(initial);
   const [used, setUsed] = useState(false);
   const started = useRef(false);
@@ -73,7 +129,9 @@ export function ProposalBox({ ai, start, placeholder, initial = "", wrap, onDone
       const r = await siteChat(aiRef.current.siteId, { content: from?.content ?? base, history, request: wrap && request !== start ? wrap(request) : request });
       if (!r.ok) setError(r.error);
       else {
-        setP({ base, content: r.content, reply: r.reply, history: [...history, { role: "user", text: request }, { role: "assistant", text: r.reply }] });
+        const next = { base, content: r.content, reply: r.reply, history: [...history, { role: "user" as const, text: request }, { role: "assistant" as const, text: r.reply }] };
+        setP(next);
+        if (keep && next.content !== base) keepProposal(aiRef.current.siteId, keep, { at: Date.now(), baseHash: fingerprint(JSON.parse(base)), content: next.content, reply: next.reply, history: next.history });
         setComment("");
       }
     } catch {
@@ -83,6 +141,7 @@ export function ProposalBox({ ai, start, placeholder, initial = "", wrap, onDone
   }
 
   useEffect(() => {
+    if (p) started.current = true;
     if (start && !started.current) {
       started.current = true;
       const t = setTimeout(() => void ask(start, null), 0);
@@ -92,16 +151,18 @@ export function ProposalBox({ ai, start, placeholder, initial = "", wrap, onDone
   }, [start]);
 
   const changed = Boolean(p && p.content !== p.base);
-  const stale = p ? JSON.stringify(ai.c) !== p.base : false;
+  const stale = p ? !p.base || JSON.stringify(ai.c) !== p.base : false;
   const approve = () => {
     if (!p) return;
     aiRef.current.replace(JSON.parse(p.content) as SiteContent);
+    if (keep) keepProposal(aiRef.current.siteId, keep, null);
     aiRef.current.suggest?.(null, owner);
     setUsed(true);
     onDone?.(true);
   };
   const reject = () => {
     aiRef.current.suggest?.(null, owner);
+    if (keep) keepProposal(aiRef.current.siteId, keep, null);
     setP(null);
     setError(null);
     onDone?.(false);
@@ -125,7 +186,7 @@ export function ProposalBox({ ai, start, placeholder, initial = "", wrap, onDone
 
   if (used) return <p className="text-[12px] text-[#1e7a36]">Godkendt og lagt i kladden. Intet er udgivet.</p>;
 
-  const changes = p && changed ? changesIn(JSON.parse(p.base), JSON.parse(p.content)) : [];
+  const changes = p && changed && p.base ? changesIn(JSON.parse(p.base), JSON.parse(p.content)) : [];
   return (
     <div className="space-y-2 rounded-xl bg-[#f5f8ff] p-3 ring-1 ring-[#0071e3]/15">
       {busy && !p && <p className="text-[13px] text-[#6e6e73]">nextviewAI laver et forslag…</p>}
