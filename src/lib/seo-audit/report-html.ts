@@ -4,7 +4,9 @@ import type { Scores, Severity } from "@/lib/seo-audit/checks";
 import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, scoreTone, wordPlace } from "@/lib/seo-audit/labels";
 import type { AuditResult } from "@/lib/seo-audit/run";
 import type { PageSpeed } from "@/lib/seo-audit/crawl";
-import type { DeepResult } from "@/lib/seo-audit/deep";
+import type { DeepResult, GoogleAdvice } from "@/lib/seo-audit/deep";
+import type { GoogleData } from "@/lib/seo-audit/google-data";
+import { answerWord, monthShort, rankText } from "@/lib/seo-audit/google-labels";
 import { CONVERSION_POINTS } from "@/lib/seo-audit/ai";
 import { aiSearchReport } from "@/lib/seo-audit/ai-search";
 import { AI_SEARCH_CSS, aiSearchHtml } from "@/lib/seo-audit/ai-search-html";
@@ -70,10 +72,71 @@ function lighthouseHtml(p: PageSpeed): string {
   return `<h2>Google Lighthouse</h2><table><thead><tr><th></th><th>Mobil</th><th>Computer</th></tr></thead><tbody>${rows}${times}</tbody></table>${fixes}<p class="muted" style="font-size:9pt;margin-top:6px">Googles egen test af forsiden. ${p.field ? "Tiderne er målt hos rigtige besøgende (Chrome)." : "Tiderne er fra testen."}</p>`;
 }
 
+const nfDa = new Intl.NumberFormat("da-DK");
+const numDa = (n: number | null | undefined) => (n == null ? "-" : nfDa.format(n));
+const LINE_COLORS = ["#2563eb", "#64748b", "#94a3b8", "#cbd5e1"];
+
+/** Google's own data and nextviewAI's reading of it - never the price (that is only for us, in Arpo). */
+function googleHtml(g: GoogleData, a: GoogleAdvice | null | undefined): string {
+  const words = [...g.words].sort((x, y) => (y.volume ?? -1) - (x.volume ?? -1));
+  const anyMaps = words.some((w) => w.maps !== undefined);
+  const ai = (w: GoogleData["words"][number]) => (w.ai === undefined ? "-" : !w.ai ? `<span class="badge p3">Intet AI-svar</span>` : w.aiCites ? `<span class="badge ok-b">Nævner jer</span>` : `<span class="badge high">Nævner andre</span>`);
+  const placements = words.length
+    ? `<h2>${g.reach === "hele landet" ? "Placeringer i hele Danmark" : `Placeringer i ${esc(g.place)}`}</h2><p class="muted">Googles rigtige resultater ${g.reach === "hele landet" ? "fra hele Danmark, fordi kunderne kommer fra hele landet" : `målt fra ${esc(g.place)}, hvor kunderne er`}, på mobil og computer, ned til plads 100${g.other ? `. Og på mobil fra ${esc(g.other)}` : ""}.</p><table><thead><tr><th>Søgeord</th><th>Søgninger/md.</th><th>Mobil</th><th>Computer</th>${g.other ? `<th>Mobil, ${esc(g.other)}</th>` : ""}${anyMaps ? "<th>Kortet</th>" : ""}<th>AI-svar</th><th>Øverst nu</th></tr></thead><tbody>${words
+        .map((w) => `<tr><td>${esc(w.keyword)}</td><td>${numDa(w.volume)}</td><td>${rankText(w.mobile)}</td><td>${rankText(w.desktop)}</td>${g.other ? `<td>${rankText(w.other)}</td>` : ""}${anyMaps ? `<td>${rankText(w.maps)}</td>` : ""}<td>${ai(w)}</td><td>${esc(w.top ?? "-")}</td></tr>`)
+        .join("")}</tbody></table>`
+    : "";
+  const profiles = g.profiles.length
+    ? `<h2>Google-profilen mod konkurrenterne</h2><p class="muted">Det, folk ser i Google Maps, før de klikker.</p><table><thead><tr><th>Virksomhed</th><th>Stjerner</th><th>Anmeldelser</th><th>Kategori</th><th>Billeder</th><th>Svarer på anmeldelser</th></tr></thead><tbody>${g.profiles
+        .map((p) => `<tr${p.own ? ' style="background:#eff6ff;font-weight:600"' : ""}><td>${esc(p.name || "-")}${p.own && p.claimed === false ? `<div style="color:#b91c1c;font-size:8.5pt">Profilen er ikke overtaget af jer</div>` : ""}</td><td>${p.rating == null ? "-" : p.rating.toLocaleString("da-DK", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td><td>${numDa(p.reviews)}</td><td>${esc(p.category ?? "-")}</td><td>${numDa(p.photos)}</td><td>${answerWord(p.answered)}</td></tr>`)
+        .join("")}</tbody></table>${a?.maps ? `<p>${esc(a.maps)}</p>` : ""}`
+    : "";
+  const reviews = a && (a.reviews.praise.length || a.reviews.complaints.length)
+    ? `<h2>Hvad kunderne skriver</h2><p class="muted">nextviewAI har læst de ${g.reviews.length} nyeste anmeldelser på Google.</p><table><tbody><tr><td style="width:50%"><b style="color:#047857">Det roser de</b><ul class="ul">${a.reviews.praise.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></td><td><b style="color:#b91c1c">Det klager de over</b><ul class="ul">${(a.reviews.complaints.length ? a.reviews.complaints : ["Intet, der går igen."]).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></td></tr></tbody></table>${a.reviews.advice ? `<p>${esc(a.reviews.advice)}</p>` : ""}`
+    : "";
+  const need = new Map((a?.gaps ?? []).map((x) => [x.keyword.trim().toLowerCase(), x.need]));
+  const gapList = g.gaps.filter((x) => need.size === 0 || need.has(x.keyword.toLowerCase())).slice(0, 15);
+  const gaps = gapList.length
+    ? `<h2>Søgeord I ikke er med på</h2><p class="muted">Søgninger, hvor konkurrenterne ligger på Googles første side, og I ikke er i top 20.</p><table><thead><tr><th>Søgeord</th><th>Søgninger/md.</th><th>Hvem ligger der</th><th>Det skal der til</th></tr></thead><tbody>${gapList
+        .map((x) => `<tr><td>${esc(x.keyword)}</td><td>${numDa(x.volume)}</td><td>${esc(x.rival)} (nr. ${x.rank})</td><td>${esc(need.get(x.keyword.toLowerCase()) ?? "-")}</td></tr>`)
+        .join("")}</tbody></table>`
+    : "";
+  const series = [...g.history].sort((x, y) => Number(y.own) - Number(x.own)).slice(0, 4);
+  const months = [...new Set(series.flatMap((h) => h.months.map((m) => m.month)))].sort().slice(-13);
+  let history = "";
+  if (series.length && months.length > 1) {
+    const max = Math.max(1, ...series.flatMap((h) => h.months.map((m) => m.etv)));
+    const W = 700, H = 170, L = 44, T = 10, B = 24;
+    const x = (i: number) => L + (i * (W - L - 8)) / (months.length - 1);
+    const y = (v: number) => T + (1 - v / max) * (H - T - B);
+    const grid = [0, 0.5, 1].map((f) => `<line x1="${L}" x2="${W}" y1="${y(max * f)}" y2="${y(max * f)}" stroke="#e2e8f0"/><text x="${L - 6}" y="${y(max * f) + 4}" text-anchor="end" font-size="10" fill="#94a3b8">${nfDa.format(Math.round(max * f))}</text>`).join("");
+    const labels = months.map((m, i) => (i % 2 === 0 || i === months.length - 1 ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#94a3b8">${monthShort(m)}</text>` : "")).join("");
+    const lines = [...series].reverse().map((h) => {
+      const k = series.indexOf(h);
+      const pts = months.map((m, i) => { const v = h.months.find((q) => q.month === m); return v ? `${x(i)},${y(v.etv)}` : null; }).filter(Boolean).join(" ");
+      return `<polyline fill="none" stroke="${LINE_COLORS[k]}" stroke-width="${h.own ? 2.5 : 2}" stroke-linejoin="round" points="${pts}"/>`;
+    }).join("");
+    const legend = series.map((h, k) => `<span style="margin-right:12px"><span style="color:${LINE_COLORS[k]}">&#9473;</span> ${esc(h.domain)}${h.own ? " (jer)" : ""}</span>`).join("");
+    const table = `<table style="font-size:8.5pt"><thead><tr><th>Måned</th>${series.map((h) => `<th>${esc(h.domain)}</th>`).join("")}</tr></thead><tbody>${months.map((m) => `<tr><td>${monthShort(m, true)}</td>${series.map((h) => `<td>${numDa(h.months.find((q) => q.month === m)?.etv)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+    history = `<h2>Udviklingen de sidste 12 måneder</h2><p class="muted">Googles skøn over besøg fra søgninger hver måned, jer mod de største konkurrenter.</p><svg viewBox="0 0 ${W} ${H}" width="100%">${grid}${labels}${lines}</svg><p class="muted" style="font-size:9pt">${legend}</p>${table}`;
+  }
+  const how = new Map((a?.links ?? []).map((x) => [x.domain.trim().toLowerCase(), x.how]));
+  const chances = (how.size ? g.linkChances.filter((c) => how.has(c.domain)) : g.linkChances).slice(0, 10);
+  const links = g.links.length
+    ? `<h2>Links udefra</h2><p class="muted">Sider, der linker til hjemmesiden. Google ser dem som anbefalinger.</p><table><thead><tr><th>Hjemmeside</th><th>Sider der linker</th><th>Links i alt</th><th>Styrke (0-1000)</th></tr></thead><tbody>${[...g.links]
+        .sort((p, q) => Number(q.own) - Number(p.own) || q.referringDomains - p.referringDomains)
+        .map((l) => `<tr${l.own ? ' style="background:#eff6ff;font-weight:600"' : ""}><td>${esc(l.domain)}</td><td>${numDa(l.referringDomains)}</td><td>${numDa(l.backlinks)}</td><td>${numDa(l.rank)}</td></tr>`)
+        .join("")}</tbody></table>${chances.length ? `<h3 style="margin-top:10px">Steder at få et link</h3><p class="muted">De stærkeste sider, der linker til konkurrenterne, men ikke til jer.</p><ul class="ul">${chances.map((c) => `<li><b>${esc(c.domain)}</b> <span class="muted">(styrke ${numDa(c.rank)}, linker til ${esc(c.linksTo.join(", "))})</span>${how.get(c.domain) ? `<br>${esc(how.get(c.domain)!)}` : ""}</li>`).join("")}</ul>` : ""}`
+    : "";
+  const summary = a?.summary ? `<div class="summary"><h3>Det siger Googles tal</h3><p>${esc(a.summary).replace(/\n+/g, "</p><p>")}</p></div>` : "";
+  return `${summary}${placements}${profiles}${reviews}${gaps}${history}${links}`;
+}
+
 function deepHtml(d: DeepResult): string {
   const lvl = (x: string) => (x === "høj" || x === "lille" ? "ok-b" : x === "stor" ? "high" : "p3");
   return `<div class="deep"><div class="eyebrow">I dybden</div><h1 style="font-size:20pt">Hvert punkt i dybden</h1><p class="muted">${d.pagesRead} sider læst${d.newSearches.length ? `, ${d.newSearches.length} ekstra søgninger` : ""}${d.competitorFacts.length ? `, ${d.competitorFacts.length} konkurrenter sammenlignet` : ""}.</p>
   ${d.overview ? `<div class="summary"><h3>Overblik</h3><p>${esc(d.overview).replace(/\n+/g, "</p><p>")}</p></div>` : ""}
+  ${d.google ? googleHtml(d.google, d.googleAdvice) : ""}
   ${d.plan.length ? `<h2>Plan</h2><table><tbody>${d.plan.map((ph) => `<tr><td style="width:24%"><b>${esc(ph.phase)}</b></td><td><ul class="ul">${ph.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></td></tr>`).join("")}</tbody></table>` : ""}
   ${d.findings.length ? `<h2>Fund i dybden</h2>${d.findings.map((f, i) => `<div class="card"><div><span class="badge p${f.priority}">${esc(PRIORITY_NAMES[f.priority as 1 | 2 | 3])}</span> <span class="muted" style="font-size:8.5pt">${esc(REC_AREA_NAMES[f.area] ?? "")}</span> <span class="badge ${lvl(f.effort)}">Arbejde: ${esc(f.effort)}</span> <span class="badge ${lvl(f.impact)}">Effekt: ${esc(f.impact)}</span></div><h3 style="margin-top:6px">${i + 1}. ${esc(f.title)}</h3>${f.what ? `<p><b>Det har vi fundet:</b> ${esc(f.what)}</p>` : ""}${f.why ? `<p><b>Derfor betyder det noget:</b> ${esc(f.why)}</p>` : ""}${f.steps.length ? `<p style="margin-bottom:2px"><b>Sådan gør I</b></p><ol class="ul">${f.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}${f.example ? `<p style="margin:6px 0 2px"><b>Eksempel</b></p><pre>${esc(f.example)}</pre>` : ""}${f.pages.length ? `<div class="pages">Sider: ${esc(f.pages.join(", "))}</div>` : ""}</div>`).join("")}` : ""}
   ${d.pages.length ? `<h2>Side for side</h2>${d.pages.map((p) => `<div class="card"><h3>${esc(p.path === "/" ? "Forsiden" : p.path)}</h3>${p.verdict ? `<p class="muted">${esc(p.verdict)}</p>` : ""}<table><tbody>${(

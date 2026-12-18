@@ -2,6 +2,7 @@ import type { AuditResult } from "@/lib/seo-audit/run";
 import type { DeepResult } from "@/lib/seo-audit/deep";
 import { PRIORITY_NAMES, REC_AREA_NAMES } from "@/lib/seo-audit/labels";
 import { CopyButton } from "./audit-actions";
+import { GoogleReport, googleNav } from "./google-report";
 
 /*
  * The analysis's second half, shown at the bottom of the report: every point in depth (lib/seo-audit/deep.ts).
@@ -40,12 +41,13 @@ function NowNew({ label, now, proposal }: { label: string; now: string; proposal
 }
 
 /** Every point in depth, inside the report (id "dybden"). */
-export function DeepReport({ r, d }: { r: AuditResult; d: DeepResult }) {
+export function DeepReport({ r, d, team = true }: { r: AuditResult; d: DeepResult; team?: boolean }) {
   // Where the site came in for every search, old and new - counted from the results, not nextviewAI's word.
   const position = new Map<string, number | null>();
   for (const x of [...(r.ai?.searches ?? []), ...d.newSearches]) position.set(x.query.trim().toLowerCase(), x.position);
   const nav = [
     ["overblik", "Overblik"],
+    ...(d.google ? googleNav(d.google, d.googleAdvice) : []),
     d.plan.length > 0 && ["plan", "Plan"],
     d.findings.length > 0 && ["fund", `Fund i dybden (${d.findings.length})`],
     d.pages.length > 0 && ["sider", `Side for side (${d.pages.length})`],
@@ -76,6 +78,8 @@ export function DeepReport({ r, d }: { r: AuditResult; d: DeepResult }) {
       <Section id="overblik" title="Overblik">
         <p className="whitespace-pre-line text-[15px] leading-relaxed text-slate-800">{d.overview || r.ai?.summary || "nextviewAI skrev ikke et overblik denne gang."}</p>
       </Section>
+
+      {d.google && <GoogleReport g={d.google} a={d.googleAdvice} team={team} />}
 
       {d.plan.length > 0 && (
         <Section id="plan" title="Plan" sub="Rækkefølgen, der giver mest først.">
