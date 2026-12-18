@@ -55,7 +55,7 @@ function cleanAttachments(list: unknown): SiteChatAttachment[] {
   return out;
 }
 export type SiteChatResult =
-  | { ok: true; reply: string; content: string; changed: number; askRemember: { shared: boolean; text: string }[] }
+  | { ok: true; reply: string; content: string; changed: number; askRemember: { shared: boolean; text: string }[]; designAsk?: string }
   | { ok: false; error: string };
 
 const Out = z.object({
@@ -72,6 +72,9 @@ const Out = z.object({
   ask_remember: z
     .array(z.object({ shared: z.boolean().describe("true = gælder alle Nextview360's sider, false = kun denne kunde"), text: z.string() }))
     .describe("Noter, du foreslår at huske, når teamet retter dig eller siger, hvordan de vil have det. Teamet bliver spurgt først. Højst 2, ofte tom."),
+  design_request: z
+    .string()
+    .describe("Kun når (en del af) ønsket kræver en ændring i designets kode, som indhold og look ikke kan: hele ønsket skrevet klart og konkret til design-agenten (hvad, hvor på siden, mobil/computer). Ellers tom."),
 });
 
 /** What nextviewAI never changes here: the site's id and address, the skin, where forms are sent (endpoints) and the tracking ids (pixels are set by hand under SEO og måling). */
@@ -119,7 +122,7 @@ Regler:
 - Film: brug kun dem i <vedhæftet>. En hero-film: video = den lette udgave, videoHd = HD-udgaven. En video-blok: url = HD-udgaven. Opfind aldrig adresser.
 - id, domain, skin, endpoints og tags (måling og pixels) ændrer du ikke.
 - Hver blok har look (Udseende i Arpo): luft over og under (space), kun mobil eller kun computer (show), overskriftens størrelse (heading) og afspilknappens placering på en hero-film (button). Brug det, når teamet beder om at flytte, gøre større/mindre, skjule på mobil eller give mere/mindre luft - fx "flyt playknappen højere op" = look.button "middle" (eller "high"). Sig i reply, hvad du har valgt.
-- Har siden et skin (fx nextview360), kommer resten af designet fra skinnets eget stylesheet: farver, skrift og former kan ikke ændres i indholdet. Sig det kort, hvis nogen beder om det, og hvad look kan i stedet.
+- Resten af designet (farver, skrift, former, tegninger og faste dele i et skin som nextview360, eller motorens blokke) ligger i koden. Sig aldrig "det kan jeg ikke": kan ønsket ikke klares i indholdet eller med look, så skriv det i design_request. Så laver design-agenten et forslag til koden, som teamet ser og godkender, før det kommer på siden. Sig i reply, at du har gjort det klar, og at de trykker "Lav et designforslag".
 - Alt skal virke på mobil.
 - Er ønsket uklart, så stil ét kort spørgsmål i reply og lad changes være tom.
 - Ændringerne lander i kladden. Intet bliver udgivet, før teamet trykker Udgiv - så sig aldrig, at noget er live.
@@ -219,7 +222,8 @@ export async function siteChat(siteId: string, input: { content: string; history
     const out = r.parsed_output;
     if (!out) return { ok: false, error: "nextviewAI svarede ikke som ventet. Prøv igen." };
     const askRemember = out.ask_remember.filter((n) => n.text.trim()).slice(0, 2).map((n) => ({ shared: Boolean(n.shared), text: n.text.trim().slice(0, 300) }));
-    if (!out.changes.length) return { ok: true, reply: out.reply, content: input.content, changed: 0, askRemember };
+    const designAsk = out.design_request.trim().slice(0, 3000) || undefined;
+    if (!out.changes.length) return { ok: true, reply: out.reply, content: input.content, changed: 0, askRemember, designAsk };
 
     const next = structuredClone(content) as unknown as Record<string, unknown>;
     let problem = "";
@@ -236,7 +240,7 @@ export async function siteChat(siteId: string, input: { content: string; history
       const checked = await checkPruned(next);
       if (red.length) problem = `teksten indeholdt ${red.map((p) => `"${p}"`).join(", ")}`;
       else if (!checked.ok) problem = checked.issues.slice(0, 6).map((i) => `${i.path}: ${i.message}`).join("; ");
-      else return { ok: true, reply: out.reply, content: JSON.stringify(next), changed: out.changes.length, askRemember };
+      else return { ok: true, reply: out.reply, content: JSON.stringify(next), changed: out.changes.length, askRemember, designAsk };
     }
     feedback = `\n\n(Dit forrige forsøg kunne ikke bruges: ${problem}. Lav ændringen igen, så den holder skemaet og reglerne.)`;
   }
