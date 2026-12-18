@@ -175,8 +175,12 @@ const sectionItem = z.object({
   tags: text(200).optional(),
   /** "Vores arbejde": the logo (images[0]) straight on the picture, made white with a soft shadow - instead of on a white plate. */
   logoFree: z.boolean().optional(),
-  /** Where a finger presses on the item's first two pictures (branch tabs): x and y in % of the screen, screen 0 or 1. */
-  taps: z.array(z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100), screen: z.number().int().min(0).max(1).default(0) })).max(8).default([]),
+  /**
+   * Where a finger presses on the item's pictures (branch tabs, up to four): x and y in % of the screen, screen = which
+   * picture (0-3). After a picture's presses the phone slides on to the next one, so the next picture should show what
+   * the press opens; a picture without presses is shown a moment by itself.
+   */
+  taps: z.array(z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100), screen: z.number().int().min(0).max(3).default(0) })).max(8).default([]),
   /**
    * An animation in a phone, made from still pictures of a real tour (taken from a screen recording): the pictures
    * follow each other, each for ms; tap = where a finger presses before the next picture (x, y in % of the screen);

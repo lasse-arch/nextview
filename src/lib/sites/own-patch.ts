@@ -1008,7 +1008,42 @@ const stidsholtCase2026b: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, reels2026, reels2026b, stidsholtCase2026, stidsholtCase2026b];
+/** After Lasse's review of the tabs: Tolne keeps its calm pictures (no recording) - the finger goes straight to breakfast
+ * and the phone shows where it happens - and Fun Art's recording has nothing blurred (same file, new film). */
+const TOLNE_PICS = ["/site/img/ft-guide.webp", "/site/img/ft-dag.webp"];
+const tolneTab2026: OwnPatch = {
+  tag: "forside-tolne-2026-12",
+  title: "Tolne som før, direkte til morgenmaden",
+  changes: [
+    "Tolne-fanen viser igen de rolige billeder i stedet for optagelsen",
+    "Fingeren trykker ikke på Næste to gange, men går direkte til \"Se stedet\" ved morgenmaden",
+    "Et nyt, tredje billede viser, hvor morgenmaden er, så man ser, hvad trykket gør",
+    "Fun Art-optagelsen viser antallet af events uden sløring",
+    "Ingen tekster ændres",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const front = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "");
+    for (const b of Array.isArray(front?.blocks) ? (front.blocks as Json[]) : []) {
+      if (b.template !== "branchTabs" || !Array.isArray(b.items)) continue;
+      for (const i of b.items as Json[]) {
+        if (i.visual !== "tryghed") continue;
+        const imgs = Array.isArray(i.images) ? (i.images as Json[]) : [];
+        // Only the team's tab as we left it: the two Tolne pictures (and our recording, if it was laid on).
+        if (imgs.length !== 2 || imgs.some((im, n) => im.src !== TOLNE_PICS[n])) continue;
+        if (isObj(i.reel) && i.reel.src !== REELS["fane-special"].src) continue;
+        delete i.reel;
+        delete i.story;
+        imgs.push({ src: "/site/img/ft-tolne-morgenmad.webp", alt: "Tolne Efterskoles tour: stedet, hvor dagen starter med morgenmad, med dagens program nederst", caption: "Tolne: her spiser man morgenmad" });
+        i.images = imgs;
+        i.taps = [{ x: 84, y: 35, screen: 1 }];
+      }
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, reels2026, reels2026b, stidsholtCase2026, stidsholtCase2026b, tolneTab2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
