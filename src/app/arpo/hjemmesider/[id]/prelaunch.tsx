@@ -4,7 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import { LAUNCH_CHECKS, applyFix, findOnce, fixedNow, locate, type PrelaunchItem, type PrelaunchLevel, type PrelaunchTicks, type PrelaunchView } from "@/lib/sites/prelaunch-shared";
 import { tickPrelaunch } from "@/lib/actions/site-prelaunch";
-import { searchConsoleStatus } from "@/lib/actions/site-seo-watch";
+import { ranksMeasured, searchConsoleStatus } from "@/lib/actions/site-seo-watch";
+import { measureSiteRanks } from "@/lib/actions/site-report";
 import { Intro, type Edit, type Go } from "./stages";
 import { blueBtn, Choice, Group, input, smallBtn } from "./ui";
 import { keptProposal, ProposalBox, type FixAi } from "./proposal";
@@ -66,6 +67,27 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
       live = false;
     };
   }, [siteId, gscN]);
+  // The same for the places on Google: measured once = ticked, whenever it happened.
+  const [ranked, setRanked] = useState<boolean | null>(null);
+  const [ranking, setRanking] = useState<string | null>(null);
+  const rankNow = async () => {
+    setRanking("Måler placeringerne… (op til et par minutter)");
+    const r = await measureSiteRanks(siteId).catch(() => ({ ok: false as const, error: "Det gik ikke. Prøv igen." }));
+    if (r.ok) {
+      setRanked(true);
+      setRanking(`Gemt: ${r.searched} søgeord målt.`);
+    } else setRanking(r.error);
+  };
+  useEffect(() => {
+    let live = true;
+    ranksMeasured(siteId).then(
+      (r) => live && setRanked(r),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [siteId]);
   const running = view?.run?.status === "RUNNING";
   useEffect(() => {
     if (!running) return;
@@ -171,7 +193,7 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
       <Group title="Før og efter lanceringen" hint="Det Arpo selv kan se, er sat flueben ved ud fra den seneste gennemgang. Resten sætter I selv.">
         <div className="space-y-2.5">
           {LAUNCH_CHECKS.map((k) => {
-            const auto = k.key === "searchconsole" && gsc && gsc.state !== "error" ? gsc.state === "ok" : (result?.auto[k.key] ?? null);
+            const auto = k.key === "searchconsole" && gsc && gsc.state !== "error" ? gsc.state === "ok" : k.key === "placeringer" && ranked !== null ? ranked : (result?.auto[k.key] ?? null);
             const t = ticks[`l${k.key}`];
             const ok = auto === true || Boolean(t);
             return (
@@ -189,6 +211,12 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
                         </button>
                       </span>
                     )}
+                    {k.key === "placeringer" && auto !== true && (
+                      <button type="button" className="mt-0.5 block font-medium text-[#0071e3] disabled:text-[#8e8e93]" disabled={ranking?.startsWith("Måler")} onClick={(e) => (e.preventDefault(), void rankNow())}>
+                        Gem placeringerne nu
+                      </button>
+                    )}
+                    {k.key === "placeringer" && ranking && <span className="mt-0.5 block">{ranking}</span>}
                     {k.key === "searchconsole" && gsc?.state === "no-host" && <span className="mt-0.5 block">Siden har intet domæne endnu, så der er intet at forbinde til.</span>}
                   </span>
                 </span>
