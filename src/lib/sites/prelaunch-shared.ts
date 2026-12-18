@@ -24,6 +24,8 @@ export type PrelaunchItem = {
   page: string | null;
   /** A new wording for a text on the page: put in only where the page still says `old`. */
   fix?: { old: string; new: string } | null;
+  /** Found by nextviewAI (not by Arpo's own checks), so an open one is carried into the next review. */
+  ai?: boolean;
 };
 
 export type LaunchCheck = { key: string; title: string; how: string; auto: boolean | null };
@@ -34,6 +36,8 @@ export type PrelaunchResult = {
   items: PrelaunchItem[];
   /** What Arpo could see itself for the checklist, at the time of the review: true/false, null = only a person can tell. */
   auto: Record<string, boolean | null>;
+  /** Short fingerprints of every text nextviewAI has read (and of its own suggestions), so the next review only reads what is new. */
+  seen?: string[];
 };
 
 export type PrelaunchTicks = Record<string, { by: string; at: string; skipped?: boolean }>;

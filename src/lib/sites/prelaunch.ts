@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
@@ -184,16 +185,46 @@ title: kort og konkret (højst 90 tegn). why: hvorfor det betyder noget, og hvad
 page: sidens adresse præcis som i data (fx "/" for forsiden eller "/priser"), eller "" når det gælder hele siden.
 old og new: kun når du foreslår en ny formulering af en bestemt tekst. old skal kopieres tegn for tegn fra én linje i data (højst én eller to sætninger, med ** og * som de står), new er din formulering med samme opmærkning. Ellers er old og new tomme.
 Foreslå kun det, der gør en reel forskel. Ros ikke, og gentag ikke det samme for flere sider - nævn det én gang. Opfind aldrig fakta, tal eller kunder.
-Hold dig til det, der står i data. Påstå ikke noget om siden, du ikke kan se der, og gæt ikke ("måske", "sandsynligvis"). Er et punkt allerede i orden i data, så tag det ikke med.`;
+Hold dig til det, der står i data. Påstå ikke noget om siden, du ikke kan se der, og gæt ikke ("måske", "sandsynligvis"). Er et punkt allerede i orden i data, så tag det ikke med.
+Teksterne er rettet af teamet flere gange. Omskriv aldrig en tekst, der allerede virker, bare fordi den kan siges anderledes - det er smag, ikke en fejl. Ret kun stavefejl, forkerte eller uklare oplysninger og det, der tydeligt skader salget. Hellere få punkter end mange, og intet punkt, hvis der ikke er noget reelt at rette.`;
 
-function pageDoc(p: SiteContent["pages"][number]): string {
-  const lines = [`### Side: /${p.slug}`, `Titel i Google: ${p.title}`, `Beskrivelse i Google: ${p.description}`];
+// ---- What nextviewAI has already read ----
+
+const SEEN_MAX = 20_000;
+const norm = (t: string) => t.replace(/\*+/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+/** A short fingerprint of a text, so a review remembers what it has read without storing the texts again. */
+const textMark = (t: string) => createHash("sha1").update(norm(t)).digest("base64url").slice(0, 12);
+
+/** Every text on the pages a review reads (titles, descriptions, the blocks' texts). */
+function textsToRead(c: SiteContent): string[] {
+  return c.pages.filter((p) => !p.noindex).flatMap((p) => [p.title ?? "", p.description ?? "", ...textsOf(p.blocks).map((t) => t.text)]).filter((t) => norm(t).length >= 3);
+}
+
+/** The page as nextviewAI reads it: only the texts it hasn't read before (all of them when `seen` is empty); null when nothing on it is new. */
+function pageDoc(p: SiteContent["pages"][number], seen: Set<string>): string | null {
+  const isNew = (t: string) => !seen.has(textMark(t));
+  const lines = [`### Side: /${p.slug}`];
+  let fresh = 0;
+  let old = 0;
+  for (const [label, t] of [["Titel i Google", p.title], ["Beskrivelse i Google", p.description]] as const) {
+    if (t && isNew(t)) {
+      lines.push(`${label}: ${t}`);
+      fresh++;
+    } else old++;
+  }
   let n = 0;
   for (const t of textsOf(p.blocks)) {
+    if (!isNew(t.text)) {
+      old++;
+      continue;
+    }
     const line = `- ${t.text.replace(/\s*\n\s*/g, " ")}`;
     if ((n += line.length) > PAGE_MAX) break;
     lines.push(line);
+    fresh++;
   }
+  if (!fresh) return null;
+  if (seen.size && old) lines.push(`(Sidens andre ${old} tekster er gennemgået og rettet før og er ikke med her.)`);
   return lines.join("\n");
 }
 
@@ -202,8 +233,14 @@ const slugIn = (raw: string, known: Set<string>): string | null => {
   return known.has(s) ? s : null;
 };
 
-async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Strategy, own: boolean, closed: string[] = []): Promise<{ items: PrelaunchItem[]; summary: string; failed: number }> {
-  const docs = c.pages.filter((p) => !p.noindex).map((p) => ({ p, doc: pageDoc(p) }));
+async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Strategy, own: boolean, closed: string[] = [], seen: Set<string> = new Set()): Promise<{ items: PrelaunchItem[]; summary: string; failed: number; read: number }> {
+  const docs = c.pages.filter((p) => !p.noindex).flatMap((p) => {
+    const doc = pageDoc(p, seen);
+    return doc ? [{ p, doc }] : [];
+  });
+  // The whole site is judged on the first review, and again when a page has come that nextviewAI hasn't read at all.
+  const newPage = c.pages.some((p) => !p.noindex && !seen.has(textMark(p.title ?? "")) && textsOf(p.blocks).every((t) => !seen.has(textMark(t.text))));
+  const wholeSite = seen.size === 0 || newPage;
   const landing = new Set(openLandings(c, s).map((p) => p.slug));
   // What the team already fixed or chose to leave from the last review: not raised again unless data clearly still says so.
   const before = closed.length ? `\nTeamet har allerede klaret eller valgt disse punkter fra ved sidste gennemgang. Tag dem ikke op igen, medmindre det tydeligt stadig står sådan i data:\n${closed.slice(0, 80).map((t) => `- ${t}`).join("\n")}` : "";
@@ -223,7 +260,7 @@ async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Str
         model: MODEL,
         max_tokens: 8000,
         output_config: { effort: "medium", format: zodOutputFormat(PagesOut) },
-        system: `Du gennemgår en hjemmeside, før den udgives, som en skarp redaktør og sælger. Du får virksomhedens strategi og nogle af sidernes tekster (linje for linje). Find det, der bør rettes, side for side: uklare budskaber, manglende næste skridt, påstande uden bevis, gentagelser, floskler og AI-agtigt sprog, stavefejl, og hvad der mangler for målgruppen. Højst 15 punkter.\n${RULES}${before}`,
+        system: `Du gennemgår en hjemmeside, før den udgives, som en skarp redaktør og sælger. Du får virksomhedens strategi og nogle af sidernes tekster (linje for linje). Er siden gennemgået før, får du kun de tekster, der er nye eller ændret siden sidst - resten er gennemgået og rettet og skal ikke kommenteres. Find det, der bør rettes, side for side: uklare budskaber, manglende næste skridt, påstande uden bevis, gentagelser, floskler og AI-agtigt sprog, stavefejl, og hvad der mangler for målgruppen. Højst 15 punkter.\n${RULES}${before}`,
         messages: [{ role: "user", content: `${context}\n\n${chunk.map((x) => x.doc).join("\n\n")}` }],
       },
       { signal: AbortSignal.timeout(200_000) },
@@ -232,6 +269,7 @@ async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Str
     return r.parsed_output?.items ?? [];
   });
   const siteCall = (async () => {
+    if (!wholeSite) return { summary: "", items: [] };
     const r = await client.messages.parse(
       {
         model: MODEL,
@@ -260,16 +298,17 @@ async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Str
     const neu = f.new.trim();
     // A suggestion is kept only when its old wording stands exactly once on that page.
     const fix = page != null && old && neu && old !== neu && findOnce(c, page, old) ? { old, new: neu.slice(0, 1200) } : null;
-    items.push({ key: itemKey("ai", title, page), level: f.level, area: f.area, title, why: cut(f.why, 500), page, fix });
+    items.push({ key: itemKey("ai", title, page), level: f.level, area: f.area, title, why: cut(f.why, 500), page, fix, ai: true });
   }
-  return { items, summary: site.status === "fulfilled" ? cut(site.value.summary, 900) : "", failed };
+  return { items, summary: site.status === "fulfilled" ? cut(site.value.summary, 900) : "", failed, read: docs.length };
 }
 
 // ---- One review from start to end ----
 
 const ORDER: Record<PrelaunchLevel, number> = { skal: 0, boer: 1, ide: 2 };
 
-export async function runPrelaunch(runId: string, userName: string): Promise<void> {
+/** `fresh`: read every text again, as if the site had never been reviewed (the team's ticks still count). */
+export async function runPrelaunch(runId: string, userName: string, fresh = false): Promise<void> {
   const run = await prisma.sitePrelaunch.findUnique({ where: { id: runId }, select: { siteId: true } });
   if (!run) return;
   const site = await prisma.site.findUnique({ where: { id: run.siteId }, select: { id: true, slug: true, dealId: true, liveUrl: true, indexNowKey: true, strategy: true, draft: true, versions: { orderBy: { number: "desc" }, take: 1, select: { content: true } } } });
@@ -296,11 +335,18 @@ export async function runPrelaunch(runId: string, userName: string): Promise<voi
     // The points closed (ticked) from the last finished review, so nextviewAI doesn't bring them up again.
     const last = await prisma.sitePrelaunch.findFirst({ where: { siteId: site.id, status: "DONE", id: { not: runId } }, orderBy: { createdAt: "desc" }, select: { result: true } });
     const ticks = ((await prisma.site.findUnique({ where: { id: site.id }, select: { prelaunchTicks: true } }))?.prelaunchTicks ?? {}) as Record<string, unknown>;
-    const closed = (((last?.result as PrelaunchResult | null)?.items ?? []) as PrelaunchItem[]).filter((i) => ticks[i.key]).map((i) => `${i.title}${i.page != null ? ` (${i.page ? `/${i.page}` : "forsiden"})` : ""}`);
-    const ai = key ? await readPages(new Anthropic({ apiKey: key }), meter, c, s, own, closed) : null;
-    const items = [...htmlChecks(c, s, built, allPaths, own), ...(ai?.items ?? [])];
-    const seen = new Set<string>();
-    const unique = items.filter((i) => (seen.has(i.key) ? false : (seen.add(i.key), true))).sort((a, b) => ORDER[a.level] - ORDER[b.level]);
+    const lastResult = last?.result as PrelaunchResult | null;
+    const lastItems = (lastResult?.items ?? []) as PrelaunchItem[];
+    const closed = lastItems.filter((i) => ticks[i.key]).map((i) => `${i.title}${i.page != null ? ` (${i.page ? `/${i.page}` : "forsiden"})` : ""}`);
+    // What nextviewAI read last time (and its own suggestions): only new or changed texts are read again, so the review comes to an end.
+    const seen = new Set(fresh ? [] : (lastResult?.seen ?? []));
+    const ai = key ? await readPages(new Anthropic({ apiKey: key }), meter, c, s, own, closed, seen) : null;
+    // nextviewAI's open points from last time stay until they are done - they aren't found again, since those texts aren't read again.
+    const known = new Set(c.pages.map((p) => p.slug));
+    const carried = ai && !fresh ? lastItems.filter((i) => i.ai && !ticks[i.key] && (i.page == null || known.has(i.page)) && (!i.fix || findOnce(c, i.page ?? "", i.fix.old))) : [];
+    const items = [...htmlChecks(c, s, built, allPaths, own), ...carried, ...(ai?.items ?? [])];
+    const keys = new Set<string>();
+    const unique = items.filter((i) => (keys.has(i.key) ? false : (keys.add(i.key), true))).sort((a, b) => ORDER[a.level] - ORDER[b.level]);
 
     const host = hostOf(site.liveUrl || `https://${c.domain}`) || (c.domain ?? "").replace(/^https?:\/\//, "").replace(/^www\./, "");
     const gsc = host ? await searchConsoleLink(host).catch(() => ({ state: "error" as const })) : null;
@@ -318,8 +364,15 @@ export async function runPrelaunch(runId: string, userName: string): Promise<voi
       deling: realPages.length > 0 && realPages.every((b) => b.facts.og.image),
       "404": files.some((f) => f.path === "/404.html"),
     };
-    const notes = [!key ? "nextviewAI er ikke sat op, så kun SEO-tjekket er lavet." : "", ai?.failed ? `${ai.failed} af nextviewAI's læsninger gik ikke igennem - prøv igen senere for at få det hele med.` : ""].filter(Boolean).join(" ");
-    const result: PrelaunchResult = { pages: realPages.length, summary: [ai?.summary ?? "", notes].filter(Boolean).join(" "), items: unique.slice(0, 120), auto };
+    const notes = [
+      !key ? "nextviewAI er ikke sat op, så kun SEO-tjekket er lavet." : "",
+      ai && seen.size && !ai.read ? "Ingen nye eller ændrede tekster siden sidste gennemgang - nextviewAI har ikke læst noget igen." : "",
+      ai && seen.size && ai.read ? `nextviewAI har kun læst de nye eller ændrede tekster (${ai.read} ${ai.read === 1 ? "side" : "sider"}).` : "", ai?.failed ? `${ai.failed} af nextviewAI's læsninger gik ikke igennem - prøv igen senere for at få det hele med.` : ""].filter(Boolean).join(" ");
+    // Remembered only when nextviewAI really read the pages; its own suggestions count as read, so they aren't rewritten once put in.
+    const read = ai && !ai.failed ? [...textsToRead(c), ...unique.flatMap((i) => (i.fix ? [i.fix.new] : []))].map(textMark) : [];
+    const nextSeen = ai?.failed ? [...seen] : [...new Set([...read, ...seen])].slice(0, SEEN_MAX);
+    const summary = ai?.summary || (ai && seen.size ? lastResult?.summary?.replace(/\s*(Ingen nye eller ændrede|nextviewAI har kun læst|nextviewAI er ikke sat op|\d+ af nextviewAI's læsninger)[\s\S]*$/, "") ?? "" : "");
+    const result: PrelaunchResult = { pages: realPages.length, summary: [summary, notes].filter(Boolean).join(" "), items: unique.slice(0, 120), auto, seen: nextSeen };
     await prisma.sitePrelaunch.update({ where: { id: runId }, data: { status: "DONE", result, costUsd: meter.usd, finishedAt: new Date() } });
   } catch (e) {
     console.error("[prelaunch]", e);

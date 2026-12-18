@@ -95,12 +95,12 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
     return () => clearInterval(t);
   }, [running, reload]);
 
-  const start = async () => {
+  const start = async (fresh = false) => {
     setStarting(true);
     setError("");
     // The review reads the saved draft, so the last edits are saved first.
     await flush().catch(() => {});
-    const r = await fetch(`/api/sites/${siteId}/klar`, { method: "POST" }).catch(() => null);
+    const r = await fetch(`/api/sites/${siteId}/klar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fresh }) }).catch(() => null);
     const body = r ? await r.json().catch(() => ({})) : {};
     if (!r?.ok) setError(body.error ?? "Kunne ikke starte gennemgangen.");
     await reload();
@@ -127,7 +127,7 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
 
   return (
     <>
-      <Intro>Gennemgå hele siden, før den udgives: Arpo bygger alle sider her (intet kommer på nettet), tjekker dem som Google gør, og nextviewAI læser alle tekster mod strategien. Intet rettes af sig selv - I vælger selv, hvilke forslag der skal bruges.</Intro>
+      <Intro>Gennemgå hele siden, før den udgives: Arpo bygger alle sider her (intet kommer på nettet), tjekker dem som Google gør, og nextviewAI læser teksterne mod strategien. Næste gang læser nextviewAI kun de tekster, der er nye eller ændret, så det, I har rettet, ikke bliver rettet igen. Intet rettes af sig selv - I vælger selv, hvilke forslag der skal bruges.</Intro>
 
       <div className="rounded-2xl bg-[#f5f5f7] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -141,9 +141,16 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
                   : "Koster lidt hos nextviewAI pr. gennemgang, afhængigt af hvor meget tekst siden har."}
             </div>
           </div>
-          <button type="button" className={blueBtn} disabled={running || starting} onClick={() => void start()}>
-            {running || starting ? "Gennemgår…" : result ? "Gennemgå igen" : "Gennemgå hele siden"}
-          </button>
+          <div className="flex flex-col items-end gap-1">
+            <button type="button" className={blueBtn} disabled={running || starting} onClick={() => void start()}>
+              {running || starting ? "Gennemgår…" : result ? "Gennemgå nye ændringer" : "Gennemgå hele siden"}
+            </button>
+            {result && !running && !starting && (
+              <button type="button" className="text-[12px] text-[#0071e3] hover:underline" onClick={() => void start(true)}>
+                Læs alle tekster forfra
+              </button>
+            )}
+          </div>
         </div>
         {run?.status === "FAILED" && run.error && <p className="mt-2 text-[13px] text-[#b3261e]">{run.error}</p>}
         {error && <p className="mt-2 text-[13px] text-[#b3261e]">{error}</p>}
