@@ -134,11 +134,21 @@ export const SECTION_TEMPLATES = [
   "workGrid", "branchSearch", "journey", "callers", "sitemap", "text", "toptoe", "scenes",
   "seoHero", "seoThree", "seoRank", "seoAi", "seoScore", "seoDo", "seoTour",
   "hjHero", "hjSay", "hjTwo", "hjProc", "hjGrid", "hjSteps", "hjSeo", "hjSys", "omHero",
-  "workHero", "workAll", "workMap", "caseTour",
+  "workHero", "workAll", "workMap", "caseTour", "reels",
   "drHero", "drThree", "drSplit", "drSyn",
 ] as const;
 /** Fixed drawings a section or an item can show (the old site's animated mock-ups). */
 export const SECTION_VISUALS = ["skoler", "tryghed", "oplev", "camping", "erhverv", "guide", "find", "live", "stats", "tdemo", "orbit", "walk", "book", "data", "jeres"] as const;
+/** A screen recording of a real tour (ReelPhone): see sectionItem.reel. */
+const reelSchema = z.object({
+  src: filmSrc,
+  poster: safeSrc,
+  dur: z.number().min(1).max(120),
+  marks: z
+    .array(z.object({ t: z.number().min(0).max(120), x: z.number().min(0).max(100).optional(), y: z.number().min(0).max(100).optional(), caption: text(120).optional() }))
+    .max(40)
+    .default([]),
+});
 const sectionItem = z.object({
   label: text(120).optional(),
   title: text(200).optional(),
@@ -189,20 +199,10 @@ const sectionItem = z.object({
    * A screen recording of a real tour in a phone (comes before story): the film plays muted and loops, and at each
    * mark (t = seconds into the film) a finger presses at x, y (% of the screen) and/or the line under the phone changes.
    * poster = the film's first picture (shown until it plays, and alone with reduced motion); dur = the film's length in
-   * seconds (a branch tab stays that long). Films are 480x852 (a phone screen without its bars); the phone's screen has
-   * exactly that shape, so nothing is cut off.
+   * seconds (a branch tab stays that long). Films are 720x1280 (a phone screen without its bars), shown under a dark
+   * strip like a status bar, so nothing is cut off.
    */
-  reel: z
-    .object({
-      src: filmSrc,
-      poster: safeSrc,
-      dur: z.number().min(1).max(120),
-      marks: z
-        .array(z.object({ t: z.number().min(0).max(120), x: z.number().min(0).max(100).optional(), y: z.number().min(0).max(100).optional(), caption: text(120).optional() }))
-        .max(40)
-        .default([]),
-    })
-    .optional(),
+  reel: reelSchema.optional(),
 });
 
 const blockBase = {
@@ -233,6 +233,8 @@ export const blockSchema = z.discriminatedUnion("type", [
     tiles: z.array(z.object({ title: text(60), image, href: safeHref.optional() })).max(4).default([]),
     /** A film under the opening (.mp4 on the site), plays muted on its own; image = its still. */
     video: filmSrc.optional(),
+    /** A screen recording of the tour in a phone beside the heading (variant case), in place of the film in a browser frame. */
+    reel: reelSchema.optional(),
     /** The same film in full quality, played when the visitor turns the sound on (on big screens). */
     videoHd: filmSrc.optional(),
     /** Where the muted film starts on the page, in seconds (picked in Arpo with its still); the skin's own default when left out. */
