@@ -70,7 +70,7 @@ export const STAGE_LABEL: Record<FlowStage, string> = {
   design: "Design",
   indhold: "Sider og tekster",
   seo: "SEO og måling",
-  saerpraeg: "Tjek før udgivelse",
+  saerpraeg: "Klar til udgivelse",
   gennemsyn: "Kundens gennemsyn",
   udgiv: "Udgivelse",
   lancering: "Flytning og lancering",
@@ -109,14 +109,14 @@ export function stageTodo(stage: FlowStage, content: SiteContent, strategy: Stra
     case "design":
       return [
         content.theme === "start" && "Vælg en retning og gør den til kundens egen",
-        redIn("design") > 0 && `Ret ${n(redIn("design"), "rødt punkt", "røde punkter")} om design (se Tjek før udgivelse)`,
+        redIn("design") > 0 && `Ret ${n(redIn("design"), "rødt punkt", "røde punkter")} om design (se Klar til udgivelse)`,
         !live.own && !live.designApproved && !ob.designApproved.trim() && "Få kunden til at godkende designet (send et udkast under Med kunden)",
       ].filter((x): x is string => Boolean(x));
     case "indhold": {
       const empty = pages.filter((p) => p.blocks.length < 2 && !p.blocks.some((b) => b.type === "contact")).length;
       return [
         empty > 0 && `Fyld ${n(empty, "side", "sider")} ud med mindst to afsnit`,
-        redIn("indhold") > 0 && `Ret ${n(redIn("indhold"), "rødt punkt", "røde punkter")} i teksterne (se Tjek før udgivelse)`,
+        redIn("indhold") > 0 && `Ret ${n(redIn("indhold"), "rødt punkt", "røde punkter")} i teksterne (se Klar til udgivelse)`,
       ].filter((x): x is string => Boolean(x));
     }
     case "seo":
