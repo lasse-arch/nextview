@@ -33,8 +33,12 @@ export function pageText(p: SitePage): string {
 }
 
 /** The page's one big heading (the first block's title when it is an opening). */
-/** The block that opens a page with its H1: an opening, or the contact page's own opening (contact, variant "page"). */
-const opens = (b: SitePage["blocks"][number] | undefined) => b?.type === "hero" || (b?.type === "contact" && b.variant === "page");
+/**
+ * The block that opens a page with its H1: an opening, the contact page's own opening (contact, variant "page"), or a
+ * skin's own opening section (template "…Hero", e.g. drHero on nextview360.dk, which renders the title as the H1).
+ */
+const opens = (b: SitePage["blocks"][number] | undefined) =>
+  b?.type === "hero" || (b?.type === "contact" && b.variant === "page") || (b?.type === "section" && typeof b.template === "string" && /Hero$/.test(b.template) && Boolean(b.title));
 export const headingOf = (p: SitePage) => (opens(p.blocks[0]) ? String(p.blocks[0].title ?? "").replace(/\*/g, "") : "");
 
 /** For each search word: the pages that have it in the title, the heading or anywhere. */
