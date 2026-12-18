@@ -50,8 +50,28 @@ async function perplexity(question: string, apiKey: string): Promise<RawAnswer> 
 }
 
 type GeminiOut = { candidates?: { content?: { parts?: { text?: string }[] }; groundingMetadata?: { groundingChunks?: { web?: { uri?: string; title?: string } }[] } }[] };
+/**
+ * Google retires Gemini model names for API keys (gemini-2.5-flash answered 404 in December 2026). So: GEMINI_GEO_MODEL
+ * if set, else the newest "gemini-<version>-flash" the key may use, looked up in Google's model list once per server
+ * (the fallback name only if the list can't be read).
+ */
+let geminiModel: string | null = null;
+async function geminiModelFor(apiKey: string): Promise<string> {
+  const fixed = process.env.GEMINI_GEO_MODEL?.trim();
+  if (fixed) return fixed.replace(/[^a-z0-9.-]/gi, "");
+  if (geminiModel) return geminiModel;
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", { headers: { "x-goog-api-key": apiKey }, signal: AbortSignal.timeout(TIMEOUT), redirect: "error" }).catch(() => null);
+  const list = res?.ok ? ((await res.json().catch(() => null)) as { models?: { name?: string; supportedGenerationMethods?: string[] }[] } | null)?.models ?? [] : [];
+  const flash = list
+    .filter((m) => m.supportedGenerationMethods?.includes("generateContent"))
+    .map((m) => /^models\/(gemini-(\d+(?:\.\d+)?)-flash)$/.exec(m.name ?? ""))
+    .filter((m): m is RegExpExecArray => m !== null)
+    .sort((a, b) => parseFloat(b[2]) - parseFloat(a[2]));
+  if (flash[0]) geminiModel = flash[0][1];
+  return flash[0]?.[1] ?? "gemini-2.5-flash";
+}
 async function gemini(question: string, apiKey: string): Promise<RawAnswer> {
-  const model = (process.env.GEMINI_GEO_MODEL?.trim() || "gemini-2.5-flash").replace(/[^a-z0-9.-]/gi, "");
+  const model = await geminiModelFor(apiKey);
   const r = (await post(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     { "x-goog-api-key": apiKey },
