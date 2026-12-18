@@ -185,6 +185,24 @@ const sectionItem = z.object({
     )
     .max(48)
     .default([]),
+  /**
+   * A screen recording of a real tour in a phone (comes before story): the film plays muted and loops, and at each
+   * mark (t = seconds into the film) a finger presses at x, y (% of the screen) and/or the line under the phone changes.
+   * poster = the film's first picture (shown until it plays, and alone with reduced motion); dur = the film's length in
+   * seconds (a branch tab stays that long). Films are 480x852 (a phone screen without its bars); the phone's screen has
+   * exactly that shape, so nothing is cut off.
+   */
+  reel: z
+    .object({
+      src: filmSrc,
+      poster: safeSrc,
+      dur: z.number().min(1).max(120),
+      marks: z
+        .array(z.object({ t: z.number().min(0).max(120), x: z.number().min(0).max(100).optional(), y: z.number().min(0).max(100).optional(), caption: text(120).optional() }))
+        .max(40)
+        .default([]),
+    })
+    .optional(),
 });
 
 const blockBase = {

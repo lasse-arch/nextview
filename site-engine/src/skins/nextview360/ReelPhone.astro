@@ -1,0 +1,20 @@
+---
+/**
+ * A screen recording of a real tour in a phone (item.reel): the film plays muted and loops, a finger presses where the
+ * recording taps and the line under the phone says what is happening (skin.js, [data-reel]). The screen has the film's
+ * own shape (480x852, skin.css .rp), so nothing is cut off and nothing is zoomed. Plays only while on screen (in a branch tab only the tab that
+ * is shown); without script, or with reduced motion, the first picture stands.
+ */
+import type { Item } from "./sections/types";
+interface Props { reel: NonNullable<Item["reel"]>; label?: string }
+const { reel, label } = Astro.props;
+const marks = reel.marks.map((m) => ({ t: m.t, tap: m.x !== undefined && m.y !== undefined ? [m.x, m.y] : null, cap: m.caption ?? "" }));
+const first = reel.marks.find((m) => m.caption)?.caption;
+---
+<div class="fgp sp rp" data-reel={JSON.stringify(marks)} data-dur={reel.dur} role="img" aria-label={label || first || "Optagelse fra en Nextview360 tour"}>
+  <div class="fgp-phone"><div class="sp-scr">
+    <video src={reel.src} poster={reel.poster} muted loop playsinline preload="none" disablepictureinpicture tabindex="-1" width="480" height="852"></video>
+    <span class="fgp-ring" aria-hidden="true"></span><span class="fgp-finger" aria-hidden="true"></span>
+  </div></div>
+  {first && <p class="fgp-cap" aria-hidden="true">{first}</p>}
+</div>

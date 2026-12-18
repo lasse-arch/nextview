@@ -171,11 +171,12 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       dots.forEach(function (d, i) { d.addEventListener('click', function () { track.scrollTo({ left: cards[i].offsetLeft - (track.clientWidth - cards[i].offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' }); }); });
     }
     sec.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') stop(); });
-    // A tab with an animation (StoryPhone) stays until it has played once; the bar under the tab runs as long.
+    // A tab with an animation (StoryPhone) or a recording (ReelPhone) stays until it has played once; the bar under the tab runs as long.
     var length = function () {
       var t = tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0], pn = t && document.getElementById(t.getAttribute('aria-controls'));
-      var st = pn && pn.querySelector('[data-story]'), ms = 11500;
-      if (st) { try { ms = JSON.parse(st.getAttribute('data-story')).reduce(function (a, x) { return a + x.ms + (x.tap ? 1250 : 0); }, 900); } catch (e) {} }
+      var st = pn && pn.querySelector('[data-story]'), rl = pn && pn.querySelector('[data-reel]'), ms = 11500;
+      if (rl) ms = (parseFloat(rl.getAttribute('data-dur')) || 11) * 1000 + 1200;
+      else if (st) { try { ms = JSON.parse(st.getAttribute('data-story')).reduce(function (a, x) { return a + x.ms + (x.tap ? 1250 : 0); }, 900); } catch (e) {} }
       return ms;
     };
     var plan = function () { if (stopped) return; var ms = length(); bar.style.setProperty('--bt-dur', ms / 1000 + 's'); timer = setTimeout(next, ms); };
@@ -428,5 +429,39 @@ all.forEach(function(el){
  // A branch tab that becomes the shown one starts its animation from the start.
  var pn=el.closest('[role=tabpanel]');if(pn&&'MutationObserver' in window)new MutationObserver(function(){if(pn.classList.contains('cur')&&!pn.hidden){imgs.forEach(function(im,k){im.classList.toggle('on',k===0);});kick();}}).observe(pn,{attributes:true,attributeFilter:['class','hidden']});
  document.addEventListener('visibilitychange',kick);
+});
+})();
+
+/* Optagelser af rigtige tours (ReelPhone.astro): filmen spiller uden lyd i telefonen, og fingeren og linjen under følger
+   filmens tid (data-reel: t i sekunder, tap i % af skærmen, cap). Spiller kun, mens telefonen er på skærmen og synlig
+   (i fanerne kun den fane, der vises, og forfra, når fanen skifter); reduceret bevægelse lader første billede stå. */
+(function(){
+var all=document.querySelectorAll('[data-reel]');if(!all.length)return;
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+if(!('IntersectionObserver' in window))return;
+all.forEach(function(el){
+ var marks=[];try{marks=JSON.parse(el.getAttribute('data-reel')||'[]');}catch(e){}
+ marks.sort(function(a,b){return a.t-b.t;});
+ var v=el.querySelector('video'),f=el.querySelector('.fgp-finger'),ring=el.querySelector('.fgp-ring'),cap=el.querySelector('.fgp-cap');if(!v)return;
+ var taps=marks.filter(function(m){return m.tap;}),caps=marks.filter(function(m){return m.cap;});
+ var seen=false,raf=0,last=0,fired={},aimed=-1,capNow=caps.length?caps[0].cap:'';
+ var setCap=function(t){if(!cap||!t||t===capNow)return;capNow=t;cap.style.opacity=0;setTimeout(function(){if(capNow===t){cap.textContent=t;cap.style.opacity=1;}},200);};
+ var reset=function(){fired={};aimed=-1;if(f)f.classList.remove('on','tap');};
+ var tick=function(){raf=0;if(v.paused)return;var t=v.currentTime;if(t+0.5<last)reset();last=t;
+  var c='';for(var i=0;i<caps.length;i++){if(caps[i].t<=t+0.05)c=caps[i].cap;}if(c)setCap(c);
+  for(var k=0;k<taps.length;k++){var m=taps[k];if(fired[k])continue;
+   if(t>=m.t-0.9&&t<m.t+0.6){if(aimed!==k){aimed=k;if(!f.classList.contains('on')){f.style.transition='none';f.style.left=(m.tap[0]+6)+'%';f.style.top=Math.min(m.tap[1]+10,96)+'%';void f.offsetWidth;f.style.transition='';}f.classList.add('on');f.style.left=m.tap[0]+'%';f.style.top=m.tap[1]+'%';}
+    if(t>=m.t){fired[k]=1;f.classList.add('tap');ring.style.left=m.tap[0]+'%';ring.style.top=m.tap[1]+'%';ring.classList.remove('go');void ring.offsetWidth;ring.classList.add('go');
+     setTimeout(function(){f.classList.remove('tap');},170);setTimeout(function(){var nx=taps.some(function(o,j){return !fired[j]&&o.t-v.currentTime<1.1;});if(!nx)f.classList.remove('on');},420);}
+    break;}
+   if(t>=m.t+0.6)fired[k]=1;}
+  raf=requestAnimationFrame(tick);};
+ var shown=function(){return seen&&el.offsetParent!==null&&!document.hidden;};
+ var go=function(){if(shown()){if(v.preload!=='auto')v.preload='auto';var p=v.play();if(p&&p.catch)p.catch(function(){});}else if(!v.paused)v.pause();};
+ v.addEventListener('playing',function(){if(!raf)raf=requestAnimationFrame(tick);});
+ new IntersectionObserver(function(es){seen=es[0].isIntersecting;go();},{threshold:.3}).observe(el);
+ // A branch tab that becomes the shown one starts its recording from the start.
+ var pn=el.closest('[role=tabpanel]');if(pn&&'MutationObserver' in window)new MutationObserver(function(){if(pn.classList.contains('cur')&&!pn.hidden){try{v.currentTime=0;}catch(e){}last=0;reset();if(caps.length){capNow='';setCap(caps[0].cap);}}go();}).observe(pn,{attributes:true,attributeFilter:['class','hidden']});
+ document.addEventListener('visibilitychange',go);
 });
 })();

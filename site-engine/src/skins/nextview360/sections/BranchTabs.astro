@@ -3,7 +3,7 @@
  * "Én tour. Bygget til jeres hverdag": the lead as a small pill under the heading (**fed** allowed), a tab per branch (title, the small line under it, icon) and its panel - who
  * uses it (kicker), the heading, the text, the examples (list, **fed** allowed), buttons and the drawing of their
  * tour (visual, with the item's picture; "jeres" = the empty phone for "your branch?", whose tab is drawn dashed), or real pictures from customers' tours in phones (images) where it has them - with taps, one phone where a finger presses
- * the features the text names (TapPhone), or an animation made from pictures of a real tour (story, StoryPhone). The tabs change by themselves until the visitor picks one (skin.js).
+ * the features the text names (TapPhone), or a screen recording of a real tour (reel, ReelPhone) or an animation made from pictures of one (story, StoryPhone). The tabs change by themselves until the visitor picks one (skin.js).
  * On a phone the tabs give way to the panels as cards side by side to swipe, each with its branch on top, dots and a hint under them.
  */
 import type { Section } from "./types";
@@ -13,6 +13,7 @@ import Visual from "../Visual.astro";
 import Phones from "../Phones.astro";
 import TapPhone from "../TapPhone.astro";
 import StoryPhone from "../StoryPhone.astro";
+import ReelPhone from "../ReelPhone.astro";
 import { ICON_PATHS } from "../../../icons";
 import { inline } from "../../../richtext";
 const b = (Astro.props as { block: Section }).block;
@@ -31,7 +32,7 @@ const bold = (l: string) => inline(l).replace(/<(\/?)strong>/g, "<$1b>");
 <div class="bp-txt">{i.kicker && <p class="bp-who">{i.kicker}</p>}{i.heading && <h3>{i.heading}</h3>}{i.text && <p>{i.text}</p>}
 {i.list.length > 0 && <ul class="bp-ex">{i.list.map((l) => <li set:html={bold(l)} />)}</ul>}
 <Btns actions={i.actions} first="btn-navy" /></div>
-{i.story.length > 1 ? <StoryPhone story={i.story} label={i.heading || i.title} /> : i.taps.length > 0 && i.images.length > 0 ? <TapPhone pics={i.images} taps={i.taps} /> : i.images.length > 0 ? <Phones pics={i.images} /> : i.visual && <Visual visual={i.visual} image={i.image} />}
+{i.reel ? <ReelPhone reel={i.reel} label={i.heading || i.title} /> : i.story.length > 1 ? <StoryPhone story={i.story} label={i.heading || i.title} /> : i.taps.length > 0 && i.images.length > 0 ? <TapPhone pics={i.images} taps={i.taps} /> : i.images.length > 0 ? <Phones pics={i.images} /> : i.visual && <Visual visual={i.visual} image={i.image} />}
 </div>
 ))}
 </div>
