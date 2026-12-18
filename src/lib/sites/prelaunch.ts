@@ -183,7 +183,8 @@ Områder: "tekst" (klarhed, gentagelser, floskler, AI-agtigt sprog, stavning), "
 title: kort og konkret (højst 90 tegn). why: hvorfor det betyder noget, og hvad der skal til (højst 300 tegn).
 page: sidens adresse præcis som i data (fx "/" for forsiden eller "/priser"), eller "" når det gælder hele siden.
 old og new: kun når du foreslår en ny formulering af en bestemt tekst. old skal kopieres tegn for tegn fra én linje i data (højst én eller to sætninger, med ** og * som de står), new er din formulering med samme opmærkning. Ellers er old og new tomme.
-Foreslå kun det, der gør en reel forskel. Ros ikke, og gentag ikke det samme for flere sider - nævn det én gang. Opfind aldrig fakta, tal eller kunder.`;
+Foreslå kun det, der gør en reel forskel. Ros ikke, og gentag ikke det samme for flere sider - nævn det én gang. Opfind aldrig fakta, tal eller kunder.
+Hold dig til det, der står i data. Påstå ikke noget om siden, du ikke kan se der, og gæt ikke ("måske", "sandsynligvis"). Er et punkt allerede i orden i data, så tag det ikke med.`;
 
 function pageDoc(p: SiteContent["pages"][number]): string {
   const lines = [`### Side: /${p.slug}`, `Titel i Google: ${p.title}`, `Beskrivelse i Google: ${p.description}`];
@@ -201,9 +202,11 @@ const slugIn = (raw: string, known: Set<string>): string | null => {
   return known.has(s) ? s : null;
 };
 
-async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Strategy, own: boolean): Promise<{ items: PrelaunchItem[]; summary: string; failed: number }> {
+async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Strategy, own: boolean, closed: string[] = []): Promise<{ items: PrelaunchItem[]; summary: string; failed: number }> {
   const docs = c.pages.filter((p) => !p.noindex).map((p) => ({ p, doc: pageDoc(p) }));
   const landing = new Set(openLandings(c, s).map((p) => p.slug));
+  // What the team already fixed or chose to leave from the last review: not raised again unless data clearly still says so.
+  const before = closed.length ? `\nTeamet har allerede klaret eller valgt disse punkter fra ved sidste gennemgang. Tag dem ikke op igen, medmindre det tydeligt stadig står sådan i data:\n${closed.slice(0, 80).map((t) => `- ${t}`).join("\n")}` : "";
   const chunks: (typeof docs)[] = [];
   for (const d of docs) {
     const last = chunks[chunks.length - 1];
@@ -220,7 +223,7 @@ async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Str
         model: MODEL,
         max_tokens: 8000,
         output_config: { effort: "medium", format: zodOutputFormat(PagesOut) },
-        system: `Du gennemgår en hjemmeside, før den udgives, som en skarp redaktør og sælger. Du får virksomhedens strategi og nogle af sidernes tekster (linje for linje). Find det, der bør rettes, side for side: uklare budskaber, manglende næste skridt, påstande uden bevis, gentagelser, floskler og AI-agtigt sprog, stavefejl, og hvad der mangler for målgruppen. Højst 15 punkter.\n${RULES}`,
+        system: `Du gennemgår en hjemmeside, før den udgives, som en skarp redaktør og sælger. Du får virksomhedens strategi og nogle af sidernes tekster (linje for linje). Find det, der bør rettes, side for side: uklare budskaber, manglende næste skridt, påstande uden bevis, gentagelser, floskler og AI-agtigt sprog, stavefejl, og hvad der mangler for målgruppen. Højst 15 punkter.\n${RULES}${before}`,
         messages: [{ role: "user", content: `${context}\n\n${chunk.map((x) => x.doc).join("\n\n")}` }],
       },
       { signal: AbortSignal.timeout(200_000) },
@@ -234,7 +237,7 @@ async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Str
         model: MODEL,
         max_tokens: 6000,
         output_config: { effort: "medium", format: zodOutputFormat(SiteOut) },
-        system: `Du vurderer en hel hjemmeside, før den udgives, ud fra virksomhedens strategi og en oversigt over alle sider (adresse: titel | hovedoverskrift | begyndelsen af teksten). Vurdér helheden: er det tydeligt, hvad der sælges, til hvem og hvorfor netop dem; hænger budskabet sammen på tværs af siderne; har hver side et klart næste skridt; mangler der sider, bevis eller svar på det, målgruppen spørger om; er menuen og opbygningen let at forstå. Højst 10 punkter, og ingen old/new her.\nsummary: 2-4 sætninger om, hvor klar siden er til at blive udgivet, og det vigtigste at gøre først.\n${RULES}`,
+        system: `Du vurderer en hel hjemmeside, før den udgives, ud fra virksomhedens strategi og en oversigt over alle sider (adresse: titel | hovedoverskrift | begyndelsen af teksten). Vurdér helheden: er det tydeligt, hvad der sælges, til hvem og hvorfor netop dem; hænger budskabet sammen på tværs af siderne; har hver side et klart næste skridt; mangler der sider, bevis eller svar på det, målgruppen spørger om; er menuen og opbygningen let at forstå. Højst 10 punkter, og ingen old/new her.\nsummary: 2-4 sætninger om, hvor klar siden er til at blive udgivet, og det vigtigste at gøre først.\n${RULES}${before}`,
         messages: [{ role: "user", content: `${context}\n\nAlle sider:\n${outline}` }],
       },
       { signal: AbortSignal.timeout(200_000) },
@@ -290,7 +293,11 @@ export async function runPrelaunch(runId: string, userName: string): Promise<voi
     });
 
     const key = await apiKey();
-    const ai = key ? await readPages(new Anthropic({ apiKey: key }), meter, c, s, own) : null;
+    // The points closed (ticked) from the last finished review, so nextviewAI doesn't bring them up again.
+    const last = await prisma.sitePrelaunch.findFirst({ where: { siteId: site.id, status: "DONE", id: { not: runId } }, orderBy: { createdAt: "desc" }, select: { result: true } });
+    const ticks = ((await prisma.site.findUnique({ where: { id: site.id }, select: { prelaunchTicks: true } }))?.prelaunchTicks ?? {}) as Record<string, unknown>;
+    const closed = (((last?.result as PrelaunchResult | null)?.items ?? []) as PrelaunchItem[]).filter((i) => ticks[i.key]).map((i) => `${i.title}${i.page != null ? ` (${i.page ? `/${i.page}` : "forsiden"})` : ""}`);
+    const ai = key ? await readPages(new Anthropic({ apiKey: key }), meter, c, s, own, closed) : null;
     const items = [...htmlChecks(c, s, built, allPaths, own), ...(ai?.items ?? [])];
     const seen = new Set<string>();
     const unique = items.filter((i) => (seen.has(i.key) ? false : (seen.add(i.key), true))).sort((a, b) => ORDER[a.level] - ORDER[b.level]);

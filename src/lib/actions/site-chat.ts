@@ -9,7 +9,10 @@ import { prisma } from "@/lib/db";
 import { claudeCostUsd } from "@/lib/claude-cost";
 import { guardSiteAdmin } from "@/lib/sites/access";
 import { strategyOf, actionText } from "@/lib/sites/strategy";
-import { RED_PHRASES, WEAK_PHRASES } from "@/lib/sites/distinct";
+import { distinctCheck, findingKey, RED_PHRASES, WEAK_PHRASES } from "@/lib/sites/distinct";
+import { headingOf, openLandings, seoCheck } from "@/lib/sites/seo";
+import { altGaps } from "@/lib/sites/alt-gaps";
+import type { Strategy } from "@/lib/sites/strategy";
 import { checkPruned } from "@/lib/sites/preview";
 import { memoryFor } from "@/lib/sites/ai-memory";
 import type { SiteContent } from "@/lib/sites/content";
@@ -112,6 +115,13 @@ async function system(): Promise<string> {
 
 Indholdet følger motorens skema herunder. Kommentarerne i skemaet siger, hvad hvert felt og hver blok gør - brug de blokke og felter, der findes, og opfind aldrig nye.
 
+Vær selvsikker og hold dig til fakta:
+- Før du ændrer eller foreslår noget, så se efter i <indhold> og <status>, hvordan det er nu. Er det allerede sådan, så sig det kort og klart ("Det er allerede på plads: ...") og lav ingen ændring. Lav aldrig en ændring igen, som allerede står i indholdet, og foreslå aldrig noget, du selv har lavet tidligere i samtalen.
+- <status> er Arpos egne tjek af siden lige nu (overskrifter, billeder uden beskrivelse, SEO-fejl, advarsler, kampagnesider). Det er fakta. Modsig dem ikke, og find ikke på fejl, der ikke står der eller tydeligt kan ses i indholdet.
+- Sig kun noget om siden, du kan se i <indhold>, <status> eller skemaet. Gæt ikke ("sandsynligvis", "måske", "det kunne være"). Ved du det ikke, så sig præcist, hvad du ikke kan se, og hvad du skal bruge.
+- Svar som en, der har styr på det: kort, konkret, uden undskyldninger og uden at gentage dig selv.
+- Kun når noget virkelig ikke kan løses i indholdet eller med look, er det design_request. Siger <status>, at noget er i orden (fx at en side har en hovedoverskrift), så er der intet at sende videre.
+
 Regler:
 - Ændr kun det, der bliver bedt om. Bevar alt andet.
 - Find ALDRIG på fakta: tal, navne, citater, anmeldelser, priser, årstal, kunder. Mangler noget, så spørg i reply eller skriv uden det.
@@ -132,6 +142,31 @@ Hukommelse: følg det, der står i <hukommelse>. Retter teamet dig, eller siger 
 <skema>
 ${await engineSchema()}
 </skema>`;
+}
+
+/** Arpo's own checks of the site as it is now, given to nextviewAI as facts so it doesn't redo or contradict them. */
+function statusOf(c: SiteContent, s: Strategy): string {
+  const fine = new Set(s.fine ?? []);
+  const named = (slug: string) => (slug ? `/${slug}` : "forsiden");
+  const landings = new Set(openLandings(c, s).map((p) => p.slug));
+  const pages = (c.pages ?? []).map((p) => {
+    const h1 = headingOf(p);
+    const noAlt = altGaps(c, p.slug).length;
+    return `- ${named(p.slug)}: ${p.noindex ? "skjult for Google" : landings.has(p.slug) ? "kampagneside, der skal skjules for Google" : "vises i Google"}${p.nav ? ", i menuen" : ""}; hovedoverskrift (H1): ${h1 ? `"${h1.slice(0, 90)}"` : "ingen i indholdet (motoren kan stadig have en)"}; billeder uden beskrivelse: ${noAlt}`;
+  });
+  const seo = seoCheck(c, s).map((f) => `- ${f.level === "red" ? "Skal rettes" : "Råd"}: ${f.text}`);
+  const warn = distinctCheck(c, s)
+    .filter((f) => f.rule.level === "red" || !fine.has(findingKey(f)))
+    .map((f) => `- ${f.rule.level === "red" ? "Rødt" : "Advarsel"}: ${f.rule.title} (${f.detail})`);
+  return [
+    "Sider:",
+    ...pages,
+    `SEO-tjekket lige nu: ${seo.length ? "" : "ingen fejl"}`,
+    ...seo.slice(0, 40),
+    `Særpræg og regler lige nu: ${warn.length ? "" : "ingen punkter"}`,
+    ...warn.slice(0, 40),
+    ...(fine.size ? [`Advarsler, teamet har godkendt som de er (tag dem ikke op igen): ${fine.size}`] : []),
+  ].join("\n");
 }
 
 const line = (title: string, v: string | string[] | undefined) => {
@@ -168,7 +203,10 @@ export async function siteChat(siteId: string, input: { content: string; history
   }
   const s = strategyOf(site.strategy);
   const action = actionText(s);
-  const memory = await memoryFor(String(siteId)).catch(() => "");
+  const [memory, saved] = await Promise.all([
+    memoryFor(String(siteId)).catch(() => ""),
+    prisma.siteVersion.findMany({ where: { siteId: String(siteId) }, orderBy: { number: "desc" }, take: 8, select: { number: true, note: true } }).catch(() => []),
+  ]);
   const history = (Array.isArray(input.history) ? input.history : [])
     .filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.text === "string" && t.text.trim())
     .slice(-12)
@@ -185,6 +223,7 @@ export async function siteChat(siteId: string, input: { content: string; history
   const context = [
     ...(memory ? [memory] : []),
     `<strategi>\n${[line("Mål", s.goal), line("Målgruppe", s.audience), line("Hovedhandling", action ? `${action}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}` : ""), line("Det særlige", s.special), line("Bevis", s.proof), line("Stemme", s.voice), line("Undgå", s.avoid), line("Søgeord", s.keywords)].filter(Boolean).join("\n") || "(ikke udfyldt)"}\n</strategi>`,
+    `<status>\n${statusOf(content, s)}${saved.length ? `\nSenest gemte versioner: ${saved.map((v) => `v${v.number}${v.note ? ` "${v.note.slice(0, 140)}"` : ""}`).join("; ")}` : ""}\n</status>`,
     `<indhold>\n${JSON.stringify(content)}\n</indhold>`,
   ].join("\n\n");
 
@@ -224,6 +263,7 @@ export async function siteChat(siteId: string, input: { content: string; history
     const askRemember = out.ask_remember.filter((n) => n.text.trim()).slice(0, 2).map((n) => ({ shared: Boolean(n.shared), text: n.text.trim().slice(0, 300) }));
     const designAsk = out.design_request.trim().slice(0, 3000) || undefined;
     if (!out.changes.length) return { ok: true, reply: out.reply, content: input.content, changed: 0, askRemember, designAsk };
+    let unchanged = false;
 
     const next = structuredClone(content) as unknown as Record<string, unknown>;
     let problem = "";
@@ -231,6 +271,13 @@ export async function siteChat(siteId: string, input: { content: string; history
       for (const c of out.changes) apply(next, c.op, c.path, c.op === "set" ? JSON.parse(c.value_json) : undefined);
     } catch (err) {
       problem = err instanceof Error ? err.message : String(err);
+    }
+    if (!problem && JSON.stringify(next) === JSON.stringify(content)) {
+      // Everything it "changed" was already so: say that, once, instead of claiming a change.
+      if (round === 0) {
+        unchanged = true;
+        problem = "ændringerne ændrede intet, for det står allerede sådan i indholdet";
+      } else return { ok: true, reply: out.reply, content: input.content, changed: 0, askRemember, designAsk };
     }
     if (!problem) {
       const before = JSON.stringify(content).toLowerCase();
@@ -242,7 +289,9 @@ export async function siteChat(siteId: string, input: { content: string; history
       else if (!checked.ok) problem = checked.issues.slice(0, 6).map((i) => `${i.path}: ${i.message}`).join("; ");
       else return { ok: true, reply: out.reply, content: JSON.stringify(next), changed: out.changes.length, askRemember, designAsk };
     }
-    feedback = `\n\n(Dit forrige forsøg kunne ikke bruges: ${problem}. Lav ændringen igen, så den holder skemaet og reglerne.)`;
+    feedback = unchanged
+      ? `\n\n(Dit forrige forsøg ændrede intet: ${problem}. Lav ingen ændring. Sig kort og klart i reply, hvad der allerede er på plads, og om der er noget andet, der faktisk mangler.)`
+      : `\n\n(Dit forrige forsøg kunne ikke bruges: ${problem}. Lav ændringen igen, så den holder skemaet og reglerne.)`;
   }
   return { ok: false, error: "nextviewAI's ændring holdt ikke motorens regler. Prøv at skrive det anderledes eller i mindre bidder." };
 }
