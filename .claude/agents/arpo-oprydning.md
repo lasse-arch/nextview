@@ -59,3 +59,11 @@ Gem kortlægning og forslag som Markdown i din scratchpad eller i det svar, du g
 - Målet: vi holder kunden i hånden, de føler god service og at de bliver forstået.
 - Løbende produkter: SEO-kunder skal opdateres med fast rytme (hver måned, hver 3. uge osv., alt efter det valgte). Systemet holder styr på næste gang og varsler.
 - Produktansvarlig: den, der står for et produkt (fx SEO eller hjemmesider), kan styre alle sine kunder ét sted og behandle/efterbehandle mange kunder og produkter på én gang - overskueligt, ikke forvirrende.
+
+## Onboarding af medarbejdere og hjælp i Arpo
+- Onboarding-planer: man kan oprette en plan for en ny medarbejder (fx sælger eller filmer) med trin, der skal igennem.
+- Automatisk gennemgang i Arpo: en rundvisning i selve Arpo, der viser den nye, hvor tingene er, og hvordan de bruges.
+- Agenten til højre kan svare på alle spørgsmål om Arpo ("hvor finder jeg…", "hvordan gør jeg…") og hjælpe undervejs.
+
+## Venter
+- Animationer til de 17 case-film (Stidsholt, Frederikshavn, Mors): vent, til Lasse siger til.
