@@ -34,6 +34,9 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
   const [level, setLevel] = useState<PrelaunchLevel | "klaret">("skal");
+  // Points picked with the box, to be fixed together by nextviewAI. Picking never marks a point as fixed.
+  const [picked, setPicked] = useState<string[]>([]);
+  const [fixingAll, setFixingAll] = useState(false);
 
   const reload = useCallback(async () => {
     const r = await fetch(`/api/sites/${siteId}/klar`, { cache: "no-store" }).catch(() => null);
@@ -112,12 +115,40 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
       </div>
 
       {result && (
-        <Group title="Det, der skal gøres" hint="Hvert punkt kan rettes med nextviewAI (I godkender forslaget) eller sættes flueben ved. Når Arpo kan se, at et punkt er rettet, flytter det selv til Klaret. Fluebenene deles med resten af teamet.">
-          <Choice value={level} onChange={setLevel} options={LEVELS.map(([k, t]) => [k, `${t} (${k === "klaret" ? done.length : open(k).length})`] as const)} />
+        <Group title="Det, der skal gøres" hint="Vælg punkter i boksen og ret dem alle på én gang med nextviewAI, eller ret dem ét ad gangen. Når Arpo kan se, at et punkt er rettet, flytter det selv til Klaret. Ellers markerer I det som klaret. Det deles med resten af teamet.">
+          <Choice value={level} onChange={(l) => (setLevel(l), setPicked([]), setFixingAll(false))} options={LEVELS.map(([k, t]) => [k, `${t} (${k === "klaret" ? done.length : open(k).length})`] as const)} />
+          {level !== "klaret" && shown.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#f5f5f7] px-3 py-2 text-[13px]">
+              <button type="button" className="font-medium text-[#0071e3]" onClick={() => setPicked(picked.length === shown.length ? [] : shown.map((i) => i.key))}>
+                {picked.length === shown.length ? "Fravælg alle" : "Vælg alle"}
+              </button>
+              <span className="flex-1 text-[#6e6e73]">{picked.length ? `${picked.length} valgt` : "Vælg de punkter, nextviewAI skal rette"}</span>
+              {ai && picked.length > 0 && !fixingAll && (
+                <button type="button" className={blueBtn} onClick={() => setFixingAll(true)}>
+                  Ret {picked.length} valgte med nextviewAI
+                </button>
+              )}
+            </div>
+          )}
+          {ai && fixingAll && picked.length > 0 && (
+            <ProposalBox
+              key={picked.join()}
+              ai={ai}
+              start={requestForMany(items.filter((i) => picked.includes(i.key)), c)}
+              onDone={(used) => {
+                // Approved: the points nextviewAI was asked to fix are marked as fixed; turned down: nothing changes.
+                // One at a time, so no mark is lost when they are saved together.
+                const keys = picked;
+                if (used) void (async () => { for (const k of keys) await tick(k, "done"); })();
+                setPicked([]);
+                setFixingAll(false);
+              }}
+            />
+          )}
           {shown.length === 0 && <p className="text-[13px] text-[#6e6e73]">{level === "klaret" ? "Intet er klaret endnu." : "Intet her."}</p>}
           <div className="space-y-3">
             {shown.map((i) => (
-              <ItemRow key={i.key} i={i} c={c} fixed={fixed.has(i.key)} tick={ticks[i.key]} onTick={(s) => void tick(i.key, s)} edit={edit} go={go} ai={ai} />
+              <ItemRow key={i.key} i={i} c={c} fixed={fixed.has(i.key)} tick={ticks[i.key]} onTick={(s) => void tick(i.key, s)} edit={edit} go={go} ai={ai} picked={picked.includes(i.key)} onPick={level === "klaret" ? undefined : (on) => setPicked((p) => (on ? [...p, i.key] : p.filter((k) => k !== i.key)))} />
             ))}
           </div>
         </Group>
@@ -154,6 +185,19 @@ function withTick(ticks: PrelaunchTicks, key: string, state: "done" | "skipped" 
   return next;
 }
 
+/** One request for several points at once: each with where it is, and the same rules as for one. */
+function requestForMany(list: PrelaunchItem[], c: SiteContent): string {
+  return [
+    `Lav ét samlet forslag, der retter disse ${list.length} punkter fra gennemgangen før udgivelse:`,
+    ...list.map((i, n) => {
+      const block = locate(c, i);
+      const where = i.page != null ? `/${i.page}${block !== undefined ? `, blok nr. ${block + 1}` : ""}` : "hele siden";
+      return `${n + 1}. "${i.title}" (${where}). ${i.why}${i.fix ? ` Forslag fra gennemgangen: skriv "${i.fix.new}" i stedet for "${i.fix.old}".` : ""}`;
+    }),
+    "Ret kun det, der skal til. Lad alle andre tekster stå, som de er, og bevar **fed** og *kursiv*. Er det et link til en side, der ikke findes, så lad det pege på den side på hjemmesiden, der passer bedst. Kræver et punkt fakta, vi ikke har (en e-mail, et tal, et navn, en juridisk tekst), så lad det punkt være og sig kort, hvad du mangler. Sig til sidst kort, hvad du har ændret pr. punkt.",
+  ].join("\n");
+}
+
 /** What nextviewAI is asked to do for one item: the finding, where it is, and the team's own words. */
 function requestFor(i: PrelaunchItem, c: SiteContent, block: number | undefined, comment: string): string {
   const page = i.page != null ? c.pages.find((p) => p.slug === i.page) : undefined;
@@ -169,7 +213,7 @@ function requestFor(i: PrelaunchItem, c: SiteContent, block: number | undefined,
     .join("\n");
 }
 
-function ItemRow({ i, c, fixed, tick: ticked, onTick, edit, go, ai }: { i: PrelaunchItem; c: SiteContent; /** Arpo can see it is fixed in the draft. */ fixed?: boolean; tick?: PrelaunchTicks[string]; onTick: (s: "done" | "skipped" | null) => void; edit: Edit; go: Go; ai?: FixAi }) {
+function ItemRow({ i, c, fixed, tick: ticked, onTick, edit, go, ai, picked, onPick }: { i: PrelaunchItem; c: SiteContent; /** Arpo can see it is fixed in the draft. */ fixed?: boolean; tick?: PrelaunchTicks[string]; onTick: (s: "done" | "skipped" | null) => void; edit: Edit; go: Go; ai?: FixAi; /** Picked to be fixed together; the box only picks, it never marks as fixed. */ picked?: boolean; onPick?: (on: boolean) => void }) {
   const keep = `klar:${i.key}`;
   const tick = ticked ?? (fixed ? { by: "Arpo", at: "" } : undefined);
   // A suggestion made earlier and not yet approved or turned down is shown again.
@@ -182,7 +226,7 @@ function ItemRow({ i, c, fixed, tick: ticked, onTick, edit, go, ai }: { i: Prela
   const block = locate(c, i);
   return (
     <div className="flex items-start gap-2.5">
-      <input type="checkbox" className="mt-1" checked={Boolean(tick)} disabled={!ticked && fixed} onChange={(e) => onTick(e.target.checked ? "done" : null)} aria-label="Klaret" />
+      {onPick && !tick ? <input type="checkbox" className="mt-1" checked={Boolean(picked)} onChange={(e) => onPick(e.target.checked)} aria-label="Vælg punktet" /> : <span className="mt-1 w-[13px] flex-none" />}
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${DOT[i.level]}`} />
@@ -191,6 +235,11 @@ function ItemRow({ i, c, fixed, tick: ticked, onTick, edit, go, ai }: { i: Prela
         <div className="mt-0.5 text-[12px] text-[#6e6e73]">
           {AREA[i.area]}, {named(i.page)}
           {ticked ? `. ${ticked.skipped ? "Sprunget over" : "Klaret"} af ${ticked.by} ${when(ticked.at)}` : fixed ? ". Rettet - Arpo kan se det på siden" : ""}
+          {ticked && (
+            <button type="button" className="ml-2 font-medium text-[#0071e3]" onClick={() => onTick(null)}>
+              Fortryd
+            </button>
+          )}
         </div>
         <p className="mt-1 text-[13px] leading-snug text-[#3a3a3c]">{i.why}</p>
         {/* Picture descriptions are written right here - nextviewAI can't see the pictures. */}
@@ -245,6 +294,9 @@ function ItemRow({ i, c, fixed, tick: ticked, onTick, edit, go, ai }: { i: Prela
                 {block !== undefined ? "Vis og ret på siden" : "Åbn siden"}
               </button>
             )}
+            <button type="button" className="text-[13px] font-medium text-[#6e6e73] hover:underline" onClick={() => onTick("done")}>
+              Markér som klaret
+            </button>
           </div>
         )}
         {ai && asking && !tick && (
