@@ -33,3 +33,29 @@ Gem kortlægning og forslag som Markdown i din scratchpad eller i det svar, du g
 - Ingen "·" i ny UI-tekst. Intet opdigtet indhold.
 - Mails til kunder ligger bag et flag, og teksten godkendes først af Lasse. Agenter må kun selv sende faste påmindelser og statusmails med godkendt tekst. Til leads sendes aldrig noget af sig selv.
 - Rør aldrig git stash, force-push ikke, og skriv ikke model-id'er i commits.
+
+## Lasses ønsker til redesignet (samles her, bygges først ved det samlede redesign)
+
+## Forsiden i Arpo
+- Behold "Seneste aktivitet", "Sidst aktiv" og ugegrafen "Salg/møder lavet denne uge" - de er elsket.
+- Budget og prognose kommer: se hver enkelt og holdet uge for uge og måned for måned mod målene.
+- Alt datadrevet. Forsiden giver overblik og motiverer.
+- Alle funktioner hurtige, nemme og hjælper kollegerne.
+
+## Kundeflow-agenten (altid proaktiv)
+- Læser kundens svar (mails) og handler på dem.
+- Kigger selv i kalenderen og filmernes ledige tider: kunden skriver "uge 6" -> agenten foreslår "Sofie er ledig uge 6, book ind der?" (forslag, ét klik).
+- Efter underskrift: et godt flow, der sikrer nok information før filmning:
+  hvad skal filmes, hvornår, skolens/stedets størrelse cirka, osv.
+  Bedste forudsætninger for filmeren og den, der bygger touren bagefter.
+  Det skal være et krav uden at være irriterende (fx kort formular til kunden, agenten rykker venligt, filmning kan ikke bookes som "klar" før det vigtigste er udfyldt).
+
+## Alle kan følge kunden (Kundeflow for alle produkter)
+- Sælgerne kan altid se, hvor langt deres kunde er, og hvad der er lavet indtil nu, så de kan svare, hvis kunden ringer.
+- Alle i Arpo kan på den ene eller anden måde være opdateret på det, der sker med kunderne (tidslinje/aktivitet pr. kunde).
+- Fremtidssikret og gennemtænkt: samme flow for alle produkter - Nextview360 tour, hjemmeside, SEO og det, vi sælger i fremtiden.
+  Hvert produkt har sine egne faser, krav og frister (fx deadline på hjemmesiden).
+- Det, kunden vil have (pr. produkt), skrives ind i systemet ved salget, så alle ved det: fx SEO-ønsker under SEO, hjemmesideønsker under hjemmeside.
+- Målet: vi holder kunden i hånden, de føler god service og at de bliver forstået.
+- Løbende produkter: SEO-kunder skal opdateres med fast rytme (hver måned, hver 3. uge osv., alt efter det valgte). Systemet holder styr på næste gang og varsler.
+- Produktansvarlig: den, der står for et produkt (fx SEO eller hjemmesider), kan styre alle sine kunder ét sted og behandle/efterbehandle mange kunder og produkter på én gang - overskueligt, ikke forvirrende.
