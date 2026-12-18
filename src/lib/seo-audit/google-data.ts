@@ -3,7 +3,9 @@ import { call, dataForSeoReady, placeFor, rankedKeywords, searchVolumes, volumeO
 
 /*
  * Google's own data for the analysis (DataForSEO), measured the way the customer's customers see it:
- *  1. placements on up to WORDS searches, on a phone and on a computer, from the customer's own town, down to place 100,
+ *  1. placements on up to WORDS searches, on a phone and on a computer, down to place 100, from where the customers are:
+ *     a local business from its own town (and on a phone from all of Denmark too), a business selling to all of
+ *     Denmark (a webshop, an efterskole) from all of Denmark (and on a phone from its own town too),
  *     with whether the search shows Google's map box and an AI answer, and who the AI answer cites;
  *  2. Google Maps on the most important searches: the customer's place and the businesses above, and the Google
  *     profiles (stars, reviews, photos, category) of the customer and the three most seen competitors, with their
@@ -29,9 +31,11 @@ export type Placement = {
   keyword: string;
   volume: number | null;
   brand: boolean;
-  /** Place in Google's organic results (null: not in the first DEPTH; undefined: couldn't be measured). */
+  /** Place in Google's organic results from `GoogleData.place` (null: not in the first DEPTH; undefined: couldn't be measured). */
   mobile?: number | null;
   desktop?: number | null;
+  /** The same on a phone from `GoogleData.other` (the other way round: all of Denmark for a local business, the town for a national one). */
+  other?: number | null;
   /** Google shows its map box with three businesses on this search (phone); `inPack`: the customer is one of them. */
   pack?: boolean;
   inPack?: boolean;
@@ -68,6 +72,10 @@ export type GoogleData = {
   at: string;
   /** Where the searches were made from: the town's name as Google knows it, or "Danmark". */
   place: string;
+  /** Who the customers are: from the area ("lokal") or all of Denmark ("hele landet") - decides `place`. */
+  reach?: "lokal" | "hele landet";
+  /** Where the second measurement (`Placement.other`, phone) was made from; null when there was none. */
+  other?: string | null;
   words: Placement[];
   profiles: Profile[];
   /** The customer's newest reviews (for nextviewAI's summary; the customer can see them in Google too). */
@@ -138,6 +146,8 @@ export async function googleDataOf(input: {
   searches: string[];
   /** Competitors already found (Google's data), real ones first. */
   rivals: string[];
+  /** Sells to all of Denmark (a webshop, an efterskole, a højskole): measured from all of Denmark first. */
+  national: boolean;
   /** Stop asking for more when this many ms have passed. */
   timeoutMs: number;
 }): Promise<GoogleData | null> {
@@ -166,8 +176,15 @@ export async function googleDataOf(input: {
     }
   };
 
-  const place = await placeOfAddress(input.address);
-  const loc = { location_code: place.code, language_code: "da" };
+  const town = await placeOfAddress(input.address);
+  const hasTown = town.code !== DENMARK;
+  const national = input.national || !hasTown;
+  const denmark = { code: DENMARK, name: "Danmark" };
+  // Measured first from where the customers are, then on a phone from the other (if there is a town at all).
+  const main = national ? denmark : town;
+  const second = hasTown ? (national ? town : denmark) : null;
+  // Maps is about the area, so from the town when it is known.
+  const loc = { location_code: town.code, language_code: "da" };
   const country = { location_code: DENMARK, language_code: "da" };
 
   // ---- The searches: the site's own Google words (by searches) and nextviewAI's customer-like ones ----
@@ -193,17 +210,17 @@ export async function googleDataOf(input: {
     if (vols) for (const w of words) if (w.volume == null) w.volume = volumeOf(vols, w.keyword);
   }
 
-  // ---- 1. Placements: phone and computer, from the town, to place 100, with the map box and the AI answer ----
+  // ---- 1. Placements: phone and computer, from where the customers are, to place 100, with the map box and the AI answer ----
   type Item = { type: string; rank_group?: number; domain?: string; url?: string; title?: string; items?: unknown[] };
-  const serp = async (keyword: string, device: "mobile" | "desktop") => {
-    const r = await paid<{ items?: Item[] | null }>("Placeringer", "/serp/google/organic/live/advanced", { keyword: keyword.slice(0, 200), ...loc, device, depth: DEPTH, ...(device === "mobile" ? { load_async_ai_overview: true } : {}) }, 90_000);
+  const serp = async (keyword: string, device: "mobile" | "desktop", where: number, ai: boolean) => {
+    const r = await paid<{ items?: Item[] | null }>("Placeringer", "/serp/google/organic/live/advanced", { keyword: keyword.slice(0, 200), location_code: where, language_code: "da", device, depth: DEPTH, ...(ai ? { load_async_ai_overview: true } : {}) }, 90_000);
     return r ? (r.result[0]?.items ?? []) : null;
   };
   // Started now and awaited at the end: Maps, the profiles, the gaps, the history and the links run meanwhile.
   const placementsP: Promise<Placement[]> = pool(words, 10, async (w) => {
-    const [m, d] = await Promise.all([serp(w.keyword, "mobile"), serp(w.keyword, "desktop")]);
+    const [m, d, o] = await Promise.all([serp(w.keyword, "mobile", main.code, true), serp(w.keyword, "desktop", main.code, false), second ? serp(w.keyword, "mobile", second.code, false) : Promise.resolve(null)]);
     const rankIn = (items: Item[] | null) => (items ? (items.find((i) => i.type === "organic" && sameSite(i.domain, host))?.rank_group ?? null) : undefined);
-    const out: Placement = { keyword: w.keyword, volume: w.volume, brand: w.brand, mobile: rankIn(m), desktop: rankIn(d) };
+    const out: Placement = { keyword: w.keyword, volume: w.volume, brand: w.brand, mobile: rankIn(m), desktop: rankIn(d), ...(second ? { other: rankIn(o) } : {}) };
     if (m) {
       const pack = m.find((i) => i.type === "local_pack" || i.type === "map");
       const packs = m.filter((i) => i.type === "local_pack");
@@ -372,7 +389,9 @@ export async function googleDataOf(input: {
   if (placements.some((p) => p.mobile === undefined || p.desktop === undefined)) notes.push("Google svarede ikke på alle søgninger - de står som ikke målt.");
   return {
     at: new Date().toISOString(),
-    place: place.name,
+    place: main.name,
+    reach: national ? "hele landet" : "lokal",
+    other: second?.name ?? null,
     words: placements,
     profiles,
     reviews,
