@@ -10,7 +10,10 @@ import { CONVERSION_POINTS, type Internal } from "@/lib/seo-audit/ai";
 import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
 import { NewAudit } from "../new-audit";
 import { ScoreRings } from "../score";
-import { AuditActions, DeepCard, Poll } from "./audit-actions";
+import { AuditActions, DeepCard, ExtendedCard, Poll } from "./audit-actions";
+import { extendedState } from "@/lib/seo-audit/extended-start";
+import { ESTIMATE_DKK, type ExtendedResult } from "@/lib/seo-audit/extended";
+import { ExtendedReport } from "./extended-report";
 import { autoDeep, deepState } from "@/lib/seo-audit/deep-state";
 import type { DeepResult } from "@/lib/seo-audit/deep";
 import { DeepReport } from "./deep-report";
@@ -119,6 +122,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
       />
 
       <DeepCard id={a.id} state={deepState(a)} error={a.deepError} finishedAt={a.deepFinishedAt?.toISOString() ?? null} auto={autoDeep(a)} />
+      <ExtendedCard id={a.id} state={extendedState(a)} error={a.extendedError} price={ESTIMATE_DKK} deepReady={deepState(a) === "DONE" || deepState(a) === "FAILED"} />
 
       {(internal || a.question || a.about || a.kind) && (
         <section className="rounded-2xl border-2 border-dashed border-violet-300 bg-violet-50/60 p-4 sm:p-5">
@@ -446,6 +450,7 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
       </Section>
 
       {deepState(a) === "DONE" && a.deep ? <DeepReport r={r} d={a.deep as unknown as DeepResult} /> : null}
+      {extendedState(a) === "DONE" && a.extended ? <ExtendedReport x={a.extended as unknown as ExtendedResult} team /> : null}
     </div>
   );
 }
