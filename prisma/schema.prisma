@@ -2818,6 +2818,9 @@ model Site {
   designNotes  SiteDesignNote[]
   inspirations SiteInspiration[]
   seoChecks    SiteSeoCheck[]
+  prelaunches  SitePrelaunch[]
+  /// "Klar til udgivelse": the team's shared ticks on the to-do list and the launch checklist ({ key: { by, at, skipped? } }).
+  prelaunchTicks Json?
   ranks        SiteRank[]
   goals        SiteGoal[]
   edits        SiteEdit[]
@@ -2892,6 +2895,25 @@ model SiteSeoCheck {
   /// What was measured (SeoCheckResult) - internal, for the team.
   result        Json?
   summary       String?
+  costUsd       Float     @default(0)
+  createdByName String?
+  createdAt     DateTime  @default(now())
+  finishedAt    DateTime?
+
+  @@index([siteId, createdAt])
+}
+
+/// "Klar til udgivelse" (lib/sites/prelaunch.ts): one review of the whole unpublished site - SEO checks on the rendered
+/// pages and nextviewAI's read of the texts and the product, as a to-do list. Internal, for the team.
+model SitePrelaunch {
+  id            String    @id @default(cuid())
+  siteId        String
+  site          Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  /// RUNNING | DONE | FAILED
+  status        String    @default("RUNNING")
+  error         String?
+  /// PrelaunchResult
+  result        Json?
   costUsd       Float     @default(0)
   createdByName String?
   createdAt     DateTime  @default(now())

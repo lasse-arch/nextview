@@ -14,6 +14,7 @@ import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage,
 import { filmStartFor, MediaContext, type SiteFile } from "./media";
 import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
+import { PrelaunchPanel } from "./prelaunch";
 import { LaunchStage, type Missing } from "./launch-stage";
 import { DesignRounds, type DesignData } from "./design-rounds";
 import { ReviewStage, type ReviewData } from "./review-stage";
@@ -606,6 +607,8 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "indhold" && <CustomerEdits siteId={site.id} c={content} edit={edit} initial={edits} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} ai={ai} focus={focus} findings={flow.findings} />}
               {tab === "seo" && <SeoStage siteId={site.id} c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
+              {tab === "saerpraeg" && <PrelaunchPanel siteId={site.id} c={content} edit={edit} go={go} flush={flush} />}
+              {tab === "saerpraeg" && <h3 className="px-1 pt-4 text-[13px] font-semibold uppercase tracking-wide text-[#6e6e73]">Særpræg og regler</h3>}
               {tab === "saerpraeg" && (
                 <QualityStage
                   findings={flow.findings}
