@@ -3,9 +3,11 @@
  * "Det kan jeres tour": the four things every tour does, as living scenes (approved udkast 2). Each item's visual picks
  * its scene (walk, live, book, data); the item's pictures replace the scene's own (walk 2, live 2, book 1). The scenes
  * play while they are on screen and stand still otherwise (skin.js, [data-scene]); reduced motion shows the end state.
+ * An item with a story (pictures from a real tour) shows that animation in a phone instead (StoryPhone).
  */
 import type { Section, Item } from "./types";
 import Head from "../Head.astro";
+import StoryPhone from "../StoryPhone.astro";
 const b = (Astro.props as { block: Section }).block;
 const pic = (i: Item, n: number, src: string, alt: string) => i.images[n] ?? ((n === 0 && i.image) || { src, alt });
 const scenes = ["walk", "live", "book", "data"] as const;
@@ -14,7 +16,7 @@ const rows = [["Skolen fra luften", 57], ["Værelserne", 105], ["Værkstederne",
 ---
 <section class="sec scn" id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} center />
 {b.items.map((i, n) => {
-  const s = i.video ? "film" : sceneOf(i, n);
+  const s = i.story.length > 1 ? "story" : i.video ? "film" : sceneOf(i, n);
   const a = pic(i, 0, s === "walk" ? "/site/img/st-gang.webp" : s === "live" ? "/site/img/ft-stedkort.webp" : "/site/img/ft-book.webp", "");
   const c = pic(i, 1, s === "walk" ? "/site/img/st-lounge.webp" : "/site/img/ft-skyum.webp", "");
   return (
@@ -24,6 +26,7 @@ const rows = [["Skolen fra luften", 57], ["Værelserne", 105], ["Værkstederne",
       {i.text && <p>{i.text}</p>}
       {i.list.length > 0 && <ul class="scn-checks">{i.list.map((l) => <li>{l}</li>)}</ul>}
     </div>
+    {s === "story" && <div class="scn-stage scn-film-stage"><StoryPhone story={i.story} label={i.title} /></div>}
     {s === "film" && i.videoFrame === "phone" && (
       <div class="scn-stage scn-film-stage" aria-hidden="true"><div class="scn-phone scn-phone-film"><div class="scn-scr"><video src={i.video} poster={i.image?.src} muted loop playsinline preload="metadata" data-scn-film></video></div></div></div>
     )}
