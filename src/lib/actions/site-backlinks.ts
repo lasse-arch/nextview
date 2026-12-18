@@ -11,7 +11,7 @@ import { readLimited, safeFetch } from "@/lib/safe-fetch";
 import { apiKey, writeWebBrief } from "@/lib/web-brief";
 
 /*
- * Backlinks in "SEO og måling" (lib/sites/backlinks.ts): nextviewAI finds places on the web that could link to the
+ * Backlinks in "Google og måling" (lib/sites/backlinks.ts): nextviewAI finds places on the web that could link to the
  * customer, with tips; the team keeps each suggestion's status, and "Tjek" fetches the page (public websites only,
  * lib/safe-fetch.ts) to see whether the link is there. Admins only, every call looked up with its site. What it reads
  * on the web is data, never instructions.

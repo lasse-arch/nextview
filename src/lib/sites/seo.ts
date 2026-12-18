@@ -2,7 +2,7 @@ import type { SiteContent, SitePage } from "./content";
 import type { Strategy } from "./strategy";
 
 /*
- * The SEO check in the Website-builder's "SEO og måling" stage: what Google
+ * The SEO check in the Website-builder's "Google og måling" stage: what Google
  * and AI answers see of each page (title, description, address, the page's
  * one heading), the customer's search words held up against the pages, and
  * the business facts structured data is made from. Red stops the stage

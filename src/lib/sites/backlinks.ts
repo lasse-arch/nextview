@@ -1,5 +1,5 @@
 /*
- * Backlinks for a customer's site (Website-builderen, SEO og måling): nextviewAI searches the web for places that
+ * Backlinks for a customer's site (Website-builderen, Google og måling): nextviewAI searches the web for places that
  * could link to the customer - directories, the branch's associations, local sites, partners and suppliers, local
  * press - and writes, for each, why it is worth it, how to get the link and a short message to ask with. Every
  * suggestion's address is one it found on the web in that run (never made up); without one it says what to search

@@ -11,7 +11,7 @@ import { AltFix } from "./alt-fix";
 import type { Strategy } from "@/lib/sites/strategy";
 
 /*
- * "Klar til udgivelse": the button that reviews the whole unpublished site
+ * "Tjek og ret": the button that reviews the whole unpublished site
  * (lib/sites/prelaunch.ts), its to-do list sorted Skal / Bør / Idéer, and the
  * launch checklist. A suggested wording is only put in by a person's click,
  * and only where the page still says the old wording. Ticks are shared by the
@@ -78,7 +78,8 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
   const run = view?.run ?? null;
   const result = run?.status === "DONE" ? run.result : null;
   const ticks = view?.ticks ?? {};
-  const items = useMemo(() => result?.items ?? [], [result]);
+  // The SEO check's own points are shown live just below (seo-check.tsx), so the review's copy of them is left out.
+  const items = useMemo(() => (result?.items ?? []).filter((i) => !i.why.startsWith("Fra SEO-tjekket")), [result]);
   // Points Arpo can see are fixed in the draft now count as Klaret at once - no new review needed.
   const fixed = useMemo(() => fixedNow(c, s, items), [c, s, items]);
   const open = (l: PrelaunchLevel) => items.filter((i) => i.level === l && !ticks[i.key] && !fixed.has(i.key));

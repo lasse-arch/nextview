@@ -7,8 +7,8 @@ import { seoCheck, type SeoFinding } from "./seo";
 /*
  * The Website-builder's flow: a site is built in stages, in this order -
  * the kick-off with the customer (checklist, branch profile), then strategy
- * (what it must do), structure, design, content, SEO and measuring, the
- * særpræg check, the customer's review page by page, publishing, and moving and launching on the customer's
+ * (what it must do), design and structure, content, one check of everything (særpræg
+ * and SEO), the customer's review page by page, Google and measuring, publishing, and moving and launching on the customer's
  * domain. Each stage is done when its own conditions hold, so the list of
  * sites and the editor's menu show where every site is without anyone
  * ticking boxes. Pure code: the editor runs it on every change.
@@ -17,16 +17,32 @@ import { seoCheck, type SeoFinding } from "./seo";
 export const STAGES = [
   ["opstart", "Opstart"],
   ["strategi", "Strategi"],
-  ["struktur", "Struktur"],
   ["design", "Design"],
+  ["struktur", "Struktur"],
   ["indhold", "Indhold"],
-  ["seo", "SEO og måling"],
-  ["saerpraeg", "Særpræg"],
+  ["saerpraeg", "Tjek og ret"],
   ["gennemsyn", "Kundens gennemsyn"],
+  ["seo", "Google og måling"],
   ["udgiv", "Udgivelse"],
   ["lancering", "Flytning og lancering"],
 ] as const;
 export type FlowStage = (typeof STAGES)[number][0];
+
+/**
+ * The seven steps the team works in, in this order (the menu's headings): the idea (what the site must do, examples
+ * of design), the draft and its rounds, the texts, pictures and films, one check of everything (SEO, links, pictures,
+ * særpræg) where every point is fixed or marked as fixed, the customer's feedback until they approve, publishing
+ * (with Google and measuring set up), and after that making the site better month by month.
+ */
+export const STEPS = [
+  { key: "ide", name: "Idé", stages: ["opstart", "strategi"] },
+  { key: "udkast", name: "Udkast", stages: ["design", "struktur"] },
+  { key: "indhold", name: "Indhold", stages: ["indhold"] },
+  { key: "tjek", name: "Tjek og ret", stages: ["saerpraeg"] },
+  { key: "kunden", name: "Til kunden", stages: ["gennemsyn"] },
+  { key: "udgiv", name: "Udgiv", stages: ["seo", "udgiv", "lancering"] },
+  { key: "forbedr", name: "Forbedr", stages: [] },
+] as const satisfies readonly { key: string; name: string; stages: readonly FlowStage[] }[];
 
 export type FlowState = { done: Record<FlowStage, boolean>; current: FlowStage | "live"; findings: Finding[]; red: number; yellow: number; seo: SeoFinding[]; seoRed: number };
 
@@ -53,7 +69,8 @@ export function flowOf(content: SiteContent, strategy: Strategy, live: { liveVer
     design: content.theme !== "start" && !redIn("design") && (Boolean(live.own) || Boolean(live.designApproved) || Boolean(ob.designApproved.trim())),
     indhold: !redIn("indhold") && pages.every((p) => p.blocks.length >= 2 || p.blocks.some((b) => b.type === "contact")),
     seo: seoRed === 0,
-    saerpraeg: red.length === 0,
+    // One check of everything: the særpræg rules and the SEO check together.
+    saerpraeg: red.length === 0 && seoRed === 0,
     // The customer went through it and approved the whole site (or approved it some other way, ticked under Flytning og lancering).
     gennemsyn: Boolean(live.own) || Boolean(live.siteApproved) || Boolean(ob.launch.godkendt),
     udgiv: live.liveVersion !== null && live.liveVersion === live.latest && !live.hasDraft,
@@ -71,8 +88,8 @@ export const STAGE_LABEL: Record<FlowStage, string> = {
   struktur: "Menu og sider",
   design: "Design",
   indhold: "Sider og tekster",
-  seo: "SEO og måling",
-  saerpraeg: "Klar til udgivelse",
+  seo: "Google og måling",
+  saerpraeg: "Tjek og ret",
   gennemsyn: "Kundens gennemsyn",
   udgiv: "Udgivelse",
   lancering: "Flytning og lancering",
@@ -111,20 +128,23 @@ export function stageTodo(stage: FlowStage, content: SiteContent, strategy: Stra
     case "design":
       return [
         content.theme === "start" && "Vælg en retning og gør den til kundens egen",
-        redIn("design") > 0 && `Ret ${n(redIn("design"), "rødt punkt", "røde punkter")} om design (se Klar til udgivelse)`,
+        redIn("design") > 0 && `Ret ${n(redIn("design"), "rødt punkt", "røde punkter")} om design (se Tjek og ret)`,
         !live.own && !live.designApproved && !ob.designApproved.trim() && "Få kunden til at godkende designet (send et udkast under Med kunden)",
       ].filter((x): x is string => Boolean(x));
     case "indhold": {
       const empty = pages.filter((p) => p.blocks.length < 2 && !p.blocks.some((b) => b.type === "contact")).length;
       return [
         empty > 0 && `Fyld ${n(empty, "side", "sider")} ud med mindst to afsnit`,
-        redIn("indhold") > 0 && `Ret ${n(redIn("indhold"), "rødt punkt", "røde punkter")} i teksterne (se Klar til udgivelse)`,
+        redIn("indhold") > 0 && `Ret ${n(redIn("indhold"), "rødt punkt", "røde punkter")} i teksterne (se Tjek og ret)`,
       ].filter((x): x is string => Boolean(x));
     }
     case "seo":
-      return [`Ret ${n(state.seoRed, "rødt SEO-punkt", "røde SEO-punkter")}`];
+      return [`Ret ${n(state.seoRed, "rødt SEO-punkt", "røde SEO-punkter")} under Tjek og ret`];
     case "saerpraeg":
-      return [`Ret ${n(state.red, "rødt punkt", "røde punkter")}, så siden ikke ligner alle andre`];
+      return [
+        state.seoRed > 0 && `Ret ${n(state.seoRed, "rødt SEO-punkt", "røde SEO-punkter")}`,
+        state.red > 0 && `Ret ${n(state.red, "rødt punkt", "røde punkter")}, så siden ikke ligner alle andre`,
+      ].filter((x): x is string => Boolean(x));
     case "gennemsyn":
       return ["Send siden til kunden og få den godkendt"];
     case "udgiv":

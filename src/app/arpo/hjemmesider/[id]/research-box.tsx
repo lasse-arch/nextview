@@ -105,7 +105,7 @@ export function ResearchBox({ siteId, topic }: { siteId: string; topic: Research
       {view.branch ? (
         <Brief title={`For branchen: ${view.branch}`} r={view.own} days={view.branchDays} busy={busy === "branch"} onFetch={() => fetchNow("branch")} />
       ) : (
-        <p className="text-[13px] text-[#6e6e73]">Siden har ingen branche endnu. Vælg en brancheprofil under Opstart eller virksomhedens type under SEO og måling, så finder nextviewAI viden til netop den.</p>
+        <p className="text-[13px] text-[#6e6e73]">Siden har ingen branche endnu. Vælg en brancheprofil under Opstart eller virksomhedens type under Google og måling, så finder nextviewAI viden til netop den.</p>
       )}
       {busy && <p className="text-[12px] text-[#8e8e93]">Det tager et par minutter.</p>}
       {error && <p className="text-[13px] font-medium text-[#d70015]">{error}</p>}

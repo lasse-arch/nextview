@@ -42,7 +42,7 @@ export async function refreshResearch(siteId: string, topic: ResearchTopic, whic
   const branchKey = await siteBranch(siteId);
   if (branchKey == null) return { ok: false, error: "Siden findes ikke." };
   const branch = which === "branch" ? branchKey : "";
-  if (which === "branch" && !branch) return { ok: false, error: "Siden har ingen branche endnu. Vælg en brancheprofil under Opstart eller virksomhedens type under SEO og måling." };
+  if (which === "branch" && !branch) return { ok: false, error: "Siden har ingen branche endnu. Vælg en brancheprofil under Opstart eller virksomhedens type under Google og måling." };
   const last = await latestResearch(t, branch);
   if (last && !isStale(last, 1 / 24)) return { ok: false, error: "Den viden blev hentet for under en time siden." };
   const used = await prisma.tourAiUsage.count({ where: { kind: "viden", createdAt: { gt: new Date(Date.now() - 3_600_000) } } });

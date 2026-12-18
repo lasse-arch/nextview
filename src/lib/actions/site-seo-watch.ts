@@ -25,7 +25,7 @@ export async function setSeoCardStatus(siteId: string, cardId: string, status: C
 }
 
 /**
- * Whether Arpo reads this site's Search Console, for the line under the field in "SEO og måling". Admins only; the
+ * Whether Arpo reads this site's Search Console, for the line under the field in "Google og måling". Admins only; the
  * address is the site's own (its newest version's domain, else where it is published) - never one sent from the browser.
  */
 export async function searchConsoleStatus(siteId: string): Promise<Awaited<ReturnType<typeof searchConsoleLink>> | { state: "no-host" }> {

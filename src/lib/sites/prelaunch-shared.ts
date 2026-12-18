@@ -3,7 +3,7 @@ import { seoCheck } from "./seo";
 import type { Strategy } from "./strategy";
 
 /*
- * "Klar til udgivelse" - the parts both the server (lib/sites/prelaunch.ts) and
+ * "Tjek og ret" - the parts both the server (lib/sites/prelaunch.ts) and
  * the editor need: what a review holds, the launch checklist, and how a page's
  * texts are found and a suggestion put in. A suggestion is only ever put in
  * where the page still has the exact old wording, so the team's own edits are
@@ -47,10 +47,10 @@ export type PrelaunchView = {
 export const LAUNCH_CHECKS: { key: string; title: string; how: string }[] = [
   { key: "domaene", title: "Domænet er sat på siden", how: "Under Udgivelse: domænet skal stå i indholdet, og DNS skal pege på siden, før den flyttes." },
   { key: "flyt", title: "Gamle adresser sendes videre", how: "Under Flytning og lancering: alle sider fra den gamle hjemmeside, der har besøg eller links, skal have en ny adresse at sende til." },
-  { key: "placeringer", title: "Placeringer gemt før lanceringen", how: "Under SEO og måling: Mål nu, så vi kan se før og efter." },
-  { key: "searchconsole", title: "Search Console forbundet gennem Arpo", how: "Under SEO og måling: verifikationskoden og Arpos adgang." },
+  { key: "placeringer", title: "Placeringer gemt før lanceringen", how: "Under Google og måling: Mål nu, så vi kan se før og efter." },
+  { key: "searchconsole", title: "Search Console forbundet gennem Arpo", how: "Under Google og måling: verifikationskoden og Arpos adgang." },
   { key: "sitemap", title: "Sitemap sendt i Search Console", how: "Efter udgivelsen: indsend /sitemap.xml under Sitemaps i Search Console." },
-  { key: "bing", title: "Bing Webmaster Tools", how: "Bing-koden under SEO og måling, eller importér fra Search Console hos Bing." },
+  { key: "bing", title: "Bing Webmaster Tools", how: "Bing-koden under Google og måling, eller importér fra Search Console hos Bing." },
   { key: "indexnow", title: "IndexNow klar", how: "Arpo giver Bing og andre besked, når siden er udgivet." },
   { key: "virksomhedsprofil", title: "Google Virksomhedsprofil peger på den nye side", how: "Ret webadressen i profilen, hvis den ændrer sig, og tjek åbningstider og telefon." },
   { key: "formularer", title: "Formularerne er prøvet", how: "Send en test fra hver formular og se, at den kommer frem." },
@@ -149,7 +149,7 @@ export function locate(c: SiteContent, i: Pick<PrelaunchItem, "page" | "fix" | "
 
 const named = (slug: string) => (slug ? `/${slug}` : "forsiden");
 
-/** The builder's own SEO checks (the same as under SEO og måling) as review items - one per page when few. */
+/** The builder's own SEO checks (the same as under Google og måling) as review items - one per page when few. */
 export function seoItems(c: SiteContent, s: Strategy, known = new Set(c.pages.map((p) => p.slug))): PrelaunchItem[] {
   const items: PrelaunchItem[] = [];
   const kinds = new Map<string, { level: PrelaunchLevel; pattern: string; pages: (string | null)[]; first: string }>();
@@ -161,8 +161,8 @@ export function seoItems(c: SiteContent, s: Strategy, known = new Set(c.pages.ma
     kinds.set(pattern, k);
   }
   for (const k of kinds.values()) {
-    if (k.pages.length <= 3) for (const [n, page] of k.pages.entries()) items.push({ key: itemKey("seo", k.pattern, page, String(n)), level: k.level, area: "seo", title: k.pages.length === 1 ? k.first : k.pattern.replace("siden", named(page ?? "")), why: "Fra SEO-tjekket under SEO og måling.", page });
-    else items.push({ key: itemKey("seo", k.pattern, "mange"), level: k.level, area: "seo", title: `${k.pages.length} sider: ${k.pattern.replace(" på siden", "").replace(/^siden/, "Siden")}`, why: `Fra SEO-tjekket under SEO og måling. Det gælder ${k.pages.map((p) => named(p ?? "")).slice(0, 12).join(", ")}${k.pages.length > 12 ? " og flere" : ""}.`, page: k.pages[0] });
+    if (k.pages.length <= 3) for (const [n, page] of k.pages.entries()) items.push({ key: itemKey("seo", k.pattern, page, String(n)), level: k.level, area: "seo", title: k.pages.length === 1 ? k.first : k.pattern.replace("siden", named(page ?? "")), why: "Fra SEO-tjekket under Google og måling.", page });
+    else items.push({ key: itemKey("seo", k.pattern, "mange"), level: k.level, area: "seo", title: `${k.pages.length} sider: ${k.pattern.replace(" på siden", "").replace(/^siden/, "Siden")}`, why: `Fra SEO-tjekket under Google og måling. Det gælder ${k.pages.map((p) => named(p ?? "")).slice(0, 12).join(", ")}${k.pages.length > 12 ? " og flere" : ""}.`, page: k.pages[0] });
   }
   return items;
 }

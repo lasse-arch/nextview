@@ -284,7 +284,7 @@ export const LAUNCH_CHECKLIST: { key: string; when: "Før" | "Lanceringsdagen" |
   { key: "flytteliste", when: "Før", text: "Flyttelisten er gennemgået: hver gammel adresse peger på en ny side" },
   { key: "godkendt", when: "Før", text: "Kunden har godkendt siden" },
   { key: "mobil", when: "Før", text: "Siden er set igennem på en telefon: menu, knapper, formular og ring-knap virker" },
-  { key: "sporing", when: "Før", text: "Analytics og pixels er flyttet med (under SEO og måling), så de kun kører efter samtykke" },
+  { key: "sporing", when: "Før", text: "Analytics og pixels er flyttet med (under Google og måling), så de kun kører efter samtykke" },
   { key: "mx", when: "Før", text: "Mailens MX-opsætning er skrevet ned og røres ikke ved skiftet" },
   { key: "dns", when: "Lanceringsdagen", text: "Domænet peger på den nye side (CNAME)" },
   { key: "mailtjek", when: "Lanceringsdagen", text: "Mail virker efter skiftet: en testmail er sendt og modtaget" },

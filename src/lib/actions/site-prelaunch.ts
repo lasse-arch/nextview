@@ -5,7 +5,7 @@ import { guardSiteAdmin } from "@/lib/sites/access";
 import type { PrelaunchTicks } from "@/lib/sites/prelaunch-shared";
 
 /**
- * "Klar til udgivelse": ticks a point on the to-do list or the launch checklist as done (or skipped), or takes the
+ * "Tjek og ret": ticks a point on the to-do list or the launch checklist as done (or skipped), or takes the
  * tick off - shared by the whole team. Admins only, like the Website-builder.
  */
 export async function tickPrelaunch(siteId: string, key: string, state: "done" | "skipped" | null): Promise<{ ok: true; ticks: PrelaunchTicks } | { ok: false; error: string }> {
