@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
-import { LAUNCH_CHECKS, applyFix, blockOf, findOnce, type PrelaunchItem, type PrelaunchLevel, type PrelaunchTicks, type PrelaunchView } from "@/lib/sites/prelaunch-shared";
+import { LAUNCH_CHECKS, applyFix, findOnce, locate, type PrelaunchItem, type PrelaunchLevel, type PrelaunchTicks, type PrelaunchView } from "@/lib/sites/prelaunch-shared";
 import { tickPrelaunch } from "@/lib/actions/site-prelaunch";
 import { Intro, type Edit, type Go } from "./stages";
-import { blueBtn, Choice, Group, smallBtn } from "./ui";
+import { blueBtn, Choice, Group, input, smallBtn } from "./ui";
+import { ProposalBox, type FixAi } from "./proposal";
 
 /*
  * "Klar til udgivelse": the button that reviews the whole unpublished site
@@ -26,7 +27,7 @@ const DOT: Record<PrelaunchLevel, string> = { skal: "bg-[#ff3b30]", boer: "bg-[#
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const named = (slug: string | null) => (slug == null ? "Hele siden" : slug ? `/${slug}` : "Forsiden");
 
-export function PrelaunchPanel({ siteId, c, edit, go, flush }: { siteId: string; c: SiteContent; edit: Edit; go: Go; flush: () => Promise<unknown> }) {
+export function PrelaunchPanel({ siteId, c, edit, go, flush, ai }: { siteId: string; c: SiteContent; edit: Edit; go: Go; flush: () => Promise<unknown>; /** nextviewAI, for "Ret med nextviewAI" on each item. */ ai?: FixAi }) {
   const [view, setView] = useState<PrelaunchView | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -106,12 +107,12 @@ export function PrelaunchPanel({ siteId, c, edit, go, flush }: { siteId: string;
       </div>
 
       {result && (
-        <Group title="Det, der skal gøres" hint="Sæt flueben, når et punkt er klaret. Fluebenene deles med resten af teamet.">
+        <Group title="Det, der skal gøres" hint="Sæt flueben, når et punkt er klaret, eller lad nextviewAI lave et forslag, I godkender. Fluebenene deles med resten af teamet.">
           <Choice value={level} onChange={setLevel} options={LEVELS.map(([k, t]) => [k, `${t} (${k === "klaret" ? done.length : open(k).length})`] as const)} />
           {shown.length === 0 && <p className="text-[13px] text-[#6e6e73]">{level === "klaret" ? "Intet er sat flueben ved endnu." : "Intet her."}</p>}
           <div className="space-y-3">
             {shown.map((i) => (
-              <ItemRow key={i.key} i={i} c={c} tick={ticks[i.key]} onTick={(s) => void tick(i.key, s)} edit={edit} go={go} />
+              <ItemRow key={i.key} i={i} c={c} tick={ticks[i.key]} onTick={(s) => void tick(i.key, s)} edit={edit} go={go} ai={ai} />
             ))}
           </div>
         </Group>
@@ -148,10 +149,28 @@ function withTick(ticks: PrelaunchTicks, key: string, state: "done" | "skipped" 
   return next;
 }
 
-function ItemRow({ i, c, tick, onTick, edit, go }: { i: PrelaunchItem; c: SiteContent; tick?: PrelaunchTicks[string]; onTick: (s: "done" | "skipped" | null) => void; edit: Edit; go: Go }) {
+/** What nextviewAI is asked to do for one item: the finding, where it is, and the team's own words. */
+function requestFor(i: PrelaunchItem, c: SiteContent, block: number | undefined, comment: string): string {
+  const page = i.page != null ? c.pages.find((p) => p.slug === i.page) : undefined;
+  return [
+    `Lav et forslag, der retter dette punkt fra gennemgangen før udgivelse: "${i.title}".`,
+    `Hvorfor: ${i.why}`,
+    page ? `Siden: /${page.slug}${block !== undefined && page.blocks[block] ? `, blok nr. ${block + 1} (${page.blocks[block].type})` : ""}.` : "Det gælder hele siden.",
+    i.fix ? `Forslag fra gennemgangen: skriv "${i.fix.new}" i stedet for "${i.fix.old}".` : "",
+    comment ? `Teamets kommentar (følg den): ${comment}` : "",
+    "Ret kun det, der skal til. Lad alle andre tekster stå, som de er, og bevar **fed** og *kursiv*. Er det et link til en side, der ikke findes, så lad det pege på den side på hjemmesiden, der passer bedst. Kræver det fakta, vi ikke har (en e-mail, et tal, et navn, en juridisk tekst), så find ikke på noget: spørg kort, hvad du mangler. Sig til sidst kort, hvad du har ændret.",
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function ItemRow({ i, c, tick, onTick, edit, go, ai }: { i: PrelaunchItem; c: SiteContent; tick?: PrelaunchTicks[string]; onTick: (s: "done" | "skipped" | null) => void; edit: Edit; go: Go; ai?: FixAi }) {
+  const [asking, setAsking] = useState(false);
+  const [comment, setComment] = useState("");
+  const [start, setStart] = useState<string | null>(null);
   const fix = i.fix && i.page != null ? i.fix : null;
   const still = fix ? Boolean(findOnce(c, i.page!, fix.old)) : false;
-  const block = fix && i.page != null ? blockOf(c, i.page, fix.old) : undefined;
+  const block = locate(c, i);
   return (
     <div className="flex items-start gap-2.5">
       <input type="checkbox" className="mt-1" checked={Boolean(tick)} onChange={(e) => onTick(e.target.checked ? "done" : null)} aria-label="Klaret" />
@@ -196,10 +215,56 @@ function ItemRow({ i, c, tick, onTick, edit, go }: { i: PrelaunchItem; c: SiteCo
             )}
           </div>
         )}
-        {i.page != null && (
-          <button type="button" className="mt-1.5 text-[13px] font-medium text-[#0071e3]" onClick={() => go("indhold", { page: i.page!, block })}>
-            Vis på siden
-          </button>
+        {!tick && (ai || i.page != null) && (
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1">
+            {ai && !asking && (
+              <button type="button" className="text-[13px] font-medium text-[#0071e3]" onClick={() => setAsking(true)}>
+                Ret med nextviewAI
+              </button>
+            )}
+            {i.page != null && (
+              <button type="button" className="text-[13px] font-medium text-[#0071e3]" onClick={() => go("indhold", { page: i.page!, block })}>
+                {block !== undefined ? "Vis og ret på siden" : "Åbn siden"}
+              </button>
+            )}
+          </div>
+        )}
+        {ai && asking && !tick && (
+          <div className="mt-2 space-y-2">
+            {start ? (
+              <ProposalBox
+                key={start}
+                ai={ai}
+                start={start}
+                onDone={(used) => {
+                  if (used) onTick("done");
+                  else {
+                    setStart(null);
+                    setAsking(false);
+                  }
+                }}
+              />
+            ) : (
+              <div className="space-y-2 rounded-xl bg-[#f5f8ff] p-3 ring-1 ring-[#0071e3]/15">
+                <textarea
+                  className={`${input} min-h-[56px] w-full bg-white text-[13px]`}
+                  value={comment}
+                  maxLength={2000}
+                  placeholder="Vil I have noget bestemt? Fx &quot;Lad knappen gå til /book-et-moede&quot;. Tomt = nextviewAI retter det, punktet handler om."
+                  onChange={(e) => setComment(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className={blueBtn} onClick={() => setStart(requestFor(i, c, block, comment.trim()))}>
+                    Lav forslag
+                  </button>
+                  <button type="button" className={smallBtn} onClick={() => setAsking(false)}>
+                    Annullér
+                  </button>
+                </div>
+                <p className="text-[12px] text-[#6e6e73]">Forslaget vises i forhåndsvisningen. Intet ændres, før I godkender, og når I godkender, sættes fluebenet.</p>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </div>

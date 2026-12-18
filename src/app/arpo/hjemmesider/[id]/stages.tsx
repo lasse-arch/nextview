@@ -1,11 +1,12 @@
 "use client";
 
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { FONTS, pageLabel, type SiteContent, type SitePage, type SiteTheme } from "@/lib/sites/content";
 import { contrast, PRESETS, themeFromBrand } from "@/lib/sites/design-presets";
 import { blockLabel, type Finding } from "@/lib/sites/distinct";
 import { MAIN_ACTIONS, MANUAL_CHECKS, MODULES, type Strategy } from "@/lib/sites/strategy";
 import { BlockForm, TEMPLATES } from "./block-form";
+import { SiteLinksContext, siteLinksOf } from "./link-field";
 import { ImageField, MediaContext } from "./media";
 import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
@@ -578,6 +579,8 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
   const [adding, setAdding] = useState(false);
   const [view, setView] = useState<"blokke" | "tekster">("blokke");
   const list = useRef<HTMLDivElement>(null);
+  /** The site's pages and buttons, for the link fields in the block form. */
+  const links = useMemo(() => siteLinksOf(c), [c]);
   // Sent here from a suggestion or a finding ("Gå til"): bring the open block into view.
   useEffect(() => {
     if (openBlock !== null) list.current?.querySelector(`[data-block="${openBlock}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -670,7 +673,9 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
                     ) : (
                       <WriteWithAi key={`${pi}-${i}-${ask}`} c={c} page={pi} block={i} initialAsk={ask} onWritten={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb as typeof bl))} />
                     )}
-                    <BlockForm block={bl} onChange={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb))} />
+                    <SiteLinksContext.Provider value={links}>
+                      <BlockForm block={bl} onChange={(nb) => edit((d) => void (d.pages[pi].blocks[i] = nb))} />
+                    </SiteLinksContext.Provider>
                   </div>
                 )}
               </div>
