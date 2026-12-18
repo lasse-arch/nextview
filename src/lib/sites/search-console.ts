@@ -20,10 +20,18 @@ const call = <T,>(path: string, body?: object) => googleApi<T>(SCOPE, `${API}${p
 
 /** The property for this host the service account may read: the domain property first, then the address with or without www. */
 async function propertyFor(host: string): Promise<string | null> {
+  return pick(host, (await propertiesSeen()).filter((x) => x.permission !== "siteUnverifiedUser").map((x) => x.url));
+}
+
+/** Every Search Console property the service account has been added to, with its permission. */
+async function propertiesSeen(): Promise<{ url: string; permission: string }[]> {
   const r = await call<{ siteEntry?: { siteUrl: string; permissionLevel: string }[] }>("/sites");
   if (!r.ok) throw new Error(`Search Console svarede ${r.status}.`);
+  return (r.data?.siteEntry ?? []).map((x) => ({ url: x.siteUrl, permission: x.permissionLevel }));
+}
+
+function pick(host: string, mine: string[]): string | null {
   const bare = host.replace(/^www\./, "");
-  const mine = (r.data?.siteEntry ?? []).filter((x) => x.permissionLevel !== "siteUnverifiedUser").map((x) => x.siteUrl);
   return (
     mine.find((u) => u === `sc-domain:${bare}`) ??
     mine.find((u) => u === `https://${host}/` || u === `https://${bare}/` || u === `https://www.${bare}/`) ??
@@ -37,14 +45,16 @@ async function propertyFor(host: string): Promise<string | null> {
  * Google account set up, "no-access" = the account has not been added to a property for this host (account = the
  * address to add), "ok" = connected (property = the one Arpo reads).
  */
-export async function searchConsoleLink(host: string): Promise<{ state: "off" } | { state: "no-access"; account: string } | { state: "ok"; property: string } | { state: "error" }> {
+export async function searchConsoleLink(host: string): Promise<{ state: "off" } | { state: "no-access"; account: string; host: string; seen: string[] } | { state: "ok"; property: string } | { state: "error"; why?: string }> {
   const account = serviceAccountEmail();
   if (!account) return { state: "off" };
   try {
-    const property = await propertyFor(host);
-    return property ? { state: "ok", property } : { state: "no-access", account };
-  } catch {
-    return { state: "error" };
+    const all = await propertiesSeen();
+    const property = pick(host, all.filter((x) => x.permission !== "siteUnverifiedUser").map((x) => x.url));
+    // What the account can see, so the team can tell a wrong address or a missing yes from Google apart.
+    return property ? { state: "ok", property } : { state: "no-access", account, host, seen: all.map((x) => `${x.url.replace(/^sc-domain:/, "Domæne: ")}${x.permission === "siteUnverifiedUser" ? " (ikke bekræftet)" : ""}`).slice(0, 30) };
+  } catch (e) {
+    return { state: "error", why: e instanceof Error ? e.message.slice(0, 200) : undefined };
   }
 }
 

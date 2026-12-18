@@ -254,10 +254,20 @@ function SearchConsoleLink({ siteId }: { siteId: string }) {
   if (st.state === "no-access")
     return (
       <p className="mt-2 rounded-[10px] bg-[#fff4e5] px-3 py-2 text-[13px] text-[#8a5300]">
-        <b>Ikke forbundet gennem Arpo endnu.</b> I Search Console: Indstillinger, Brugere og tilladelser, tilføj <b className="select-all font-mono">{st.account}</b> med Begrænset adgang.{again}
+        <b>Ikke forbundet gennem Arpo endnu.</b> Arpo leder efter <b className="font-mono">{st.host}</b>. I Search Console: Indstillinger, Brugere og tilladelser, tilføj <b className="select-all font-mono">{st.account}</b> med Begrænset adgang på netop den ejendom.{again}
+        <span className="mt-1 block">
+          {st.seen.length
+            ? `Arpo kan se: ${st.seen.join(", ")}. Står ${st.host} ikke her, er adgangen givet på en anden ejendom, eller domænet under Udgivelse er et andet.`
+            : "Arpo kan ikke se nogen ejendomme endnu. Tjek, at det er præcis den adresse, der er tilføjet. Google kan være et par minutter om at give adgangen videre."}
+        </span>
       </p>
     );
   if (st.state === "off") return <p className="mt-2 text-[13px] text-[#6e6e73]">Arpos Google-forbindelse er ikke sat op, så Arpo kan ikke læse Search Console.</p>;
   if (st.state === "no-host") return <p className="mt-2 text-[13px] text-[#6e6e73]">Siden har ingen adresse endnu, så forbindelsen kan ikke tjekkes.</p>;
-  return <p className="mt-2 text-[13px] text-[#6e6e73]">Kunne ikke tjekke forbindelsen til Search Console lige nu.{again}</p>;
+  return (
+    <p className="mt-2 text-[13px] text-[#6e6e73]">
+      Kunne ikke tjekke forbindelsen til Search Console lige nu.{"why" in st && st.why ? ` (${st.why})` : ""}
+      {again}
+    </p>
+  );
 }
