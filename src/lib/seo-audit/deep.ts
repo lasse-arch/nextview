@@ -1,4 +1,5 @@
 import "server-only";
+import { settled } from "@/lib/seo-audit/labels";
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -312,6 +313,7 @@ export async function runDeepAudit(auditId: string, userName: string): Promise<v
     const city = audit.deal?.address?.match(/\d{4}\s+([^,]+)/)?.[1]?.trim() ?? null;
     // Google's real places (DataForSEO) from the first report, so nextviewAI builds on measured numbers, not guesses.
     const googleWords = (base.market?.words ?? [])
+      .map(settled)
       .map((w) => `- "${w.keyword}"${w.volume != null ? ` (${w.volume} søgninger/md.)` : ""}: ${w.checked === "failed" ? "kunne ikke tjekkes" : w.position != null ? `nr. ${w.position}${w.checked === "estimate" ? " (skøn)" : ""}` : `ikke i top ${w.depth ?? 20}`}${w.above.length ? `. Over: ${w.above.slice(0, 3).map((x) => x.domain).join(", ")}` : ""}`)
       .join("\n");
     const note = teamNote({ prelaunch: Boolean(audit.siteId), about: audit.about, kind: audit.kind, question: null });
