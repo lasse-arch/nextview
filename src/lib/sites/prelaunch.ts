@@ -8,11 +8,11 @@ import { apiKey } from "@/lib/web-brief";
 import { readPage, type PageFacts } from "@/lib/seo-audit/checks";
 import { buildSiteFiles } from "./publish";
 import type { SiteContent } from "./content";
-import { headingOf, seoCheck } from "./seo";
+import { headingOf } from "./seo";
 import { strategyOf, actionText, type Strategy } from "./strategy";
 import { searchConsoleLink } from "./search-console";
 import { hostOf } from "./seo-watch";
-import { itemKey, findOnce, textsOf, type PrelaunchItem, type PrelaunchLevel, type PrelaunchResult } from "./prelaunch-shared";
+import { itemKey, findOnce, seoItems, textsOf, type PrelaunchItem, type PrelaunchLevel, type PrelaunchResult } from "./prelaunch-shared";
 
 /*
  * "Klar til udgivelse": one review of the whole site before it is published.
@@ -127,18 +127,7 @@ export function htmlChecks(c: SiteContent, s: Strategy, built: Built[], allPaths
       items.push({ key: itemKey("ens", ...l), level: "boer", area: "seo", title: l.length === 2 ? `${named(l[0])} og ${named(l[1])} siger næsten det samme` : `${l.length} sider siger næsten det samme`, why: `Google viser sjældent flere næsten ens sider, og de kan tage besøg fra hinanden. Giv hver side sin egen vinkel med noget, kun den har (eksempler, tal, spørgsmål fra netop den målgruppe).${l.length > 2 ? ` Det gælder ${l.map(named).slice(0, 10).join(", ")}${l.length > 10 ? " og flere" : ""}.` : ""}`, page: l[0] });
 
   // The builder's own SEO checks (the same as under SEO og måling).
-  const kinds = new Map<string, { level: PrelaunchLevel; pattern: string; pages: (string | null)[]; first: string }>();
-  for (const f of seoCheck(c, s)) {
-    const page = f.page != null && known.has(f.page) ? f.page : null;
-    const pattern = page != null ? f.text.split(named(page)).join("siden").replace(/ er \d+ tegn/, " har en uheldig længde") : f.text;
-    const k = kinds.get(pattern) ?? { level: f.level === "red" ? "skal" : "boer", pattern, pages: [], first: f.text };
-    k.pages.push(page);
-    kinds.set(pattern, k);
-  }
-  for (const k of kinds.values()) {
-    if (k.pages.length <= 3) for (const [n, page] of k.pages.entries()) items.push({ key: itemKey("seo", k.pattern, page, String(n)), level: k.level, area: "seo", title: k.pages.length === 1 ? k.first : k.pattern.replace("siden", named(page ?? "")), why: "Fra SEO-tjekket under SEO og måling.", page });
-    else items.push({ key: itemKey("seo", k.pattern, "mange"), level: k.level, area: "seo", title: `${k.pages.length} sider: ${k.pattern.replace(" på siden", "").replace(/^siden/, "Siden")}`, why: `Fra SEO-tjekket under SEO og måling. Det gælder ${k.pages.map((p) => named(p ?? "")).slice(0, 12).join(", ")}${k.pages.length > 12 ? " og flere" : ""}.`, page: k.pages[0] });
-  }
+  items.push(...seoItems(c, s, known));
 
   // Our own house rules (nextview360.dk).
   if (own)

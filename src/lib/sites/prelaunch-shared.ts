@@ -1,4 +1,6 @@
 import type { SiteContent } from "./content";
+import { seoCheck } from "./seo";
+import type { Strategy } from "./strategy";
 
 /*
  * "Klar til udgivelse" - the parts both the server (lib/sites/prelaunch.ts) and
@@ -143,4 +145,84 @@ export function locate(c: SiteContent, i: Pick<PrelaunchItem, "page" | "fix" | "
     if (n >= 0) return n;
   }
   return undefined;
+}
+
+const named = (slug: string) => (slug ? `/${slug}` : "forsiden");
+
+/** The builder's own SEO checks (the same as under SEO og måling) as review items - one per page when few. */
+export function seoItems(c: SiteContent, s: Strategy, known = new Set(c.pages.map((p) => p.slug))): PrelaunchItem[] {
+  const items: PrelaunchItem[] = [];
+  const kinds = new Map<string, { level: PrelaunchLevel; pattern: string; pages: (string | null)[]; first: string }>();
+  for (const f of seoCheck(c, s)) {
+    const page = f.page != null && known.has(f.page) ? f.page : null;
+    const pattern = page != null ? f.text.split(named(page)).join("siden").replace(/ er \d+ tegn/, " har en uheldig længde") : f.text;
+    const k = kinds.get(pattern) ?? { level: f.level === "red" ? "skal" : "boer", pattern, pages: [], first: f.text };
+    k.pages.push(page);
+    kinds.set(pattern, k);
+  }
+  for (const k of kinds.values()) {
+    if (k.pages.length <= 3) for (const [n, page] of k.pages.entries()) items.push({ key: itemKey("seo", k.pattern, page, String(n)), level: k.level, area: "seo", title: k.pages.length === 1 ? k.first : k.pattern.replace("siden", named(page ?? "")), why: "Fra SEO-tjekket under SEO og måling.", page });
+    else items.push({ key: itemKey("seo", k.pattern, "mange"), level: k.level, area: "seo", title: `${k.pages.length} sider: ${k.pattern.replace(" på siden", "").replace(/^siden/, "Siden")}`, why: `Fra SEO-tjekket under SEO og måling. Det gælder ${k.pages.map((p) => named(p ?? "")).slice(0, 12).join(", ")}${k.pages.length > 12 ? " og flere" : ""}.`, page: k.pages[0] });
+  }
+  return items;
+}
+
+/**
+ * The review items Arpo can see are fixed in the draft as it is now, without a new review: a suggestion's old
+ * wording is gone, a quoted text is gone, a broken link is gone, or the SEO check
+ * no longer finds it. Items Arpo can't judge by itself (the AI's points without a quote) are never in here - those
+ * the team ticks.
+ */
+export function fixedNow(c: SiteContent, s: Strategy, items: PrelaunchItem[]): Set<string> {
+  const out = new Set<string>();
+  const pageText = (slug: string) => {
+    const page = c.pages.find((p) => p.slug === slug);
+    return page ? textsOf(page.blocks).map((t) => t.text).join("\n") : null;
+  };
+  const all = JSON.stringify(c);
+  // Every key the SEO check could give its findings now (the grouping can change as pages are fixed).
+  let seoKeys: Set<string> | null = null;
+  const seoNow = () => {
+    if (seoKeys) return seoKeys;
+    seoKeys = new Set<string>();
+    const kinds = new Map<string, (string | null)[]>();
+    // The same pattern on any page and position, built like seoItems, so a new grouping still counts as found.
+    const known = new Set(c.pages.map((p) => p.slug));
+    for (const f of seoCheck(c, s)) {
+      const page = f.page != null && known.has(f.page) ? f.page : null;
+      const pattern = page != null ? f.text.split(named(page)).join("siden").replace(/ er \d+ tegn/, " har en uheldig længde") : f.text;
+      kinds.set(pattern, [...(kinds.get(pattern) ?? []), page]);
+    }
+    for (const [pattern, pages] of kinds) {
+      seoKeys.add(itemKey("seo", pattern, "mange"));
+      for (const page of pages) for (let n = 0; n < Math.max(4, pages.length); n++) seoKeys.add(itemKey("seo", pattern, page, String(n)));
+    }
+    return seoKeys;
+  };
+  for (const i of items) {
+    if (i.fix && i.page != null) {
+      const t = pageText(i.page);
+      if (t !== null && !t.includes(i.fix.old)) out.add(i.key);
+      continue;
+    }
+    if (i.why.startsWith("Fra SEO-tjekket")) {
+      if (!seoNow().has(i.key)) out.add(i.key);
+      continue;
+    }
+    // Pictures: the review counts the built page, which also has the design's own pictures (logos), so Arpo can't
+    // tell from the content alone that all are described - the team ticks it.
+    const link = i.why.match(/^Linket går til (.+?)\. Besøgende lander på 404-siden\./);
+    if (link) {
+      const hrefs = link[1].split(", ").map((h) => h.trim()).filter(Boolean);
+      if (hrefs.length && hrefs.every((h) => !all.includes(JSON.stringify(h)) && !all.includes(`(${h})`))) out.add(i.key);
+      continue;
+    }
+    const said = i.why.match(/Der står: "(.+)"\.$/);
+    if (said && i.page != null) {
+      const t = pageText(i.page);
+      const q = said[1].replace(/…$/, "").trim();
+      if (t !== null && q.length >= 3 && !t.includes(q)) out.add(i.key);
+    }
+  }
+  return out;
 }

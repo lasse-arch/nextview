@@ -12,6 +12,7 @@ import { AiMemory, AskRemember } from "./ai-memory";
 import { DesignImport } from "./design-import";
 import { KodePanel, type KodeAsk } from "./kode-panel";
 import { canSuggest, FixSuggest } from "./fix-suggest";
+import { AltFix } from "./alt-fix";
 import { keptProposal, ProposalBox, type FixAi } from "./proposal";
 import { AllTexts } from "./all-texts";
 import { KeywordPlanView } from "./keyword-plan";
@@ -716,7 +717,7 @@ export function ContentStage({ c, edit, page, setPage, openBlock, setOpenBlock, 
 
 /* ---------- 5. Særpræg ---------- */
 
-export function QualityStage({ findings, s, set, go, show, contract, onContract, checking, ai }: { findings: Finding[]; s: Strategy; set: EditStrategy; go: Go; /** Shows a block in the preview without leaving this panel. */ show?: (page: string, block: number) => void; contract: { path: string; message: string }[] | null; onContract: () => void; checking: boolean; ai?: FixAi }) {
+export function QualityStage({ findings, s, set, go, show, contract, onContract, checking, ai, edit }: { findings: Finding[]; s: Strategy; set: EditStrategy; go: Go; /** For fixes made right in a warning (picture descriptions). */ edit?: Edit; /** Shows a block in the preview without leaving this panel. */ show?: (page: string, block: number) => void; contract: { path: string; message: string }[] | null; onContract: () => void; checking: boolean; ai?: FixAi }) {
   const red = findings.filter((f) => f.rule.level === "red");
   const yellow = findings.filter((f) => f.rule.level === "yellow" && f.rule.id !== "manuelt");
   return (
@@ -729,7 +730,7 @@ export function QualityStage({ findings, s, set, go, show, contract, onContract,
       {red.length > 0 && (
         <Group title="Skal rettes">
           {red.map((f, i) => (
-            <FindingRow key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`} f={f} go={go} show={show} ai={ai} />
+            <FindingRow key={`${f.rule.id}-${f.page ?? ""}-${f.block ?? ""}-${i}`} f={f} go={go} show={show} ai={ai} edit={edit} />
           ))}
         </Group>
       )}
@@ -742,6 +743,7 @@ export function QualityStage({ findings, s, set, go, show, contract, onContract,
               go={go}
               show={show}
               ai={ai}
+              edit={edit}
               onFine={() => set((d) => void (d.fine = [...new Set([...(d.fine ?? []), findingKey(f)])]))}
             />
           ))}
@@ -795,7 +797,7 @@ export function QualityStage({ findings, s, set, go, show, contract, onContract,
   );
 }
 
-function FindingRow({ f, go, show, ai, onFine }: { f: Finding; go: Go; show?: (page: string, block: number) => void; ai?: FixAi; /** Yellow only: keep it as it is. */ onFine?: () => void }) {
+function FindingRow({ f, go, show, ai, edit, onFine }: { f: Finding; go: Go; show?: (page: string, block: number) => void; ai?: FixAi; edit?: Edit; /** Yellow only: keep it as it is. */ onFine?: () => void }) {
   const red = f.rule.level === "red";
   const at = show && f.page != null && f.block != null ? { page: f.page, block: f.block } : null;
   return (
@@ -805,7 +807,8 @@ function FindingRow({ f, go, show, ai, onFine }: { f: Finding; go: Go; show?: (p
         <div className="text-[14px] font-medium">{f.rule.title}</div>
         <div className="text-[13px] text-[#3a3a3c]">{f.detail}</div>
         <div className="mt-0.5 text-[12px] leading-snug text-[#8e8e93]">{f.rule.why}</div>
-        {ai && canSuggest(f) && <FixSuggest f={f} ai={ai} />}
+        {/* Picture descriptions are written right here - nextviewAI can't see the pictures. */}
+        {f.rule.id === "alt" && ai && edit ? <AltFix c={ai.c} edit={edit} show={show} /> : ai && canSuggest(f) && <FixSuggest f={f} ai={ai} />}
         {onFine && (
           <button type="button" className="mt-1.5 block text-[12px] font-medium text-[#6e6e73] hover:underline" onClick={onFine}>
             Det er fint, som det er

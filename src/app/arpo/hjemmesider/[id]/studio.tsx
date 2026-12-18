@@ -621,7 +621,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "indhold" && <CustomerEdits siteId={site.id} c={content} edit={edit} initial={edits} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} ai={ai} focus={focus} findings={flow.findings} />}
               {tab === "seo" && <SeoStage siteId={site.id} c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
-              {tab === "saerpraeg" && <PrelaunchPanel siteId={site.id} c={content} edit={edit} go={go} flush={flush} ai={ai} />}
+              {tab === "saerpraeg" && <PrelaunchPanel siteId={site.id} c={content} s={strategy} edit={edit} go={go} flush={flush} ai={ai} />}
               {tab === "saerpraeg" && <h3 className="px-1 pt-4 text-[13px] font-semibold uppercase tracking-wide text-[#6e6e73]">Særpræg og regler</h3>}
               {tab === "saerpraeg" && (
                 <QualityStage
@@ -634,6 +634,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   s={strategy}
                   set={editStrategy}
                   go={go}
+                  edit={edit}
                   contract={contract}
                   checking={checking}
                   ai={ai}
