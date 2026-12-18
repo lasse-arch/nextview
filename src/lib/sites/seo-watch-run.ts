@@ -177,7 +177,7 @@ async function askOthers(question: string, host: string, name: string, rivals: s
       askEngine(e, question)
         .then((raw) => (raw.text ? answerOf(e, question, raw, host, name, rivals) : null))
         .catch((err) => {
-          notes.push(`AI-svar: ${err instanceof Error ? err.message : "fejl"}.`);
+          { const n = `AI-svar: ${err instanceof Error ? err.message : "fejl"}.`; if (!notes.includes(n)) notes.push(n); }
           return null;
         }),
     ),
