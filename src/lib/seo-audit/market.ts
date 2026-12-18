@@ -60,7 +60,7 @@ export const isBrandWord = (keyword: string, host: string) => {
 async function serp(keyword: string): Promise<SerpItem[] | null> {
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const { items } = await googleResults(keyword, 20);
+      const { items } = await googleResults(keyword, 100);
       if (items.length >= MIN_ORGANIC) return items;
     } catch {
       // asked once more below
@@ -69,7 +69,7 @@ async function serp(keyword: string): Promise<SerpItem[] | null> {
   return null;
 }
 
-/** Who is above the site on each word, in Google's first 20 - only "not there" when the list really came back. */
+/** Who is above the site on each word, in Google's first 100 - only "not there" when the list really came back. */
 async function above(host: string, words: { keyword: string; volume: number | null; labs: number | null; from: "google" | "ai" }[]): Promise<MarketWord[]> {
   return Promise.all(
     words.map(async (w): Promise<MarketWord> => {
