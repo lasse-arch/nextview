@@ -117,3 +117,30 @@ export function itemKey(...parts: (string | null | undefined)[]): string {
   for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
   return `k${(h >>> 0).toString(36)}`;
 }
+
+/**
+ * The block a finding is about, so "Vis på siden" opens and shows it: the suggestion's old wording, else a text the
+ * finding quotes ("500 kr."), else a link it names (/kontakt) - the first block on the page that has it.
+ */
+export function locate(c: SiteContent, i: Pick<PrelaunchItem, "page" | "fix" | "why" | "title">): number | undefined {
+  if (i.page == null) return undefined;
+  const page = c.pages.find((p) => p.slug === i.page);
+  if (!page) return undefined;
+  if (i.fix) {
+    const b = blockOf(c, i.page, i.fix.old);
+    if (b !== undefined) return b;
+  }
+  const said = `${i.title} ${i.why}`;
+  const quoted = [...said.matchAll(/["»“]([^"«”]{3,120})["«”]/g)].map((m) => m[1].replace(/…$/, "").trim());
+  const links = [...i.why.matchAll(/(?:^|\s)(\/[a-z0-9æøå\-/]*[a-z0-9æøå])(?=[\s,.]|$)/gi)].map((m) => m[1]).filter((l) => l !== `/${i.page}`);
+  const json = page.blocks.map((b) => JSON.stringify(b));
+  for (const q of quoted) {
+    const n = json.findIndex((s) => s.includes(JSON.stringify(q).slice(1, -1)));
+    if (n >= 0) return n;
+  }
+  for (const l of links) {
+    const n = json.findIndex((s) => s.includes(`"${l}"`) || s.includes(`"${l}#`) || s.includes(`"${l}?`) || s.includes(`(${l})`));
+    if (n >= 0) return n;
+  }
+  return undefined;
+}

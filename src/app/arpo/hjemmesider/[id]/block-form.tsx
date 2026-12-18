@@ -1,13 +1,14 @@
 "use client";
 
 import { shopifyProducts } from "@/lib/actions/site-shop";
-import { useState } from "react";
+import { useContext, useState } from "react";
 import type { SiteBlock, SiteImage } from "@/lib/sites/content";
 import { TEMPLATES } from "@/lib/sites/block-templates";
 import { LogoBandEditor } from "./logo-band";
 import { FileField, HeroFilmField, ImageField, TourLinkContext, tourLinkOf, VideoField } from "./media";
 import { Area, Fold, IconBtn, ICONS, input, label, Lines, smallBtn } from "./ui";
 import { markKey } from "./text-leaves";
+import { BrokenMark, brokenPath, ButtonPicker, isButton, LinkField, SiteLinksContext } from "./link-field";
 
 /*
  * Editing a block: a form drawn from the block itself - texts, lists,
@@ -231,6 +232,8 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
     </span>
   );
   const hint = HINTS[name] && <p className="text-[12px] leading-snug text-[#8e8e93]">{HINTS[name]}</p>;
+  // Hooks before any early return: the site's pages and buttons, for the link fields.
+  const links = useContext(SiteLinksContext);
 
   if (name === "variant" && VARIANTS[type])
     return (
@@ -340,6 +343,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
         <input type="number" className={input} value={value} onChange={(e) => onChange(Number(e.target.value))} />
       </div>
     );
+  if ((name === "href" || name === "apply") && typeof value === "string") return <LinkField title={title} value={value} onChange={onChange} />;
   if (name === "file" && typeof value === "string") return <FileField title={title} value={value} onChange={onChange} />;
   if (typeof value === "string" && (name === "video" || name === "videoHd" || (type === "video" && name === "url"))) return <VideoField title={title} value={value} onChange={onChange} placeholder={name === "url" ? "Eller et link til YouTube, Vimeo eller en .mp4-fil" : undefined} size={name === "video" ? "web" : "hd"} />;
   if (typeof value === "string")
@@ -372,7 +376,13 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
           {value.map((item, i) => (
             <Fold
               key={i}
-              title={<span className="text-[#1d1d1f]">{summary(item) || `${nameOf(name)} ${i + 1}`}</span>}
+              open={isButton(item) && Boolean(brokenPath(item.href, links))}
+              title={
+                <span className="text-[#1d1d1f]">
+                  {summary(item) || `${nameOf(name)} ${i + 1}`}
+                  <BrokenMark item={item} />
+                </span>
+              }
               aside={
                 <span className="flex flex-none">
                   <IconBtn d={ICONS.up} title="Flyt op" disabled={i === 0} onClick={() => move(i, -1)} />
@@ -388,6 +398,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
                   {Object.entries(item as Record<string, unknown>).sort(([a], [b]) => rank(a) - rank(b)).map(([k, v]) => (
                     <Value key={k} name={k} value={v} type={type} template={shape && typeof shape === "object" ? (shape as Record<string, unknown>)[k] : undefined} onChange={(x) => onChange(value.map((it, j) => (j === i ? { ...(it as object), [k]: x } : it)))} />
                   ))}
+                  {isButton(item) && <ButtonPicker label={item.label} href={item.href} onPick={(b) => onChange(value.map((it, j) => (j === i ? { ...(it as object), label: b.label, href: b.href } : it)))} />}
                 </TourLinkContext.Provider>
               ) : (
                 <input className={input} value={String(item ?? "")} onChange={(e) => onChange(value.map((it, j) => (j === i ? e.target.value : it)))} onKeyDown={(e) => { const v = markKey(e); if (v != null) onChange(value.map((it, j) => (j === i ? v : it))); }} />
@@ -420,6 +431,7 @@ function Value({ name, value, type, template, onChange, onRemove }: { name: stri
         {Object.entries(value as Record<string, unknown>).map(([k, v]) => (
           <Value key={k} name={k} value={v} type={type} onChange={(x) => onChange({ ...(value as object), [k]: x })} />
         ))}
+        {isButton(value) && <ButtonPicker label={value.label} href={value.href} onPick={(b) => onChange({ ...(value as object), label: b.label, href: b.href })} />}
       </div>
     );
   return null;
