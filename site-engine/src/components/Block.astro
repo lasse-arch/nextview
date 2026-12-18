@@ -36,11 +36,13 @@ import { ctx } from "../site";
 const COMPONENTS = { hero: Hero, facts: Facts, services: Services, textImage: TextImage, team: Team, news: News, faq: Faq, contact: Contact, visit: Visit, jobs: Jobs, booking: Booking, quiz: Quiz, support: Support, files: Files, privacy: Privacy, signup: Signup, cta: Cta, steps: Steps, pricing: Pricing, text: Text, gallery: Gallery, reviews: Reviews, hours: Hours, map: MapBlock, video: Video, tour: Tour, tours: Tours, logos: Logos, kode: Kode, shop: Shop } as const;
 const { block, index } = Astro.props as { block: Block; index?: number };
 const { site, own } = ctx(Astro);
+/** The team's own choices for the block's look (schema blockBase.look), drawn by engine.css on the wrapper. */
+const lookClasses = (l: Block["look"]) => (l ? [l.space && l.space !== "normal" && `lk-sp-${l.space}`, l.show && l.show !== "all" && `lk-on-${l.show}`, l.heading && l.heading !== "m" && `lk-h-${l.heading}`, l.button && l.button !== "low" && `lk-btn-${l.button}`] : []);
 // The elevstøtte calculator is Danish state support: only on the pages in the site's own language.
 const C = !own && block.type === "support" ? null : COMPONENTS[block.type as keyof typeof COMPONENTS];
 ---
 {/* data-b: the block's number on the page, so the site can count (without cookies) how far down visitors get and what they use. It is display:contents (engine.css) - it changes nothing on the page. */}
-<div data-b={index}>
+<div data-b={index} class:list={lookClasses(block.look)}>
   {/* A skin's own sections ("section") are drawn only by that skin; a site without it shows nothing for them. */}
   {site.skin ? <SkinBlock block={block} fallback={C} /> : C && block.anchor && block.type !== "contact" && block.type !== "visit" && block.type !== "signup" && block.type !== "cta" && block.type !== "text" ? <div id={block.anchor}><C block={block as never} /></div> : C ? <C block={block as never} /> : null}
 </div>

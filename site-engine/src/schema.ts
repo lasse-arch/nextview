@@ -212,6 +212,21 @@ const blockBase = {
   eyebrow: text(60).optional(),
   /** The section's background: the page's own, the soft colour or the dark one. */
   tone: z.enum(["plain", "soft", "dark"]).default("plain"),
+  /**
+   * The block's look, chosen by the team in Arpo ("Udseende") or by nextviewAI - fixed choices that work on every
+   * site and skin and on phones, so nobody needs to touch the design's code for them. Left out = the design's own.
+   * space: the room above and under the block (tight = less, wide = more). show: only on phones ("mobile") or only on
+   * bigger screens ("desktop"). heading: the size of the block's big heading (s, m = the design's own, l).
+   * button: where the play button sits on a hero's film (low = at the bottom, the design's own; middle; high).
+   */
+  look: z
+    .object({
+      space: z.enum(["tight", "normal", "wide"]).optional(),
+      show: z.enum(["all", "mobile", "desktop"]).optional(),
+      heading: z.enum(["s", "m", "l"]).optional(),
+      button: z.enum(["low", "middle", "high"]).optional(),
+    })
+    .optional(),
 };
 
 export const blockSchema = z.discriminatedUnion("type", [
