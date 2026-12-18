@@ -8,7 +8,7 @@ import { apiKey } from "@/lib/web-brief";
 import { readPage, type PageFacts } from "@/lib/seo-audit/checks";
 import { buildSiteFiles } from "./publish";
 import type { SiteContent } from "./content";
-import { headingOf } from "./seo";
+import { headingOf, openLandings } from "./seo";
 import { strategyOf, actionText, type Strategy } from "./strategy";
 import { searchConsoleLink } from "./search-console";
 import { hostOf } from "./seo-watch";
@@ -69,7 +69,9 @@ export function htmlChecks(c: SiteContent, s: Strategy, built: Built[], allPaths
       for (const p of paths) items.push({ key: itemKey(id, p), level, area, title: title(named(slugOfPath(p))), why, page: pageFor(p) });
     else items.push({ key: itemKey(id, "mange"), level, area, title: title(`${paths.length} sider`), why: `${why} Det gælder ${paths.map((p) => named(slugOfPath(p))).slice(0, 12).join(", ")}${paths.length > 12 ? " og flere" : ""}.`, page: pageFor(paths[0]) });
   };
-  const pages = built.filter((b) => b.path !== "/404" && !/noindex/i.test(b.facts.robots));
+  // Campaign pages are written for one ad and are to be hidden from Google (seo.ts openLandings): not checked as Google pages.
+  const landing = new Set(openLandings(c, s).map((p) => `/${p.slug}`));
+  const pages = built.filter((b) => b.path !== "/404" && !/noindex/i.test(b.facts.robots) && !landing.has(b.path));
 
 
   const same = (get: (f: PageFacts) => string) => {
@@ -102,7 +104,7 @@ export function htmlChecks(c: SiteContent, s: Strategy, built: Built[], allPaths
   for (const [p, to] of broken) items.push({ key: itemKey("link", p, [...to].join()), level: "skal", area: "teknik", title: `Link til en side, der ikke findes, på ${named(slugOfPath(p))}`, why: `Linket går til ${[...to].slice(0, 5).join(", ")}. Besøgende lander på 404-siden.`, page: pageFor(p) });
 
   // Pages that say nearly the same - grouped, so a family of look-alike pages is one point.
-  const live = c.pages.filter((p) => !p.noindex);
+  const live = c.pages.filter((p) => !p.noindex && !landing.has(`/${p.slug}`));
   const shingles = live.map((p) => {
     const w = textsOf(p.blocks).map((t) => t.text).join(" ").toLowerCase().replace(/[^a-zæøå0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
     const set = new Set<string>();
@@ -201,6 +203,7 @@ const slugIn = (raw: string, known: Set<string>): string | null => {
 
 async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Strategy, own: boolean): Promise<{ items: PrelaunchItem[]; summary: string; failed: number }> {
   const docs = c.pages.filter((p) => !p.noindex).map((p) => ({ p, doc: pageDoc(p) }));
+  const landing = new Set(openLandings(c, s).map((p) => p.slug));
   const chunks: (typeof docs)[] = [];
   for (const d of docs) {
     const last = chunks[chunks.length - 1];
@@ -248,6 +251,8 @@ async function readPages(client: Anthropic, meter: Meter, c: SiteContent, s: Str
     const title = cut(f.title, 120);
     if (!title) continue;
     const page = f.page.trim() === "" ? null : slugIn(f.page, known);
+    // SEO on a campaign page that is to be hidden from Google is no point - its texts still are.
+    if (f.area === "seo" && page != null && landing.has(page)) continue;
     const old = f.old.trim();
     const neu = f.new.trim();
     // A suggestion is kept only when its old wording stands exactly once on that page.

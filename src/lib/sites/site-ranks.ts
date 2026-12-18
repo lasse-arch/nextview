@@ -18,8 +18,8 @@ import type { SiteContent } from "./content";
  * a word (about 0,03 kr.).
  */
 
-/** How deep we look: 30 results = 3 of Google's pages, paid per 10. */
-export const RANK_DEPTH = 30;
+/** How deep we look: 100 results = 10 of Google's pages (paid per 10), so the exact place is known down to nr. 100. */
+export const RANK_DEPTH = 100;
 
 const today = () => new Date(new Date().toISOString().slice(0, 10));
 
