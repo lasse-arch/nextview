@@ -258,11 +258,11 @@ var scenes={
   ['hla','hl1','tag','taga'].forEach(function(n){s.on(n,false);});k('p1').classList.remove('dim');k('p2').classList.add('dim');
   fa.classList.remove('on');fa.style.left='60%';fa.style.top='95%';
   await wait(500);s.on('taga');s.on('hla');await wait(400);
-  fa.classList.add('on');fa.style.left='91%';fa.style.top='52%';await wait(950);
-  fa.classList.add('tap');ra.style.left='91%';ra.style.top='52%';ra.classList.remove('go');void ra.offsetWidth;ra.classList.add('go');await wait(200);fa.classList.remove('tap');
+  fa.classList.add('on');fa.style.left='53.6%';fa.style.top='63.8%';await wait(950);
+  fa.classList.add('tap');ra.style.left='53.6%';ra.style.top='63.8%';ra.classList.remove('go');void ra.offsetWidth;ra.classList.add('go');await wait(200);fa.classList.remove('tap');
   await wait(900);fa.classList.remove('on');s.on('hla',false);
   k('p1').classList.add('dim');k('p2').classList.remove('dim');s.on('taga',false);s.on('tag');s.on('hl1');
-  await wait(300);await s.move(9,29);await s.tap();s.hide();await wait(2600);
+  await wait(300);await s.move(9.3,32.3);await s.tap();s.hide();await wait(2600);
  },
  data:async function(root,s){
   var nums=root.querySelectorAll('[data-n]'),bars=root.querySelectorAll('.scn-bars i'),rows=[].slice.call(root.querySelectorAll('.scn-row'));
