@@ -1,4 +1,5 @@
 import { mixIsCopy } from "./inspiration";
+import { altGaps } from "./alt-gaps";
 import { imagesOf, linksOf, textsOf, type SiteBlock, type SiteContent, type SitePage } from "./content";
 import { distance, hsl, isUnchangedPreset } from "./design-presets";
 import { MANUAL_CHECKS, strategyGaps, type Strategy } from "./strategy";
@@ -184,7 +185,8 @@ export function distinctCheck(site: SiteContent, strategy: Strategy): Finding[] 
     if (AI_IMAGE.test(src)) add("ai-billede", short(img.src, 80), { page: img.page });
   }
   const blockImages = images.filter((i) => i.page !== undefined && i.src);
-  const noAlt = blockImages.filter((i) => !i.alt?.trim()).length;
+  // The same pictures the warning lets the team describe on the spot (films have no description).
+  const noAlt = altGaps({ ...site, pages }).length;
   if (noAlt) add("alt", `${noAlt} ${noAlt === 1 ? "billede" : "billeder"} uden beskrivelse`);
   const domain = low(site.domain ?? "-");
   const own = blockImages.filter((i) => i.src.startsWith("/site/") || low(i.src).includes(domain));

@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
-import { LAUNCH_CHECKS, applyFix, findOnce, locate, type PrelaunchItem, type PrelaunchLevel, type PrelaunchTicks, type PrelaunchView } from "@/lib/sites/prelaunch-shared";
+import { LAUNCH_CHECKS, applyFix, findOnce, fixedNow, locate, type PrelaunchItem, type PrelaunchLevel, type PrelaunchTicks, type PrelaunchView } from "@/lib/sites/prelaunch-shared";
 import { tickPrelaunch } from "@/lib/actions/site-prelaunch";
 import { Intro, type Edit, type Go } from "./stages";
 import { blueBtn, Choice, Group, input, smallBtn } from "./ui";
 import { keptProposal, ProposalBox, type FixAi } from "./proposal";
+import { AltFix } from "./alt-fix";
+import type { Strategy } from "@/lib/sites/strategy";
 
 /*
  * "Klar til udgivelse": the button that reviews the whole unpublished site
@@ -27,7 +29,7 @@ const DOT: Record<PrelaunchLevel, string> = { skal: "bg-[#ff3b30]", boer: "bg-[#
 const when = (iso: string) => new Date(iso).toLocaleString("da-DK", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const named = (slug: string | null) => (slug == null ? "Hele siden" : slug ? `/${slug}` : "Forsiden");
 
-export function PrelaunchPanel({ siteId, c, edit, go, flush, ai }: { siteId: string; c: SiteContent; edit: Edit; go: Go; flush: () => Promise<unknown>; /** nextviewAI, for "Ret med nextviewAI" on each item. */ ai?: FixAi }) {
+export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: string; c: SiteContent; /** For seeing which points are already fixed in the draft. */ s: Strategy; edit: Edit; go: Go; flush: () => Promise<unknown>; /** nextviewAI, for "Ret med nextviewAI" on each item. */ ai?: FixAi }) {
   const [view, setView] = useState<PrelaunchView | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -76,9 +78,11 @@ export function PrelaunchPanel({ siteId, c, edit, go, flush, ai }: { siteId: str
   const run = view?.run ?? null;
   const result = run?.status === "DONE" ? run.result : null;
   const ticks = view?.ticks ?? {};
-  const items = result?.items ?? [];
-  const open = (l: PrelaunchLevel) => items.filter((i) => i.level === l && !ticks[i.key]);
-  const done = items.filter((i) => ticks[i.key]);
+  const items = useMemo(() => result?.items ?? [], [result]);
+  // Points Arpo can see are fixed in the draft now count as Klaret at once - no new review needed.
+  const fixed = useMemo(() => fixedNow(c, s, items), [c, s, items]);
+  const open = (l: PrelaunchLevel) => items.filter((i) => i.level === l && !ticks[i.key] && !fixed.has(i.key));
+  const done = items.filter((i) => ticks[i.key] || fixed.has(i.key));
   const shown = level === "klaret" ? done : open(level);
 
   return (
@@ -107,12 +111,12 @@ export function PrelaunchPanel({ siteId, c, edit, go, flush, ai }: { siteId: str
       </div>
 
       {result && (
-        <Group title="Det, der skal gøres" hint="Sæt flueben, når et punkt er klaret, eller lad nextviewAI lave et forslag, I godkender. Fluebenene deles med resten af teamet.">
+        <Group title="Det, der skal gøres" hint="Hvert punkt kan rettes med nextviewAI (I godkender forslaget) eller sættes flueben ved. Når Arpo kan se, at et punkt er rettet, flytter det selv til Klaret. Fluebenene deles med resten af teamet.">
           <Choice value={level} onChange={setLevel} options={LEVELS.map(([k, t]) => [k, `${t} (${k === "klaret" ? done.length : open(k).length})`] as const)} />
-          {shown.length === 0 && <p className="text-[13px] text-[#6e6e73]">{level === "klaret" ? "Intet er sat flueben ved endnu." : "Intet her."}</p>}
+          {shown.length === 0 && <p className="text-[13px] text-[#6e6e73]">{level === "klaret" ? "Intet er klaret endnu." : "Intet her."}</p>}
           <div className="space-y-3">
             {shown.map((i) => (
-              <ItemRow key={i.key} i={i} c={c} tick={ticks[i.key]} onTick={(s) => void tick(i.key, s)} edit={edit} go={go} ai={ai} />
+              <ItemRow key={i.key} i={i} c={c} fixed={fixed.has(i.key)} tick={ticks[i.key]} onTick={(s) => void tick(i.key, s)} edit={edit} go={go} ai={ai} />
             ))}
           </div>
         </Group>
@@ -164,8 +168,9 @@ function requestFor(i: PrelaunchItem, c: SiteContent, block: number | undefined,
     .join("\n");
 }
 
-function ItemRow({ i, c, tick, onTick, edit, go, ai }: { i: PrelaunchItem; c: SiteContent; tick?: PrelaunchTicks[string]; onTick: (s: "done" | "skipped" | null) => void; edit: Edit; go: Go; ai?: FixAi }) {
+function ItemRow({ i, c, fixed, tick: ticked, onTick, edit, go, ai }: { i: PrelaunchItem; c: SiteContent; /** Arpo can see it is fixed in the draft. */ fixed?: boolean; tick?: PrelaunchTicks[string]; onTick: (s: "done" | "skipped" | null) => void; edit: Edit; go: Go; ai?: FixAi }) {
   const keep = `klar:${i.key}`;
+  const tick = ticked ?? (fixed ? { by: "Arpo", at: "" } : undefined);
   // A suggestion made earlier and not yet approved or turned down is shown again.
   const kept = Boolean(ai) && typeof window !== "undefined" && Boolean(ai && keptProposal(ai.siteId, keep));
   const [asking, setAsking] = useState(kept);
@@ -176,7 +181,7 @@ function ItemRow({ i, c, tick, onTick, edit, go, ai }: { i: PrelaunchItem; c: Si
   const block = locate(c, i);
   return (
     <div className="flex items-start gap-2.5">
-      <input type="checkbox" className="mt-1" checked={Boolean(tick)} onChange={(e) => onTick(e.target.checked ? "done" : null)} aria-label="Klaret" />
+      <input type="checkbox" className="mt-1" checked={Boolean(tick)} disabled={!ticked && fixed} onChange={(e) => onTick(e.target.checked ? "done" : null)} aria-label="Klaret" />
       <div className="min-w-0 flex-1">
         <div className="flex items-start gap-2">
           <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${DOT[i.level]}`} />
@@ -184,9 +189,18 @@ function ItemRow({ i, c, tick, onTick, edit, go, ai }: { i: PrelaunchItem; c: Si
         </div>
         <div className="mt-0.5 text-[12px] text-[#6e6e73]">
           {AREA[i.area]}, {named(i.page)}
-          {tick ? `. ${tick.skipped ? "Sprunget over" : "Klaret"} af ${tick.by} ${when(tick.at)}` : ""}
+          {ticked ? `. ${ticked.skipped ? "Sprunget over" : "Klaret"} af ${ticked.by} ${when(ticked.at)}` : fixed ? ". Rettet - Arpo kan se det på siden" : ""}
         </div>
         <p className="mt-1 text-[13px] leading-snug text-[#3a3a3c]">{i.why}</p>
+        {/* Picture descriptions are written right here - nextviewAI can't see the pictures. */}
+        {!tick && /^Billeder uden alt-tekst/.test(i.title) && (
+          <AltFix
+            c={c}
+            edit={edit}
+            page={/ \d+ sider$/.test(i.title) ? null : i.page}
+            none="Alle billeder i indholdet har en beskrivelse nu. Er punktet her stadig, er det designets egne billeder (fx logoer i toppen eller bunden) - sæt flueben, når I har set siden igennem."
+          />
+        )}
         {fix && !tick && (
           <div className="mt-2 space-y-1.5 rounded-xl bg-[#f5f5f7] p-3 text-[13px] leading-snug">
             <div>
