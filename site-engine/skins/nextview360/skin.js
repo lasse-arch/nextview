@@ -288,9 +288,9 @@ roots.forEach(function(root){
 })();
 
 /* Branchefanerne (TapPhone.astro): in the tab that is shown, a finger presses the features on the customer's pictures,
-   then slides on to the second picture. Plays only while the tabs are on screen; reduced motion leaves the picture. */
+   and the phone slides on to the next picture, which shows what the press opens. Plays only while the tabs are on screen; reduced motion leaves the picture. */
 (function(){
-var sec=document.querySelector('.fgp')&&document.getElementById('brancher');if(!sec)return;
+var sec=document.querySelector('.fgp[data-taps]')&&document.getElementById('brancher');if(!sec)return;
 if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 if(!('IntersectionObserver' in window))return;
 var wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
@@ -299,20 +299,26 @@ async function play(tp,alive){
  var taps=[],caps=[];try{taps=JSON.parse(tp.dataset.taps||'[]');caps=JSON.parse(tp.dataset.caps||'[]');}catch(e){}
  var scr=tp.querySelector('.fgp-scr'),f=tp.querySelector('.fgp-finger'),ring=tp.querySelector('.fgp-ring'),cap=tp.querySelector('.fgp-cap');
  var setCap=async function(t){if(!cap||!t||cap.textContent===t)return;cap.style.opacity=0;await wait(250);cap.textContent=t;cap.style.opacity=1;};
- scr.classList.remove('two');f.classList.remove('on');await setCap(caps[0]);await wait(600);
- var screen=0;
- for(var i=0;i<taps.length;i++){
-  if(!alive())return;var t=taps[i];
-  if(t.screen!==screen){screen=t.screen;f.classList.remove('on');scr.classList.toggle('two',screen===1);setCap(caps[screen]);await wait(1100);if(!alive())return;}
-  f.classList.add('on');f.style.left=t.x+'%';f.style.top=t.y+'%';await wait(1000);if(!alive())return;
-  f.classList.add('tap');ring.style.left=t.x+'%';ring.style.top=t.y+'%';ring.classList.remove('go');void ring.offsetWidth;ring.classList.add('go');await wait(180);f.classList.remove('tap');await wait(500);
+ var imgs=[].slice.call(scr.querySelectorAll('img'));
+ var go=function(n){imgs.forEach(function(im,k){im.classList.toggle('on',k===n);im.classList.toggle('past',k<n);});setCap(caps[n]);};
+ f.classList.remove('on');go(0);await wait(600);
+ for(var n=0;n<imgs.length;n++){
+  if(!alive())return;
+  if(n>0){f.classList.remove('on');go(n);await wait(1100);if(!alive())return;}
+  var mine=taps.filter(function(t){return (t.screen||0)===n;});
+  if(!mine.length){await wait(n===imgs.length-1?2600:2000);continue;}
+  for(var i=0;i<mine.length;i++){
+   if(!alive())return;var t=mine[i];
+   f.classList.add('on');f.style.left=t.x+'%';f.style.top=t.y+'%';await wait(1000);if(!alive())return;
+   f.classList.add('tap');ring.style.left=t.x+'%';ring.style.top=t.y+'%';ring.classList.remove('go');void ring.offsetWidth;ring.classList.add('go');await wait(180);f.classList.remove('tap');await wait(500);
+  }
  }
  f.classList.remove('on');await wait(1600);
 }
 async function loop(){
  if(running)return;running=true;
  try{while(visible){
-  var panel=sec.querySelector('[role=tabpanel].cur'),tp=panel&&panel.querySelector('.fgp');
+  var panel=sec.querySelector('[role=tabpanel].cur'),tp=panel&&panel.querySelector('.fgp[data-taps]');
   if(!tp){await wait(500);continue;}
   await play(tp,function(){return visible&&panel.classList.contains('cur');});
  }}catch(e){}

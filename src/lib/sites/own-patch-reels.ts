@@ -2,7 +2,7 @@
  * Screen recordings of real tours (Lasse's, December 2026), cut to the part that shows the product: per place on
  * nextview360.dk the film (site-engine/sites/nextview360/public/anim/film/<id>.mp4, 720x1280, muted; short freezes in the phone recording are blended over), its first picture,
  * its length, and the marks - when a finger presses where (x, y in % of the screen) and when the line under the phone
- * changes. The Fun Art event count is blurred in the film (a live number that goes stale).
+ * changes.
  * Laid on by the own patch "forside-optagelser-2026-12" (own-patch.ts) as item.reel.
  */
 
