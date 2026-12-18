@@ -1329,7 +1329,13 @@ function GuideSetupEditor({ config, edit, preview, onEditPoint, own = false }: O
                 <Field title={s.audio ? "Tekst - det stemmen siger" : "Tekst"} hint={s.audio ? "Retter du den, holder stemmen op med at spille. Skal skærmen sige det kortere, så brug feltet herunder." : "1-2 korte sætninger."}>
                   <textarea className={`${textarea} bg-white`} value={s.text} onChange={(e) => set({ ...s, text: e.target.value })} />
                 </Field>
-                {config.guide?.kids && <KidIcon value={s.icon} title={s.title} onChange={(icon) => set({ ...s, icon })} />}
+                {config.guide?.kids && (
+                  <label className="flex items-center gap-2 text-[13px]">
+                    <input type="checkbox" checked={Boolean(s.grown)} onChange={(e) => set({ ...s, grown: e.target.checked || undefined })} />
+                    Kortet er til de voksne (almindelig skrift, uden billedtegn)
+                  </label>
+                )}
+                {config.guide?.kids && !s.grown && <KidIcon value={s.icon} title={s.title} onChange={(icon) => set({ ...s, icon })} />}
                 <Field title="Kort tekst på skærmen (valgfri)" hint="Vises på kortet i stedet for teksten ovenfor - stemmen spiller videre som før. Fx korte, konkrete sætninger med én ting i hver.">
                   <textarea className={`${textarea} bg-white`} value={s.short ?? ""} placeholder="Tom: teksten ovenfor vises" onChange={(e) => set({ ...s, short: e.target.value || undefined })} />
                 </Field>

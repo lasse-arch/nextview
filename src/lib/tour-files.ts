@@ -122,6 +122,9 @@ export function fileSlots(c: TourConfig): Slot[] {
   const slots: Slot[] = [
     { get: () => c.logo, set: (v) => (c.logo = v) },
     { get: () => c.favicon, set: (v) => (c.favicon = v) },
+    { get: () => c.logos?.corner, set: (v) => (c.logos!.corner = v) },
+    { get: () => c.logos?.welcome, set: (v) => (c.logos!.welcome = v) },
+    { get: () => c.logos?.menu, set: (v) => (c.logos!.menu = v) },
     { get: () => c.cover?.image, set: (v) => (c.cover!.image = v) },
     { get: () => c.cover?.imageMobile, set: (v) => (c.cover!.imageMobile = v) },
     { get: () => c.intro?.poster, set: (v) => (c.intro!.poster = v) },

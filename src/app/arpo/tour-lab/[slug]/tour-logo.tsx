@@ -10,10 +10,11 @@ import type { TourConfig } from "../tours/types";
  * spot. The editor's "Tjek touren" and "Gem alle filer hos os" are how it's
  * put right for good.
  */
-export function TourLogo({ T, className, alt }: { T: Pick<TourConfig, "logo" | "brand" | "title">; className?: string; alt?: string }) {
+export function TourLogo({ T, className, alt, spot }: { T: Pick<TourConfig, "logo" | "logos" | "brand" | "title">; className?: string; alt?: string; /** Where it sits: its own logo there (TourConfig.logos), else the tour's. */ spot?: "corner" | "welcome" | "menu" }) {
   const [broken, setBroken] = useState(false);
   const name = T.brand || T.title;
-  if (!T.logo || broken)
+  const src = (spot && T.logos?.[spot]) || T.logo;
+  if (!src || broken)
     return name ? (
       <span className={`hv-logo-navn ${className ?? ""}`} role="img" aria-label={name}>
         {name}
@@ -22,7 +23,8 @@ export function TourLogo({ T, className, alt }: { T: Pick<TourConfig, "logo" | "
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={T.logo}
+      key={src}
+      src={src}
       alt={alt ?? name}
       className={className}
       onError={() => setBroken(true)}

@@ -9,6 +9,11 @@
 export type EngineChange = { date: string; kind: "ny" | "sikkerhed" | "hastighed" | "rettelse"; text: string };
 
 export const ENGINE_CHANGES: EngineChange[] = [
+  { date: "2026-12-18", kind: "ny", text: "Logoer efter hvor de vises: touren kan have ét logo i hjørnet, et andet i velkomsten og et tredje i menuen (Design → Andre logoer nogle steder). Uden dem bruges det almindelige logo overalt." },
+  { date: "2026-12-18", kind: "ny", text: "Datoer ét sted: indskrivning, åbent hus, første skoledag osv. skrives under Datoer, og teksterne henter dem med {dato:navn}, {dag:navn} eller {ugedag:navn}. Knapper bundet til en dato (fx \"Kom til åbent hus\") forsvinder af sig selv dagen efter, datoen er gået. En ugedag, der ikke passer med datoen, vises som advarsel i editoren." },
+  { date: "2026-12-18", kind: "ny", text: "Barnets tur: et kort kan være til de voksne (fx \"Til dig, der er forælder\") og vises så med almindelig skrift uden billedtegn." },
+  { date: "2026-12-18", kind: "ny", text: "Årshjulet kan stå stille: med \"Bladrer selv: Nej\" trykker man selv videre med Forrige og Næste." },
+  { date: "2026-12-18", kind: "rettelse", text: "Find vej viser kun stedets navn i bjælken (ikke kategorien, fx \"Andre steder:\"), og punkter på luftfotoet, der endnu ikke er placeret, vises ikke." },
   { date: "2026-12-17", kind: "rettelse", text: "Følg barnet: børnene kommer hurtigere frem efter hvert skridt (de flyttes i stedet for at laves på ny), og et barn bag en væg eller dør vises ikke længere - hvert barn tjekkes mod rummets 3D-model, ligesom Matterports cirkler." },
   { date: "2026-12-17", kind: "rettelse", text: "Følg barnet: står to børn bag hinanden i samme retning, vises kun det nærmeste - så de ikke klumper sammen." },
   { date: "2026-12-17", kind: "rettelse", text: "Følg barnet: børnene viser sig først, når rummet er tegnet - ikke på den sorte skærm, mens Matterport henter eller flytter sig. De toner blødt frem." },

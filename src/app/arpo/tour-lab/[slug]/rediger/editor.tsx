@@ -1,5 +1,6 @@
 "use client";
 
+import { DatesEditor } from "./dates-editor";
 import { PeopleEditor } from "./people-editor";
 import { ClassesEditor, EventsEditor, ShopTourEditor } from "./events-editor";
 import { InsightsPanel, LooksPanel } from "./insights";
@@ -63,7 +64,7 @@ const FIND_ASIDE: [FindStepAside, string][] = [
 const zoomLabel = (z: number) => (Math.abs(z - 1) < 0.01 ? "normal" : z < 1 ? `zoomet ud (${Math.round(z * 100)} %)` : `zoomet ind (${Math.round(z * 100)} %)`);
 
 type Version = { id: string; note: string | null; by: string | null; at: string };
-type Tab = "personer" | "layout" | "sprog" | "claude" | "live" | "scan" | "okonomi" | "resultater" | "del" | "tags" | "staging" | "linjedag" | "skema" | "start" | "rundvisning" | "kort" | "kortet" | "feedback" | "generelt" | "design" | "menu" | "funktioner" | "links" | "avanceret" | "versioner";
+type Tab = "personer" | "layout" | "sprog" | "claude" | "live" | "scan" | "okonomi" | "resultater" | "del" | "tags" | "staging" | "linjedag" | "skema" | "start" | "rundvisning" | "kort" | "kortet" | "feedback" | "generelt" | "design" | "menu" | "funktioner" | "links" | "datoer" | "avanceret" | "versioner";
 
 /** Claude's mark: a small sunburst. */
 const NO_TABS: Tab[] = [];
@@ -95,6 +96,7 @@ const TABS: [Tab, string, string, string?][] = [
   ["staging", "Virtual staging", '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 21h8M12 17v4M10 9l4 2-4 2z"/>'],
   ["live", "Live data", '<path d="M3 12h4l3-8 4 16 3-8h4"/>'],
   ["links", "Knapper og kontakt", '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>'],
+  ["datoer", "Datoer", '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'],
   ["funktioner", "Funktioner", '<path d="M12 3l2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 15.4 7.2 18l.9-5.4L4.2 8.7l5.4-.8z"/>', "4 · Indstillinger"],
   ["sprog", "Sprog", '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'],
   ["feedback", "Gennemgang", '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>', "5 · Aflevering"],
@@ -127,6 +129,7 @@ const FINDS: Partial<Record<Tab, string[]>> = {
   skema: ["Byg dit skema|skema|ugeskema|fag|valgfag|hovedfag|sidefag|fagblok|perioder|timer"],
   live: ["Live data", "Ledige pladser", "Ledige rum", "Book-knap", "Hent nye data", "Holdplan|hold|flexybox|holdbooking"],
   kort: ["Stedkort", "Kort ved punkt", "Din plads venter", "Kort efter et stykke tid", "Knap til scanpunkt|opdækket|skjult scan"],
+  datoer: ["Datoer|indskrivning|åbent hus|første skoledag|dato|ugedag|udløb|knap forsvinder"],
   links: ["Fast knap i højre side|knap i højre kant|tilmeld dig som elev|sideknap|cta i siden", "Knapper", "Book", "Kontakt", "Telefon", "E-mail", "Adresse", "Sociale medier", "Kontaktformular", "Skriv til os", "Åbning", "Popup", "Ny fane", "Kort-link"],
   design: ["Farver", "Skrift", "Font", "Logo", "Logostørrelse", "Logoets størrelse på fliserne|logo på velkomsten|logo i boksen|velkomstlogo", "Logoets afstand", "Favicon", "Mørkt logo", "Farvefilter", "Brug hjemmesidens farver|hjemmeside|rød tråd|brand"],
   sprog: ["Sprog", "Engelsk", "Tysk", "Oversæt"],
@@ -879,6 +882,35 @@ export function TourEditor({
                     </button>
                   )}
                 </Field>
+                <Field title="Andre logoer nogle steder" hint="Tomt = logoet ovenfor. Fx kommunens logo i hjørnet og skolens eget i velkomsten. Samme baggrund som logoet ovenfor, så brug et logo i samme farve (lyst eller mørkt).">
+                  {([
+                    ["corner", "I hjørnet og øverst på luftfotoet"],
+                    ["welcome", "Velkomsten og forsiden"],
+                    ["menu", "Øverst i menuen"],
+                  ] as const).map(([k, label]) => (
+                    <div key={k} className="flex flex-col gap-1">
+                      <span className="text-[12px] text-[#6e6e73]">{label}</span>
+                      <div className="flex items-center gap-2">
+                        <div className="flex h-10 w-16 flex-none items-center justify-center rounded-lg p-1" style={{ background: config.logoOnLight ? "#f5f5f7" : config.colors.main }}>
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          {(config.logos?.[k] || config.logo) && <img src={config.logos?.[k] || config.logo} alt="" className={`max-h-full max-w-full object-contain ${config.logos?.[k] ? "" : "opacity-40"}`} />}
+                        </div>
+                        <input
+                          className={input}
+                          placeholder="Samme som logoet"
+                          value={config.logos?.[k] ?? ""}
+                          onChange={(e) =>
+                            edit((d) => {
+                              const next = { ...d.logos, [k]: e.target.value.trim() || undefined };
+                              d.logos = Object.values(next).some(Boolean) ? next : undefined;
+                            })
+                          }
+                        />
+                        <UploadButton accept="image/*" onDone={(url) => edit((d) => void (d.logos = { ...d.logos, [k]: url }))} />
+                      </div>
+                    </div>
+                  ))}
+                </Field>
                 <Field title="Favicon" hint="Det lille ikon i browserfanen. Tomt = logoet.">
                   <div className="flex items-center gap-2">
                     <div className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-[#f2f2f7] p-1.5">
@@ -1457,6 +1489,7 @@ export function TourEditor({
               </>
             )}
 
+            {tab === "datoer" && <DatesEditor config={config} edit={edit} />}
             {tab === "links" && (
               <>
                 <Group title="Åbning">

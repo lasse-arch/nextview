@@ -52,7 +52,7 @@ export function YearWheelView({
   // The steps it plays: the opening, every month with something in it, and the end (when there's a call to action).
   const steps = useMemo(() => ["intro", ...year.filter((y) => y.events.length).map((y) => y.month), ...(wheel.cta ? ["cta"] : [])] as (number | "intro" | "cta")[], [year, wheel.cta]);
   const [at, setAt] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(wheel.autoplay !== false);
   const [big, setBig] = useState<{ images: string[]; at: number; title: string } | null>(null);
   // An event with more pictures: they take turns on its card (one shared beat, so the cards don't flicker out of step).
   const [beat, setBeat] = useState(0);
@@ -76,7 +76,7 @@ export function YearWheelView({
   const touch = () => {
     setPlaying(false);
     window.clearTimeout(idle.current);
-    idle.current = window.setTimeout(() => setPlaying(true), 20_000);
+    if (wheel.autoplay !== false) idle.current = window.setTimeout(() => setPlaying(true), 20_000);
   };
   useEffect(() => () => window.clearTimeout(idle.current), []);
 
@@ -197,6 +197,16 @@ export function YearWheelView({
           </div>
         </div>
       )}
+      {wheel.autoplay === false && step !== "intro" && step !== "cta" && (
+        <div className="yw-frem">
+          <button type="button" aria-label={tr("Forrige")} disabled={at <= 1} onClick={() => setAt((a) => Math.max(1, a - 1))}>
+            ‹
+          </button>
+          <button type="button" className="yw-frem-naeste" onClick={() => setAt((a) => Math.min(steps.length - 1, a + 1))}>
+            {tr("Næste")} ›
+          </button>
+        </div>
+      )}
       <div className="yw-prik" aria-hidden>
         {steps.map((s, i) => (
           <i key={String(s)} className={i === at ? "on" : ""} />
@@ -297,6 +307,10 @@ export const YEARWHEEL_CSS = `
 .yw-event b{font-size:16px;font-weight:800;padding:0 4px}
 .yw-event span{font-size:13px;line-height:1.35;color:#55636a;padding:0 4px}
 @keyframes ywInd{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.yw-frem{position:absolute;right:16px;bottom:30px;display:flex;gap:8px;z-index:2}
+.yw-frem button{height:40px;min-width:40px;padding:0 14px;border-radius:999px;border:0;font:inherit;font-weight:700;font-size:15px;background:color-mix(in srgb,var(--c-main) 10%,#fff);color:var(--c-main);cursor:pointer}
+.yw-frem button:disabled{opacity:.35;cursor:default}
+.yw-frem .yw-frem-naeste{background:var(--c-accent);color:#fff}
 .yw-prik{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
 .yw-prik i{width:6px;height:6px;border-radius:50%;background:color-mix(in srgb,var(--c-main) 25%,transparent)}
 .yw-prik i.on{background:var(--c-accent);width:18px;border-radius:6px}

@@ -158,7 +158,7 @@ export function GuidePlayer({
         ))}
       </div>
       {/* A new card slides up at each stop; a child's card stays put and only its words change (sliding again and again made it hop). */}
-      <div className={`gd-card ${kids ? "gd-kids" : `gd-${phone && sizeMobile ? sizeMobile : size}`}`} key={kids ? "barn" : index}>
+      <div className={`gd-card ${kids ? `gd-kids ${stop.grown ? "gd-voksen" : ""}` : `gd-${phone && sizeMobile ? sizeMobile : size}`}`} key={kids ? "barn" : index}>
         {stop.video?.src && (
           <div className="gd-video">
             <PointVideo key={stop.video.src} video={stop.video} name={stop.title} />
@@ -167,14 +167,14 @@ export function GuidePlayer({
         <div className="gd-count">
           {index + 1} / {stops.length}
         </div>
-        {kids && stop.icon?.trim() && (
+        {kids && !stop.grown && stop.icon?.trim() && (
           <div className="gd-ikon" aria-hidden key={`i${index}`}>
             {stop.icon.trim()}
           </div>
         )}
         <h3 key={`t${index}`}>{stop.title}</h3>
         {/* The card's own short text when it has one - the voice still reads `text`. A child's card shows it all, big (it is short). */}
-        {(stop.short || stop.text) && (kids ? <p className="gd-barn-txt" key={`p${index}`}>{stop.short || stop.text}</p> : <StopText text={stop.short || stop.text} onOpen={() => timed && setPaused(true)} />)}
+        {(stop.short || stop.text) && (kids && !stop.grown ? <p className="gd-barn-txt" key={`p${index}`}>{stop.short || stop.text}</p> : <StopText text={stop.short || stop.text} onOpen={() => timed && setPaused(true)} />)}
         {stop.images?.length ? <CardPhotos key={`f${index}`} images={stop.images} onOpen={(at) => onPhotos?.(stop.images!, at)} /> : null}
         {/* Who you meet here (the stop's own people, or the place card's at the same spot). */}
         {(stop.people ?? []).filter((p) => p.image).length > 0 && (
@@ -407,6 +407,9 @@ export const GUIDE_CSS = `
 .gd-kids h3{font-size:30px;margin:2px 0 8px}
 .gd-kids p.gd-barn-txt{margin:0 0 14px;font-size:20px;line-height:1.45;color:#2b383e;text-wrap:pretty}
 .gd-kids .gd-next{display:none}
+.gd-kids.gd-voksen{text-align:left}
+.gd-kids.gd-voksen h3{font-size:21px;margin:2px 0 6px}
+.gd-kids.gd-voksen .gd-ctrl{justify-content:flex-start}
 .gd-kids .gd-barn-hint{margin:-6px 0 12px;font-size:16px;font-weight:600;color:var(--c-accent,#0e7a8a)}
 .gd-kids .gd-ctrl{justify-content:center;gap:10px}
 .gd-kids .gd-ctrl button{height:48px;min-width:48px;font-size:20px}
@@ -449,6 +452,7 @@ export const GUIDE_CSS = `
   .gd-kids h3{grid-column:2;font-size:20px;margin:0 0 2px}
   .gd-kids p.gd-barn-txt{grid-column:2;font-size:16px;line-height:1.35;margin:0;min-height:2.7em}
   .gd-kids:not(:has(.gd-ikon)){display:block}
+  .gd-kids.gd-voksen h3{font-size:18px}
   .gd-kids .gd-ctrl{margin-top:10px}
   .gd-kids .gd-barn-hint{margin:8px 0 0;font-size:14px}
   .gd-kids .gd-ctrl button{height:42px;min-width:42px;font-size:18px}
