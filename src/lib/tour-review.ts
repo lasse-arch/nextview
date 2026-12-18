@@ -101,17 +101,16 @@ export function buildReviewMail(input: {
     t.bye,
     "Nextview360",
   ].join("\n");
-  const pill = (href: string, text: string, primary: boolean) =>
-    `<a href="${esc(href)}" style="display:inline-block;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold;${primary ? "background:#0f2a3d;color:#ffffff" : "background:#eef2f5;color:#0f2a3d"}">${esc(text)}</a>`;
-  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+  const pill = (href: string, text: string, _primary: boolean) =>
+    `<a href="${esc(href)}" style="color:#0b57d0;font-weight:bold">${esc(text)}</a>`;
+  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1e293b;max-width:560px">
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
-<p style="margin:20px 0">${pill(input.reviewLink, t.button, true)}</p>
-<p style="margin-bottom:4px"><b>${esc(t.howTitle)}</b></p>
-<ol style="margin-top:0;padding-left:20px">${t.how.map((h) => `<li style="margin-bottom:4px">${esc(h)}</li>`).join("")}</ol>
-${input.portal ? `<p style="margin:24px 0 4px"><b>${esc(t.portalTitle)}</b></p><p style="margin-top:0">${esc(t.portal)}</p><p>${pill(input.portal.link, t.portalButton, false)}</p><p style="font-size:12px;color:#64748b">${esc(t.portalAfter(input.portal.days))}</p>` : ""}
-<p style="margin-top:20px">${esc(t.contact)}</p>
+<p>${pill(input.reviewLink, t.button, true)}</p>
+<p style="margin-bottom:4px">${esc(t.howTitle)}</p>
+<ol style="margin-top:0;padding-left:20px">${t.how.map((h) => `<li>${esc(h)}</li>`).join("")}</ol>
+${input.portal ? `<p style="margin-bottom:4px">${esc(t.portalTitle)}. ${esc(t.portal)}</p><p style="margin-top:4px">${pill(input.portal.link, t.portalButton, false)}<br><span style="font-size:13px;color:#64748b">${esc(t.portalAfter(input.portal.days))}</span></p>` : ""}
+<p>${esc(t.contact)}</p>
 <p>${esc(t.bye)}<br>Nextview360</p>
 </div>`;
   return { subject: t.subject, bodyText, bodyHtml };
@@ -191,20 +190,19 @@ export function buildBatchReviewMail(input: {
     t.bye,
     "Nextview360",
   ].join("\n");
-  const pill = (href: string, text: string, primary: boolean) =>
-    `<a href="${esc(href)}" style="display:inline-block;padding:9px 18px;border-radius:999px;text-decoration:none;font-weight:bold;white-space:nowrap;${primary ? "background:#0f2a3d;color:#ffffff" : "background:#eef2f5;color:#0f2a3d"}">${esc(text)}</a>`;
+  const pill = (href: string, text: string, _primary: boolean) =>
+    `<a href="${esc(href)}" style="color:#0b57d0;font-weight:bold">${esc(text)}</a>`;
   const rows = input.tours
     .map((x) => `<tr><td style="padding:10px 12px 10px 0;border-bottom:1px solid #e2e8f0;font-weight:bold">${esc(x.name)}</td><td style="padding:10px 0;border-bottom:1px solid #e2e8f0;text-align:right">${pill(x.link, t.button, true)}</td></tr>`)
     .join("");
-  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1e293b;max-width:560px">
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:16px 0 20px">${rows}</table>
-<p style="margin-bottom:4px"><b>${esc(t.howTitle)}</b></p>
-<ol style="margin-top:0;padding-left:20px">${t.how.map((h) => `<li style="margin-bottom:4px">${esc(h)}</li>`).join("")}</ol>
-${input.portal ? `<p style="margin:24px 0 4px"><b>${esc(t.portalTitle)}</b></p><p style="margin-top:0">${esc(t.portal)}</p><p>${pill(input.portal.link, t.portalButton, false)}</p><p style="font-size:12px;color:#64748b">${esc(t.portalAfter(input.portal.days))}</p>` : ""}
-<p style="margin-top:20px">${esc(t.contact)}</p>
+<p style="margin-bottom:4px">${esc(t.howTitle)}</p>
+<ol style="margin-top:0;padding-left:20px">${t.how.map((h) => `<li>${esc(h)}</li>`).join("")}</ol>
+${input.portal ? `<p style="margin-bottom:4px">${esc(t.portalTitle)}. ${esc(t.portal)}</p><p style="margin-top:4px">${pill(input.portal.link, t.portalButton, false)}<br><span style="font-size:13px;color:#64748b">${esc(t.portalAfter(input.portal.days))}</span></p>` : ""}
+<p>${esc(t.contact)}</p>
 <p>${esc(t.bye)}<br>Nextview360</p>
 </div>`;
   return { subject: t.subject, bodyText, bodyHtml };
@@ -255,17 +253,16 @@ export function buildBatchFixesDoneMail(input: {
     t.bye,
     "Nextview360",
   ].join("\n");
-  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1e293b;max-width:560px">
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
 <p>${esc(t.ask)}</p>
 ${tours
   .map(
-    (x) => `<div style="margin:18px 0;padding:14px 16px;border:1px solid #e2e8f0;border-radius:12px">
+    (x) => `<div style="margin:18px 0">
 <p style="margin:0 0 6px;font-weight:bold;font-size:15px">${esc(x.name)}</p>
 ${x.fixes.length ? `<p style="margin:0 0 4px;color:#64748b">${esc(t.fixedTitle)}</p><ul style="margin-top:0;padding-left:20px">${x.fixes.map((f) => `<li style="margin-bottom:4px">${esc(f)}</li>`).join("")}</ul>` : ""}
-<p style="margin:10px 0 0"><a href="${esc(x.link)}" style="display:inline-block;padding:9px 18px;border-radius:999px;text-decoration:none;font-weight:bold;background:#0f2a3d;color:#ffffff">${esc(t.button)}</a></p>
+<p style="margin:10px 0 0"><a href="${esc(x.link)}" style="color:#0b57d0;font-weight:bold">${esc(t.button)}</a></p>
 </div>`
   )
   .join("\n")}
@@ -324,13 +321,12 @@ export function buildFixesDoneMail(input: {
     t.bye,
     "Nextview360",
   ].join("\n");
-  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#1e293b;max-width:560px">
-<p style="margin:0 0 20px"><img src="${esc(getAppBaseUrl())}/logo.png" alt="Nextview360" width="159" height="32" style="display:block;border:0;height:32px;width:auto"></p>
+  const bodyHtml = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1e293b;max-width:560px">
 <p>${esc(t.greeting)}</p>
 <p>${esc(t.intro)}</p>
 ${fixes.length ? `<p style="margin-bottom:4px"><b>${esc(t.fixedTitle)}</b></p><ul style="margin-top:0;padding-left:20px">${fixes.map((f) => `<li style="margin-bottom:4px">${esc(f)}</li>`).join("")}</ul>` : ""}
 <p>${esc(t.ask)}</p>
-<p style="margin:20px 0"><a href="${esc(input.reviewLink)}" style="display:inline-block;padding:11px 20px;border-radius:999px;text-decoration:none;font-weight:bold;background:#0f2a3d;color:#ffffff">${esc(t.button)}</a></p>
+<p style="margin:20px 0"><a href="${esc(input.reviewLink)}" style="color:#0b57d0;font-weight:bold">${esc(t.button)}</a></p>
 <p>${esc(t.more)}</p>
 <p>${esc(t.bye)}<br>Nextview360</p>
 </div>`;
