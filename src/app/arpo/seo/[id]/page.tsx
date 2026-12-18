@@ -9,7 +9,7 @@ import { AREA_NAMES, PRIORITY_NAMES, REC_AREA_NAMES, SEVERITY_NAMES, wordPlace }
 import { CONVERSION_POINTS, type Internal } from "@/lib/seo-audit/ai";
 import { SEO_AUDIT_MAIL_APPROVED } from "@/lib/seo-audit/mail";
 import { NewAudit } from "../new-audit";
-import { ScorePill } from "../score";
+import { ScoreRings } from "../score";
 import { AuditActions, DeepCard, Poll } from "./audit-actions";
 import { autoDeep, deepState } from "@/lib/seo-audit/deep-state";
 import type { DeepResult } from "@/lib/seo-audit/deep";
@@ -101,6 +101,8 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
     <div className="space-y-5">
       {head}
 
+      <ScoreRings items={[["SEO", s.seo], ["AI-synlighed", s.geo], ["Teknik", s.tech], ["Indhold", s.content], ...(s.shop != null ? [["Webshop", s.shop] as [string, number]] : [])]} total={s.total} />
+
       <AuditActions
         id={a.id}
         url={a.url}
@@ -156,14 +158,6 @@ export default async function SeoAuditPage({ params }: { params: Promise<{ id: s
         </section>
       )}
 
-      <div className={`grid grid-cols-2 gap-3 ${s.shop != null ? "sm:grid-cols-6" : "sm:grid-cols-5"}`}>
-        {([["Samlet", s.total], ["SEO", s.seo], ["AI-synlighed", s.geo], ["Teknik", s.tech], ["Indhold", s.content], ...(s.shop != null ? [["Webshop", s.shop] as const] : [])] as const).map(([label, n]) => (
-          <div key={label} className={`rounded-2xl border border-slate-200 bg-white p-3 text-center ${label === "Samlet" ? "col-span-2 sm:col-span-1" : ""}`}>
-            <ScorePill n={n} size="lg" />
-            <div className="mt-1 text-xs font-medium text-slate-500">{label}</div>
-          </div>
-        ))}
-      </div>
 
       {a.summary && (
         <div className="rounded-2xl bg-slate-50 p-4 sm:p-5">
