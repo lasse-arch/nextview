@@ -6,7 +6,7 @@ import { LAUNCH_CHECKS, applyFix, findOnce, locate, type PrelaunchItem, type Pre
 import { tickPrelaunch } from "@/lib/actions/site-prelaunch";
 import { Intro, type Edit, type Go } from "./stages";
 import { blueBtn, Choice, Group, input, smallBtn } from "./ui";
-import { ProposalBox, type FixAi } from "./proposal";
+import { keptProposal, ProposalBox, type FixAi } from "./proposal";
 
 /*
  * "Klar til udgivelse": the button that reviews the whole unpublished site
@@ -165,9 +165,12 @@ function requestFor(i: PrelaunchItem, c: SiteContent, block: number | undefined,
 }
 
 function ItemRow({ i, c, tick, onTick, edit, go, ai }: { i: PrelaunchItem; c: SiteContent; tick?: PrelaunchTicks[string]; onTick: (s: "done" | "skipped" | null) => void; edit: Edit; go: Go; ai?: FixAi }) {
-  const [asking, setAsking] = useState(false);
+  const keep = `klar:${i.key}`;
+  // A suggestion made earlier and not yet approved or turned down is shown again.
+  const kept = Boolean(ai) && typeof window !== "undefined" && Boolean(ai && keptProposal(ai.siteId, keep));
+  const [asking, setAsking] = useState(kept);
   const [comment, setComment] = useState("");
-  const [start, setStart] = useState<string | null>(null);
+  const [start, setStart] = useState<string | null>(() => (kept ? requestFor(i, c, locate(c, i), "") : null));
   const fix = i.fix && i.page != null ? i.fix : null;
   const still = fix ? Boolean(findOnce(c, i.page!, fix.old)) : false;
   const block = locate(c, i);
@@ -235,6 +238,7 @@ function ItemRow({ i, c, tick, onTick, edit, go, ai }: { i: PrelaunchItem; c: Si
               <ProposalBox
                 key={start}
                 ai={ai}
+                keep={keep}
                 start={start}
                 onDone={(used) => {
                   if (used) onTick("done");

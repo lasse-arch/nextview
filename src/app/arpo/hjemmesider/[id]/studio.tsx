@@ -554,7 +554,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
             <div className="flex-1 space-y-5 overflow-y-auto px-3 pb-24 pt-3">
               <h2 className="px-1 text-[22px] font-semibold tracking-tight">{stageName}</h2>
               {isStage(tab) && flow.current !== "live" && <NextStep stage={tab} todo={stageTodo(tab, content, strategy, liveInfo, flow)} flow={flow} go={(s) => (setTab(s), setPane("stage"))} />}
-              {ownPatch && (
+              {ownPatch && !strategy.skippedPatches.includes(ownPatch.tag) && (
                 <div className="mb-4 rounded-2xl bg-[#0071e3]/10 p-4 text-[14px] text-[#1d1d1f]">
                   <div className="font-semibold">{ownPatch.title} er klar fra udviklingen</div>
                   <p className="mt-0.5 text-[13px] text-[#3a3a3c]">Rettelserne lægges oven på siden, som den er nu, så alt det, I har skrevet her, bliver. Det gemmes som en ny version, og den nuværende kan altid hentes frem igen under Udgivelse.</p>
@@ -574,6 +574,18 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
                   })}>
                     {pending ? "Lægger på…" : "Læg rettelserne på"}
                   </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    className="ml-2 mt-2.5 rounded-full bg-white px-3.5 py-1.5 text-[13px] font-semibold text-[#0071e3] ring-1 ring-black/[.06] disabled:opacity-50"
+                    onClick={() => {
+                      if (!confirm(`Spring "${ownPatch.title}" over? Siden bliver, som den er, og rettelsen tilbydes ikke igen.`)) return;
+                      editStrategy((d) => void (d.skippedPatches = [...new Set([...(d.skippedPatches ?? []), ownPatch.tag])]));
+                    }}
+                  >
+                    Spring over
+                  </button>
+                  <p className="mt-2 text-[12px] text-[#6e6e73]">Billeder og film, I selv har lagt op, bliver altid, hvor I har sat dem.</p>
                 </div>
               )}
               {newFile && (
@@ -614,6 +626,11 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "saerpraeg" && (
                 <QualityStage
                   findings={flow.findings}
+                  show={(pg, bl) => {
+                    focus(pg, bl);
+                    // On a phone the preview is its own view.
+                    if (typeof window !== "undefined" && window.innerWidth < 768) setPane("preview");
+                  }}
                   s={strategy}
                   set={editStrategy}
                   go={go}

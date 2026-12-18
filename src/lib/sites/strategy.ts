@@ -241,6 +241,10 @@ export type Strategy = {
   /** What the site should do that the engine can't yet - goes on the list. */
   wishes: string;
   review: Partial<Record<ManualCheck, boolean>>;
+  /** Særpræg warnings (yellow only) the team looked at and keeps as they are ("Det er fint") - findingKey() in distinct.ts. */
+  fine: string[];
+  /** Own patches from development (nextview360.dk) the team chose not to lay on ("Spring over") - their tags. */
+  skippedPatches: string[];
   /** The branch profile the site started from (SiteProfile.key), "" = none. */
   profile: string;
   /** Kundeopstart: the meeting, the checklist and the customer's approvals (lib/sites/profiles.ts). */
@@ -317,6 +321,8 @@ export const EMPTY_STRATEGY: Strategy = {
   modules: [],
   wishes: "",
   review: {},
+  fine: [],
+  skippedPatches: [],
   profile: "",
   onboarding: EMPTY_ONBOARDING,
   brief: { feel: "", must: "", never: "", deadline: "" },
@@ -359,6 +365,8 @@ export function strategyOf(raw: unknown): Strategy {
     modules: list(o.modules, MODULES.length, 20, (s) => MODULES.some(([k]) => k === s)) as ModuleId[],
     wishes: str(o.wishes, 1000),
     review: Object.fromEntries(MANUAL_CHECKS.filter(([k]) => review[k] === true).map(([k]) => [k, true])),
+    fine: list(o.fine, 300, 400),
+    skippedPatches: list(o.skippedPatches, 200, 60),
     profile: typeof o.profile === "string" && /^[a-z0-9-]{1,40}$/.test(o.profile) ? o.profile : "",
     onboarding: onboardingOf(o.onboarding),
     brief: briefOf(o.brief),

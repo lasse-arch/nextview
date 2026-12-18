@@ -20,6 +20,14 @@ export type Stage = "strategi" | "struktur" | "design" | "indhold";
 export type Rule = { id: string; level: Level; area: "Sprog" | "Billeder" | "Design" | "Opbygning" | "Virksomhed" | "Strategi"; title: string; why: string; stage: Stage };
 export type Finding = { rule: Rule; detail: string; page?: string; block?: number };
 
+/** A finding's lasting name, for "Det er fint": the rule, the page and what was found ("velkommen til" på /cases/...). */
+export const findingKey = (f: Finding) => `${f.rule.id}|${f.page ?? ""}|${f.detail}`.slice(0, 400);
+/** The rule, page and detail back out of a key (for the list of warnings the team kept). */
+export function fromFindingKey(key: string): { rule: Rule | undefined; page: string; detail: string } {
+  const [id, page = "", ...rest] = key.split("|");
+  return { rule: (RULES as readonly Rule[]).find((r) => r.id === id), page, detail: rest.join("|") };
+}
+
 export const RULES = [
   { id: "floskler", level: "red", area: "Sprog", stage: "indhold", title: "Ingen AI-floskler", why: "Ord som \"skræddersyede løsninger\", \"vi brænder for\" og \"næste niveau\" står på tusindvis af sider og siger intet. Skriv i stedet, hvad kunden konkret gør." },
   { id: "pladsholder", level: "red", area: "Sprog", stage: "indhold", title: "Ingen pladsholdertekst", why: "Lorem ipsum, \"indsæt tekst\", TODO og tomme overskrifter må aldrig gå live." },

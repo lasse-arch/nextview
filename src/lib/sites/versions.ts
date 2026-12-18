@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { checkPruned } from "@/lib/sites/preview";
 import { OWN_SITE_SLUG, ownFileNote, ownSiteFile } from "@/lib/sites/own-site";
-import { OWN_PATCHES, ownPatchNote } from "@/lib/sites/own-patch";
+import { keepTeamMedia, OWN_PATCHES, ownPatchNote } from "@/lib/sites/own-patch";
 
 /*
  * Saving a site's content as its next version (checked against the engine's contract first), and laying a change
@@ -52,5 +52,8 @@ export async function layOwnPatch(siteId: string, tag: string, who: string): Pro
   if (!now || typeof now !== "object" || Array.isArray(now)) return { ok: false, error: "Siden har intet indhold." };
   const file = await ownSiteFile();
   const note = `${ownPatchNote(tag)}${file ? ` - ${ownFileNote(file.tag)}` : ""}`;
-  return saveChecked(siteId, patch.apply(now as Record<string, unknown>), note, who);
+  const after = patch.apply(now as Record<string, unknown>);
+  // The team's own pictures and films stay where they put them, whatever the patch sets.
+  const kept = keepTeamMedia(now as Record<string, unknown>, after);
+  return saveChecked(siteId, after, kept ? `${note} - ${kept} af jeres egne billeder/film beholdt` : note, who);
 }
