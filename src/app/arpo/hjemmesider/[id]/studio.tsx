@@ -8,13 +8,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { useRouter } from "next/navigation";
 import { applyOwnPatch, checkSiteContent, discardSiteDraft, importOwnSiteFile, restoreSiteVersion, saveSiteDraft, saveSiteVersion } from "@/lib/actions/sites";
 import { pageLabel, type SiteContent } from "@/lib/sites/content";
-import { flowOf, STAGE_LABEL, STAGES, stageTodo, type FlowStage } from "@/lib/sites/flow";
+import { flowOf, STAGE_LABEL, STAGES, STEPS, stageTodo, type FlowStage } from "@/lib/sites/flow";
 import type { Strategy } from "@/lib/sites/strategy";
 import { ContentStage, DesignStage, QualityStage, StrategyStage, StructureStage, type Go } from "./stages";
 import { filmStartFor, MediaContext, type SiteFile } from "./media";
 import { OnboardingStage, type ProfileOption } from "./onboarding";
 import { SeoStage } from "./seo-stage";
 import { PrelaunchPanel } from "./prelaunch";
+import { SeoCheck } from "./seo-check";
 import { LaunchStage, type Missing } from "./launch-stage";
 import { DesignRounds, type DesignData } from "./design-rounds";
 import { ReviewStage, type ReviewData } from "./review-stage";
@@ -498,44 +499,58 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               <span className="flex-1">nextviewAI</span>
             </button>
             <Progress flow={flow} live={site.liveVersion !== null} open={allSteps} setOpen={setAllSteps} tab={tab} go={(s) => (setTab(s), setPane("stage"))} />
-            {(site.liveVersion !== null ? (["kunden", "fundet", "ret", "live", "opsaetning"] as const) : (["opsaetning", "ret", "fundet", "live", "kunden"] as const)).map((g) => (
+            {/* The seven steps in the order a site is made; once it is live, Forbedr (the work now) comes first. */}
+            {(site.liveVersion !== null ? (["forbedr", "ide", "udkast", "indhold", "tjek", "kunden", "udgiv"] as const) : (["ide", "udkast", "indhold", "tjek", "kunden", "udgiv", "forbedr"] as const)).map((g) => (
               <div key={g} className="contents">
-                <div className="mt-3 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">{GROUP_NAME[g]}</div>
-                {g === "ret" && (
-                  <>
-                    <NavItem icon="indhold" name={STAGE_LABEL.indhold} on={tab === "indhold"} done={flow.done.indhold} badge={newEdits ? { n: newEdits, c: "#0071e3" } : null} onClick={() => open("indhold")} />
-                    <NavItem icon="design" name={STAGE_LABEL.design} on={tab === "design"} done={flow.done.design} onClick={() => open("design")} />
-                    <NavItem icon="struktur" name={STAGE_LABEL.struktur} on={tab === "struktur"} done={flow.done.struktur} onClick={() => open("struktur")} />
-                    <NavItem icon="sprog" name="Sprog" on={tab === "sprog"} aside={(content.languages?.length ?? 0) > 0 ? content.languages!.join(" ").toUpperCase() : undefined} onClick={() => open("sprog")} />
-                  </>
-                )}
-                {g === "fundet" && (
-                  <>
-                    <NavItem icon="seo" name={STAGE_LABEL.seo} on={tab === "seo"} done={flow.done.seo} badge={flow.seoRed ? { n: flow.seoRed, c: "#ff3b30" } : null} onClick={() => open("seo")} />
-                    <NavItem icon="overvaagning" name="SEO-overvågning" on={tab === "overvaagning"} badge={newCards > 0 ? { n: newCards, c: "#0071e3" } : null} onClick={() => open("overvaagning")} />
-                    <NavItem icon="annoncer" name="Annoncer" on={tab === "annoncer"} aside={strategy.campaigns.length > 0 ? String(strategy.campaigns.length) : undefined} onClick={() => open("annoncer")} />
-                  </>
-                )}
-                {g === "kunden" && (
-                  <>
-                    <NavItem icon="henvendelser" name="Henvendelser" on={tab === "henvendelser"} badge={leads.some((l) => l.status === "NEW") ? { n: leads.filter((l) => l.status === "NEW").length, c: "#0071e3" } : null} onClick={() => open("henvendelser")} />
-                    <NavItem icon="resultater" name="Resultater" on={tab === "resultater"} badge={results && results.insights.some((x) => x.level === "warn") ? { n: results.insights.filter((x) => x.level === "warn").length, c: "#ff9500" } : null} onClick={() => open("resultater")} />
-                    <NavItem icon="rapport" name="Månedsrapport" on={tab === "rapport"} badge={reports.some((r) => r.status === "kladde") ? { n: reports.filter((r) => r.status === "kladde").length, c: "#ff9500" } : null} onClick={() => open("rapport")} />
-                    <NavItem icon="gennemsyn" name={site.own ? "Midlertidigt link" : STAGE_LABEL.gennemsyn} on={tab === "gennemsyn"} done={!site.own && flow.done.gennemsyn} badge={newFeedback ? { n: newFeedback, c: "#0071e3" } : null} onClick={() => open("gennemsyn")} />
-                  </>
-                )}
-                {g === "live" && (
-                  <>
-                    <NavItem icon="saerpraeg" name={STAGE_LABEL.saerpraeg} on={tab === "saerpraeg"} done={flow.done.saerpraeg} badge={flow.red ? { n: flow.red, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null} onClick={() => open("saerpraeg")} />
-                    <NavItem icon="udgiv" name={STAGE_LABEL.udgiv} on={tab === "udgiv"} done={flow.done.udgiv} onClick={() => open("udgiv")} />
-                    <NavItem icon="lancering" name={STAGE_LABEL.lancering} on={tab === "lancering"} done={flow.done.lancering} onClick={() => open("lancering")} />
-                  </>
-                )}
-                {g === "opsaetning" && (
+                <div className="mt-3 flex items-center gap-1.5 px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-[#8e8e93]">
+                  <span>{STEPS.findIndex((x) => x.key === g) + 1}.</span>
+                  <span>{STEPS.find((x) => x.key === g)!.name}</span>
+                  {g === "forbedr" && site.liveVersion !== null && <span className="font-medium normal-case tracking-normal text-[#34c759]">siden er live</span>}
+                </div>
+                {g === "ide" && (
                   <>
                     {!site.own && <NavItem icon="opstart" name={STAGE_LABEL.opstart} on={tab === "opstart"} done={flow.done.opstart} onClick={() => open("opstart")} />}
                     <NavItem icon="strategi" name={STAGE_LABEL.strategi} on={tab === "strategi"} done={flow.done.strategi} onClick={() => open("strategi")} />
                     {!site.own && <NavItem icon="tilvalg" name="Tilvalg" on={tab === "tilvalg"} aside={site.features.length > 0 ? String(site.features.length) : undefined} onClick={() => open("tilvalg")} />}
+                  </>
+                )}
+                {g === "udkast" && (
+                  <>
+                    <NavItem icon="design" name={STAGE_LABEL.design} on={tab === "design"} done={flow.done.design} onClick={() => open("design")} />
+                    <NavItem icon="struktur" name={STAGE_LABEL.struktur} on={tab === "struktur"} done={flow.done.struktur} onClick={() => open("struktur")} />
+                  </>
+                )}
+                {g === "indhold" && (
+                  <>
+                    <NavItem icon="indhold" name={STAGE_LABEL.indhold} on={tab === "indhold"} done={flow.done.indhold} badge={newEdits ? { n: newEdits, c: "#0071e3" } : null} onClick={() => open("indhold")} />
+                    <NavItem icon="sprog" name="Sprog" on={tab === "sprog"} aside={(content.languages?.length ?? 0) > 0 ? content.languages!.join(" ").toUpperCase() : undefined} onClick={() => open("sprog")} />
+                  </>
+                )}
+                {g === "tjek" && (
+                  <NavItem
+                    icon="saerpraeg"
+                    name={STAGE_LABEL.saerpraeg}
+                    on={tab === "saerpraeg"}
+                    done={flow.done.saerpraeg}
+                    badge={flow.red + flow.seoRed ? { n: flow.red + flow.seoRed, c: "#ff3b30" } : flow.yellow ? { n: flow.yellow, c: "#ff9500" } : null}
+                    onClick={() => open("saerpraeg")}
+                  />
+                )}
+                {g === "kunden" && <NavItem icon="gennemsyn" name={site.own ? "Midlertidigt link" : STAGE_LABEL.gennemsyn} on={tab === "gennemsyn"} done={!site.own && flow.done.gennemsyn} badge={newFeedback ? { n: newFeedback, c: "#0071e3" } : null} onClick={() => open("gennemsyn")} />}
+                {g === "udgiv" && (
+                  <>
+                    <NavItem icon="seo" name={STAGE_LABEL.seo} on={tab === "seo"} done={flow.done.seo} onClick={() => open("seo")} />
+                    <NavItem icon="udgiv" name={STAGE_LABEL.udgiv} on={tab === "udgiv"} done={flow.done.udgiv} onClick={() => open("udgiv")} />
+                    <NavItem icon="lancering" name={STAGE_LABEL.lancering} on={tab === "lancering"} done={flow.done.lancering} onClick={() => open("lancering")} />
+                  </>
+                )}
+                {g === "forbedr" && (
+                  <>
+                    <NavItem icon="overvaagning" name="SEO-overvågning" on={tab === "overvaagning"} badge={newCards > 0 ? { n: newCards, c: "#0071e3" } : null} onClick={() => open("overvaagning")} />
+                    <NavItem icon="resultater" name="Resultater" on={tab === "resultater"} badge={results && results.insights.some((x) => x.level === "warn") ? { n: results.insights.filter((x) => x.level === "warn").length, c: "#ff9500" } : null} onClick={() => open("resultater")} />
+                    <NavItem icon="henvendelser" name="Henvendelser" on={tab === "henvendelser"} badge={leads.some((l) => l.status === "NEW") ? { n: leads.filter((l) => l.status === "NEW").length, c: "#0071e3" } : null} onClick={() => open("henvendelser")} />
+                    <NavItem icon="rapport" name="Månedsrapport" on={tab === "rapport"} badge={reports.some((r) => r.status === "kladde") ? { n: reports.filter((r) => r.status === "kladde").length, c: "#ff9500" } : null} onClick={() => open("rapport")} />
+                    <NavItem icon="annoncer" name="Annoncer" on={tab === "annoncer"} aside={strategy.campaigns.length > 0 ? String(strategy.campaigns.length) : undefined} onClick={() => open("annoncer")} />
                   </>
                 )}
               </div>
@@ -620,8 +635,9 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "design" && (designPart === "stil" || (site.own && designPart === "kunden")) && <DesignStage siteId={site.id} c={content} edit={edit} brand={strategy.brandColors} flush={flush} />}
               {tab === "indhold" && <CustomerEdits siteId={site.id} c={content} edit={edit} initial={edits} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} ai={ai} focus={focus} findings={flow.findings} />}
-              {tab === "seo" && <SeoStage siteId={site.id} c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
+              {tab === "seo" && <SeoStage siteId={site.id} c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} toCheck={() => open("saerpraeg")} />}
               {tab === "saerpraeg" && <PrelaunchPanel siteId={site.id} c={content} s={strategy} edit={edit} go={go} flush={flush} ai={ai} />}
+              {tab === "saerpraeg" && <SeoCheck findings={flow.seo} c={content} s={strategy} edit={edit} go={go} ai={ai} />}
               {tab === "saerpraeg" && <h3 className="px-1 pt-4 text-[13px] font-semibold uppercase tracking-wide text-[#6e6e73]">Særpræg og regler</h3>}
               {tab === "saerpraeg" && (
                 <QualityStage
@@ -1053,7 +1069,6 @@ function PublishStage(props: {
   );
 }
 
-const GROUP_NAME = { ret: "Ret siden", fundet: "Bliv fundet", kunden: "Kunden", live: "Gå live", opsaetning: "Opsætning" } as const;
 const isStage = (t: string): t is FlowStage => STAGES.some(([s]) => s === t);
 
 /** One line in the menu: an icon, the name, and a badge (something to look at), a quiet count or a check. */

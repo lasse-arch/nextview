@@ -77,7 +77,7 @@ const Out = z.object({
     .describe("Kun når (en del af) ønsket kræver en ændring i designets kode, som indhold og look ikke kan: hele ønsket skrevet klart og konkret til design-agenten (hvad, hvor på siden, mobil/computer). Ellers tom."),
 });
 
-/** What nextviewAI never changes here: the site's id and address, the skin, where forms are sent (endpoints) and the tracking ids (pixels are set by hand under SEO og måling). */
+/** What nextviewAI never changes here: the site's id and address, the skin, where forms are sent (endpoints) and the tracking ids (pixels are set by hand under Google og måling). */
 const LOCKED = new Set(["id", "domain", "skin", "tags", "endpoints"]);
 
 /** Applies one change to the copy in progress. Paths are "/"-separated keys and list indexes. */

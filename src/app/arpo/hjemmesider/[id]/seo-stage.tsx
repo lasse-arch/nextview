@@ -1,7 +1,7 @@
 "use client";
 
 import type { SiteContent } from "@/lib/sites/content";
-import { DESC_GOOD, headingOf, keywordCoverage, openLandings, SCHEMA_KINDS, TAGS, TITLE_GOOD, type SeoFinding } from "@/lib/sites/seo";
+import { DESC_GOOD, headingOf, keywordCoverage, SCHEMA_KINDS, TAGS, TITLE_GOOD, type SeoFinding } from "@/lib/sites/seo";
 import type { Strategy } from "@/lib/sites/strategy";
 import { searchConsoleStatus } from "@/lib/actions/site-seo-watch";
 import { useEffect, useState } from "react";
@@ -12,7 +12,7 @@ import { Intro } from "./stages";
 import { Area, Field, Fold, Group, input, Lines, smallBtn } from "./ui";
 
 /*
- * The "SEO og måling" stage: each page as Google shows it (and editable right
+ * The "Google og måling" stage: each page as Google shows it (and editable right
  * there), the strategy's search words against the pages, the business facts
  * the structured data and llms.txt are made from, the measuring tags (loaded
  * only after consent) and Search Console/Bing verification, and - once the
@@ -22,7 +22,7 @@ import { Area, Field, Fold, Group, input, Lines, smallBtn } from "./ui";
 type Tags = Partial<Record<(typeof TAGS)[number]["key"], string>>;
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
-export function SeoStage({ siteId, c, edit, s, findings, liveUrl }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; findings: SeoFinding[]; liveUrl: string | null }) {
+export function SeoStage({ siteId, c, edit, s, findings, liveUrl, toCheck }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; findings: SeoFinding[]; liveUrl: string | null; /** Opens "Tjek og ret", where the SEO points are fixed. */ toCheck?: () => void }) {
   const tags = (c.tags ?? {}) as Tags;
   const setTag = (k: keyof Tags, v: string) =>
     edit((d) => {
@@ -32,8 +32,6 @@ export function SeoStage({ siteId, c, edit, s, findings, liveUrl }: { siteId: st
       d.tags = t;
     });
   const cover = keywordCoverage(c, s.keywords);
-  const landings = openLandings(c, s);
-  const hide = (slugs: string[]) => edit((d) => d.pages.forEach((p) => void (slugs.includes(p.slug) && (p.noindex = true))));
   // Sites about health or well-being (special schools, care homes, clinics) never send Meta its own click events.
   const health = /special|bosted|botilbud|klinik|psyk|behandl|terapi|sundhed/i.test(`${s.profile} ${c.business.kind ?? ""}`);
   const known = SCHEMA_KINDS.some(([k]) => k === (c.business.kind ?? "LocalBusiness"));
@@ -43,33 +41,15 @@ export function SeoStage({ siteId, c, edit, s, findings, liveUrl }: { siteId: st
     <>
       <Intro>Det, Google og AI-svar ser. Sitemap, robots.txt, llms.txt, kanoniske adresser og strukturerede data laver motoren selv. Her sørger vi for, at titler, beskrivelser og søgeord passer, og at målingen er sat op. Røde punkter skal rettes, gule er råd.</Intro>
 
-      {landings.length > 0 && (
-        <Group title="Kampagnesider, Google kan se" hint="Sider, der er lavet til en annonce (uden menu, brugt af en kampagne eller en kopi af en side), skal skjules for Google. Ellers konkurrerer de med jeres rigtige sider og ligner dobbeltindhold. Annoncerne virker stadig, og siden kan stadig besøges via linket.">
-          {landings.map((p) => (
-            <div key={p.slug} className="flex items-center justify-between gap-3 text-[14px]">
-              <span className="min-w-0 truncate">/{p.slug}</span>
-              <button type="button" className={smallBtn} onClick={() => hide([p.slug])}>
-                Skjul for Google
-              </button>
-            </div>
-          ))}
-          {landings.length > 1 && (
-            <button type="button" className={smallBtn} onClick={() => hide(landings.map((p) => p.slug))}>
-              Skjul alle {landings.length}
+      {findings.length > 0 && (
+        <div className="rounded-2xl bg-[#f5f5f7] px-4 py-3 text-[13px] leading-snug">
+          <b>{findings.filter((f) => f.level === "red").length} SEO-punkter skal rettes, {findings.filter((f) => f.level === "yellow").length} råd.</b> De står samlet under Tjek og ret, hvor nextviewAI kan rette dem.
+          {toCheck && (
+            <button type="button" className="ml-1 font-medium text-[#0071e3]" onClick={toCheck}>
+              Gå til Tjek og ret
             </button>
           )}
-        </Group>
-      )}
-
-      {findings.length > 0 && (
-        <Group title={`Tjek (${findings.filter((f) => f.level === "red").length} røde, ${findings.filter((f) => f.level === "yellow").length} gule)`}>
-          <FindingList items={findings.slice(0, 8)} />
-          {findings.length > 8 && (
-            <Fold title={<span>Vis {findings.length - 8} flere</span>}>
-              <FindingList items={findings.slice(8)} />
-            </Fold>
-          )}
-        </Group>
+        </div>
       )}
 
       <Group title="Sådan ser siderne ud i Google" hint={`Titel ${TITLE_GOOD[0]}-${TITLE_GOOD[1]} tegn, beskrivelse ${DESC_GOOD[0]}-${DESC_GOOD[1]}. Sig, hvad siden giver, og brug kundens søgeord.`}>
@@ -211,19 +191,6 @@ export function SeoStage({ siteId, c, edit, s, findings, liveUrl }: { siteId: st
         {liveUrl ? <NewAudit initialUrl={liveUrl} compact label="Analysér den udgivne side" /> : <p className="text-[14px] text-[#8e8e93]">Kan køres, når siden er udgivet.</p>}
       </Group>
     </>
-  );
-}
-
-function FindingList({ items }: { items: SeoFinding[] }) {
-  return (
-    <ul className="space-y-1.5">
-      {items.map((f, i) => (
-        <li key={i} className="flex gap-2 text-[14px]">
-          <span className={`mt-1.5 h-2 w-2 flex-none rounded-full ${f.level === "red" ? "bg-[#ff3b30]" : "bg-[#ff9500]"}`} />
-          {f.text}
-        </li>
-      ))}
-    </ul>
   );
 }
 

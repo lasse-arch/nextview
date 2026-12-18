@@ -10,7 +10,7 @@ const EFFORT = { 1: "Let", 2: "Mellem", 3: "Kræver mere" } as const;
 const STATE_COLOR: Record<BacklinkState, string> = { ide: "#8e8e93", kontaktet: "#0071e3", har: "#248a3d", droppet: "#c7c7cc" };
 
 /**
- * Backlinks in "SEO og måling": nextviewAI finds places on the web that could link to the customer, with tips and a
+ * Backlinks in "Google og måling": nextviewAI finds places on the web that could link to the customer, with tips and a
  * message to ask with; the team marks each one, and "Tjek" looks for the link on the page. Kept on the site.
  */
 export function BacklinksView() {

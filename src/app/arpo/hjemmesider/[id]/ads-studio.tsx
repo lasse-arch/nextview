@@ -51,7 +51,7 @@ function checksOf(c: SiteContent, s: Strategy, x: Campaign, tour: AdTour | undef
     const chosen = adsForMeta(x).length;
     const waiting = ads.filter((a) => !a.media).length;
     out.push({ ok: Boolean(s.metaAccount && s.metaPage), label: "Annoncekonto og Facebook-side", sub: s.metaAccount && s.metaPage ? "Skrevet ind" : !s.metaAccount ? "Annoncekontoens id mangler" : "Facebook-sidens id mangler", step: 5 });
-    out.push({ ok: pixel, label: "Pixel på siden", sub: pixel ? "Henvendelser tælles som Lead" : "Sæt Meta-pixlen under SEO og måling", step: 5 });
+    out.push({ ok: pixel, label: "Pixel på siden", sub: pixel ? "Henvendelser tælles som Lead" : "Sæt Meta-pixlen under Google og måling", step: 5 });
     out.push({ ok: true, label: "Instagram-konto", sub: s.metaInstagram ? "Skrevet ind" : "Valgfri. Uden den vises annoncerne på Instagram med Facebook-sidens navn og billede", step: 5 });
     out.push({ ok: chosen > 0, label: "Annoncer der sættes i gang", sub: !ads.length ? "Ingen annoncer endnu" : chosen ? `${chosen} valgt${waiting ? `, ${waiting} uden billede eller film venter` : ""}` : "Vælg mindst én annonce med billede eller film", step: 3 });
   } else if (x.channel === "google") {

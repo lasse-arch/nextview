@@ -15,7 +15,7 @@ import { hostOf } from "./seo-watch";
 import { itemKey, findOnce, seoItems, textsOf, type PrelaunchItem, type PrelaunchLevel, type PrelaunchResult } from "./prelaunch-shared";
 
 /*
- * "Klar til udgivelse": one review of the whole site before it is published.
+ * "Tjek og ret": one review of the whole site before it is published.
  * Arpo builds the draft itself (buildSiteFiles - nothing is put online), reads
  * every page's HTML with the SEO analysis's checks, and lets nextviewAI read
  * all the texts against the strategy: is it clear what is sold and to whom,
@@ -128,7 +128,7 @@ export function htmlChecks(c: SiteContent, s: Strategy, built: Built[], allPaths
     if (l.length > 1)
       items.push({ key: itemKey("ens", ...l), level: "boer", area: "seo", title: l.length === 2 ? `${named(l[0])} og ${named(l[1])} siger næsten det samme` : `${l.length} sider siger næsten det samme`, why: `Google viser sjældent flere næsten ens sider, og de kan tage besøg fra hinanden. Giv hver side sin egen vinkel med noget, kun den har (eksempler, tal, spørgsmål fra netop den målgruppe).${l.length > 2 ? ` Det gælder ${l.map(named).slice(0, 10).join(", ")}${l.length > 10 ? " og flere" : ""}.` : ""}`, page: l[0] });
 
-  // The builder's own SEO checks (the same as under SEO og måling).
+  // The builder's own SEO checks (the same as under Google og måling).
   items.push(...seoItems(c, s, known));
 
   // Our own house rules (nextview360.dk).

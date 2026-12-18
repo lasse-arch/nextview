@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 export const maxDuration = 300;
 
 /*
- * "Klar til udgivelse" for one site (lib/sites/prelaunch.ts):
+ * "Tjek og ret" for one site (lib/sites/prelaunch.ts):
  *   GET   the latest review and the team's ticks (the editor asks while one runs),
  *   POST  starts a review of the draft now.
  * Admins only, like the Website-builder. Nothing is published: Arpo builds the

@@ -89,7 +89,7 @@ Den røde tråd:
 Tragten ("funnel"): forklar kort, hvordan kampagnerne spiller sammen: nye folk (kold), folk der har vist interesse (varm: har set en video, været inde på profilen, søger efter det kunden laver), og folk der har været på siden (retarget). Fordel budgettet i procent, hvis der ikke står et beløb.
 
 Retargeting ("retarget") og privatliv:
-- Retargeting af besøgende kræver kundens annoncetags på siden. De indlæses først, når den besøgende har sagt ja til cookies, så målgruppen er kun dem, der sagde ja. Står et tag ikke i <tags>, så skriv, at det skal sættes op i SEO og måling, før kampagnen kan køre.
+- Retargeting af besøgende kræver kundens annoncetags på siden. De indlæses først, når den besøgende har sagt ja til cookies, så målgruppen er kun dem, der sagde ja. Står et tag ikke i <tags>, så skriv, at det skal sættes op i Google og måling, før kampagnen kan køre.
 - Uden tags: brug målgrupper uden noget på siden: folk der har set kundens video på Facebook/Instagram/YouTube, har interageret med profilen, eller har åbnet en leadformular.
 - Foreslå aldrig at uploade lister med kunders eller henvendelsers e-mails eller telefonnumre, og aldrig lignende tracking uden samtykke.
 - Unge under 18: Meta tillader kun alder og sted, ikke interesser. Ram forældrene i stedet.

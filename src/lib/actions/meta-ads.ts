@@ -69,7 +69,7 @@ export async function metaCreate(siteId: string, campaignId: string, link: strin
   // With ads (audiences and angles): a leads campaign with Advantage+, optimised for contacts and booked meetings.
   if (c.ads.length && c.meta.kind !== "trafik") {
     const pixel = (content as { tags?: { metaPixel?: unknown } }).tags?.metaPixel;
-    if (typeof pixel !== "string" || !/^\d{8,20}$/.test(pixel)) return { ok: false, error: "Siden har ingen Meta-pixel (SEO og måling). Uden den kan Meta ikke se henvendelserne." };
+    if (typeof pixel !== "string" || !/^\d{8,20}$/.test(pixel)) return { ok: false, error: "Siden har ingen Meta-pixel (Google og måling). Uden den kan Meta ikke se henvendelserne." };
     if (!/^\d{5,25}$/.test(s.metaPage)) return { ok: false, error: "Skriv Facebook-sidens id under Meta øverst - annoncerne vises fra den." };
     // Only the ads the team ticked, each with its picture or film - the rest wait, and don't hold the others back.
     const ads = adsForMeta(c);
