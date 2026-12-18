@@ -890,7 +890,66 @@ const reels2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, reels2026];
+/** The recordings again after Lasse's review: sharper (720p), the phone's small freezes blended over, the finger on the right spot (Send, the dates at Nibe), Tolne straight to breakfast - and the two live pictures in "Ledige tider" shot anew from the tours. */
+const LIVE_PICS: [string, string][] = [
+  ["/site/img/ft-stedkort.webp", "/site/img/ft-holdsal-2026.webp"],
+  ["/site/img/ft-skyum.webp", "/site/img/ft-skyum-2026.webp"],
+];
+const reels2026b: OwnPatch = {
+  tag: "forside-optagelser-2026-12b",
+  title: "Skarpere optagelser på forsiden",
+  changes: [
+    "Alle film i telefonerne er skarpere og hakker ikke længere",
+    "Logoet i tourens hjørne skæres ikke af telefonens runde hjørne",
+    "Halvorsminde: fingeren trykker på Send, når knappen står stille",
+    "Nibe Camping: fingeren trykker på de datoer, der vælges, ikke på den, der allerede er valgt",
+    "Tolne: hopper direkte til morgenmaden i spisesalen",
+    "Ledige tider: nye, skarpe billeder fra Fitness Uniteds og Skyums tours, og markeringen sidder om datoerne. Instruktørernes navne er sløret",
+    "Ingen tekster ændres",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const front = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "");
+    for (const b of Array.isArray(front?.blocks) ? (front.blocks as Json[]) : []) {
+      const map = b.template === "scenes" ? SCENE_REELS : b.template === "branchTabs" ? TAB_REELS : null;
+      if (!map || !Array.isArray(b.items)) continue;
+      for (const i of b.items as Json[]) {
+        const id = map[String(i.visual)];
+        if (id && REELS[id] && i.reel) i.reel = structuredClone(REELS[id]);
+        if (b.template === "scenes" && i.visual === "live" && Array.isArray(i.images))
+          for (const img of i.images as Json[]) for (const [from, to] of LIVE_PICS) if (img.src === from) img.src = to;
+      }
+    }
+    return c;
+  },
+};
+
+/** Stidsholt's case: the small facts row under the opening goes (it looked generated), and the links go to the new tour. */
+const STIDSHOLT_TOUR = "https://tour.nextview360.dk/nordjyllands-idraetsefterskole-stidsholt";
+const stidsholtCase2026: OwnPatch = {
+  tag: "case-stidsholt-2026-12",
+  title: "Stidsholt-casen: ny tour og uden faktalinjen",
+  changes: ["Linjen med Kunde, Løsning og Sted under åbningen fjernes", "\"Gå rundt i touren\" og de andre links går til den nye tour på tour.nextview360.dk", "Ingen tekster ændres"],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const page = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "cases/stidsholt-efterskole");
+    if (!page) return c;
+    const blocks = Array.isArray(page.blocks) ? (page.blocks as Json[]) : [];
+    if (blocks[0]?.type === "hero") delete blocks[0].proof;
+    const old = /^https:\/\/explore\.nextview360\.dk\/(da\/)?tour\/stidsholtefterskole\/?$/;
+    const walk = (v: unknown) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v as Json)) {
+        if (k === "href" && typeof x === "string" && old.test(x)) (v as Json)[k] = STIDSHOLT_TOUR;
+        else walk(x);
+      }
+    };
+    walk(c.pages);
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, reels2026, reels2026b, stidsholtCase2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;

@@ -1700,8 +1700,8 @@ a.mq-card:hover .mq-img img { transform: scale(1.04); }
 .scn-tag.scn-tag-r { top: 60px; left: auto; right: 10px; }
 .scn-tag.scn-tag-tl { left: 2%; top: 0; }
 .scn-tag.scn-tag-br { left: auto; right: 2%; top: auto; bottom: 0; }
-.scn-hla { left: 84%; top: 49.7%; width: 14%; height: 4.6%; }
-.scn-hl1 { left: 2%; top: 23%; width: 30%; height: 11%; }
+.scn-hla { left: 47%; top: 61.3%; width: 13.4%; height: 5%; }
+.scn-hl1 { left: 2.4%; top: 28%; width: 24.6%; height: 8.6%; }
 .scn-hlb { left: 4%; top: 66%; width: 47%; height: 15%; }
 .scn-bars i:nth-child(1) { height: 90.7%; } .scn-bars i:nth-child(2) { height: 85.2%; } .scn-bars i:nth-child(3) { height: 94.4%; } .scn-bars i:nth-child(4) { height: 83.3%; }
 .scn-bars i:nth-child(5) { height: 96.3%; } .scn-bars i:nth-child(6) { height: 100%; } .scn-bars i:nth-child(7) { height: 61.1%; }
@@ -2833,6 +2833,7 @@ button.wa-go .wa-gl{font-size:0;gap:0;padding:6px}
 
 /* Optagelser af rigtige tours (ReelPhone.astro, item.reel): filmen i telefonen har sit eget format, så intet skæres af, og der zoomes ikke. */
 .rp .fgp-phone { aspect-ratio: auto; height: auto; }
-.rp .sp-scr { height: auto; aspect-ratio: 480/852; }
+.rp .sp-scr { height: auto; aspect-ratio: auto; padding-top: 7%; background: #0b0b0f; }
+.rp .rp-v { position: relative; aspect-ratio: 720/1280; }
 .rp .sp-scr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #0f1730; }
 .rp .fgp-cap { transition: opacity .25s; }
