@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { SiteContent } from "@/lib/sites/content";
 import { LAUNCH_CHECKS, applyFix, findOnce, fixedNow, locate, type PrelaunchItem, type PrelaunchLevel, type PrelaunchTicks, type PrelaunchView } from "@/lib/sites/prelaunch-shared";
 import { tickPrelaunch } from "@/lib/actions/site-prelaunch";
+import { searchConsoleStatus } from "@/lib/actions/site-seo-watch";
 import { Intro, type Edit, type Go } from "./stages";
 import { blueBtn, Choice, Group, input, smallBtn } from "./ui";
 import { keptProposal, ProposalBox, type FixAi } from "./proposal";
@@ -52,6 +53,19 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
       live = false;
     };
   }, [siteId]);
+  // Search Console is checked live (not from the last review), so the tick follows the moment access is given.
+  const [gsc, setGsc] = useState<Awaited<ReturnType<typeof searchConsoleStatus>> | null>(null);
+  const [gscN, setGscN] = useState(0);
+  useEffect(() => {
+    let live = true;
+    searchConsoleStatus(siteId).then(
+      (r) => live && setGsc(r),
+      () => live && setGsc({ state: "error" }),
+    );
+    return () => {
+      live = false;
+    };
+  }, [siteId, gscN]);
   const running = view?.run?.status === "RUNNING";
   useEffect(() => {
     if (!running) return;
@@ -157,7 +171,7 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
       <Group title="Før og efter lanceringen" hint="Det Arpo selv kan se, er sat flueben ved ud fra den seneste gennemgang. Resten sætter I selv.">
         <div className="space-y-2.5">
           {LAUNCH_CHECKS.map((k) => {
-            const auto = result?.auto[k.key] ?? null;
+            const auto = k.key === "searchconsole" && gsc && gsc.state !== "error" ? gsc.state === "ok" : (result?.auto[k.key] ?? null);
             const t = ticks[`l${k.key}`];
             const ok = auto === true || Boolean(t);
             return (
@@ -167,6 +181,15 @@ export function PrelaunchPanel({ siteId, c, s, edit, go, flush, ai }: { siteId: 
                   <span className={ok ? "text-[#6e6e73] line-through decoration-[#c7c7cc]" : "font-medium"}>{k.title}</span>
                   <span className="block text-[12px] text-[#6e6e73]">
                     {auto === true ? "Arpo kan se, at det er på plads." : auto === false && !t ? `Arpo kan ikke se det endnu. ${k.how}` : t ? `Sat af ${t.by} ${when(t.at)}.` : k.how}
+                    {k.key === "searchconsole" && auto !== true && gsc?.state === "no-access" && (
+                      <span className="mt-0.5 block">
+                        Arpo leder efter {gsc.host} med {gsc.account}. {gsc.seen.length ? `Arpo kan se: ${gsc.seen.join(", ")}.` : "Arpo kan ikke se nogen ejendomme endnu."}{" "}
+                        <button type="button" className="font-medium text-[#0071e3]" onClick={(e) => (e.preventDefault(), setGsc(null), setGscN((n) => n + 1))}>
+                          Tjek igen
+                        </button>
+                      </span>
+                    )}
+                    {k.key === "searchconsole" && gsc?.state === "no-host" && <span className="mt-0.5 block">Siden har intet domæne endnu, så der er intet at forbinde til.</span>}
                   </span>
                 </span>
               </label>
