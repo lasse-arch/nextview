@@ -368,7 +368,7 @@ new IntersectionObserver(function(es){visible=es[0].isIntersecting;if(visible)lo
 })();
 
 /* Hjemmeside "Sådan bliver den til": the step nearest the middle of the screen is the one you are at (above the first
-   it is the first, below the last the last), and the window beside the steps shows its drawing. */
+   it is the first, below the last the last), and the window beside the steps (on a phone: above them) shows its drawing. */
 document.querySelectorAll(".hs").forEach((r) => {
   const st = [...r.querySelectorAll(".hs-step")], sc = [...r.querySelectorAll(".hs-view .hs-sc")];
   if (!st.length) return;
@@ -376,7 +376,10 @@ document.querySelectorAll(".hs").forEach((r) => {
   const set = (n) => { if (n === cur) return; cur = n; st.forEach((s, i) => { s.classList.toggle("on", i === n); s.classList.toggle("done", i < n); }); sc.forEach((s, i) => s.classList.toggle("on", i === n)); };
   const pick = () => {
     queued = false;
-    const mid = innerHeight / 2;
+    // On a phone the window stays at the top, so the step you are at is the one nearest the middle of what is left below it.
+    const w = r.querySelector(".hs-stick"), wb = w && w.offsetParent ? w.getBoundingClientRect() : null;
+    const top = wb && wb.bottom < innerHeight * 0.7 && getComputedStyle(w).order === "-1" ? wb.bottom : 0;
+    const mid = (top + innerHeight) / 2;
     let best = 0, gap = Infinity;
     st.forEach((s, i) => { const b = s.getBoundingClientRect(), d = Math.abs((b.top + b.bottom) / 2 - mid); if (d < gap) { gap = d; best = i; } });
     set(best);

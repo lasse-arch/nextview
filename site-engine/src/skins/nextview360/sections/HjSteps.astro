@@ -1,5 +1,5 @@
 ---
-/** "Sådan bliver den til": up to five steps, each named in words ("Første skridt" ... "Sidste skridt", no numbers - they read as generic), on a line that turns blue as you scroll through them. On a computer a browser window stays put beside them and shows each step's drawing as you scroll to it (skin.js); on a phone each step has its drawing above its text. The texts are the block's; the drawings are fixed (HjStepScene). */
+/** "Sådan bliver den til": up to five steps, each named in words ("Første skridt" ... "Sidste skridt", no numbers - they read as generic), on a line that turns blue as you scroll through them. A browser window stays put beside them (on a phone: at the top, above them) and shows each step's drawing as you scroll to it (skin.js). The per-step drawings (.hs-vm) are kept hidden. The texts are the block's; the drawings are fixed (HjStepScene). */
 import { sec, type Section } from "./types";
 import HjStepScene from "./HjStepScene.astro";
 const b = (Astro.props as { block: Section }).block;
