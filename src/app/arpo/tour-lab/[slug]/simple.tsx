@@ -20,7 +20,7 @@ export function SimpleWelcome({ T, onChoose }: { T: TourConfig; onChoose: (go: W
     <div className={`sp-wel ${welcomeFilmClass(w.video)}`} role="dialog" aria-modal="true" aria-label={w.title}>
       {w.video?.src && <WelcomeFilm film={w.video} />}
       <div className="sp-wel-card">
-        <TourLogo T={T} className="sp-wel-logo" />
+        <TourLogo T={T} spot="welcome" className="sp-wel-logo" />
         <h1>{w.title}</h1>
         {w.lead && <p>{w.lead}</p>}
         <div className="sp-list">
@@ -84,7 +84,7 @@ export function SimpleMenu({
       {open && (
         <div className="sp-menu" role="dialog" aria-modal="true" aria-label={tr("Menu")}>
           <div className="sp-menu-top">
-            <TourLogo T={T} />
+            <TourLogo T={T} spot="menu" />
             <button type="button" className="sp-luk" onClick={() => setOpen(false)}>
               Luk
             </button>

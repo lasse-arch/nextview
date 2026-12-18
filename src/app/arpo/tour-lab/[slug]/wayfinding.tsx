@@ -282,7 +282,7 @@ export function RouteStatus({
         ×
       </button>
       <div className="rt-kick">{arrived ? tr("Du er fremme") : paused ? tr("Stoppet") : tr("På vej: {n} af {m}", { n: Math.min(step, steps), m: steps })}</div>
-      <b>{dest.group ? `${dest.group}: ${dest.name}` : dest.name}</b>
+      <b>{dest.name}</b>
       {!arrived && (
         <div className="rt-bar">
           <i style={{ width: `${(Math.min(step, steps) / Math.max(steps, 1)) * 100}%` }} />

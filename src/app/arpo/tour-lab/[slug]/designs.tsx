@@ -265,10 +265,10 @@ export function CoverWelcome({
       <div className="dz-cover-text">
         {C.logoBg === "light" || C.logoBg === "dark" ? (
           <span className="dz-cover-plade">
-            <TourLogo T={T} className="dz-cover-logo" />
+            <TourLogo T={T} spot="welcome" className="dz-cover-logo" />
           </span>
         ) : (
-          <TourLogo T={T} className="dz-cover-logo" />
+          <TourLogo T={T} spot="welcome" className="dz-cover-logo" />
         )}
         <div className="dz-kicker">{C.kicker}</div>
         <h1>{C.title}</h1>

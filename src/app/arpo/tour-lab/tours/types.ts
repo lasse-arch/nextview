@@ -75,7 +75,7 @@ export type GuideSetup = {
    */
   turnMode?: Exclude<GuideTurnMode, "once">;
   /** A stop: where (empty href = stay, e.g. a closing card; a picture "#billede:<address>" = shown full screen, a 2:1 one as 360°, e.g. a drone photo), its text, and optionally a voice (an audio file) that plays there. */
-  stops: ({ point: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode } | { href: string; title: string; text: string; audio?: string; /** The text a made voice (ElevenLabs) was read from - it only plays while the stop says just that (not after a change, not in another language). */ audioText?: string; /** What the card shows instead of `text` - e.g. short, concrete words (one thing per sentence) for a special school. `text` stays what the voice says, so the voice keeps playing; left out = `text` is shown. When a stop has a voice, rewrite this - never `text`. */ short?: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode; /** The stop's own button, e.g. "Se alle linjer" to the school's page - on the last stop instead of the tour's main button. */ button?: { label: string; href: string }; /** A second button beside it (e.g. "Book" and "Se priser") - shown as a lighter one. */ button2?: { label: string; href: string }; /** Photos on the stop's card, a small row (a tap shows them big) - e.g. the football team on the pitch. */ images?: string[]; /** A big picture-sign for the stop on a child's tour (`kids`): an emoji, e.g. 🧥 for the coat hooks, 🚻 for the toilet. */ icon?: string; /** The people met at the stop (up to 3: photo, name, role), e.g. the dance teacher. Left out: the people on the place card where the stop stands (same scan point), if it has any; [] = none. */ people?: CardPerson[] })[];
+  stops: ({ point: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode } | { href: string; title: string; text: string; audio?: string; /** The text a made voice (ElevenLabs) was read from - it only plays while the stop says just that (not after a change, not in another language). */ audioText?: string; /** What the card shows instead of `text` - e.g. short, concrete words (one thing per sentence) for a special school. `text` stays what the voice says, so the voice keeps playing; left out = `text` is shown. When a stop has a voice, rewrite this - never `text`. */ short?: string; turn?: GuideTurn; turnSpeed?: GuideTurnSpeed; turnMode?: GuideTurnMode; /** The stop's own button, e.g. "Se alle linjer" to the school's page - on the last stop instead of the tour's main button. */ button?: { label: string; href: string }; /** A second button beside it (e.g. "Book" and "Se priser") - shown as a lighter one. */ button2?: { label: string; href: string }; /** Photos on the stop's card, a small row (a tap shows them big) - e.g. the football team on the pitch. */ images?: string[]; /** A big picture-sign for the stop on a child's tour (`kids`): an emoji, e.g. 🧥 for the coat hooks, 🚻 for the toilet. */ icon?: string; /** On a child's tour (`kids`): this card is for the grown-ups - ordinary text size, left-aligned, read in full (e.g. the last card to the parents with Kom til åbent hus). */ grown?: true; /** The people met at the stop (up to 3: photo, name, role), e.g. the dance teacher. Left out: the people on the place card where the stop stands (same scan point), if it has any; [] = none. */ people?: CardPerson[] })[];
 };
 
 /** A real spot in the tour with a photo of it (e.g. one of the model's own Matterport photos). */
@@ -206,6 +206,8 @@ export type YearWheel = {
   cta?: { title: string; label: string; href: string };
   /** Seconds per month when it plays by itself. Default 4. */
   seconds?: number;
+  /** false: it doesn't turn by itself - the visitor goes on with the arrows or taps a month. Left out: it plays by itself. */
+  autoplay?: false;
 };
 
 export type PlaceCard = {
@@ -445,6 +447,24 @@ export type TeamPerson = {
   video?: string;
 };
 
+/**
+ * A date of the tour (TourConfig.dates), e.g. { id: "indskrivning", name: "Skoleindskrivning", date: "2027-01-07",
+ * end: "2027-02-06", buttons: ["Skoleindskrivning"] }. Texts say {dato:indskrivning} ("7. januar - 6. februar 2027"),
+ * {dag:indskrivning} (without the year) or {ugedag:indskrivning} ("torsdag"); next year only the date changes.
+ */
+export type TourDate = {
+  /** The short name texts use, e.g. "indskrivning" (a-z, 0-9 and -). */
+  id: string;
+  /** What it is, e.g. "Skoleindskrivning" (the editor's name for it). */
+  name: string;
+  /** YYYY-MM-DD. */
+  date: string;
+  /** The last day of a period (YYYY-MM-DD), e.g. the end of the enrolment. */
+  end?: string;
+  /** Labels of buttons, tiles and menu items that disappear from the tour the day after the date (or `end`) is over. */
+  buttons?: string[];
+};
+
 export type MenuEntry = { title: string; href: string } | { title: string; items: [string, string][] };
 
 export type TourConfig = {
@@ -463,6 +483,14 @@ export type TourConfig = {
   start: string;
   /** Logo for dark backgrounds - unless logoOnLight. */
   logo: string;
+  /**
+   * Another logo in some places of the tour (left out = `logo`): `corner` = over the tour and at the top of the aerial
+   * photo, `welcome` = the welcome box, the cover and the loading screen, `menu` = the top of the menu. E.g. the
+   * municipality's logo in the corner and the school's own in the welcome. Same background rules as `logo`.
+   */
+  logos?: { corner?: string; welcome?: string; menu?: string };
+  /** The tour's dates in one place (see TourDate): texts fetch them, and buttons tied to one disappear when it is over. */
+  dates?: TourDate[];
   /** The little icon in the browser tab (the customer's own favicon) - left out = the logo. */
   favicon?: string;
   /** The logo is made for light backgrounds (shown on white instead of the main colour). */

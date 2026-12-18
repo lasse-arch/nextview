@@ -4,6 +4,7 @@ import { isAutomatedBrowser } from "@/lib/bots";
 import { RICH_TEXT_CSS } from "./rich-text";
 import { darker, textOn } from "../tours/contrast";
 import { TourLogo, TOUR_LOGO_CSS } from "./tour-logo";
+import { withDates } from "../tours/dates";
 import { LANG_CSS, Flag, LangSwitch } from "./lang-switch";
 import { danishOf, LANGUAGES, localize, makeT, tourLanguages } from "../tours/i18n";
 import { TourLang, useT } from "../tours/i18n-react";
@@ -565,7 +566,7 @@ function TourExperience({
   setReviewToken(review);
   // The setup in the visitor's language; names that reach outside it (statistics, ?rum=, pictures) stay Danish.
   // "Direkte i touren" (design.welcome "none"): the welcome's tiles are kept in the setup, never shown.
-  const T = useMemo(() => withPeople(withoutDeadAerialLinks(asScene(localize(savedTour.design?.welcome === "none" ? { ...savedTour, welcome: undefined } : savedTour, lang)))), [savedTour, lang]);
+  const T = useMemo(() => withPeople(withoutDeadAerialLinks(asScene(withDates(localize(savedTour.design?.welcome === "none" ? { ...savedTour, welcome: undefined } : savedTour, lang), lang)))), [savedTour, lang]);
   const tx = useMemo(() => makeT(savedTour, lang), [savedTour, lang]);
   // The scan points kept closed. "Låst inde i rummene": every hidden one - also those the menu links to (the rooms) - but the
   // start, worked out from the setup itself, so the editor's preview locks as soon as it's switched on (before it's saved).
@@ -1963,7 +1964,8 @@ function TourExperience({
       if (cancelled || !droneEl.current || !window.pannellum) return;
       const start = mobile.current ? D.startMobile : D.start;
       const look = T.droneLook?.[mobile.current ? "mobile" : "desktop"] ?? {};
-      const hotSpots: PannellumHotspot[] = T.points.map((p) => ({
+      // A point never placed on the picture (still at 0/0, where a new one starts) isn't shown - it would sit in the middle.
+      const hotSpots: PannellumHotspot[] = T.points.filter((p) => p.yaw !== 0 || p.pitch !== 0).map((p) => ({
         id: p.id,
         pitch: p.pitch,
         yaw: p.yaw,
@@ -3995,7 +3997,7 @@ function TourExperience({
           style={{ "--intro-logo-bg": T.logoBgDrone === "light" ? "#fff" : T.logoBgDrone === "dark" ? darker(T.colors.main, 0.62) : T.colors.main } as React.CSSProperties}
         >
           <div className="hv-intro-head" style={{ background: "var(--intro-logo-bg)" }}>
-            <TourLogo T={T} />
+            <TourLogo T={T} spot="corner" />
             <div className="hv-sub">{T.subtitle}</div>
           </div>
           <div className="hv-intro-body">
@@ -4208,7 +4210,7 @@ function TourExperience({
           {T.welcome.video?.src && <WelcomeFilm film={T.welcome.video} lite={lite} onWeak={() => turnOnLite("Video hakker")} />}
           <div className="hv-wel-grid">
             <div className={`hv-wel-main ${T.logoOnLight ? "hv-light" : ""}`}>
-              <TourLogo T={T} />
+              <TourLogo T={T} spot="welcome" />
               <div className="hv-wel-kick">{T.welcome.kicker}</div>
               <h1>{T.welcome.title}</h1>
               <p>{T.welcome.lead}</p>
@@ -4301,7 +4303,7 @@ function TourExperience({
       )}
 
       {/* Logo (MPSkins: left, 200px, 13px from the edges - or right, with the menu on the left). */}
-      <TourLogo T={T} className={`hv-logo ${T.logoOnLight ? (T.logoCard === false ? "hv-logo-lys" : "hv-logo-kort") : ""} ${(phase === "tour" || (phase === "drone" && OV && T.overviewUi?.boxStyle)) && !(cover && T.cover) ? "" : "hidden"}`} />
+      <TourLogo T={T} spot="corner" className={`hv-logo ${T.logoOnLight ? (T.logoCard === false ? "hv-logo-lys" : "hv-logo-kort") : ""} ${(phase === "tour" || (phase === "drone" && OV && T.overviewUi?.boxStyle)) && !(cover && T.cover) ? "" : "hidden"}`} />
       {/* The drone scene / map "as in the tour": the logo - and, if chosen, the main button under it. */}
       {phase === "drone" && OV && T.overviewUi?.boxStyle === "logo-cta" && T.cta[0] && !(cover && T.cover) && (
         <TourLink className="hv-btn hv-primary hv-luft-cta" href={T.cta[0].href} label={T.cta[0].label} onClick={() => ctaClick(T.cta[0].label, T.cta[0].href, "luft_top")}>
@@ -4407,7 +4409,7 @@ function TourExperience({
       {T.menuDim !== false && <button type="button" className="hv-menu-slor" aria-label={tx("Luk menuen")} tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)} />}
       <nav className={`hv-menu ${menuOpen ? "aaben" : ""}`}>
         <div className={`hv-menu-head ${T.logoOnLight ? "hv-light" : ""}`} style={{ background: T.logoOnLight ? "#fff" : T.colors.main }}>
-          <TourLogo T={T} alt="" />
+          <TourLogo T={T} spot="menu" alt="" />
           {T.menuName !== false && (
             <>
               {T.menuName !== "subtitle" && <div className="hv-menu-titel">{T.brand.toUpperCase()}</div>}
@@ -4948,7 +4950,7 @@ function TourExperience({
       {/* The 3D tour isn't there yet (a slow line, a tap on Start before it's loaded): a picture of the place, not a black screen. */}
       {venter && (
         <div className="hv-vent" role="status" style={{ "--vent": `url("${ventBillede.replace(/["\\\n]/g, encodeURIComponent)}")` } as React.CSSProperties}>
-          <TourLogo T={T} className={`hv-vent-logo ${T.logoOnLight ? "hv-vent-lys" : ""}`} alt="" />
+          <TourLogo T={T} spot="welcome" className={`hv-vent-logo ${T.logoOnLight ? "hv-vent-lys" : ""}`} alt="" />
           <span className="hv-vent-tekst">
             <span className="hv-vent-bar" aria-hidden />
             {tx("Gør touren klar …")}

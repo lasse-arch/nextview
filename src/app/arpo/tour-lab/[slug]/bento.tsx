@@ -71,7 +71,7 @@ export function BentoMenu({
       </button>
       <div className={`bm ${open ? "vis" : ""}`} role="dialog" aria-modal="true" aria-label={tr("Menu")} aria-hidden={!open}>
         <div className="bm-head">
-          <TourLogo T={T} className={T.logoOnLight ? "bm-lys" : "bm-hvid"} />
+          <TourLogo T={T} spot="menu" className={T.logoOnLight ? "bm-lys" : "bm-hvid"} />
           <button type="button" className="bm-x" aria-label={tr("Luk")} onClick={() => setOpen(false)}>
             ×
           </button>

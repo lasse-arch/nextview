@@ -56,7 +56,7 @@ export function PlayGate({ T, isPreview, onPlay }: { T: TourConfig; /** Asked wh
     >
       {blur && <span className="pg-blur" aria-hidden />}
       <span className="pg-tekst">
-        <TourLogo T={T} className="pg-logo" />
+        <TourLogo T={T} spot="welcome" className="pg-logo" />
         <span className="pg-titel">{title}</span>
         {lead && <span className="pg-lead">{lead}</span>}
       </span>

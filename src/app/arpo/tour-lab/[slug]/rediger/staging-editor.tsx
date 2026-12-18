@@ -438,9 +438,17 @@ function YearWheelEditor({ config, edit, preview }: { config: TourConfig; edit: 
             ))}
           </select>
         </Field>
-        <Field title="Sekunder pr. måned">
-          <input type="number" min={2} max={15} className={`${input} bg-white`} value={w.seconds ?? 4} onChange={(e) => set((y) => void (y.seconds = Math.min(15, Math.max(2, Number(e.target.value) || 4))))} />
+        <Field title="Bladrer selv">
+          <select className={`${input} bg-white`} value={w.autoplay === false ? "nej" : "ja"} onChange={(e) => set((y) => void (e.target.value === "nej" ? (y.autoplay = false) : delete y.autoplay))}>
+            <option value="ja">Ja</option>
+            <option value="nej">Nej, man trykker selv videre</option>
+          </select>
         </Field>
+        {w.autoplay !== false && (
+          <Field title="Sekunder pr. måned">
+            <input type="number" min={2} max={15} className={`${input} bg-white`} value={w.seconds ?? 4} onChange={(e) => set((y) => void (y.seconds = Math.min(15, Math.max(2, Number(e.target.value) || 4))))} />
+          </Field>
+        )}
       </div>
       <div className="-mx-4 divide-y divide-black/[.05] border-y border-black/[.05]">
         {order.map((m) => {

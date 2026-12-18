@@ -273,3 +273,16 @@ export async function decideScan(slug: string, sweepId: string, decision: "hide"
   await prisma.tourScanCheck.update({ where: { id: check.id }, data: { status: decision === "hide" ? "hidden" : decision === "keep" ? "kept" : "person", decidedBy: decision === "undo" ? null : user.name } });
   return { ok: true };
 }
+
+/** Every scan point's picture (one wall, small) for the editor's "Billeder" view in Scanpunkter. The links are signed and run out - fetched when shown. */
+export async function scanPictures(slug: string): Promise<{ ok: true; pictures: { ss: number; src: string }[] } | { ok: false; error: string }> {
+  await requireTour(slug);
+  try {
+    const m = await modelOf(slug);
+    if (!m) return { ok: false, error: "Touren har ingen Matterport-model." };
+    const scans = await fetchScanImages(m.modelId);
+    return { ok: true, pictures: scans.map((s) => ({ ss: s.ss, src: (s.low ?? s.high)!.replace("<face>", "1") })) };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Kunne ikke hente billederne." };
+  }
+}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { scanPictures } from "@/lib/actions/tour-people";
 import type { ScanMap } from "@/lib/matterport-graph";
 import { placeHref } from "../../tours/places";
 import type { TourConfig } from "../../tours/types";
-import { Group, ssOfHref, type PreviewApi } from "./ui";
+import { FilesContext, Group, ssOfHref, type PreviewApi } from "./ui";
 
 /*
  * "Scanpunkter": every scan point seen from above, per floor (MPSkins' Scan
@@ -615,6 +616,8 @@ export function ScanPointsEditor({
         </div>
       </Group>
 
+      <ScanPictures points={map.points} floors={map.floors.length > 1 ? map.floors.map((f) => f.name) : null} selected={selected} hidden={hidden} colorOf={colorOf} onPick={go} />
+
       {sel ? (
         <Group title={`Punkt ${sel.ss}`}>
           <p className="text-[13px] text-[#6e6e73]">
@@ -725,5 +728,107 @@ export function ScanRoomsEditor({ config, edit, map, mpskinsHidden }: { config: 
         + Rum
       </button>
     </div>
+  );
+}
+
+/**
+ * Every scan point as a picture (one wall of its 360°), so the right spot is found by looking instead of clicking
+ * through numbers on the plan. A click flies the preview there and picks the point - as a click on the plan does.
+ */
+function ScanPictures({
+  points,
+  floors,
+  selected,
+  hidden,
+  colorOf,
+  onPick,
+}: {
+  points: ScanMap["points"];
+  floors: string[] | null;
+  selected: number | null;
+  hidden: Set<string>;
+  colorOf: (ss: number) => string;
+  onPick: (ss: number) => void;
+}) {
+  const { slug } = useContext(FilesContext);
+  const [open, setOpen] = useState(false);
+  const [pics, setPics] = useState<Map<number, string> | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function load() {
+    setBusy(true);
+    setError(null);
+    const r = await scanPictures(slug).catch(() => ({ ok: false as const, error: "Kunne ikke hente billederne." }));
+    setBusy(false);
+    if (r.ok) setPics(new Map(r.pictures.map((p) => [p.ss, p.src])));
+    else setError(r.error);
+  }
+
+  const sorted = [...points].sort((a, b) => a.floor - b.floor || a.ss - b.ss);
+  return (
+    <Group>
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-[15px] font-medium text-[#1d1d1f]">Billeder af alle punkter</p>
+          <p className="text-[12px] text-[#8e8e93]">Find stedet ved at se på det - klik på et billede, så står forhåndsvisningen der.</p>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            const next = !open;
+            setOpen(next);
+            if (next && !pics) void load();
+          }}
+          className="flex-none rounded-full bg-[#f2f2f7] px-3 py-1 text-[13px] font-medium text-[#0071e3] disabled:opacity-50"
+        >
+          {open ? "Skjul" : "Vis"}
+        </button>
+      </div>
+      {open && (
+        <>
+          {busy && <p className="text-[13px] text-[#8e8e93]">Henter billederne fra Matterport ...</p>}
+          {error && (
+            <p className="text-[13px] text-[#ff3b30]">
+              {error}{" "}
+              <button type="button" className="font-medium text-[#0071e3]" onClick={() => void load()}>
+                Prøv igen
+              </button>
+            </p>
+          )}
+          {pics && (
+            <div className="grid max-h-[480px] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+              {sorted.map((p) => {
+                const src = pics.get(p.ss);
+                const off = hidden.has(p.sid);
+                return (
+                  <button
+                    key={p.sid}
+                    type="button"
+                    onClick={() => onPick(p.ss)}
+                    title={`Punkt ${p.ss}`}
+                    className={`relative aspect-square overflow-hidden rounded-xl border-2 bg-[#f2f2f7] ${selected === p.ss ? "border-[#1d1d1f]" : off ? "border-dashed border-[#ff3b30]" : ""}`}
+                    style={selected === p.ss || off ? undefined : { borderColor: colorOf(p.ss) }}
+                  >
+                    {src ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={src} alt="" loading="lazy" className={`h-full w-full object-cover ${off ? "opacity-40" : ""}`} />
+                    ) : (
+                      <span className="flex h-full items-center justify-center text-[12px] text-[#8e8e93]">Intet billede</span>
+                    )}
+                    <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-white">
+                      {p.ss}
+                      {floors ? ` - ${floors[p.floor] ?? ""}` : ""}
+                    </span>
+                    {off && <span className="absolute bottom-1.5 left-1.5 rounded-md bg-white/90 px-1.5 py-0.5 text-[11px] font-medium text-[#ff3b30]">Skjult</span>}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </Group>
   );
 }
