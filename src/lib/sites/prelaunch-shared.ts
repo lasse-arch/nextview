@@ -47,7 +47,7 @@ export type PrelaunchView = {
 export const LAUNCH_CHECKS: { key: string; title: string; how: string }[] = [
   { key: "domaene", title: "Domænet er sat på siden", how: "Under Udgivelse: domænet skal stå i indholdet, og DNS skal pege på siden, før den flyttes." },
   { key: "flyt", title: "Gamle adresser sendes videre", how: "Under Flytning og lancering: alle sider fra den gamle hjemmeside, der har besøg eller links, skal have en ny adresse at sende til." },
-  { key: "placeringer", title: "Placeringer gemt før lanceringen", how: "Under Google og måling: Mål nu, så vi kan se før og efter." },
+  { key: "placeringer", title: "Placeringer gemt før lanceringen", how: "Gem dagens placeringer på Google for søgeordene, før siden flyttes, så vi kan se før og efter. Det kræver søgeordene under Strategi." },
   { key: "searchconsole", title: "Search Console forbundet gennem Arpo", how: "Under Google og måling: verifikationskoden og Arpos adgang." },
   { key: "sitemap", title: "Sitemap sendt i Search Console", how: "Efter udgivelsen: indsend /sitemap.xml under Sitemaps i Search Console." },
   { key: "bing", title: "Bing Webmaster Tools", how: "Bing-koden under Google og måling, eller importér fra Search Console hos Bing." },

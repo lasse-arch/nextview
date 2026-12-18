@@ -37,3 +37,9 @@ export async function searchConsoleStatus(siteId: string): Promise<Awaited<Retur
   if (!host) return { state: "no-host" };
   return searchConsoleLink(host);
 }
+
+/** Whether the site's places on Google have been measured at least once (the "før" for før og efter). Admins only. */
+export async function ranksMeasured(siteId: string): Promise<boolean | null> {
+  if (!(await guardSiteAdmin())) return null;
+  return (await prisma.siteRank.count({ where: { siteId: String(siteId) } })) > 0;
+}
