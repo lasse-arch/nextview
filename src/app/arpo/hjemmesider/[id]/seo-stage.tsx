@@ -3,6 +3,8 @@
 import type { SiteContent } from "@/lib/sites/content";
 import { DESC_GOOD, headingOf, keywordCoverage, SCHEMA_KINDS, TAGS, TITLE_GOOD, type SeoFinding } from "@/lib/sites/seo";
 import type { Strategy } from "@/lib/sites/strategy";
+import { searchConsoleStatus } from "@/lib/actions/site-seo-watch";
+import { useEffect, useState } from "react";
 import { NewAudit } from "../../seo/new-audit";
 import { BacklinksView } from "./backlinks";
 import type { Edit } from "./stages";
@@ -20,7 +22,7 @@ import { Area, Field, Fold, Group, input, Lines, smallBtn } from "./ui";
 type Tags = Partial<Record<(typeof TAGS)[number]["key"], string>>;
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
-export function SeoStage({ c, edit, s, findings, liveUrl }: { c: SiteContent; edit: Edit; s: Strategy; findings: SeoFinding[]; liveUrl: string | null }) {
+export function SeoStage({ siteId, c, edit, s, findings, liveUrl }: { siteId: string; c: SiteContent; edit: Edit; s: Strategy; findings: SeoFinding[]; liveUrl: string | null }) {
   const tags = (c.tags ?? {}) as Tags;
   const setTag = (k: keyof Tags, v: string) =>
     edit((d) => {
@@ -151,6 +153,7 @@ export function SeoStage({ c, edit, s, findings, liveUrl }: { c: SiteContent; ed
           return (
             <Field key={t.key} title={t.name} hint={bad ? `Passer ikke til formatet (${t.example}).` : t.about}>
               <input className={`${input} font-mono text-[14px] ${bad ? "ring-2 ring-[#ff3b30]" : ""}`} placeholder={t.example} value={v} onChange={(e) => setTag(t.key, e.target.value)} />
+              {t.key === "googleVerification" && <SearchConsoleLink siteId={siteId} />}
             </Field>
           );
         })}
@@ -202,4 +205,39 @@ function FindingList({ items }: { items: SeoFinding[] }) {
       ))}
     </ul>
   );
+}
+
+/** Whether Arpo already reads the site's Search Console (searchConsoleStatus), under the verification field. */
+function SearchConsoleLink({ siteId }: { siteId: string }) {
+  type S = Awaited<ReturnType<typeof searchConsoleStatus>>;
+  const [st, setSt] = useState<S | null>(null);
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    let on = true;
+    searchConsoleStatus(siteId).then((r) => on && setSt(r), () => on && setSt({ state: "error" }));
+    return () => {
+      on = false;
+    };
+  }, [siteId, n]);
+  const again = (
+    <button type="button" className="ml-1 text-[#0071e3]" onClick={() => (setSt(null), setN((x) => x + 1))}>
+      Tjek igen
+    </button>
+  );
+  if (!st) return <p className="mt-2 text-[13px] text-[#6e6e73]">Tjekker forbindelsen til Arpo …</p>;
+  if (st.state === "ok")
+    return (
+      <p className="mt-2 rounded-[10px] bg-[#e8f8ee] px-3 py-2 text-[13px] text-[#1d6b3a]">
+        <b>Allerede forbundet gennem Arpo.</b> Arpo læser Googles tal fra <span className="font-mono">{st.property.replace(/^sc-domain:/, "")}</span> (søgninger, klik og placeringer) til SEO-overvågningen og månedsrapporten.
+      </p>
+    );
+  if (st.state === "no-access")
+    return (
+      <p className="mt-2 rounded-[10px] bg-[#fff4e5] px-3 py-2 text-[13px] text-[#8a5300]">
+        <b>Ikke forbundet gennem Arpo endnu.</b> I Search Console: Indstillinger, Brugere og tilladelser, tilføj <b className="select-all font-mono">{st.account}</b> med Begrænset adgang.{again}
+      </p>
+    );
+  if (st.state === "off") return <p className="mt-2 text-[13px] text-[#6e6e73]">Arpos Google-forbindelse er ikke sat op, så Arpo kan ikke læse Search Console.</p>;
+  if (st.state === "no-host") return <p className="mt-2 text-[13px] text-[#6e6e73]">Siden har ingen adresse endnu, så forbindelsen kan ikke tjekkes.</p>;
+  return <p className="mt-2 text-[13px] text-[#6e6e73]">Kunne ikke tjekke forbindelsen til Search Console lige nu.{again}</p>;
 }
