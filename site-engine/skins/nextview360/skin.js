@@ -147,7 +147,7 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       if (focus) t.focus();
       if (!stopped) { bar.classList.remove('stopped'); void t.offsetWidth; }
     };
-    var stop = function () { stopped = true; bar.classList.add('stopped'); clearInterval(timer); };
+    var stop = function () { stopped = true; bar.classList.add('stopped'); clearTimeout(timer); };
     if (stopped) bar.classList.add('stopped');
     tabs.forEach(function (t, i) {
       t.addEventListener('click', function () { stop(); show(t); });
@@ -171,12 +171,20 @@ v.addEventListener('ended',function(){v.controls=false;if(document.fullscreenEle
       dots.forEach(function (d, i) { d.addEventListener('click', function () { track.scrollTo({ left: cards[i].offsetLeft - (track.clientWidth - cards[i].offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' }); }); });
     }
     sec.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') stop(); });
-    var next = function () { var i = tabs.findIndex(function (x) { return x.getAttribute('aria-selected') === 'true'; }); show(tabs[(i + 1) % tabs.length]); };
+    // A tab with an animation (StoryPhone) stays until it has played once; the bar under the tab runs as long.
+    var length = function () {
+      var t = tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0], pn = t && document.getElementById(t.getAttribute('aria-controls'));
+      var st = pn && pn.querySelector('[data-story]'), ms = 11500;
+      if (st) { try { ms = JSON.parse(st.getAttribute('data-story')).reduce(function (a, x) { return a + x.ms + (x.tap ? 1250 : 0); }, 900); } catch (e) {} }
+      return ms;
+    };
+    var plan = function () { if (stopped) return; var ms = length(); bar.style.setProperty('--bt-dur', ms / 1000 + 's'); timer = setTimeout(next, ms); };
+    var next = function () { var i = tabs.findIndex(function (x) { return x.getAttribute('aria-selected') === 'true'; }); show(tabs[(i + 1) % tabs.length]); plan(); };
     if (!stopped && 'IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
         es.forEach(function (e) {
-          clearInterval(timer);
-          if (e.isIntersecting && !stopped) { show(tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0]); timer = setInterval(next, 11500); }
+          clearTimeout(timer);
+          if (e.isIntersecting && !stopped) { show(tabs.filter(function (x) { return x.getAttribute('aria-selected') === 'true'; })[0]); plan(); }
         });
       }, { threshold: .35 }).observe(sec);
     }
@@ -384,3 +392,38 @@ document.querySelectorAll(".hs").forEach((r) => {
 if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
 var io=new IntersectionObserver(function(es){es.forEach(function(e){var v=e.target;if(e.isIntersecting){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();});},{threshold:.25});
 vs.forEach(function(v){io.observe(v);});})();
+
+/* Animationer af rigtige tours (StoryPhone.astro): billederne afløser hinanden, en finger trykker, hvor det næste kommer fra.
+   Spiller kun, mens telefonen er på skærmen og synlig (i fanerne kun den fane, der vises); reduceret bevægelse lader første billede stå. */
+(function(){
+var all=document.querySelectorAll('[data-story]');if(!all.length)return;
+if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+if(!('IntersectionObserver' in window))return;
+var wait=function(ms){return new Promise(function(r){setTimeout(r,ms);});};
+all.forEach(function(el){
+ var steps=[];try{steps=JSON.parse(el.getAttribute('data-story')||'[]');}catch(e){}
+ var imgs=[].slice.call(el.querySelectorAll('.sp-scr img'));if(imgs.length<2||steps.length!==imgs.length)return;
+ var f=el.querySelector('.fgp-finger'),ring=el.querySelector('.fgp-ring'),cap=el.querySelector('.fgp-cap');
+ var seen=false,running=false,gen=0;
+ var alive=function(g){return g===gen&&seen&&el.offsetParent!==null&&!document.hidden;};
+ var setCap=async function(t){if(!cap||!t||cap.textContent===t)return;cap.style.opacity=0;await wait(220);cap.textContent=t;cap.style.opacity=1;};
+ var show=function(i){imgs.forEach(function(im,k){var on=k===i;if(on){im.style.setProperty('--sp-ms',(steps[i].ms+(steps[i].tap?1250:0))+'ms');im.classList.toggle('zoom',!!steps[i].zoom);}else if(im.classList.contains('on')){var old=im;setTimeout(function(){if(!old.classList.contains('on'))old.classList.remove('zoom');},450);}im.classList.toggle('on',on);});setCap(steps[i].cap);
+  var nx=imgs[i+1]||imgs[0];if(nx.loading==='lazy'){nx.loading='eager';}};
+ async function play(g){
+  if(running)return;running=true;
+  try{while(alive(g)){
+   for(var i=0;i<imgs.length;i++){
+    if(!alive(g))return;show(i);var s=steps[i];await wait(s.ms);
+    if(s.tap&&alive(g)){f.classList.add('on');f.style.left=s.tap[0]+'%';f.style.top=s.tap[1]+'%';await wait(900);if(!alive(g))return;
+     f.classList.add('tap');ring.style.left=s.tap[0]+'%';ring.style.top=s.tap[1]+'%';ring.classList.remove('go');void ring.offsetWidth;ring.classList.add('go');await wait(170);f.classList.remove('tap');await wait(180);f.classList.remove('on');}
+   }
+   await wait(400);
+  }}finally{running=false;if(g!==gen&&alive(gen))setTimeout(function(){if(!running)play(gen);},60);}
+ }
+ var kick=function(){gen++;var g=gen;if(alive(g))setTimeout(function(){if(g===gen&&!running)play(g);},60);};
+ new IntersectionObserver(function(es){seen=es[0].isIntersecting;kick();},{threshold:.3}).observe(el);
+ // A branch tab that becomes the shown one starts its animation from the start.
+ var pn=el.closest('[role=tabpanel]');if(pn&&'MutationObserver' in window)new MutationObserver(function(){if(pn.classList.contains('cur')&&!pn.hidden){imgs.forEach(function(im,k){im.classList.toggle('on',k===0);});kick();}}).observe(pn,{attributes:true,attributeFilter:['class','hidden']});
+ document.addEventListener('visibilitychange',kick);
+});
+})();

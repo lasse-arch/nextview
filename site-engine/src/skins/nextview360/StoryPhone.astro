@@ -1,0 +1,20 @@
+---
+/**
+ * An animation in a phone, made from still pictures of a real tour (item.story): the pictures follow each other, a
+ * finger presses where the next one comes from, walking pictures glide slowly closer, and the line under the phone
+ * says what is happening. skin.js ([data-story]) plays it while it is on screen (in a branch tab only the tab that is
+ * shown); without script, or with reduced motion, the first picture just stands.
+ */
+import type { Item } from "./sections/types";
+interface Props { story: Item["story"]; label?: string }
+const { story, label } = Astro.props;
+const steps = story.map((s) => ({ ms: s.ms, tap: s.tap ? [s.tap.x, s.tap.y] : null, cap: s.caption ?? "", zoom: !!s.zoom }));
+const first = story.find((s) => s.caption)?.caption;
+---
+<div class="fgp sp" data-story={JSON.stringify(steps)} role="img" aria-label={label || first || "Animation fra en Nextview360 tour"}>
+  <div class="fgp-phone"><div class="sp-scr">
+    {story.map((s, n) => <img class:list={{ on: n === 0 }} src={s.src} alt="" loading={n < 2 ? undefined : "lazy"} decoding="async" width="600" height="1066" />)}
+    <span class="fgp-ring" aria-hidden="true"></span><span class="fgp-finger" aria-hidden="true"></span>
+  </div></div>
+  {first && <p class="fgp-cap" aria-hidden="true">{story[0].caption ?? first}</p>}
+</div>

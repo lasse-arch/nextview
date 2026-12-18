@@ -167,6 +167,24 @@ const sectionItem = z.object({
   logoFree: z.boolean().optional(),
   /** Where a finger presses on the item's first two pictures (branch tabs): x and y in % of the screen, screen 0 or 1. */
   taps: z.array(z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100), screen: z.number().int().min(0).max(1).default(0) })).max(8).default([]),
+  /**
+   * An animation in a phone, made from still pictures of a real tour (taken from a screen recording): the pictures
+   * follow each other, each for ms; tap = where a finger presses before the next picture (x, y in % of the screen);
+   * zoom = the picture glides slowly closer (walking); caption = the small line under the phone from that picture on.
+   * Shown in place of the drawing, film or pictures (scenes, branch tabs, case chapters).
+   */
+  story: z
+    .array(
+      z.object({
+        src: safeSrc,
+        caption: text(120).optional(),
+        ms: z.number().int().min(150).max(8000).default(1600),
+        tap: z.object({ x: z.number().min(0).max(100), y: z.number().min(0).max(100) }).optional(),
+        zoom: z.boolean().optional(),
+      }),
+    )
+    .max(48)
+    .default([]),
 });
 
 const blockBase = {
