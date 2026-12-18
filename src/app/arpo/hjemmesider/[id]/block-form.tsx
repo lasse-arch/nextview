@@ -81,7 +81,7 @@ const LABELS: Record<string, string> = {
   proof: "Beviser under knapperne", video: "Film", videoHd: "Film i fuld kvalitet (.mp4)", answerTime: "Svartid",
 };
 const LONG = new Set(["empty", "body", "text", "lead", "intro", "a", "excerpt", "privacy", "note", "quote", "extra", "retention"]);
-const HIDDEN = new Set(["type", "id", "template"]);
+const HIDDEN = new Set(["type", "id", "template", "look"]);
 const HINTS: Record<string, string> = {
   title: "*ord* i stjerner bliver fremhævet. Sig noget, kun denne kunde kan sige.",
   label: "Sig, hvad der sker: \"Book en fremvisning\", ikke \"Læs mere\".",
@@ -161,6 +161,7 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
           ) : (
           <Value key={k} name={k} value={v} type={block.type} template={template?.[k]} onChange={(x) => set(k, x)} onRemove={template && !["title", "variant", "tone", "items", "people", "plans", "body", "actions"].includes(k) ? () => onChange(Object.fromEntries(Object.entries(block).filter(([kk]) => kk !== k)) as SiteBlock) : undefined} />
         ))}
+      <LookField block={block} onChange={onChange} />
       <div className="flex flex-wrap items-center gap-1.5 pt-1">
         {missingAll.map((k) => (
           <button key={k} type="button" className={smallBtn} onClick={() => set(k, k in extra ? extra[k] : template![k])}>
@@ -172,6 +173,49 @@ export function BlockForm({ block, onChange }: { block: SiteBlock; onChange: (b:
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * "Udseende": the block's look as fixed choices (schema blockBase.look) - room above and under, phones or computers
+ * only, the heading's size and, on a hero with a film, where the play button sits. A choice back on the design's own
+ * removes it, so the block carries only what the team chose.
+ */
+const LOOK: { key: "space" | "show" | "heading" | "button"; title: string; options: [string, string][]; when?: (b: SiteBlock) => boolean }[] = [
+  { key: "space", title: "Luft over og under", options: [["normal", "Designets egen"], ["tight", "Mindre"], ["wide", "Mere"]] },
+  { key: "show", title: "Vis på", options: [["all", "Mobil og computer"], ["mobile", "Kun mobil"], ["desktop", "Kun computer"]] },
+  { key: "heading", title: "Overskriftens størrelse", options: [["m", "Designets egen"], ["s", "Mindre"], ["l", "Større"]] },
+  { key: "button", title: "Afspilknappen på filmen", options: [["low", "Nederst (designets egen)"], ["middle", "Midt på"], ["high", "Øverst"]], when: (b) => b.type === "hero" && typeof (b as { video?: unknown }).video === "string" },
+];
+function LookField({ block, onChange }: { block: SiteBlock; onChange: (b: SiteBlock) => void }) {
+  const look = ((block as { look?: Record<string, string> }).look ?? {}) as Record<string, string>;
+  const set = (key: string, v: string, base: string) => {
+    const next = { ...look };
+    if (v === base) delete next[key];
+    else next[key] = v;
+    const b = { ...block } as Record<string, unknown>;
+    if (Object.keys(next).length) b.look = next;
+    else delete b.look;
+    onChange(b as SiteBlock);
+  };
+  return (
+    <Fold title={<span className={label}>Udseende</span>}>
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {LOOK.filter((l) => !l.when || l.when(block)).map((l) => (
+          <div key={l.key} className="space-y-1.5">
+            <span className={label}>{l.title}</span>
+            <select className={input} value={look[l.key] ?? l.options[0][0]} onChange={(e) => set(l.key, e.target.value, l.options[0][0])}>
+              {l.options.map(([v, t]) => (
+                <option key={v} value={v}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+      <p className="text-[12px] leading-snug text-[#8e8e93]">Gælder kun denne blok. Du ser det med det samme i forhåndsvisningen, og nextviewAI kan også sætte det.</p>
+    </Fold>
   );
 }
 

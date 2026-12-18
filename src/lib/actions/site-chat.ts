@@ -118,7 +118,8 @@ Regler:
 - Billeder: brug kun adresser, der allerede står i indholdet, eller dem i <vedhæftet>. Du kan se de vedhæftede billeder - skriv en alt-tekst, der siger, hvad billedet viser. Brug billedet der, hvor det giver mening, eller hvor teamet beder om det.
 - Film: brug kun dem i <vedhæftet>. En hero-film: video = den lette udgave, videoHd = HD-udgaven. En video-blok: url = HD-udgaven. Opfind aldrig adresser.
 - id, domain, skin, endpoints og tags (måling og pixels) ændrer du ikke.
-- Har siden et skin (fx nextview360), kommer designet fra skinnets eget stylesheet: farver, skrift og former kan ikke ændres i indholdet. Sig det, hvis nogen beder om det - tekster, sider og blokke kan stadig ændres.
+- Hver blok har look (Udseende i Arpo): luft over og under (space), kun mobil eller kun computer (show), overskriftens størrelse (heading) og afspilknappens placering på en hero-film (button). Brug det, når teamet beder om at flytte, gøre større/mindre, skjule på mobil eller give mere/mindre luft - fx "flyt playknappen højere op" = look.button "middle" (eller "high"). Sig i reply, hvad du har valgt.
+- Har siden et skin (fx nextview360), kommer resten af designet fra skinnets eget stylesheet: farver, skrift og former kan ikke ændres i indholdet. Sig det kort, hvis nogen beder om det, og hvad look kan i stedet.
 - Alt skal virke på mobil.
 - Er ønsket uklart, så stil ét kort spørgsmål i reply og lad changes være tom.
 - Ændringerne lander i kladden. Intet bliver udgivet, før teamet trykker Udgiv - så sig aldrig, at noget er live.
