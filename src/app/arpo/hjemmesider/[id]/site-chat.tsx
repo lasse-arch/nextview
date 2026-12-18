@@ -13,9 +13,17 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { siteChat, type SiteChatAttachment, type SiteChatTurn } from "@/lib/actions/site-chat";
 import { MediaContext, uploadFilm, useUpload } from "./media";
 import { addSiteMemory } from "@/lib/actions/site-memory";
+import { proposeDesign } from "@/lib/actions/design-agent";
 import type { SiteContent } from "@/lib/sites/content";
 
-type Msg = SiteChatTurn & { undo?: string; changed?: number; remember?: { shared: boolean; text: string }[] };
+/** design: a change the design's code has to make - the design-agent turns it into a pull request we approve (pictures: the
+ * previews from the message that asked, kept in memory only). */
+type Msg = SiteChatTurn & {
+  undo?: string;
+  changed?: number;
+  remember?: { shared: boolean; text: string }[];
+  design?: { ask: string; pictures?: string[]; busy?: boolean; done?: { summary: string; url?: string }; error?: string };
+};
 
 type Attached = { id: number; name: string; size?: number; thumb?: string; label: string; share: number; ready?: SiteChatAttachment; error?: string };
 
@@ -95,7 +103,7 @@ export function SiteChat({ siteId, c, replace }: { siteId: string; c: SiteConten
   useEffect(() => {
     try {
       // Only this tab, and without the undo copies (they can be big).
-      sessionStorage.setItem(key, JSON.stringify(msgs.slice(-30).map((m) => ({ ...m, undo: undefined }))));
+      sessionStorage.setItem(key, JSON.stringify(msgs.slice(-30).map((m) => ({ ...m, undo: undefined, design: m.design && { ...m.design, pictures: undefined, busy: undefined } }))));
     } catch {}
     log.current?.scrollTo({ top: log.current.scrollHeight, behavior: "smooth" });
   }, [msgs, key]);
@@ -120,7 +128,8 @@ export function SiteChat({ siteId, c, replace }: { siteId: string; c: SiteConten
       } else {
         if (r.changed > 0) replace(JSON.parse(r.content) as SiteContent);
         setFiles([]);
-        setMsgs((m) => [...m, { role: "assistant", text: r.reply, changed: r.changed, undo: r.changed > 0 ? before : undefined, remember: r.askRemember }]);
+        const pictures = attachments.flatMap((a) => (a.kind === "billede" && a.preview ? [a.preview] : []));
+        setMsgs((m) => [...m, { role: "assistant", text: r.reply, changed: r.changed, undo: r.changed > 0 ? before : undefined, remember: r.askRemember, design: r.designAsk ? { ask: r.designAsk, pictures } : undefined }]);
       }
     } catch {
       setError("Noget gik galt. Prøv igen.");
@@ -135,6 +144,20 @@ export function SiteChat({ siteId, c, replace }: { siteId: string; c: SiteConten
     if (!m.undo || !confirm("Sæt siden tilbage, som den var før denne ændring? Ændringer, du har lavet bagefter, forsvinder også.")) return;
     replace(JSON.parse(m.undo) as SiteContent);
     setMsgs((all) => all.map((x, j) => (j === i ? { ...x, undo: undefined, text: `${x.text}\n\n(Fortrudt.)` } : x)));
+  };
+
+  const setDesign = (i: number, d: Partial<NonNullable<Msg["design"]>>) => setMsgs((all) => all.map((x, j) => (j === i && x.design ? { ...x, design: { ...x.design, ...d } } : x)));
+  const design = async (i: number) => {
+    const d = msgs[i].design;
+    if (!d || d.busy) return;
+    setDesign(i, { busy: true, error: undefined });
+    try {
+      const r = await proposeDesign(siteId, { request: d.ask, skin: typeof c.skin === "string" ? c.skin : undefined, pictures: d.pictures });
+      if (r.ok) setDesign(i, { busy: false, done: { summary: r.summary, url: r.pr?.url } });
+      else setDesign(i, { busy: false, error: r.error });
+    } catch {
+      setDesign(i, { busy: false, error: "Noget gik galt. Prøv igen." });
+    }
   };
 
   const remember = async (i: number, k: number) => {
@@ -170,6 +193,30 @@ export function SiteChat({ siteId, c, replace }: { siteId: string; c: SiteConten
                   <button type="button" className="font-medium text-[#0071e3]" onClick={() => undo(i)}>
                     Fortryd
                   </button>
+                )}
+              </div>
+            )}
+            {m.design && (
+              <div className="mt-2 rounded-xl bg-[#f5f5f7] px-3 py-2.5 text-[13px]">
+                {m.design.done ? (
+                  <>
+                    <p className="font-medium text-[#1d1d1f]">Designforslaget er klar til at blive set igennem</p>
+                    <p className="mt-0.5 text-[#6e6e73]">{m.design.done.summary}</p>
+                    <p className="mt-1 text-[#6e6e73]">Når det er godkendt og lagt ind, ses det i forhåndsvisningen og kommer på siden ved næste Udgiv.</p>
+                    {m.design.done.url && (
+                      <a href={m.design.done.url} target="_blank" rel="noreferrer" className="mt-1 inline-block font-medium text-[#0071e3]">
+                        Se forslaget
+                      </a>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <p className="text-[#6e6e73]">Det kræver en ændring i designets kode. nextviewAI laver et forslag, som en af jer ser igennem og godkender, før det kommer på siden.</p>
+                    <button type="button" disabled={m.design.busy} className="mt-1.5 rounded-full bg-[#0071e3] px-3 py-1 text-[12px] font-medium text-white disabled:opacity-60" onClick={() => void design(i)}>
+                      {m.design.busy ? "Laver forslaget… (op til et par minutter)" : "Lav et designforslag"}
+                    </button>
+                    {m.design.error && <p className="mt-1 text-[#d70015]">{m.design.error}</p>}
+                  </>
                 )}
               </div>
             )}
