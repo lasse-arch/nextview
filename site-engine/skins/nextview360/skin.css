@@ -2830,3 +2830,9 @@ button.wa-go .wa-gl{font-size:0;gap:0;padding:6px}
 .ct-stage .sp .fgp-phone, .ct-mpic.sp-wrap .fgp-phone { width: min(300px, 74vw); }
 @media (prefers-reduced-motion: reduce) { .sp-scr img { transition: none; animation: none !important; } }
 @media (max-width: 760px) { .scn-stage .sp .fgp-phone { width: min(250px, 66vw); } }
+
+/* Optagelser af rigtige tours (ReelPhone.astro, item.reel): filmen i telefonen har sit eget format, så intet skæres af, og der zoomes ikke. */
+.rp .fgp-phone { aspect-ratio: auto; height: auto; }
+.rp .sp-scr { height: auto; aspect-ratio: 480/852; }
+.rp .sp-scr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #0f1730; }
+.rp .fgp-cap { transition: opacity .25s; }

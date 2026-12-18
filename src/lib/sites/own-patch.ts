@@ -12,7 +12,7 @@
 
 import { SEO_BLOCKS, SEO_DESCRIPTION } from "./own-patch-seo";
 import { HJ_BLOCKS, HJ_DESCRIPTION } from "./own-patch-hjemmeside";
-import { STORIES } from "./own-patch-stories";
+import { REELS } from "./own-patch-reels";
 import { DRONE_BLOCKS, DRONE_BLOCKS_C, DRONE_BLOCKS_D, DRONE_DESCRIPTION, DRONE_TITLE } from "./own-patch-drone";
 
 type Json = Record<string, unknown>;
@@ -853,39 +853,44 @@ const bookFilm2026: OwnPatch = {
 
 
 /**
- * Animations made from Lasse's recordings of real tours, put where the recordings were planned (approved December
- * 2026: "Sæt dem ind hvor de var planlagt til"): "Gå rundt" and "Fører videre" in Det kan jeres tour, and every branch
- * tab. Only item.story is set - texts, pictures, films and the rest of the page stay as the team has them (taking the
- * story off again shows what was there before).
+ * Lasse's screen recordings of real tours, put where they were planned (approved December 2026: "Sæt dem ind hvor de
+ * var planlagt til"; then "Det skal ikke være det der skiftende billede, men så man visuelt forstår vores produkt"):
+ * "Gå rundt" and "Fører videre" in Det kan jeres tour, and every branch tab. Each plays as a real film in the phone,
+ * with a finger where it is pressed and a line under it. Only item.reel is set, and the earlier picture animation
+ * (item.story, ours) is taken off - texts, pictures, films and the rest of the page stay as the team has them.
+ * The pictures of that earlier animation stay in public/anim/<id>/ while a saved version may still point at them.
  */
-const SCENE_STORIES: Record<string, string> = { walk: "scene-ga-rundt", book: "scene-videre" };
-const TAB_STORIES: Record<string, string> = { skoler: "fane-skoler", tryghed: "fane-special", oplev: "fane-oplevelse", camping: "fane-camping", erhverv: "fane-erhverv" };
-const storyAnims2026: OwnPatch = {
-  tag: "forside-animationer-2026-12",
-  title: "Animationer fra rigtige tours på forsiden",
+const SCENE_REELS: Record<string, string> = { walk: "scene-ga-rundt", book: "scene-videre" };
+const TAB_REELS: Record<string, string> = { skoler: "fane-skoler", tryghed: "fane-special", oplev: "fane-oplevelse", camping: "fane-camping", erhverv: "fane-erhverv" };
+const reels2026: OwnPatch = {
+  tag: "forside-optagelser-2026-12",
+  title: "Rigtige optagelser af tours på forsiden",
   changes: [
-    "\"Det kan jeres tour\": Stidsholt (velkomsten, gangen, opholdsstuen) og Halvorsminde (Book en rundvisning til tilmeldingen) som animationer i telefonen",
-    "\"Ledige tider\" og \"Jeres virtuelle rundvisning bliver bedre\" er uændrede",
-    "Branchefanerne: en animation i telefonen for hver fane - Halvorsminde, Tolne, Fun Art, Nibe Camping, Boxdepotet og Decoflame",
-    "Fanerne skifter først, når animationen har kørt én gang",
-    "Ingen tekster ændres",
+    "\"Det kan jeres tour\": Stidsholt (velkomsten, gangen, opholdsstuen) og Halvorsminde (Book en rundvisning til tilmeldingen) som rigtige film i telefonen",
+    "Branchefanerne: en film i telefonen for hver fane - Halvorsminde, Tolne, Fun Art, Nibe Camping, Boxdepotet og Decoflame",
+    "En finger viser, hvor der trykkes, og en linje under telefonen fortæller, hvad man ser",
+    "Telefonen har filmens format, så intet skæres af, og der zoomes ikke",
+    "Fanerne skifter først, når filmen har kørt én gang",
+    "\"Ledige tider\" og \"Jeres virtuelle rundvisning bliver bedre\" er uændrede. Ingen tekster ændres",
   ],
   apply(input) {
     const c = structuredClone(input) as Json;
     const front = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "");
     for (const b of Array.isArray(front?.blocks) ? (front.blocks as Json[]) : []) {
-      const map = b.template === "scenes" ? SCENE_STORIES : b.template === "branchTabs" ? TAB_STORIES : null;
+      const map = b.template === "scenes" ? SCENE_REELS : b.template === "branchTabs" ? TAB_REELS : null;
       if (!map || !Array.isArray(b.items)) continue;
       for (const i of b.items as Json[]) {
         const id = map[String(i.visual)];
-        if (id && STORIES[id]) i.story = structuredClone(STORIES[id]);
+        if (!id || !REELS[id]) continue;
+        i.reel = structuredClone(REELS[id]);
+        delete i.story;
       }
     }
     return c;
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, storyAnims2026];
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, reels2026];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
