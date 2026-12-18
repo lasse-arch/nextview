@@ -605,7 +605,7 @@ export function SiteStudio({ site, versions, content: initial, strategy: initial
               {tab === "design" && (designPart === "stil" || (site.own && designPart === "kunden")) && <DesignStage siteId={site.id} c={content} edit={edit} brand={strategy.brandColors} flush={flush} />}
               {tab === "indhold" && <CustomerEdits siteId={site.id} c={content} edit={edit} initial={edits} />}
               {tab === "indhold" && <ContentStage c={content} edit={edit} page={page} setPage={setPage} openBlock={openBlock} setOpenBlock={setOpenBlock} seenOf={seenOf} ask={ask} ai={ai} focus={focus} findings={flow.findings} />}
-              {tab === "seo" && <SeoStage c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
+              {tab === "seo" && <SeoStage siteId={site.id} c={content} edit={edit} s={strategy} findings={flow.seo} liveUrl={site.liveUrl} />}
               {tab === "saerpraeg" && (
                 <QualityStage
                   findings={flow.findings}

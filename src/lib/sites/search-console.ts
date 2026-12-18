@@ -32,6 +32,22 @@ async function propertyFor(host: string): Promise<string | null> {
   );
 }
 
+/**
+ * Is Arpo connected to this host's Search Console? Only looks the property up (no numbers read): "off" = Arpo has no
+ * Google account set up, "no-access" = the account has not been added to a property for this host (account = the
+ * address to add), "ok" = connected (property = the one Arpo reads).
+ */
+export async function searchConsoleLink(host: string): Promise<{ state: "off" } | { state: "no-access"; account: string } | { state: "ok"; property: string } | { state: "error" }> {
+  const account = serviceAccountEmail();
+  if (!account) return { state: "off" };
+  try {
+    const property = await propertyFor(host);
+    return property ? { state: "ok", property } : { state: "no-access", account };
+  } catch {
+    return { state: "error" };
+  }
+}
+
 const day = (d: Date) => d.toISOString().slice(0, 10);
 type Row = { keys: string[]; clicks: number; impressions: number; ctr: number; position: number };
 
