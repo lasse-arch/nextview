@@ -305,7 +305,7 @@ export const SECTION_NAMES: Record<string, string> = {
   seoHero: "SEO: toppen", seoThree: "SEO: tre ting", seoRank: "SEO: hvor ligger I", seoAi: "SEO: AI-svar", seoScore: "SEO: scorer",
   seoDo: "SEO: det tager vi os af", seoTour: "SEO og touren",
   hjHero: "Hjemmeside: toppen", hjSay: "Hjemmeside: stor sætning", hjTwo: "Hjemmeside: to slags", hjProc: "Hjemmeside: processer", hjGrid: "Hjemmeside: det gør forskellen", hjSteps: "Hjemmeside: sådan bliver den til", hjSeo: "Hjemmeside og SEO", hjSys: "Hjemmeside: fra side til system", omHero: "Om os: toppen med vores sted",
-  caseTour: "Case: touren kapitel for kapitel",
+  caseTour: "Case: touren kapitel for kapitel", reels: "Case: film fra touren (telefoner)",
   drHero: "Drone: toppen", drThree: "Drone: fra luften og ind ad døren", drSplit: "Drone: sådan hænger det sammen", drSyn: "Drone: hjemmeside og tour",
 };
 /** A block's name in the editor - a section by its template. */

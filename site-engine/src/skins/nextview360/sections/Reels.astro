@@ -1,0 +1,14 @@
+---
+/*
+ * Recordings of the tour in phones side by side (a case's "Det kan familien gøre i touren"): per item a phone with
+ * its reel, the small line, heading and text under it. Three in a row on big screens, one under the other on phones.
+ */
+import { sec, type Section } from "./types";
+import Head from "../Head.astro";
+import { inline } from "../../../richtext";
+import ReelPhone from "../ReelPhone.astro";
+const b = (Astro.props as { block: Section }).block;
+---
+<section class:list={sec(b, "reels")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} /><div class="rl-grid">{b.items.map((i) => (
+<div class="rl-item">{i.reel && <ReelPhone reel={i.reel} label={i.title} />}<div class="rl-txt">{i.label && <p class="rl-lbl">{i.label}</p>}<h3 set:html={inline(i.title ?? "")} />{i.text && <p>{i.text}</p>}</div></div>
+))}</div></div></section>

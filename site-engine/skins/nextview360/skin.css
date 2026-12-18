@@ -2837,3 +2837,21 @@ button.wa-go .wa-gl{font-size:0;gap:0;padding:6px}
 .rp .rp-v { position: relative; aspect-ratio: 720/1280; }
 .rp .sp-scr video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #0f1730; }
 .rp .fgp-cap { transition: opacity .25s; }
+
+/* A case's opening with the tour in a phone, and "Det kan familien gøre i touren" (Reels.astro): phones side by side. */
+.chero:has(.chero-reel) .chero-in { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+.chero-reel .fgp-phone { width: min(300px, 74vw); box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .6); }
+.chero:has(.chero-reel) h1 { font-size: clamp(36px, 4.4vw, 62px); }
+.chero-reel .fgp-cap { background: #fff; color: var(--navy); }
+@media (max-width: 900px) { .chero:has(.chero-reel) .chero-in { grid-template-columns: 1fr; } .chero-reel .fgp-phone { width: min(270px, 70vw); } }
+.svis > .rp .fgp-phone { width: min(290px, 74vw); }
+.rl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 48px); margin-top: clamp(32px, 4vw, 56px); }
+.rl-item { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.rl-item .rp { width: 100%; }
+.rl-item .fgp-phone { width: 270px; max-width: 100%; }
+.rl-txt { max-width: 34ch; text-align: center; }
+.rl-lbl { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.rl-txt h3 { margin: 0 0 8px; }
+.rl-txt p:not(.rl-lbl) { margin: 0; color: var(--ink-2); }
+@media (max-width: 860px) { .rl-grid { grid-template-columns: 1fr; gap: 56px; } .rl-item .fgp-phone { width: min(260px, 70vw); } }
+@media (min-width: 861px) and (max-width: 1100px) { .rl-item .fgp-phone { width: 220px; } }

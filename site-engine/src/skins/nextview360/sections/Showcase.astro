@@ -2,18 +2,21 @@
 /*
  * "Touren indefra" on a case page: a row per item, the picture in a browser frame beside the text (number, the small
  * line, heading, text). tags "rev" puts the picture on the right, "phone" draws a phone frame, "tall" a taller picture; an item whose link is
- * an .mp4 on the site shows that film (the picture is its still).
+ * an .mp4 on the site shows that film (the picture is its still), and an item with a reel a recording of the tour in a phone.
  */
 import { sec, type Section } from "./types";
 import Head from "../Head.astro";
 import { inline, rich } from "../../../richtext";
 import Btns from "../Btns.astro";
+import ReelPhone from "../ReelPhone.astro";
 const b = (Astro.props as { block: Section }).block;
 const tag = (t: string | undefined, w: string) => (t ?? "").split(/\s+/).includes(w);
 const film = (h: string | undefined) => (h && /^\/[^\s]+\.mp4$/i.test(h) ? h : null);
 ---
 <section class:list={sec(b, "showcase")} id={b.anchor}><div class="wrap"><Head eyebrow={b.eyebrow} title={b.title} lead={b.lead} />{b.items.map((i, n) => (
-<div class:list={["srow", { rev: tag(i.tags, "rev"), phone: tag(i.tags, "phone") }]}><div class="svis">{film(i.href) ? (
+<div class:list={["srow", { rev: tag(i.tags, "rev"), phone: tag(i.tags, "phone") || !!i.reel }]}><div class="svis">{i.reel ? (
+<ReelPhone reel={i.reel} label={i.image?.alt || i.title} />
+) : film(i.href) ? (
 <div class="vframe"><video autoplay muted loop playsinline preload="metadata" poster={i.image?.src} aria-label={i.image?.alt}><source src={film(i.href)} type="video/mp4" /></video></div>
 ) : tag(i.tags, "phone") ? (
 <div class="pframe">{i.image && <img src={i.image.src} alt={i.image.alt} width="726" height="1676" loading="lazy" />}</div>

@@ -904,7 +904,7 @@ const reels2026b: OwnPatch = {
     "Halvorsminde: fingeren trykker på Send, når knappen står stille",
     "Nibe Camping: fingeren trykker på de datoer, der vælges, ikke på den, der allerede er valgt",
     "Tolne: hopper direkte til morgenmaden i spisesalen",
-    "Ledige tider: nye, skarpe billeder fra Fitness Uniteds og Skyums tours, og markeringen sidder om datoerne. Instruktørernes navne er sløret",
+    "Ledige tider: nye, skarpe billeder fra Fitness Uniteds og Skyums tours, og markeringen sidder om datoerne",
     "Ingen tekster ændres",
   ],
   apply(input) {
@@ -949,7 +949,66 @@ const stidsholtCase2026: OwnPatch = {
   },
 };
 
-export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, reels2026, reels2026b, stidsholtCase2026];
+/**
+ * Stidsholt's case anew (Lasse's "godkendt", December 2026): the opening shows the new tour in a phone with a heading
+ * about what a family gets, the rows under "Mere end billeder" get recordings of the new tour instead of the old
+ * MPSkins pictures, and a new section shows three things a family can do in the tour. Texts change only where they
+ * still have the old wording; the team's own texts stay.
+ */
+const ST_OLD_MENU = ["Velkommen til Stidsholt", "Stidsholt fra luften", "Årshjul", "Din hverdag", "Skoledagen", "Dit hjem på Stidsholt"];
+const ST_NEW_MENU = ["Vis mig rundt", "Stidsholt fra luften", "Din hverdag", "Dit hjem på Stidsholt", "Til forældre", "Skoledagen", "Et år på Stidsholt"];
+const ST_ROWS: [string, string][] = [["/site/img/st-velkommen.webp", "st-velkommen"], ["/site/img/st-vaerelse.webp", "st-vaerelse"], ["/site/img/st-menu.webp", "st-menu"]];
+const stidsholtCase2026b: OwnPatch = {
+  tag: "case-stidsholt-2026-12b",
+  title: "Stidsholt-casen: den nye tour i telefoner",
+  changes: [
+    "Åbningen viser den nye tour i en telefon i stedet for den gamle i et browservindue",
+    "Overskriften bliver \"Kommende elever går rundt på Stidsholt, før de har været der\" (kun hvis den stadig hedder \"Stidsholt Efterskole\"); skolens navn står over den",
+    "Velkomsten, værelset og menuen under \"Mere end billeder\" viser optagelser af den nye tour",
+    "Listen med menupunkter følger den nye menu (kun hvis den ikke er rettet)",
+    "Ny sektion \"Det kan familien gøre i touren\": Vis mig rundt, Stidsholt fra luften og Find vej",
+    "Jeres egne tekster ændres ikke",
+  ],
+  apply(input) {
+    const c = structuredClone(input) as Json;
+    const page = (Array.isArray(c.pages) ? (c.pages as Json[]) : []).find((p) => p.slug === "cases/stidsholt-efterskole");
+    if (!page || !Array.isArray(page.blocks)) return c;
+    const blocks = page.blocks as Json[];
+    const hero = blocks.find((b) => b.type === "hero" && b.variant === "case");
+    if (hero) {
+      hero.reel = structuredClone(REELS["st-hero"]);
+      if (hero.title === "Stidsholt Efterskole") {
+        hero.title = "Kommende elever går rundt på Stidsholt, før de har været der";
+        if (!hero.eyebrow) hero.eyebrow = "Case: Nordjyllands Idrætsefterskole Stidsholt";
+        if (hero.note === "Nordjyllands Idrætsefterskole") delete hero.note;
+      }
+    }
+    const show = blocks.find((b) => b.type === "section" && b.template === "showcase");
+    for (const i of Array.isArray(show?.items) ? (show.items as Json[]) : []) {
+      const src = (i.image as Json | undefined)?.src;
+      const id = ST_ROWS.find(([from]) => from === src)?.[1];
+      if (id) i.reel = structuredClone(REELS[id]);
+      if (Array.isArray(i.list) && JSON.stringify(i.list) === JSON.stringify(ST_OLD_MENU)) i.list = [...ST_NEW_MENU];
+    }
+    if (!blocks.some((b) => b.type === "section" && b.template === "reels")) {
+      const at = show ? blocks.indexOf(show) + 1 : Math.min(2, blocks.length);
+      blocks.splice(at, 0, {
+        type: "section",
+        template: "reels",
+        title: "Det kan familien gøre i touren",
+        lead: "Optaget på en telefon i Stidsholts tour, sådan som familierne ser den.",
+        items: [
+          { label: "Vis mig rundt", title: "Touren viser vej fra sted til sted", text: "Syv steder, hvert med en kort tekst, og Næste fører videre. Man kan altid vælge at gå selv rundt i stedet.", reel: structuredClone(REELS["st-guide"]) },
+          { label: "Stidsholt fra luften", title: "Hele skolen set oppefra", text: "Optaget med drone og med punkter for skolens steder, så familien ved, hvor alt ligger, før de kommer.", reel: structuredClone(REELS["st-luften"]) },
+          { label: "Find vej", title: "Vejen til værelset, skridt for skridt", text: "Vælg et sted på skolen, så tegner touren vejen dertil. Nye elever kan bruge det på mobilen de første dage.", reel: structuredClone(REELS["st-findvej"]) },
+        ],
+      });
+    }
+    return c;
+  },
+};
+
+export const OWN_PATCHES: OwnPatch[] = [frontPage2026, yourBranch2026, fonts2026, atyp2026, seo2026, seoNoExample2026, branchLine2026, hjemmeside2026, tourIsFront2026, hjSteps2026, omOs2026, omOs2026b, omOs2026c, kontakt2026, omOs2026d, tourSmallT2026, teamCards2026, cofounder2026, ourWork2026, selection2026, noKinds2026, logos2026, noPrices2026, drone2026, drone2026c, drone2026d, mapAndOrder2026, workTours2026, linksOrder2026, sceneFilms2026, bookFilm2026, reels2026, reels2026b, stidsholtCase2026, stidsholtCase2026b];
 
 /** The note a version made from a patch gets (with the tag, so it isn't offered again). */
 export const ownPatchNote = (tag: string) => `Indholdsrettelse fra udviklingen (${tag})`;
