@@ -2844,6 +2844,15 @@ button.wa-go .wa-gl{font-size:0;gap:0;padding:6px}
 .chero:has(.chero-reel) h1 { font-size: clamp(36px, 4.4vw, 62px); }
 .chero-reel .fgp-cap { background: #fff; color: var(--navy); }
 @media (max-width: 900px) { .chero:has(.chero-reel) .chero-in { grid-template-columns: 1fr; } .chero-reel .fgp-phone { width: min(270px, 70vw); } }
+/* A case's opening without a reel: its picture, still, in the reel's phone (middle of the picture fills the screen). */
+.chero-still .fgp { margin: 0; max-width: 100%; }
+.chero-still .sp-scr img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; opacity: 1; transition: none; animation: none; display: block; background: #0f1730; }
+.chero-still .fgp-cap { max-width: 100%; }
+/* Case pages: no number badges, no "Trin x af y", no small lines over headings, no italics in headings. */
+main:has(.chero) .eyebrow, main:has(.chero) .snum, main:has(.chero) .jpanel .jstep, main:has(.chero) .jtabs button span { display: none; }
+main:has(.chero) .stxt h3, main:has(.chero) .jpanel h3 { margin-top: 0; }
+main:has(.chero) .jtabs button { grid-template-columns: 1fr; }
+main:has(.chero) :is(h1, h2, h3) :is(em, i) { font-style: normal; }
 .svis > .rp .fgp-phone { width: min(290px, 74vw); }
 .rl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(24px, 4vw, 48px); margin-top: clamp(32px, 4vw, 56px); }
 .rl-item { display: flex; flex-direction: column; align-items: center; gap: 22px; }
