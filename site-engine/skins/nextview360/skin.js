@@ -471,3 +471,11 @@ all.forEach(function(el){
  document.addEventListener('visibilitychange',go);
 });
 })();
+
+/* A case's opening with only a picture (Hero.astro .cpic): a picture on its end gets the phone frame, a wide one keeps the browser frame. */
+document.querySelectorAll(".cpic").forEach((f) => {
+  const img = f.querySelector("img");
+  if (!img) return;
+  const set = () => { if (img.naturalWidth) f.classList.toggle("tall", img.naturalHeight > img.naturalWidth); };
+  if (img.complete) set(); else img.addEventListener("load", set, { once: true });
+});
