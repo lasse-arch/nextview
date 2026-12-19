@@ -224,12 +224,17 @@ export async function siteChat(siteId: string, input: { content: string; history
   }
   if (turns.length && turns[turns.length - 1].role === "user") turns.pop();
 
-  const context = [
+  // The big part that stays the same from call to call (the site's content, its strategy and memory) goes in the
+  // system prompt and is cached, before the conversation - so the next question, a second try or the next
+  // "Ret med nextviewAI" on the same draft reads it at a tenth of the price. What changes often comes after.
+  const stable = [
     ...(memory ? [memory] : []),
     `<strategi>\n${[line("Mål", s.goal), line("Målgruppe", s.audience), line("Hovedhandling", action ? `${action}${s.mainActionNote ? ` (${s.mainActionNote})` : ""}` : ""), line("Det særlige", s.special), line("Bevis", s.proof), line("Stemme", s.voice), line("Undgå", s.avoid), line("Søgeord", s.keywords)].filter(Boolean).join("\n") || "(ikke udfyldt)"}\n</strategi>`,
+    `<indhold>\n${JSON.stringify(content)}\n</indhold>`,
+  ].join("\n\n");
+  const context = [
     `<status>\n${statusOf(content, s)}${saved.length ? `\nSenest gemte versioner: ${saved.map((v) => `v${v.number}${v.note ? ` "${v.note.slice(0, 140)}"` : ""}`).join("; ")}` : ""}\n</status>`,
     ...(tours ? [tours] : []),
-    `<indhold>\n${JSON.stringify(content)}\n</indhold>`,
   ].join("\n\n");
 
   const attached = cleanAttachments(input.attachments);
@@ -248,7 +253,10 @@ export async function siteChat(siteId: string, input: { content: string; history
       r = await client.messages.stream({
         model: "claude-opus-5-5",
         max_tokens: 32000,
-        system: [{ type: "text", text: sys, cache_control: { type: "ephemeral" } }],
+        system: [
+          { type: "text", text: sys, cache_control: { type: "ephemeral" } },
+          { type: "text", text: stable, cache_control: { type: "ephemeral" } },
+        ],
         messages: [...turns, { role: "user", content: [...pictures, { type: "text", text: `${context}${attachedText}\n\n<ønske>${request}</ønske>${feedback}` }] }],
         thinking: { type: "adaptive" },
         output_config: { effort: "medium", format: zodOutputFormat(Out) },
